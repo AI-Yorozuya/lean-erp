@@ -17,6 +17,14 @@ export function listBookings({ page = 1, pageSize = 20, search = '', status = ''
   return http.get('/booking/admin/bookings', { params }).then((res) => res.data) // → { items, count, status_counts }
 }
 
+// 一天的格子表（Y 軸顧問 × X 軸時間）。格子的狀態由後端算（booked/open/closed/off）。
+export function getDayGrid({ date = '', resource = '' } = {}) {
+  const params = {}
+  if (date) params.date = date
+  if (resource) params.resource = resource
+  return http.get('/booking/admin/day', { params }).then((res) => res.data)
+}
+
 // action ∈ confirm | arrive | no_show | cancel | restore
 // restore（已取消 → 已預約）後端會重驗不重疊——格子被別人約走會回 422。
 export function transitionBooking(id, action) {

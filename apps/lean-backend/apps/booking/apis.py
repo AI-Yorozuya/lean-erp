@@ -19,6 +19,8 @@
 - {客人自己取消限 12 小時前} → availability.can_self_cancel
 - {時段必須是規則開放的}     → availability._slot_is_open（不信前端傳什麼）
 """
+from datetime import datetime
+
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -35,6 +37,7 @@ from apps.booking.schemas import (
     BookingTicketSchema,
     ClosedDateIn,
     ClosedDateSchema,
+    DayGridSchema,
     MessageSchema,
     RuleSchema,
     SlotListSchema,
@@ -187,6 +190,25 @@ def list_bookings(
     count = qs.count()
     start = (max(page, 1) - 1) * page_size
     return {'items': list(qs[start:start + page_size]), 'count': count, 'status_counts': status_counts}
+
+
+@router.get('/admin/day', response=DayGridSchema)
+def day_grid(request, date: str = '', resource: str = ''):
+    """一天的格子表：**Y 軸顧問 × X 軸時間**（會議室預約那種看板）。
+
+    `date` 省略＝今天。格子的四種狀態（booked/open/closed/off）由 availability.day_grid 算，
+    前端只上色——「哪一格能約」的真相不放前端。
+    """
+    day = datetime.strptime(date, '%Y-%m-%d').date() if date else timezone.localdate()
+    grid = availability.day_grid(day, resource=resource or None)
+    closed = ClosedDate.objects.filter(date=day, resource='').first()
+    return {
+        'date': str(day),
+        'weekday': _weekday_label(day),
+        'times': grid['times'],
+        'rows': grid['rows'],
+        'closed_note': (closed.reason or '全店公休') if closed else '',
+    }
 
 
 @router.post('/admin/bookings/{booking_id}/{action}', response=BookingSchema)

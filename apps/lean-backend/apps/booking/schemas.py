@@ -119,6 +119,26 @@ class BookingListSchema(Schema):
     status_counts: dict[str, int] = {}
 
 
+# ── 後台：一天的格子表（Y 軸顧問 × X 軸時間）──────────────
+class GridCellSchema(Schema):
+    time: str                          # 10:00
+    state: str                         # booked | open | closed | off
+    booking: BookingSchema | None = None
+
+
+class GridRowSchema(Schema):
+    resource: str
+    cells: list[GridCellSchema]
+
+
+class DayGridSchema(Schema):
+    date: str
+    weekday: str
+    times: list[str]
+    rows: list[GridRowSchema]
+    closed_note: str = ''              # 那天全店公休時的原因（有就顯示）
+
+
 # ── 後台：班表與公休 ────────────────────────────────────
 class RuleSchema(Schema):
     id: int

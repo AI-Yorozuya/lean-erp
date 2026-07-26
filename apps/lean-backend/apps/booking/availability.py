@@ -117,6 +117,83 @@ def open_slots(resource=None, now=None):
     return slots
 
 
+def day_grid(date, resource=None):
+    """一天的格子表（會議室那種：Y 軸顧問、X 軸時間）。
+
+    回傳 {'times': ['10:00', ...], 'rows': [{'resource': ..., 'cells': [...]}]}。
+    每一格的 state：
+      - `booked`  有人約（帶那張單）
+      - `open`    可約（空著）
+      - `closed`  那天公休、或這段班表被關掉
+      - `off`     這位顧問這個時間本來就不排班（午休、非上班時段）——軸是全店聯集，所以會有空洞
+
+    與 `open_slots` 的差別：這支是**老闆看的**，不過濾過去的時間也不看可約範圍，
+    因為後台要看得到「今天上午誰來過」。
+    """
+    weekday = date.weekday()
+    rules = AvailabilityRule.objects.filter(weekday=weekday)
+    if resource:
+        rules = rules.filter(resource=resource)
+    rules = list(rules)
+
+    # X 軸＝當天所有顧問班表的時間聯集（含被關掉的段，這樣軸不會因為關班而縮）。
+    axis = set()
+    for rule in rules:
+        cursor = _aware(date, rule.start_time)
+        day_end = _aware(date, rule.end_time)
+        step = timedelta(minutes=rule.slot_minutes)
+        while cursor + step <= day_end:
+            axis.add(timezone.localtime(cursor).strftime('%H:%M'))
+            cursor += step
+    times = sorted(axis)
+
+    # 當天所有單（含已取消——已取消不佔格子，格子回到 open，但下面會標出來給老闆看）。
+    day_start = _aware(date, datetime.min.time())
+    bookings = list(
+        Booking.objects.select_related('customer').filter(
+            start__gte=day_start, start__lt=day_start + timedelta(days=1)
+        )
+    )
+    booked = {}
+    for b in bookings:
+        if b.status in Booking.ACTIVE_STATUSES:
+            booked[(b.resource, timezone.localtime(b.start).strftime('%H:%M'))] = b
+
+    closed = _closed_days(date, date)
+    rows = []
+    for res in ([resource] if resource else resources()):
+        # 這位顧問當天每個時間點的規則（用來分辨 open / closed / off）。
+        own = {}
+        for rule in rules:
+            if rule.resource != res:
+                continue
+            cursor = _aware(date, rule.start_time)
+            day_end = _aware(date, rule.end_time)
+            step = timedelta(minutes=rule.slot_minutes)
+            while cursor + step <= day_end:
+                own[timezone.localtime(cursor).strftime('%H:%M')] = rule
+                cursor += step
+        day_closed = ('', date) in closed or (res, date) in closed
+
+        cells = []
+        for t in times:
+            rule = own.get(t)
+            hh, mm = t.split(':')
+            start = _aware(date, datetime.min.time().replace(hour=int(hh), minute=int(mm)))
+            b = booked.get((res, t))
+            if b is not None:
+                state = 'booked'
+            elif rule is None:
+                state = 'off'
+            elif day_closed or not rule.is_open:
+                state = 'closed'
+            else:
+                state = 'open'
+            cells.append({'time': t, 'start': start, 'state': state, 'booking': b})
+        rows.append({'resource': res, 'cells': cells})
+    return {'times': times, 'rows': rows}
+
+
 def _slot_is_open(resource, start, now=None):
     """這個 (顧問, 起點) 是不是「規則裡真的有、而且還在可約範圍內」的格子。
 
