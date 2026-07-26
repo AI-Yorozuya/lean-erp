@@ -28,7 +28,15 @@ from ninja import Router
 from ninja.errors import HttpError
 
 from apps.booking import availability
-from apps.booking.models import AvailabilityRule, Booking, ClosedDate, SlotTakenError, TransitionError
+from apps.booking.models import (
+    AvailabilityRule,
+    Booking,
+    ClosedDate,
+    DateAvailability,
+    ShiftConflictError,
+    SlotTakenError,
+    TransitionError,
+)
 from apps.booking.schemas import (
     BookingCreatedSchema,
     BookingIn,
@@ -37,6 +45,8 @@ from apps.booking.schemas import (
     BookingTicketSchema,
     ClosedDateIn,
     ClosedDateSchema,
+    DayAvailabilityIn,
+    DayAvailabilitySchema,
     DayGridSchema,
     MessageSchema,
     RuleSchema,
@@ -249,6 +259,57 @@ def _transition_error(booking, action):
     t = Booking.TRANSITIONS[action]
     allowed = '/'.join(Booking.Status(s).label for s in t['from'])
     raise HttpError(422, f'「{booking.get_status_display()}」不能{t["verb"]}（只有 {allowed} 可以）')
+
+
+# ── 排班：當天覆寫（週班表的例外）────────────────────────
+# 業界形狀（Cal.com overrides / Calendly date-specific hours / Square custom availability）：
+# 一天一筆、可加可減、日期過了自動失效。詳見 repo 根的 `排班設計分析.md`。
+@router.get('/admin/day-availability', response=list[DayAvailabilitySchema])
+def list_day_availability(request, date_from: str = '', date_to: str = ''):
+    """調過班的日子（預設今天以後）。"""
+    qs = DateAvailability.objects.all()
+    qs = qs.filter(date__gte=date_from) if date_from else qs.filter(date__gte=timezone.localdate())
+    if date_to:
+        qs = qs.filter(date__lte=date_to)
+    return list(qs)
+
+
+@router.put('/admin/day-availability', response=DayAvailabilitySchema)
+def upsert_day_availability(request, payload: DayAvailabilityIn):
+    """調某位顧問某一天的班：整天不上班，或給定那天實際上班的時段。
+
+    **已成立的預約神聖**：這次調班若會把有人約的時段關掉 → 422 擋下來並說是哪幾筆
+    （業界一致：封鎖只影響未來空格，不自動取消既有預約）。
+    """
+    day = datetime.strptime(payload.date, '%Y-%m-%d').date()
+    try:
+        return availability.set_day_availability(
+            resource=payload.resource,
+            date=day,
+            is_off=payload.is_off,
+            segments=[s.dict() for s in payload.segments],
+            note=payload.note,
+        )
+    except ShiftConflictError as e:
+        raise HttpError(422, f'{e}（{_blocked_summary(e)}）')
+
+
+@router.delete('/admin/day-availability', response=MessageSchema)
+def delete_day_availability(request, resource: str, date: str):
+    """把那天的調班拿掉 → 回到常態週班表。"""
+    day = datetime.strptime(date, '%Y-%m-%d').date()
+    try:
+        availability.clear_day_availability(resource=resource, date=day)
+    except ShiftConflictError as e:
+        raise HttpError(422, f'{e}（{_blocked_summary(e)}）')
+    return {'message': f'{date} {resource} 回到常態班表'}
+
+
+def _blocked_summary(err):
+    """受影響的單濃縮成一句話：王小明 10:00、李大器 15:00"""
+    return '、'.join(
+        f'{b.customer.name} {timezone.localtime(b.start).strftime("%H:%M")}' for b in err.bookings[:5]
+    )
 
 
 @router.get('/admin/rules', response=list[RuleSchema])

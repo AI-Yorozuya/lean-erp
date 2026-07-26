@@ -10,11 +10,13 @@
 import { computed, onMounted, ref } from 'vue'
 import {
   Search, Check, UserCheck, UserX, Ban, RotateCcw, CalendarCog, Trash2, Plus,
-  ChevronLeft, ChevronRight, CalendarDays, List,
+  ChevronLeft, ChevronRight, CalendarDays, List, CalendarCheck2, Undo2,
 } from '@lucide/vue'
 import {
   listBookings,
   getWeekGrid,
+  setDayAvailability,
+  clearDayAvailability,
   transitionBooking,
   listRules,
   toggleRule,
@@ -251,6 +253,77 @@ onMounted(async () => {
     console.error(e)
   }
 })
+
+// ══ 調班（當天覆寫）══════════════════════════════════
+// 常態班表是「平常」，這裡調的是「這一天」——一天一筆、可加可減（Cal.com/Calendly 的形狀）。
+// 已成立的預約神聖：關掉有人約的時段時後端會擋，把原句顯示出來。
+const shiftDay = ref(null)          // 正在調哪一天（'2026-07-29'）
+const shiftError = ref('')
+const shiftSaving = ref(false)
+const customRange = ref({})         // { 顧問名: {start, end} } 自訂時段的輸入
+
+// 那位顧問「常態」在這個星期幾的時段（從週班表算，不寫死 10:00/14:00）
+function templateSegments(resource, dateStr) {
+  const wd = (new Date(`${dateStr}T00:00:00`).getDay() + 6) % 7   // 0=週一
+  return rules.value
+    .filter((r) => r.resource === resource && r.weekday === wd && r.is_open)
+    .map((r) => ({ start: r.start_time, end: r.end_time }))
+    .sort((a, b) => a.start.localeCompare(b.start))
+}
+
+// 那天那位顧問目前是什麼狀況（從行事曆的 days[].adjusted 讀）
+function adjustmentOf(resource, dateStr) {
+  const day = week.value.days.find((d) => d.date === dateStr)
+  return day?.adjusted?.find((a) => a.resource === resource) || null
+}
+const shiftDayObj = computed(() => week.value.days.find((d) => d.date === shiftDay.value) || null)
+
+async function openShiftDialog(dateStr) {
+  shiftDay.value = dateStr
+  shiftError.value = ''
+  customRange.value = {}
+  if (!rules.value.length) {
+    try { rules.value = await listRules() } catch (e) { console.error(e) }
+  }
+}
+
+async function applyShift(resource, { isOff = false, segments = [], note = '' } = {}) {
+  shiftError.value = ''
+  shiftSaving.value = true
+  try {
+    await setDayAvailability({ resource, date: shiftDay.value, isOff, segments, note })
+    await Promise.all([loadWeek(), load()])
+  } catch (e) {
+    shiftError.value = e?.response?.data?.detail || '調班失敗,請稍後再試'
+    console.error(e)
+  } finally {
+    shiftSaving.value = false
+  }
+}
+
+async function resetShift(resource) {
+  shiftError.value = ''
+  shiftSaving.value = true
+  try {
+    await clearDayAvailability({ resource, date: shiftDay.value })
+    await Promise.all([loadWeek(), load()])
+  } catch (e) {
+    shiftError.value = e?.response?.data?.detail || '回復失敗,請稍後再試'
+    console.error(e)
+  } finally {
+    shiftSaving.value = false
+  }
+}
+
+function applyCustom(resource) {
+  const r = customRange.value[resource] || {}
+  if (!/^\d{2}:\d{2}$/.test(r.start || '') || !/^\d{2}:\d{2}$/.test(r.end || '')) {
+    shiftError.value = '時間請填 HH:MM（例：09:00）'
+    return
+  }
+  if (r.start >= r.end) { shiftError.value = '結束時間要晚於開始時間'; return }
+  applyShift(resource, { segments: [{ start: r.start, end: r.end }], note: r.note || '' })
+}
 
 // ── 狀態轉移 ──
 // 取消要先確認（格子會放回去給別人約）；其餘直接送。
@@ -496,6 +569,17 @@ async function removeClosedDate(c) {
                   <div :class="isToday(d.date) ? 'text-primary font-semibold' : ''">{{ d.weekday }}</div>
                   <div :class="['tabular-nums', isToday(d.date) ? 'text-primary' : 'text-muted-foreground']">{{ d.label }}</div>
                   <div v-if="d.closed_note" class="text-destructive mt-0.5 truncate font-normal">{{ d.closed_note }}</div>
+                  <!-- 調班入口：這一天誰上不上班（常態班表在「班表」那顆） -->
+                  <button
+                    type="button"
+                    :class="['mt-1 inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 font-normal transition-colors',
+                             d.adjusted.length ? 'bg-primary/15 text-foreground' : 'text-muted-foreground hover:bg-accent']"
+                    :title="d.adjusted.length ? '這天有人不是照常態班——點開看/改' : '調這一天的班'"
+                    @click="openShiftDialog(d.date)"
+                  >
+                    <CalendarCheck2 class="size-3" />
+                    {{ d.adjusted.length ? '已調整' : '調班' }}
+                  </button>
                 </th>
               </tr>
             </thead>
@@ -624,6 +708,90 @@ async function removeClosedDate(c) {
         <DialogFooter>
           <Button variant="outline" @click="cancelling = null">先不要</Button>
           <Button variant="destructive" @click="confirmCancel">確定取消</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <!-- 調班：這一天誰上不上班（當天覆寫）-->
+    <Dialog :open="!!shiftDay" @update:open="(v) => { if (!v) shiftDay = null }">
+      <DialogContent class="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>調班 · {{ shiftDayObj?.label }}（{{ shiftDayObj?.weekday }}）</DialogTitle>
+          <DialogDescription>
+            只影響這一天，常態班表不動。已經有人約的時段關不掉——要先跟客人改期或取消。
+          </DialogDescription>
+        </DialogHeader>
+
+        <p v-if="shiftError" class="text-destructive text-sm">{{ shiftError }}</p>
+
+        <div class="space-y-3">
+          <div v-for="r in resources" :key="r" class="rounded-lg border">
+            <div class="flex items-center gap-2 border-b bg-muted/40 px-3 py-2">
+              <span class="text-sm font-medium">{{ r }}</span>
+              <span class="text-muted-foreground text-xs">
+                <template v-if="adjustmentOf(r, shiftDay)">
+                  {{ adjustmentOf(r, shiftDay).is_off ? '整天不上班' : '已調整' }}
+                  <template v-if="adjustmentOf(r, shiftDay).note">· {{ adjustmentOf(r, shiftDay).note }}</template>
+                </template>
+                <template v-else>照常態班表</template>
+              </span>
+              <Button
+                v-if="adjustmentOf(r, shiftDay)"
+                variant="ghost"
+                size="sm"
+                class="text-muted-foreground ml-auto"
+                :disabled="shiftSaving"
+                @click="resetShift(r)"
+              ><Undo2 class="size-4" /> 回到常態</Button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 p-3">
+              <Button variant="outline" size="sm" :disabled="shiftSaving" @click="applyShift(r, { isOff: true })">
+                整天不上班
+              </Button>
+              <!-- 常態的每一段：只上這段（時間從週班表來，不寫死） -->
+              <Button
+                v-for="seg in templateSegments(r, shiftDay)"
+                :key="seg.start"
+                variant="outline"
+                size="sm"
+                class="tabular-nums"
+                :disabled="shiftSaving"
+                @click="applyShift(r, { segments: [seg] })"
+              >只上 {{ seg.start }}–{{ seg.end }}</Button>
+              <span v-if="!templateSegments(r, shiftDay).length" class="text-muted-foreground text-xs">
+                這天常態沒班——下面可以臨時加開
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 border-t px-3 py-2">
+              <span class="text-muted-foreground text-xs">自訂/加開</span>
+              <Input
+                :model-value="customRange[r]?.start || ''"
+                placeholder="09:00"
+                class="w-20 tabular-nums"
+                @update:model-value="(v) => (customRange[r] = { ...(customRange[r] || {}), start: v })"
+              />
+              <span class="text-muted-foreground text-xs">–</span>
+              <Input
+                :model-value="customRange[r]?.end || ''"
+                placeholder="12:00"
+                class="w-20 tabular-nums"
+                @update:model-value="(v) => (customRange[r] = { ...(customRange[r] || {}), end: v })"
+              />
+              <Input
+                :model-value="customRange[r]?.note || ''"
+                placeholder="原因（選填）"
+                class="w-32"
+                @update:model-value="(v) => (customRange[r] = { ...(customRange[r] || {}), note: v })"
+              />
+              <Button size="sm" :disabled="shiftSaving" @click="applyCustom(r)">套用</Button>
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" @click="shiftDay = null">關閉</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

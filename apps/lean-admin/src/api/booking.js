@@ -40,6 +40,28 @@ export function transitionBooking(id, action) {
   return http.post(`/booking/admin/bookings/${id}/${action}`).then((res) => res.data)
 }
 
+// ── 排班：當天覆寫（某位顧問某一天的班，蓋掉週班表）────
+// 一天一筆、可加可減、日期過了自動失效（Cal.com / Calendly / Square 的形狀）。
+export function listDayAvailability({ dateFrom = '', dateTo = '' } = {}) {
+  const params = {}
+  if (dateFrom) params.date_from = dateFrom
+  if (dateTo) params.date_to = dateTo
+  return http.get('/booking/admin/day-availability', { params }).then((res) => res.data)
+}
+
+// segments: [{ start: '14:00', end: '18:00' }]；is_off=true 代表整天不上班
+export function setDayAvailability({ resource, date, isOff = false, segments = [], note = '' }) {
+  return http
+    .put('/booking/admin/day-availability', { resource, date, is_off: isOff, segments, note })
+    .then((res) => res.data)
+}
+
+export function clearDayAvailability({ resource, date }) {
+  return http
+    .delete('/booking/admin/day-availability', { params: { resource, date } })
+    .then((res) => res.data)
+}
+
 // ── 班表與公休 ────────────────────────
 export function listRules() {
   return http.get('/booking/admin/rules').then((res) => res.data)

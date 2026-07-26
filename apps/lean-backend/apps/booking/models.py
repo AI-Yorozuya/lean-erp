@@ -29,6 +29,14 @@ class SlotTakenError(Exception):
     """不重疊鐵律擋下來的雙約：這格已經有人了。API 層轉成 422。"""
 
 
+class ShiftConflictError(Exception):
+    """調班會孤立已成立的預約時擋下來（「先成立的神聖」）。帶受影響的單給前端列出來。"""
+
+    def __init__(self, message, bookings=None):
+        super().__init__(message)
+        self.bookings = bookings or []
+
+
 class AvailabilityRule(models.Model):
     """開放規則（週班表）：一位顧問在星期幾的哪段時間可以被約，幾分鐘一格。
 
@@ -59,6 +67,48 @@ class AvailabilityRule(models.Model):
 
     def __str__(self):
         return f'{self.resource or "全店"} {self.get_weekday_display()} {self.start_time:%H:%M}-{self.end_time:%H:%M}'
+
+
+class DateAvailability(models.Model):
+    """**當天覆寫**：某位顧問在某一天的實際上班時段（蓋掉週班表）。
+
+    為什麼需要這張表（見 `排班設計分析.md`）：週班表只有「星期幾」，
+    表達不了「這週三下午徐培然不上班，下週三照常」，也表達不了「這週六加班」。
+
+    業界（Cal.com `overrides[]`、Calendly date-specific hours、Square custom availability）
+    一致的做法就是這個形狀，三個特性照抄：
+      1. **單位是「某一天的時間範圍」**，不是某一格——關一個下午＝**這一筆**，不是 8 筆。
+      2. **可加也可減**：把上班日關掉、或把平常不開的週六開起來，同一張表都能表達。
+      3. **會過期**：日期過了就不再影響任何計算，不會累積成垃圾。
+
+    語意：
+      - `is_off=True`  → 那天這位顧問整天不上班（segments 忽略）
+      - `is_off=False` → `segments` 就是那天的上班時段（**完全取代**週班表），空 list ＝ 等同整天不上班
+      - 沒有這一筆 → 照週班表（`AvailabilityRule`）算
+
+    三層優先序（照 Square）：`DateAvailability` > `AvailabilityRule` > `ClosedDate`（全店公休）。
+    """
+
+    resource = models.CharField(max_length=50, blank=True)  # 哪位顧問（空＝全店共用那張表）
+    date = models.DateField()
+    is_off = models.BooleanField(default=False)
+    # [{"start": "14:00", "end": "18:00"}, ...]；只在 is_off=False 時有意義。
+    segments = models.JSONField(default=list, blank=True)
+    note = models.CharField(max_length=100, blank=True)     # 為什麼調（進修、出差…）
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['date', 'resource']
+        constraints = [
+            models.UniqueConstraint(fields=['resource', 'date'], name='booking_one_override_per_day'),
+        ]
+
+    def __str__(self):
+        who = self.resource or '全店'
+        if self.is_off:
+            return f'{self.date} {who} 不上班'
+        return f'{self.date} {who} {len(self.segments)} 段'
 
 
 class ClosedDate(models.Model):

@@ -140,11 +140,19 @@ class DayGridSchema(Schema):
 
 
 # ── 後台：一週的行事曆（Y 軸時間 × X 軸日期）──────────────
+class WeekAdjustSchema(Schema):
+    """那天被調過班的顧問（前端在表頭標「已調整」）。"""
+    resource: str
+    is_off: bool
+    note: str = ''
+
+
 class WeekDaySchema(Schema):
     date: str                          # 2026-07-27
     weekday: str                       # 週一
     label: str                         # 07/27
     closed_note: str = ''              # 那天全店公休的原因
+    adjusted: list[WeekAdjustSchema] = []   # 那天有誰不是照常態班
 
 
 class WeekLaneSchema(Schema):
@@ -172,6 +180,33 @@ class WeekGridSchema(Schema):
     days: list[WeekDaySchema]
     times: list[str]
     rows: list[WeekRowSchema]
+
+
+# ── 後台：當天覆寫（排班）────────────────────────────────
+class SegmentSchema(Schema):
+    start: str                         # '14:00'
+    end: str                           # '18:00'
+
+
+class DayAvailabilityIn(Schema):
+    resource: str                      # 哪位顧問
+    date: str                          # 2026-07-29
+    is_off: bool = False               # True＝那天整天不上班
+    segments: list[SegmentSchema] = []  # is_off=False 時：那天實際上班的時段（取代週班表）
+    note: str = ''
+
+
+class DayAvailabilitySchema(Schema):
+    id: int
+    resource: str
+    date: str
+    is_off: bool
+    segments: list[SegmentSchema]
+    note: str
+
+    @staticmethod
+    def resolve_date(obj):
+        return str(obj.date)
 
 
 # ── 後台：班表與公休 ────────────────────────────────────
