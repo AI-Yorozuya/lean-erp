@@ -566,8 +566,11 @@ async function removeClosedDate(c) {
                   :key="d.date"
                   class="bg-muted sticky top-0 z-20 min-w-36 border-b border-r p-2.5 text-center text-xs font-medium last:border-r-0"
                 >
-                  <div :class="isToday(d.date) ? 'text-primary font-semibold' : ''">{{ d.weekday }}</div>
-                  <div :class="['tabular-nums', isToday(d.date) ? 'text-primary' : 'text-muted-foreground']">{{ d.label }}</div>
+                  <!-- 週幾與日期同一行（原本兩行，把表頭撐高了） -->
+                  <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <span :class="isToday(d.date) ? 'text-primary font-semibold' : ''">{{ d.weekday }}</span>
+                    <span :class="['tabular-nums', isToday(d.date) ? 'text-primary' : 'text-muted-foreground']">{{ d.label }}</span>
+                  </div>
                   <div v-if="d.closed_note" class="text-destructive mt-0.5 truncate font-normal">{{ d.closed_note }}</div>
                   <!-- 調班入口：這一天誰上不上班（常態班表在「班表」那顆） -->
                   <button
