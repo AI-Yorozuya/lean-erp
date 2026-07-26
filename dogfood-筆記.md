@@ -228,7 +228,7 @@ booking.md 的**五幕骨架是對的**（接單→開窗→開放時段→不�
   →（還是醜）→ 才發現有現成的。
 - 已修：週／顧問／公休三處全部改用 `ui/select`（浮層有陰影、hover、選中打勾、字體一致；
   空字串不能當 value → 用 `ALL` 哨兵）。
-- 🔴 這是**erp-admin-ui skill 的 Rule 0（先看參考再動手）在元件層的漏洞**：
+- 🔴 這是**admin-ui skill（原 erp-admin-ui） 的 Rule 0（先看參考再動手）在元件層的漏洞**：
   skill 列了 DataTable / DatePicker / NumberInput / 兩個 SelectDialog / PillButton，
   **但沒列 `ui/` 底下那些「沒人用過所以看不見」的 shadcn 原生元件**。
   建議 skill 補一句：動手前先 `ls src/components/ui/`，那裡的元件優先於自製。
@@ -249,7 +249,7 @@ booking.md 的**五幕骨架是對的**（接單→開窗→開放時段→不�
 
 1. **`ui-待修清單.md`**（本 repo，已 commit）：這輪發現但沒動手的 UI 問題，分後台行事曆／清單／客人頁／
    班表 dialog／前台預約頁／全站六區，共 20 項（含成因，不只現象）。回頭修從這裡拿。
-2. **`~/.claude/skills/erp-admin-ui/SKILL.md` 長出四節新規則**（skill 是使用者層、跨 repo 生效）：
+2. **`~/.claude/skills/admin-ui/SKILL.md` 長出四節新規則**（skill 是使用者層、跨 repo 生效）：
    - 「Reusable components」開頭加**先 `ls src/components/ui/`**——那組 shadcn 元件沒人用過所以 grep 不到，
      我就土炮了三輪（卡點 18）。
    - 新增 **Scheduling / calendar views** 一節：命名要用業主的詞、時間 Y／日期 X／resource 是 lane 不是軸、
@@ -274,3 +274,6 @@ booking.md 的**五幕骨架是對的**（接單→開窗→開放時段→不�
   就是卡點 2 的孤兒 container 來源）→ 改成「你人在哪個 lean-stack checkout 就是哪個，去找、不要假設」。
 - 待決（要作者點頭）：**skill 資料夾要不要改名**（`erp-admin-ui` → `admin-ui`）。改名會變更
   `/erp-admin-ui` 這個叫法，屬於作者的環境設定，所以只改內容、不擅自改名。
+- **已結（作者說「改」）**：skill 資料夾 `erp-admin-ui` → **`admin-ui`**，frontmatter `name:` 同步，
+  標題改「Admin UI（lean-admin 後台，任何垂直）」，描述裡的歷史包袱註解拿掉。
+  以後叫它 `/admin-ui`。

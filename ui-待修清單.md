@@ -1,7 +1,7 @@
 # UI 待修清單（dogfood 2026-07-26 起）
 
 > 這輪 dogfood 邊做邊發現、但**還沒動手**的 UI 問題。回頭修的時候從這裡拿。
-> 已經修掉的教訓寫在 `dogfood-筆記.md`（卡點 12–18）與 `~/.claude/skills/erp-admin-ui/SKILL.md`。
+> 已經修掉的教訓寫在 `dogfood-筆記.md`（卡點 12–18）與 `~/.claude/skills/admin-ui/SKILL.md`。
 
 ## 後台・行事曆
 
