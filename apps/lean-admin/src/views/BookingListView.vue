@@ -745,27 +745,31 @@ async function removeClosedDate(c) {
               ><Undo2 class="size-4" /> 回到常態</Button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 p-3">
-              <Button variant="outline" size="sm" :disabled="shiftSaving" @click="applyShift(r, { isOff: true })">
-                整天不上班
-              </Button>
-              <!-- 常態的每一段：只上這段（時間從週班表來，不寫死） -->
-              <Button
-                v-for="seg in templateSegments(r, shiftDay)"
-                :key="seg.start"
-                variant="outline"
-                size="sm"
-                class="tabular-nums"
-                :disabled="shiftSaving"
-                @click="applyShift(r, { segments: [seg] })"
-              >只上 {{ seg.start }}–{{ seg.end }}</Button>
-              <span v-if="!templateSegments(r, shiftDay).length" class="text-muted-foreground text-xs">
-                這天常態沒班——下面可以臨時加開
-              </span>
+            <!-- 上下兩列同一個節奏：左邊固定寬的標題，右邊控制項 -->
+            <div class="flex items-start gap-2 px-3 py-2">
+              <span class="text-muted-foreground w-16 shrink-0 pt-1.5 text-xs">快速調整</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" :disabled="shiftSaving" @click="applyShift(r, { isOff: true })">
+                  整天不上班
+                </Button>
+                <!-- 常態的每一段：只上這段（時間從週班表來，不寫死） -->
+                <Button
+                  v-for="seg in templateSegments(r, shiftDay)"
+                  :key="seg.start"
+                  variant="outline"
+                  size="sm"
+                  class="tabular-nums"
+                  :disabled="shiftSaving"
+                  @click="applyShift(r, { segments: [seg] })"
+                >只上 {{ seg.start }}–{{ seg.end }}</Button>
+                <span v-if="!templateSegments(r, shiftDay).length" class="text-muted-foreground pt-1.5 text-xs">
+                  這天常態沒班——下面可以臨時加開
+                </span>
+              </div>
             </div>
 
             <div class="flex items-center gap-2 border-t px-3 py-2">
-              <span class="text-muted-foreground shrink-0 text-xs">自訂/加開</span>
+              <span class="text-muted-foreground w-16 shrink-0 text-xs">自訂加開</span>
               <Input
                 :model-value="customRange[r]?.start || ''"
                 placeholder="09:00"
