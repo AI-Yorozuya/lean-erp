@@ -7,8 +7,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
-  // 進站預設導到會員（最單純的 CRUD 入門頁；沒有獨立首頁）
-  { path: '/', redirect: '/members' },
+  // 進站預設導到預約表（這間店的主戰場：客人自己約進來的單子）
+  { path: '/', redirect: '/bookings' },
+  // 預約表（線上預約：不重疊鐵律＋週班表算空格；規則見 intents/預約管理.md）
+  { path: '/bookings', name: 'bookings', component: () => import('@/views/BookingListView.vue') },
   // 會員管理（最單純 CRUD；訂單的「下單的人」就是它）
   { path: '/members', name: 'members', component: () => import('@/views/MemberListView.vue') },
   // 商品管理（最單純 CRUD；訂單明細從這個目錄挑、抄快照）

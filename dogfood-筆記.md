@@ -61,3 +61,26 @@
 - 現況：作者的起手指令是 `git clone … && touch .dogfood && claude`（人工 touch）。
   SKILL 的 dogfood 節只說「repo 根存在 .dogfood 就生效」，沒說店外模式下誰建。
 - 影響：小。記著就好。
+
+### 卡點 8：booking.md 沒有 0.5「心智圖模板」，SKILL 卻指名要用
+- 現況：coach SKILL 0.5 說「照該劇本檔的心智圖模板（來源＝packs/_本體地圖.md）」，
+  但 `scenarios/booking.md` 裡沒有任何 mermaid 模板，`_本體地圖.md` 那張是**包的地圖**
+  （Track A/B 全景），不是玩家的店的地圖——形狀不通用。
+- 這次做法：自己畫（前場／後場／系統自己算的 三層 + 紅色鐵則節點 + park 區），存 `心智圖.md`。
+  這張圖玩家一看就懂，建議直接收進 booking.md 當模板。
+
+### 卡點 9（順手修完的真實工程坑，留給包回填）
+1. **`Member.email` 必填 unique 卡住預約建檔**：預約客人不註冊、沒 email。
+   已改 `null=True, blank=True`（NULL 不受 unique 管，空字串會撞），鐵則改述成
+   「**有填 email 的人**一 email 一會員」。→ 回填 `packs/主幹/客戶.md`：客戶包要標明
+   「email 是選填、手機才是預約型生意的認人鍵」。
+2. **首筆預約沒有列可鎖**：`select_for_update()` 在空集合上等於沒鎖 → 改用
+   `pg_advisory_xact_lock(hash(resource, start))`。candidate pattern 原文已提到
+   「首筆無競爭列可鎖時鎖父實體或 advisory lock」，但**預約包的實作段沒點名**——
+   建議把 advisory key 的算法寫進 `packs/patterns/candidates/select-for-update-recalc.md` 的配方。
+   實測：5 個併發搶同一格 → 1 成功 4 擋下。
+3. **`資源清單` 的 DISTINCT 陷阱**：`values_list('resource').distinct()` 撞上 Meta.ordering
+   會把排序欄位一起 DISTINCT → 同一位顧問吐 10 次。要先 `.order_by()` 清排序。
+   （這是 Django 通用坑，值得進工程 pattern 的「查詢地雷」清單。）
+4. **狀態機「全部可改」的代價要明講**：老闆選「三種都可以改」時，`已取消 → 已預約`
+   必須重驗不重疊（格子可能被別人約走）——鐵則優先於反悔。已寫進 intents/預約管理.md。

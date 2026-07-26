@@ -1,448 +1,460 @@
 <script setup>
-// 對外門市——版型抓 _project/lean-commerce 的 storefront。這版是「真的能下單」：
-//   ① 商品讀 lean-stack 同一個後端 /api/v1/products（改後台→這裡跟著變）
-//   ② 登入（真登入：POST /members/login 驗雜湊密碼 → 拿憑證，之後帶 Authorization header）
-//   ③ 結帳 = 帶憑證 POST /api/v1/web/orders（門市 BFF，下單的人＝憑證本人）→ 後台看到那張「待付款」單
-//   ④ 招牌 STORE_NAME 就是免費體驗 F1「換招牌」要改的字
+// 智能萬事屋・線上預約頁——這是丟進 LINE / bio 的那個連結。
+//
+// 設計立場（LINE 共存鐵則）：客人**不註冊、不登入**。挑格子 → 留名字＋手機 → 送出，三步。
+// 送出後這一頁就變成他的「我的預約」（網址帶 ?t=<token>）——自己看、自己取消，不用帳號。
+//
+// 空格是後端算的（GET /api/v1/booking/slots：週班表 → 扣公休、扣已約、扣過去），
+// 前端只負責顯示與挑選。送出時撞到別人剛約走的格子 → 後端回 422，
+// 這裡把原句顯示出來並重新載入空格（鐵則的真相在後端，見 apps/booking/availability.py）。
+//
+// 原本這裡是電商櫥窗（選物小舖）——這間店做的是預約，所以前台換成預約頁；
+// 舊版還在 git 歷史裡，要拿回來隨時可以。
 import { ref, computed, onMounted } from 'vue'
 
-const STORE_NAME = '選物小舖' // ← 換招牌改這裡
+const STORE_NAME = '智能萬事屋' // ← 換招牌改這裡
 
-const products = ref([])
 const loading = ref(true)
 const errorMsg = ref('')
+const info = ref({ service: '', slot_minutes: 30, resources: [], window: {}, self_cancel_hours: 12 })
+const slots = ref([])
 
-const cart = ref([]) // 購物車：放商品物件
-const cartOpen = ref(false)
-const toast = ref('')
-let toastTimer = null
+const pickedResource = ref('')   // '' = 都可以
+const pickedDate = ref('')
+const pickedSlot = ref(null)
 
-// 登入：me = 目前登入的會員、token = 後端發的憑證；都存 localStorage，重整仍在。
-const me = ref(JSON.parse(localStorage.getItem('lw_me') || 'null'))
-const token = ref(localStorage.getItem('lw_token') || '')
-const loginOpen = ref(false)
-const loginEmail = ref('hero@ai-yorozuya.com') // 預填測試客，一鍵登入
-const loginPw = ref('12345678')                // 示範密碼，也先幫她填好
-const loginErr = ref('')
+const form = ref({ name: '', phone: '', note: '' })
+const submitting = ref(false)
+const formError = ref('')
 
-// 帶憑證的請求頭：登入後所有「要證明是本人」的呼叫都帶上它。
-const authHeaders = () => (token.value ? { Authorization: `Bearer ${token.value}` } : {})
-const placing = ref(false)
+// 送出成功後（或帶 ?t= 進來）看到的那張單。
+const ticket = ref(null)
+const cancelError = ref('')
+const copied = ref(false)
 
-const money = (n) => 'NT$ ' + Number(n).toLocaleString()
-const subtotal = computed(() => cart.value.reduce((s, p) => s + Number(p.unit_price), 0))
-
-function flash(msg, ms = 1800) {
-  toast.value = msg
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (toast.value = ''), ms)
-}
-function addToCart(p) {
-  cart.value.push(p)
-  cartOpen.value = true
-}
-function removeAt(i) {
-  cart.value.splice(i, 1)
-}
-function scrollTo(id) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-}
-
-// ── 登入 / 登出（真的打後端：驗雜湊密碼 → 拿憑證）──
-async function doLogin() {
-  loginErr.value = ''
+// ── 讀空格 ────────────────────────────
+async function loadSlots() {
+  loading.value = true
+  errorMsg.value = ''
   try {
-    const res = await fetch('/api/v1/members/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: loginEmail.value.trim().toLowerCase(), password: loginPw.value }),
-    })
-    if (res.status === 401) { loginErr.value = '帳號或密碼錯誤'; return }
-    if (!res.ok) { loginErr.value = '登入失敗，請確認後端有起來。'; return }
+    const res = await fetch('/api/v1/booking/slots')
+    if (!res.ok) throw new Error('slots failed')
     const data = await res.json()
-    token.value = data.access_token
-    me.value = { id: data.member.id, name: data.member.name, email: data.member.email }
-    localStorage.setItem('lw_token', token.value)
-    localStorage.setItem('lw_me', JSON.stringify(me.value))
-    loginOpen.value = false
-    flash(`歡迎，${me.value.name}`)
+    info.value = data
+    slots.value = data.slots
+    // 原本選的日期若已經沒空格，回到第一個還有空格的日期。
+    if (pickedDate.value && !dates.value.some((d) => d.date === pickedDate.value)) pickedDate.value = ''
+    if (!pickedDate.value && dates.value.length) pickedDate.value = dates.value[0].date
   } catch (e) {
-    loginErr.value = '登入失敗，請確認後端有起來。'
-    console.error(e)
-  }
-}
-function logout() {
-  me.value = null
-  token.value = ''
-  localStorage.removeItem('lw_me')
-  localStorage.removeItem('lw_token')
-}
-
-// ── 結帳 = 真的建一張訂單（沒登入先叫登入；沒金流，訂單落在「待付款」）──
-async function checkout() {
-  if (!me.value) { loginOpen.value = true; return }
-  if (!cart.value.length || placing.value) return
-  const grouped = {} // 同商品合併成 quantity
-  for (const p of cart.value) grouped[p.id] = (grouped[p.id] || 0) + 1
-  const items = Object.entries(grouped).map(([product_id, quantity]) => ({ product_id: Number(product_id), quantity }))
-  placing.value = true
-  try {
-    // 打門市 BFF 的下單端點：只送明細，下單的人由後端從憑證認定（不送 member_id）。
-    const res = await fetch('/api/v1/web/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify({ items }),
-    })
-    if (res.status === 401) {
-      // 憑證過期/失效：清掉登入狀態、叫她重新登入。
-      logout()
-      loginOpen.value = true
-      flash('登入已過期，請重新登入', 2600)
-      return
-    }
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      throw new Error(err.detail || '下單失敗')
-    }
-    const order = await res.json()
-    cart.value = []
-    cartOpen.value = false
-    flash(`訂單成立 ${order.order_no}　（回後台看得到這張「待付款」單）`, 3200)
-  } catch (e) {
-    flash('下單失敗：' + e.message, 2600)
-    console.error(e)
-  } finally {
-    placing.value = false
-  }
-}
-
-// Hero 輪播：挑幾件顏色鮮明的商品跑馬燈（換掉原本的熊）。
-const heroSkus = ['SWEAT-WINE', 'SWEAT-FOREST', 'SHORTS-NAVY', 'SWEAT-MUSTARD', 'SHORTS-BRICK']
-const heroSlides = computed(() => heroSkus.map((s) => products.value.find((p) => p.sku === s)).filter(Boolean))
-const slideIdx = ref(0)
-
-onMounted(async () => {
-  try {
-    const res = await fetch('/api/v1/products?page_size=100&active_only=true')
-    products.value = (await res.json()).items
-  } catch (e) {
-    errorMsg.value = '商品載入失敗，請確認後端有起來。'
+    errorMsg.value = '時段載入失敗,請重新整理'
     console.error(e)
   } finally {
     loading.value = false
   }
-  // 重整後拿存著的憑證去問 /me；過期/失效就自動登出（別讓畫面顯示著失效的登入狀態）。
-  if (token.value) {
-    try {
-      const r = await fetch('/api/v1/members/me', { headers: authHeaders() })
-      if (r.status === 401) logout()
-    } catch (e) { /* 後端沒起來就先留著，不誤登出 */ }
+}
+
+// 依「選的顧問」篩過的空格。
+const visibleSlots = computed(() =>
+  pickedResource.value ? slots.value.filter((s) => s.resource === pickedResource.value) : slots.value,
+)
+
+// 還有空格的日期（上方橫捲條）。
+const dates = computed(() => {
+  const map = new Map()
+  for (const s of visibleSlots.value) {
+    if (!map.has(s.date)) map.set(s.date, { date: s.date, weekday: s.weekday, count: 0 })
+    map.get(s.date).count += 1
   }
-  // 每 3.2 秒換一張
-  setInterval(() => {
-    if (heroSlides.value.length) slideIdx.value = (slideIdx.value + 1) % heroSlides.value.length
-  }, 3200)
+  return [...map.values()]
+})
+
+// 選定那天的格子（時間排序；同一個時間可能兩位顧問都有空）。
+const daySlots = computed(() =>
+  visibleSlots.value
+    .filter((s) => s.date === pickedDate.value)
+    .sort((a, b) => (a.time === b.time ? a.resource.localeCompare(b.resource) : a.time.localeCompare(b.time))),
+)
+
+const mmdd = (d) => (d ? d.slice(5).replace('-', '/') : '')
+
+function pickDate(d) {
+  pickedDate.value = d
+  pickedSlot.value = null
+}
+function pickResource(r) {
+  pickedResource.value = r
+  pickedSlot.value = null
+  if (!dates.value.some((d) => d.date === pickedDate.value)) pickedDate.value = dates.value[0]?.date || ''
+}
+function pickSlot(s) {
+  pickedSlot.value = s
+  formError.value = ''
+  setTimeout(() => document.getElementById('form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
+}
+
+// ── 送出預約 ──────────────────────────
+async function submit() {
+  formError.value = ''
+  if (!form.value.name.trim()) { formError.value = '請留下你的名字'; return }
+  if (form.value.phone.trim().length < 6) { formError.value = '請留一支能聯絡到你的手機'; return }
+  submitting.value = true
+  try {
+    const res = await fetch('/api/v1/booking/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: form.value.name.trim(),
+        phone: form.value.phone.trim(),
+        resource: pickedSlot.value.resource,
+        start: pickedSlot.value.start,
+        note: form.value.note.trim(),
+      }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      // 多半是「這個時段剛剛被約走了」——顯示後端原句、重新載入空格。
+      formError.value = data.detail || '送出失敗,請再試一次'
+      pickedSlot.value = null
+      await loadSlots()
+      return
+    }
+    ticket.value = {
+      booking: data.booking,
+      can_self_cancel: data.can_self_cancel,
+      self_cancel_hours: data.self_cancel_hours,
+    }
+    // 把憑證寫進網址：這一頁從此就是他的「我的預約」（存書籤、回頭再看都在）。
+    const url = new URL(window.location.href)
+    url.searchParams.set('t', data.cancel_token)
+    window.history.replaceState({}, '', url)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (e) {
+    formError.value = '送出失敗,請檢查網路後再試'
+    console.error(e)
+  } finally {
+    submitting.value = false
+  }
+}
+
+// ── 我的預約（?t=token）────────────────
+const myToken = () => new URL(window.location.href).searchParams.get('t') || ''
+
+async function loadTicket(token) {
+  try {
+    const res = await fetch(`/api/v1/booking/tickets/${token}`)
+    if (!res.ok) return
+    ticket.value = await res.json()
+  } catch (e) {
+    console.error(e)
+  }
+}
+
+async function cancelMine() {
+  cancelError.value = ''
+  try {
+    const res = await fetch(`/api/v1/booking/tickets/${myToken()}/cancel`, { method: 'POST' })
+    const data = await res.json()
+    if (!res.ok) { cancelError.value = data.detail || '取消失敗'; return }
+    ticket.value = data
+    await loadSlots()
+  } catch (e) {
+    cancelError.value = '取消失敗,請稍後再試'
+    console.error(e)
+  }
+}
+
+function bookAnother() {
+  const url = new URL(window.location.href)
+  url.searchParams.delete('t')
+  window.history.replaceState({}, '', url)
+  ticket.value = null
+  pickedSlot.value = null
+  form.value = { name: '', phone: '', note: '' }
+  loadSlots()
+}
+
+async function copyMyLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 1800)
+  } catch (e) {
+    console.error(e)
+  }
+}
+
+onMounted(async () => {
+  const token = myToken()
+  if (token) await loadTicket(token)
+  await loadSlots()
 })
 </script>
 
 <template>
-  <div>
-    <!-- 公告列 -->
-    <div class="anno">全站滿 NT$1,000 免運　·　新會員首購 88 折（WELCOME88）　·　7-11／全家 超商取貨</div>
-
-    <!-- Header -->
+  <div class="page">
     <header class="hd">
-      <div class="rd-wrap hd-in">
-        <a class="logo rd-serif" @click="scrollTo('top')"><img src="/bearhead.png" alt="" class="logo-img" />{{ STORE_NAME }}</a>
-        <nav class="nav">
-          <a class="nlink" @click="scrollTo('featured')">所有商品</a>
-          <template v-if="me">
-            <span class="hi">你好，{{ me.name }}</span>
-            <a class="nlink" @click="logout">登出</a>
-          </template>
-          <a v-else class="nlink" @click="loginOpen = true">登入</a>
-          <button class="cart" title="購物車" @click="cartOpen = true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-            <span v-if="cart.length" class="badge">{{ cart.length }}</span>
-          </button>
-        </nav>
+      <div class="wrap hd-in">
+        <a class="logo rd-serif" href="#top"><img src="/bearhead.png" alt="" class="logo-img" />{{ STORE_NAME }}</a>
+        <span class="hd-note">線上預約</span>
       </div>
     </header>
 
-    <main id="top">
-      <!-- Hero -->
-      <section class="rd-wrap hero-wrap">
-        <div class="hero">
-          <div class="copy">
-            <div class="rd-kicker">嚴選好物 · 安心購物</div>
-            <h1 class="rd-serif h1">嚴選好物，<br />為生活加點質感。</h1>
-            <p class="lead">我們用心挑選每一件商品，從下單到收貨都讓你安心。快速出貨，把好東西送到你手上。</p>
-            <div class="cta">
-              <a class="rd-btn" @click="scrollTo('featured')">立即選購
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
-              </a>
-              <a class="ulink" @click="flash('會員首購 88 折（示範門市）')">會員首購 88 折</a>
-            </div>
-          </div>
-          <div class="himg">
-            <img v-for="(p, i) in heroSlides" :key="p.id" :src="p.image_url" :alt="p.name" class="cslide" :class="{ on: i === slideIdx }" />
-            <div v-if="heroSlides.length > 1" class="dots">
-              <button v-for="(p, i) in heroSlides" :key="i" type="button" :class="{ on: i === slideIdx }" :aria-label="`第 ${i + 1} 張`" @click="slideIdx = i" />
-            </div>
-          </div>
+    <main id="top" class="wrap main">
+      <!-- ══ 我的預約（送出後 / 帶 ?t= 進來）══ -->
+      <section v-if="ticket" class="card done">
+        <div class="rd-kicker">我的預約</div>
+        <h1 class="rd-serif h1">
+          {{ ticket.booking.status === 'CANCELLED' ? '這筆預約已取消'
+            : ticket.booking.status === 'PENDING' ? '收到了，等我們確認'
+            : '已為你保留' }}
+        </h1>
+
+        <dl class="detail">
+          <div><dt>時間</dt><dd class="rd-num">{{ ticket.booking.date }}（{{ ticket.booking.weekday }}）{{ ticket.booking.time }}</dd></div>
+          <div><dt>顧問</dt><dd>{{ ticket.booking.resource || '—' }}</dd></div>
+          <div><dt>項目</dt><dd>{{ ticket.booking.service }}（{{ info.slot_minutes }} 分鐘）</dd></div>
+          <div><dt>姓名</dt><dd>{{ ticket.booking.customer.name }}</dd></div>
+          <div><dt>電話</dt><dd class="rd-num">{{ ticket.booking.customer.phone }}</dd></div>
+          <div v-if="ticket.booking.note"><dt>備註</dt><dd>{{ ticket.booking.note }}</dd></div>
+          <div><dt>狀態</dt><dd>{{ ticket.booking.status_display }}</dd></div>
+        </dl>
+
+        <p v-if="ticket.booking.status === 'PENDING'" class="hint">
+          我們確認後會跟你聯絡。這一頁就是你的預約憑證——存起來，隨時能回來看。
+        </p>
+
+        <p v-if="cancelError" class="err">{{ cancelError }}</p>
+
+        <div class="acts">
+          <button v-if="ticket.can_self_cancel" class="rd-btn ghost" @click="cancelMine">取消這筆預約</button>
+          <button class="rd-btn soft" @click="copyMyLink">{{ copied ? '已複製連結' : '複製這頁連結' }}</button>
+          <button class="rd-btn" @click="bookAnother">再約一個時段</button>
         </div>
+        <p v-if="!ticket.can_self_cancel && ticket.booking.status !== 'CANCELLED'" class="tiny">
+          開始前 {{ ticket.self_cancel_hours }} 小時內就不能自己取消了，要改的話直接聯絡我們。
+        </p>
       </section>
 
-      <!-- Trust strip -->
-      <section class="rd-wrap trust-wrap">
-        <div class="trust">
-          <div class="t">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-            <div><div class="tt">滿 $1,000 免運</div><div class="ts">全台宅配 / 超商</div></div>
-          </div>
-          <div class="t">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M8 14h4"/></svg>
-            <div><div class="tt">超商取貨付款</div><div class="ts">7-11 / 全家</div></div>
-          </div>
-          <div class="t">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
-            <div><div class="tt">48H 快速出貨</div><div class="ts">下單即備貨</div></div>
-          </div>
-          <div class="t">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg>
-            <div><div class="tt">電子發票</div><div class="ts">出貨自動開立</div></div>
-          </div>
-        </div>
-      </section>
+      <!-- ══ 預約流程 ══ -->
+      <template v-else>
+        <section class="hero">
+          <div class="rd-kicker">{{ info.service || '顧問服務' }} · {{ info.slot_minutes }} 分鐘</div>
+          <h1 class="rd-serif h1">挑一個時段，<br />我們把時間留給你。</h1>
+          <p class="lead">
+            線上挑格子就好，不用註冊、不用來回喬時間。
+            <template v-if="info.window.first">可約範圍：{{ mmdd(info.window.first) }} – {{ mmdd(info.window.last) }}。</template>
+          </p>
+        </section>
 
-      <!-- Featured -->
-      <section id="featured" class="rd-wrap feat-wrap">
-        <div class="sec-head">
-          <div>
-            <div class="rd-kicker" style="letter-spacing:2px;margin-bottom:6px">FEATURED</div>
-            <h2 class="rd-serif sec-h2">精選商品</h2>
-          </div>
-          <a class="ulink" @click="scrollTo('top')">回頂端</a>
-        </div>
-
-        <p v-if="loading" class="empty">載入中…</p>
+        <p v-if="loading" class="empty">時段載入中…</p>
         <p v-else-if="errorMsg" class="empty err">{{ errorMsg }}</p>
-        <p v-else-if="!products.length" class="empty">目前沒有上架商品——去後台上架幾個吧。</p>
 
-        <div v-else class="grid">
-          <article v-for="p in products" :key="p.id" class="rd-pcard">
-            <div class="media">
-              <img v-if="p.image_url" :src="p.image_url" :alt="p.name" loading="lazy" />
-              <span v-else class="initial rd-serif">{{ p.name.slice(0, 1) }}</span>
+        <template v-else>
+          <!-- 1 選顧問 -->
+          <section class="card">
+            <div class="step"><span class="num">1</span><h2 class="rd-serif h2">要找哪位顧問？</h2></div>
+            <div class="chips">
+              <button type="button" class="chip" :class="{ on: pickedResource === '' }" @click="pickResource('')">都可以</button>
+              <button
+                v-for="r in info.resources"
+                :key="r"
+                type="button"
+                class="chip"
+                :class="{ on: pickedResource === r }"
+                @click="pickResource(r)"
+              >{{ r }}</button>
             </div>
-            <div class="body">
-              <div class="name rd-serif">{{ p.name }}</div>
-              <div class="price rd-num">{{ money(p.unit_price) }}</div>
-              <button class="add-btn" @click="addToCart(p)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-                加入購物車
-              </button>
-            </div>
-          </article>
-        </div>
-      </section>
+          </section>
 
-      <!-- 會員 band -->
-      <section class="rd-wrap sub-wrap">
-        <div class="sub">
-          <div class="sub-img" />
-          <div class="sub-copy">
-            <div class="rd-kicker" style="color:var(--accent);margin-bottom:16px">MEMBER OFFER</div>
-            <h2 class="rd-serif sub-h2">加入會員 · 首購 88 折</h2>
-            <p class="sub-p">註冊會員即享首購優惠，並搶先收到新品上架與限時折扣通知。隨時可取消，購物零負擔。</p>
-            <button class="sub-btn" @click="flash('加入會員（示範門市）')">加入會員</button>
-          </div>
-        </div>
-      </section>
+          <!-- 2 選日期 + 時段 -->
+          <section class="card">
+            <div class="step"><span class="num">2</span><h2 class="rd-serif h2">哪一天、幾點？</h2></div>
+
+            <p v-if="!dates.length" class="empty">這位顧問最近沒有開放的時段了，換一位或過幾天再看看。</p>
+
+            <template v-else>
+              <div class="days">
+                <button
+                  v-for="d in dates"
+                  :key="d.date"
+                  type="button"
+                  class="day"
+                  :class="{ on: pickedDate === d.date }"
+                  @click="pickDate(d.date)"
+                >
+                  <span class="dow">{{ d.weekday }}</span>
+                  <span class="dnum rd-num">{{ mmdd(d.date) }}</span>
+                  <span class="dcnt">{{ d.count }} 格</span>
+                </button>
+              </div>
+
+              <div class="times">
+                <button
+                  v-for="s in daySlots"
+                  :key="s.resource + s.start"
+                  type="button"
+                  class="time"
+                  :class="{ on: pickedSlot && pickedSlot.start === s.start && pickedSlot.resource === s.resource }"
+                  @click="pickSlot(s)"
+                >
+                  <span class="rd-num t">{{ s.time }}</span>
+                  <span v-if="!pickedResource" class="who">{{ s.resource }}</span>
+                </button>
+              </div>
+            </template>
+          </section>
+
+          <!-- 3 留資料 -->
+          <section id="form" class="card" :class="{ dim: !pickedSlot }">
+            <div class="step"><span class="num">3</span><h2 class="rd-serif h2">留一下你的聯絡方式</h2></div>
+
+            <p v-if="pickedSlot" class="picked">
+              已選：<strong class="rd-num">{{ pickedSlot.date }}（{{ pickedSlot.weekday }}）{{ pickedSlot.time }}</strong>
+              · {{ pickedSlot.resource }} · {{ info.slot_minutes }} 分鐘
+            </p>
+            <p v-else class="hint">先在上面挑一個時段。</p>
+
+            <div class="fields">
+              <label class="field">
+                <span class="lbl">你的名字 <i>*</i></span>
+                <input v-model="form.name" type="text" maxlength="100" placeholder="王小明" :disabled="!pickedSlot" />
+              </label>
+              <label class="field">
+                <span class="lbl">手機 <i>*</i></span>
+                <input v-model="form.phone" type="tel" maxlength="30" placeholder="0912-345-678" :disabled="!pickedSlot" />
+              </label>
+              <label class="field wide">
+                <span class="lbl">想聊什麼？（選填）</span>
+                <textarea v-model="form.note" rows="3" maxlength="500" placeholder="例：想討論導入 AI 的第一步" :disabled="!pickedSlot" />
+              </label>
+            </div>
+
+            <p v-if="formError" class="err">{{ formError }}</p>
+
+            <button class="rd-btn submit" :disabled="!pickedSlot || submitting" @click="submit">
+              {{ submitting ? '送出中…' : '送出預約' }}
+            </button>
+            <p class="tiny">送出後我們會確認並跟你聯絡。開始前 {{ info.self_cancel_hours }} 小時以上都可以自己取消。</p>
+          </section>
+        </template>
+      </template>
     </main>
 
     <footer class="foot">
-      <div class="rd-wrap">
+      <div class="wrap">
         <div class="foot-brand rd-serif"><img src="/bearhead.png" alt="" class="foot-logo" />{{ STORE_NAME }}</div>
-        <p>嚴選每一件商品，安心購物、快速到貨。把好東西，送到你的日常。</p>
-        <p class="tiny">lean-web · 示範門市（登入下真單、無金流；商品／訂單走 lean-stack 後端）</p>
+        <p class="tiny">線上預約 · 不用註冊，挑格子留電話就好。</p>
       </div>
     </footer>
-
-    <!-- 購物車 drawer -->
-    <transition name="scrim">
-      <div v-if="cartOpen" class="scrim" @click="cartOpen = false" />
-    </transition>
-    <transition name="drawer">
-      <aside v-if="cartOpen" class="drawer">
-        <div class="dr-head">
-          <strong class="rd-serif">購物車</strong>
-          <button class="x" @click="cartOpen = false">✕</button>
-        </div>
-        <div v-if="cart.length" class="dr-list">
-          <div v-for="(p, i) in cart" :key="i" class="dr-item">
-            <div class="dr-thumb">
-              <img v-if="p.image_url" :src="p.image_url" :alt="p.name" />
-              <span v-else class="rd-serif">{{ p.name.slice(0, 1) }}</span>
-            </div>
-            <div class="dr-info">
-              <div class="dr-name">{{ p.name }}</div>
-              <div class="dr-price rd-num">{{ money(p.unit_price) }}</div>
-            </div>
-            <button class="dr-x" @click="removeAt(i)">移除</button>
-          </div>
-        </div>
-        <p v-else class="dr-empty">購物車還是空的</p>
-        <div class="dr-foot">
-          <div class="dr-sum"><span>小計</span><span class="rd-num">{{ money(subtotal) }}</span></div>
-          <p class="dr-who">{{ me ? `以「${me.name}」的身分結帳（無金流，訂單落待付款）` : '結帳需要先登入' }}</p>
-          <button class="rd-btn dr-checkout" :disabled="!cart.length || placing" @click="checkout">
-            {{ placing ? '下單中…' : me ? '前往結帳' : '登入並結帳' }}
-          </button>
-        </div>
-      </aside>
-    </transition>
-
-    <!-- 登入對話框（真登入：帳密送 /member/login，帳密都預填好一鍵登入）-->
-    <transition name="scrim">
-      <div v-if="loginOpen" class="scrim" @click="loginOpen = false" />
-    </transition>
-    <transition name="pop">
-      <div v-if="loginOpen" class="modal">
-        <div class="m-head"><strong class="rd-serif">會員登入</strong><button class="x" @click="loginOpen = false">✕</button></div>
-        <p class="m-hint">示範門市：帳號密碼都幫你帶好了，直接按登入。（後端真的驗密碼——雜湊比對後發憑證。）</p>
-        <label class="m-label">Email</label>
-        <input v-model="loginEmail" class="m-input" placeholder="hero@ai-yorozuya.com" @keyup.enter="doLogin" />
-        <label class="m-label">密碼</label>
-        <input v-model="loginPw" type="password" class="m-input" placeholder="12345678" @keyup.enter="doLogin" />
-        <p v-if="loginErr" class="m-err">{{ loginErr }}</p>
-        <button class="rd-btn m-btn" @click="doLogin">登入</button>
-      </div>
-    </transition>
-
-    <transition name="fade">
-      <div v-if="toast" class="toast">{{ toast }}</div>
-    </transition>
   </div>
 </template>
 
 <style scoped>
-.anno { background: var(--ink900); color: #f3ece1; text-align: center; font-size: 12.5px; padding: 8px 16px; letter-spacing: 0.02em; }
+.page { min-height: 100vh; display: flex; flex-direction: column; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 20px; width: 100%; }
 
-.hd { position: sticky; top: 0; z-index: 20; background: #fffdfa; border-bottom: 1px solid var(--line); }
-.hd-in { display: flex; align-items: center; justify-content: space-between; height: 62px; }
-.logo { display: inline-flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 600; letter-spacing: 0.02em; }
-.logo-img { height: 26px; width: auto; }
-.nav { display: flex; align-items: center; gap: 18px; }
-.nlink { font: 500 14px 'Noto Sans TC'; color: var(--ink700); }
-.nlink:hover { color: var(--accent); }
-.hi { font: 500 14px 'Noto Sans TC'; color: var(--ink900); }
-.cart { position: relative; border: 1px solid var(--line2); background: #fff; color: var(--ink900); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s; }
-.cart:hover { background: var(--cream); }
-.badge { position: absolute; top: -4px; right: -4px; background: var(--accent); color: #fff; font: 700 11px 'Plus Jakarta Sans'; min-width: 18px; height: 18px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+/* header */
+.hd { border-bottom: 1px solid var(--line); background: #fff; position: sticky; top: 0; z-index: 10; }
+.hd-in { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; }
+.logo-img { width: 28px; height: 28px; }
+.hd-note { font-size: 13px; color: var(--ink400); letter-spacing: 1px; }
 
-.hero-wrap { padding-top: 28px; }
-.hero { display: grid; grid-template-columns: 1.05fr 1fr; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); min-height: 440px; }
-.copy { background: var(--cream); padding: 64px 56px; display: flex; flex-direction: column; justify-content: center; }
-.h1 { font-weight: 500; font-size: 50px; line-height: 1.25; color: #201810; margin: 20px 0 22px; letter-spacing: 0.5px; }
-.lead { font-size: 15px; line-height: 1.85; color: var(--ink600); max-width: 380px; margin: 0 0 32px; }
-.cta { display: flex; align-items: center; gap: 18px; }
-.himg { position: relative; background: #f0efeb; overflow: hidden; }
-.cslide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; opacity: 0; transition: opacity 0.7s ease; }
-.cslide.on { opacity: 1; }
-.dots { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 7px; z-index: 2; }
-.dots button { width: 8px; height: 8px; border-radius: 999px; border: none; background: rgba(40, 30, 20, 0.28); cursor: pointer; padding: 0; transition: background 0.2s, width 0.2s; }
-.dots button.on { background: var(--accent); width: 20px; }
+.main { flex: 1; padding-top: 28px; padding-bottom: 48px; }
 
-.trust-wrap { padding-top: 22px; }
-.trust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.t { display: flex; align-items: center; gap: 12px; justify-content: center; }
-.tt { font: 600 14px 'Noto Sans TC'; }
-.ts { font: 400 11px 'Noto Sans TC'; color: var(--ink300); }
+/* hero */
+.hero { margin-bottom: 22px; }
+.h1 { font-size: 30px; line-height: 1.35; margin: 10px 0 12px; }
+.lead { color: var(--ink600); font-size: 15px; line-height: 1.75; margin: 0; }
 
-.feat-wrap { padding-top: 44px; padding-bottom: 16px; }
-.sec-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 26px; }
-.sec-h2 { font: 500 28px 'Noto Serif TC'; color: var(--ink900); margin: 0; }
-.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
-.empty { color: var(--ink400); padding: 40px 0; text-align: center; }
-.empty.err { color: #c0392b; }
+/* cards */
+.card {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--r);
+  padding: 22px; margin-bottom: 16px;
+}
+.card.dim { background: #fcfaf7; }
+.step { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.num {
+  width: 24px; height: 24px; border-radius: 100px; background: var(--accent); color: #fff;
+  font: 600 13px 'Plus Jakarta Sans', sans-serif; display: inline-flex; align-items: center; justify-content: center;
+}
+.h2 { font-size: 17px; margin: 0; }
 
-.rd-pcard { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: #fff; display: flex; flex-direction: column; transition: box-shadow 0.2s, transform 0.2s; }
-.rd-pcard:hover { box-shadow: 0 20px 44px -24px rgba(40, 30, 20, 0.45); transform: translateY(-3px); }
-.media { aspect-ratio: 1/1; background: linear-gradient(135deg, #f3ebdd, #e7d6c0); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.media img { width: 100%; height: 100%; object-fit: cover; }
-.initial { font-size: 54px; font-weight: 600; color: #cbb48f; }
-.body { padding: 15px; display: flex; flex-direction: column; gap: 9px; }
-.name { font: 600 15px 'Noto Serif TC'; color: var(--ink900); line-height: 1.35; }
-.price { font: 800 18px 'Plus Jakarta Sans'; color: var(--accent); }
-.add-btn { margin-top: 2px; border: none; background: var(--accent); color: #fff; font: 600 13.5px 'Noto Sans TC'; padding: 11px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: filter 0.15s; }
-.add-btn:hover { filter: brightness(0.94); }
+/* 顧問 chips */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1px solid var(--line2); background: #fff; color: var(--ink700);
+  font: 500 14px 'Noto Sans TC', sans-serif; padding: 9px 18px; border-radius: 100px; cursor: pointer;
+  transition: all 0.15s;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent-ink); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-.sub-wrap { padding-top: 36px; padding-bottom: 8px; }
-.sub { display: grid; grid-template-columns: 1fr 1.1fr; border-radius: var(--r); overflow: hidden; background: var(--ink900); min-height: 280px; }
-.sub-img { background: linear-gradient(135deg, #2a211a 0%, #463528 100%); }
-.sub-copy { padding: 54px 56px; display: flex; flex-direction: column; justify-content: center; color: #fff; }
-.sub-h2 { font: 500 32px/1.4 'Noto Serif TC'; margin: 0 0 16px; }
-.sub-p { font: 400 14px/1.8 'Noto Sans TC'; color: rgba(255, 255, 255, 0.7); max-width: 380px; margin: 0 0 28px; }
-.sub-btn { border: none; background: #fff; color: var(--ink900); font: 600 14px 'Noto Sans TC'; padding: 13px 28px; border-radius: 100px; cursor: pointer; width: fit-content; }
+/* 日期橫捲 */
+.days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 16px; }
+.day {
+  flex: 0 0 auto; width: 72px; padding: 10px 0; border: 1px solid var(--line2); background: #fff;
+  border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: all 0.15s;
+}
+.day:hover { border-color: var(--accent); }
+.day.on { background: var(--cream); border-color: var(--accent); }
+.dow { font-size: 12px; color: var(--ink400); }
+.dnum { font-size: 15px; font-weight: 600; color: var(--ink900); }
+.dcnt { font-size: 11px; color: var(--ink400); }
 
-.foot { margin-top: 40px; border-top: 1px solid var(--line); padding: 40px 0 48px; text-align: center; color: var(--ink600); }
-.foot-brand { display: inline-flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 600; margin-bottom: 12px; }
-.foot-logo { height: 24px; width: auto; }
-.foot p { font-size: 14px; margin: 4px 0; }
-.foot .tiny { font-size: 12px; color: var(--ink300); margin-top: 14px; }
+/* 時段 grid */
+.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.time {
+  border: 1px solid var(--line2); background: #fff; border-radius: 10px; padding: 10px 6px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; transition: all 0.15s;
+}
+.time:hover { border-color: var(--accent); }
+.time.on { background: var(--accent); border-color: var(--accent); }
+.time.on .t, .time.on .who { color: #fff; }
+.t { font-size: 15px; font-weight: 600; color: var(--ink900); }
+.who { font-size: 11px; color: var(--ink400); }
 
-/* 購物車 drawer */
-.scrim { position: fixed; inset: 0; background: rgba(30, 22, 14, 0.4); z-index: 40; }
-.drawer { position: fixed; top: 0; right: 0; z-index: 50; width: 360px; max-width: 88vw; height: 100vh; background: #fffdfa; box-shadow: -20px 0 50px -20px rgba(40, 30, 20, 0.4); display: flex; flex-direction: column; }
-.dr-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--line); }
-.dr-head strong { font-size: 18px; }
-.x { border: none; background: none; font-size: 16px; color: var(--ink400); cursor: pointer; }
-.dr-list { flex: 1; overflow: auto; padding: 8px 14px; }
-.dr-item { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-bottom: 1px solid #f1e9dc; }
-.dr-thumb { width: 46px; height: 46px; border-radius: 10px; overflow: hidden; background: linear-gradient(135deg, #f3ebdd, #e7d6c0); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #cbb48f; flex-shrink: 0; }
-.dr-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.dr-info { flex: 1; min-width: 0; }
-.dr-name { font: 500 14px 'Noto Sans TC'; color: var(--ink900); }
-.dr-price { font: 700 13px 'Plus Jakarta Sans'; color: var(--accent); margin-top: 2px; }
-.dr-x { border: none; background: none; font-size: 12px; color: var(--ink400); cursor: pointer; }
-.dr-x:hover { color: #c0392b; }
-.dr-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--ink400); }
-.dr-foot { border-top: 1px solid var(--line); padding: 18px 22px; }
-.dr-sum { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font: 600 15px 'Noto Sans TC'; }
-.dr-sum .rd-num { font-size: 20px; font-weight: 800; }
-.dr-who { font-size: 12px; color: var(--ink400); margin-bottom: 12px; }
-.dr-checkout { width: 100%; }
-.dr-checkout:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+/* 表單 */
+.picked { background: var(--cream); border-radius: 10px; padding: 10px 14px; font-size: 14px; color: var(--ink700); margin: 0 0 16px; }
+.hint { font-size: 14px; color: var(--ink400); margin: 0 0 16px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field.wide { grid-column: 1 / -1; }
+.lbl { font-size: 13px; color: var(--ink600); }
+.lbl i { color: var(--accent); font-style: normal; }
+input, textarea {
+  border: 1px solid var(--line2); border-radius: 10px; padding: 11px 13px; font: 400 15px 'Noto Sans TC', sans-serif;
+  color: var(--ink900); background: #fff; width: 100%; resize: vertical;
+}
+input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+input:disabled, textarea:disabled { background: #f6f3ee; color: var(--ink300); cursor: not-allowed; }
+.submit { width: 100%; margin-top: 18px; }
+.submit:disabled { background: var(--line2); cursor: not-allowed; }
+.tiny { font-size: 12px; color: var(--ink400); margin: 10px 0 0; line-height: 1.7; }
+.err { color: #b4342a; font-size: 14px; margin: 12px 0 0; }
+.empty { text-align: center; color: var(--ink400); padding: 32px 0; font-size: 15px; }
 
-/* 登入對話框 */
-.modal { position: fixed; z-index: 55; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 360px; max-width: 90vw; background: #fffdfa; border-radius: 16px; padding: 22px 24px; box-shadow: 0 30px 60px -20px rgba(40, 30, 20, 0.5); }
-.m-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.m-head strong { font-size: 19px; }
-.m-hint { font-size: 12.5px; color: var(--ink400); line-height: 1.6; margin-bottom: 16px; }
-.m-label { font-size: 12px; color: var(--ink3, var(--ink400)); display: block; margin-bottom: 6px; }
-.m-input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--line2); border-radius: 10px; font-size: 14px; color: var(--ink900); background: #fff; outline: none; transition: border-color 0.15s; }
-.m-input:focus { border-color: var(--accent); }
-.m-err { color: #c0392b; font-size: 13px; margin-top: 8px; }
-.m-btn { width: 100%; margin-top: 16px; }
-.pop-enter-active, .pop-leave-active { transition: opacity 0.18s, transform 0.18s; }
-.pop-enter-from, .pop-leave-to { opacity: 0; transform: translate(-50%, -46%); }
+/* 我的預約 */
+.done .h1 { font-size: 26px; margin-bottom: 18px; }
+.detail { margin: 0 0 18px; display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.detail > div { display: flex; background: #fff; }
+.detail dt { width: 88px; flex: 0 0 auto; background: var(--cream); padding: 11px 14px; font-size: 13px; color: var(--ink600); margin: 0; }
+.detail dd { flex: 1; padding: 11px 14px; margin: 0; font-size: 15px; color: var(--ink900); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.acts .rd-btn { flex: 1 1 auto; padding: 12px 20px; font-size: 14px; }
+.rd-btn.soft { background: var(--soft); color: var(--ink); }
+.rd-btn.ghost { background: #fff; color: #b4342a; border: 1px solid var(--line2); }
 
-.toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--ink900); color: #fff; padding: 11px 20px; border-radius: 999px; font-size: 14px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2); }
+/* footer */
+.foot { border-top: 1px solid var(--line); background: var(--cream); padding: 28px 0; text-align: center; }
+.foot-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
+.foot-logo { width: 22px; height: 22px; }
 
-.scrim-enter-active, .scrim-leave-active { transition: opacity 0.2s; }
-.scrim-enter-from, .scrim-leave-to { opacity: 0; }
-.drawer-enter-active, .drawer-leave-active { transition: transform 0.25s ease; }
-.drawer-enter-from, .drawer-leave-to { transform: translateX(105%); }
-.fade-enter-active, .fade-leave-active { transition: opacity 0.2s; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
-
-@media (max-width: 900px) {
-  .hero, .sub { grid-template-columns: 1fr; }
-  .copy { padding: 40px 28px; }
-  .h1 { font-size: 34px; }
-  .himg { min-height: 200px; }
-  .trust { grid-template-columns: 1fr 1fr; }
-  .grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 560px) {
+  .h1 { font-size: 25px; }
+  .fields { grid-template-columns: 1fr; }
+  .card { padding: 18px 16px; }
+  .acts .rd-btn { flex: 1 1 100%; }
 }
 </style>

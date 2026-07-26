@@ -12,7 +12,7 @@ import { ref, watch, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 // 選單 icon 一律取「同一套 lucide、視覺重量相近的實心輪廓物件」——參 top-admin 的
 // constants/icons.js（避免混入 Activity 那種稀疏脈衝線，破壞整體一致性）。
-import { ShoppingCart, Server, ChevronDown, ChevronsLeft, ChevronsRight, User } from '@lucide/vue'
+import { CalendarCheck, ShoppingCart, Server, ChevronDown, ChevronsLeft, ChevronsRight, User } from '@lucide/vue'
 import { getHealth } from '@/api'
 import HealthBadge from '@/components/HealthBadge.vue'
 // 品牌標：AI萬事屋忍者熊頭（奶油圓底徽章）。import 進來讓 vite 打包＋hash。
@@ -22,6 +22,8 @@ import bearBadge from '@/assets/bearhead_badge.png'
 // 標籤設計上限：中文 6 字（側欄寬度就是抓這個預算 + logo 一起定的）。
 // 子母結構示範：會員/商品/訂單收進「銷售管理」母選單（群組＝有 children）；背景任務是單一項。
 const nav = [
+  // 預約＝這間店的主戰場（客人自己約進來的單子），放最上面、進站預設也是它。
+  { to: '/bookings', label: '預約', icon: CalendarCheck },
   {
     label: '銷售管理',
     icon: ShoppingCart,

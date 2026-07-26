@@ -20,7 +20,11 @@ class Member(TimeStampedModel):
         INACTIVE = 'INACTIVE', '停用'
 
     name = models.CharField(max_length=100)
-    email = models.EmailField(unique=True)   # 鐵則 {一 email 一會員}
+    # 鐵則 {一 email 一會員}：有填的人一律唯一（DB 層擋，撞了 API 轉 422）。
+    # null=True 的理由（線上預約踩到的）：預約的客人**不註冊、不登入**，只留名字＋手機
+    # （見 apps/booking）——他沒有 email，但他是一位真的客人，要有檔、要接得起來。
+    # 用 NULL 而不是空字串：Postgres 的 unique 不管 NULL（多筆 NULL 合法），空字串會撞。
+    email = models.EmailField(unique=True, null=True, blank=True)
     phone = models.CharField(max_length=30, blank=True)
     # 停用不是刪——用狀態欄關閉，歷史（含他下過的訂單）都留得住。
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.ACTIVE)
