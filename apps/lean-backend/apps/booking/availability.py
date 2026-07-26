@@ -231,19 +231,22 @@ def week_grid(any_date, resource=None):
     for t in times:
         cells = []
         for day, grid in zip(days, per_day):
-            bookings, open_count, states = [], 0, set()
+            # 一格裡**每位顧問一條道**（lane）——老闆要看得出「哪一位」空著，不是只看到「空 2」。
+            # 顧問下拉選了某一位時，一格就只有一條道。
+            lanes, states = [], set()
             for row in grid['rows']:
                 cell = next((c for c in row['cells'] if c['time'] == t), None)
                 if cell is None:
                     continue
                 states.add(cell['state'])
-                if cell['state'] == 'booked':
-                    bookings.append(cell['booking'])
-                elif cell['state'] == 'open':
-                    open_count += 1
-            if bookings:
+                lanes.append({
+                    'resource': row['resource'],
+                    'state': cell['state'],
+                    'booking': cell['booking'],
+                })
+            if 'booked' in states:
                 state = 'booked'
-            elif open_count:
+            elif 'open' in states:
                 state = 'open'
             elif 'closed' in states:
                 state = 'closed'
@@ -252,8 +255,8 @@ def week_grid(any_date, resource=None):
             cells.append({
                 'date': day['date'],
                 'state': state,
-                'bookings': bookings,
-                'open_count': open_count,
+                'lanes': lanes,
+                'open_count': sum(1 for lane in lanes if lane['state'] == 'open'),
             })
         rows.append({'time': t, 'cells': cells})
 

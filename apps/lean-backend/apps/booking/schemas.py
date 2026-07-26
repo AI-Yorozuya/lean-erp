@@ -147,10 +147,17 @@ class WeekDaySchema(Schema):
     closed_note: str = ''              # 那天全店公休的原因
 
 
+class WeekLaneSchema(Schema):
+    """一格裡的一條「顧問道」：這位顧問在這個時段是什麼狀況。"""
+    resource: str
+    state: str                         # booked | open | closed | off
+    booking: BookingSchema | None = None
+
+
 class WeekCellSchema(Schema):
     date: str
-    state: str                         # booked | open | closed | off
-    bookings: list[BookingSchema] = []  # 同一格可能不只一位顧問被約
+    state: str                         # 整格的聚合狀態（給底色用）
+    lanes: list[WeekLaneSchema] = []   # 每位顧問一條（選了單一顧問就只有一條）
     open_count: int = 0                # 還有幾位顧問空著
 
 

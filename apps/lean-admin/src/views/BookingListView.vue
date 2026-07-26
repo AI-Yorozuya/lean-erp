@@ -176,20 +176,20 @@ async function loadWeek() {
   }
 }
 
-// 一格的樣子：有人約＝實心可點、空著＝乾淨、公休/關班＝斜線、不排班＝留白。
-const CELL_CLASS = {
-  booked: 'bg-primary/10 border-primary/30 hover:bg-primary/20 cursor-pointer',
-  open: 'bg-card border-border',
-  closed: 'cell-closed border-border',
-  off: 'bg-muted/30 border-transparent',
+// 一條顧問道的樣子（有人約的那條用 chipClass）：
+//   空著＝乾淨可約、公休/關班＝斜線、不排班＝淡到幾乎看不見（存在但不是選項）。
+const LANE_CLASS = {
+  open: 'bg-card border-border text-muted-foreground/70',
+  closed: 'cell-closed border-border text-muted-foreground/60',
+  off: 'bg-muted/20 border-transparent text-muted-foreground/35',
 }
 // 已到店/爽約是「已經過去的事」——字灰一階，不跟今天要處理的單搶注意力。
 const chipClass = (b) =>
   b.status === 'ARRIVED' || b.status === 'NO_SHOW'
-    ? 'bg-muted text-muted-foreground'
+    ? 'bg-muted border-border text-muted-foreground'
     : b.status === 'PENDING'
-      ? 'bg-primary text-primary-foreground'
-      : 'bg-primary/20 text-foreground'
+      ? 'bg-primary border-primary text-primary-foreground'   // 待確認＝最搶眼（你還沒處理）
+      : 'bg-primary/15 border-primary/40 text-foreground'     // 已預約＝確定了，安靜一點
 
 function switchView(mode) {
   viewMode.value = mode
@@ -438,48 +438,56 @@ async function removeClosedDate(c) {
         <!-- ══ 行事曆：Y 軸時間 × X 軸日期（一次一週）══ -->
         <div v-if="viewMode === 'calendar'" class="scroll-thin min-h-0 flex-1 overflow-auto rounded-lg border">
           <table class="w-full border-separate border-spacing-0">
+            <!-- sticky 的表頭與時間欄一律**實色底**（半透明會透出下面滑過的格子）-->
             <thead>
               <tr>
-                <th class="bg-muted/40 sticky left-0 top-0 z-20 w-16 border-b border-r p-2 text-xs font-medium"></th>
+                <th class="bg-muted sticky left-0 top-0 z-30 w-16 border-b border-r p-2 text-xs font-medium"></th>
                 <th
                   v-for="d in week.days"
                   :key="d.date"
-                  :class="['sticky top-0 z-10 border-b border-r p-2 text-center text-xs font-medium last:border-r-0',
-                           isToday(d.date) ? 'bg-primary/10' : 'bg-muted/40']"
+                  class="bg-muted sticky top-0 z-20 border-b border-r p-2 text-center text-xs font-medium last:border-r-0"
                 >
-                  <div :class="isToday(d.date) ? 'text-primary' : ''">{{ d.weekday }}</div>
-                  <div class="text-muted-foreground tabular-nums">{{ d.label }}</div>
+                  <div :class="isToday(d.date) ? 'text-primary font-semibold' : ''">{{ d.weekday }}</div>
+                  <div :class="['tabular-nums', isToday(d.date) ? 'text-primary' : 'text-muted-foreground']">{{ d.label }}</div>
                   <div v-if="d.closed_note" class="text-destructive mt-0.5 truncate font-normal">{{ d.closed_note }}</div>
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="row in week.rows" :key="row.time">
-                <th class="bg-card sticky left-0 z-10 w-16 border-b border-r p-1 text-right align-top text-xs font-normal tabular-nums">
+                <th class="bg-card sticky left-0 z-20 w-16 border-b border-r p-1 text-right align-top text-xs font-normal tabular-nums">
                   {{ row.time }}
                 </th>
-                <td v-for="cell in row.cells" :key="cell.date" class="border-b border-r p-1 align-top last:border-r-0">
-                  <div
-                    :class="['flex min-h-11 flex-col justify-center gap-0.5 rounded border p-1 text-xs transition-colors', CELL_CLASS[cell.state]]"
-                    :title="cell.state === 'open' ? `還有 ${cell.open_count} 位顧問可以約`
-                      : cell.state === 'closed' ? '公休／這段班表關掉了'
-                      : cell.state === 'off' ? '這個時間不排班' : ''"
-                  >
-                    <!-- 有人約：一個客人一顆，點下去處理那張單 -->
-                    <button
-                      v-for="b in cell.bookings"
-                      :key="b.id"
-                      type="button"
-                      :class="['flex cursor-pointer items-center gap-1 truncate rounded px-1.5 py-0.5 text-left', chipClass(b)]"
-                      :title="`${b.time} ${b.resource} · ${b.customer.name}（${b.status_display}）· 點一下處理`"
-                      @click="cellBooking = b"
-                    >
-                      <span class="truncate font-medium">{{ b.customer.name }}</span>
-                      <span class="truncate opacity-70">{{ b.resource }}</span>
-                    </button>
-                    <!-- 還空著的位子（沒人約就只有這行）-->
-                    <span v-if="cell.open_count" class="text-muted-foreground/60 px-1.5 whitespace-nowrap">空 {{ cell.open_count }}</span>
-                    <span v-else-if="cell.state === 'closed'" class="text-muted-foreground/60 px-1.5">休</span>
+                <td
+                  v-for="cell in row.cells"
+                  :key="cell.date"
+                  :class="['border-b border-r p-1 align-top last:border-r-0', isToday(cell.date) ? 'bg-primary/5' : '']"
+                >
+                  <!-- 一格 = **每位顧問一條道**；選了單一顧問就只有一條。
+                       空著的道也照樣畫出來——「哪一位有空」要一眼看得出來，不是只看到「空 2」。 -->
+                  <div class="flex flex-col gap-0.5">
+                    <template v-for="lane in cell.lanes" :key="lane.resource">
+                      <button
+                        v-if="lane.state === 'booked'"
+                        type="button"
+                        :class="['flex h-6 w-full cursor-pointer items-center gap-1 truncate rounded border px-1.5 text-left text-xs', chipClass(lane.booking)]"
+                        :title="`${row.time} ${lane.resource} · ${lane.booking.customer.name}（${lane.booking.status_display}）· 點一下處理`"
+                        @click="cellBooking = lane.booking"
+                      >
+                        <span class="truncate font-medium">{{ lane.booking.customer.name }}</span>
+                        <span class="shrink-0 text-[10px] opacity-70">{{ lane.resource }}</span>
+                      </button>
+                      <div
+                        v-else
+                        :class="['flex h-6 items-center rounded border px-1.5 text-[10px]', LANE_CLASS[lane.state]]"
+                        :title="lane.state === 'open' ? `${lane.resource} 這格空著，客人可以約`
+                          : lane.state === 'closed' ? `${lane.resource} 公休／這段班表關掉了`
+                          : `${lane.resource} 這個時間不排班`"
+                      >
+                        <span class="truncate">{{ lane.resource }}</span>
+                        <span v-if="lane.state === 'closed'" class="ml-auto shrink-0">休</span>
+                      </div>
+                    </template>
                   </div>
                 </td>
               </tr>
