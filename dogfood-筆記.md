@@ -240,3 +240,23 @@ booking.md 的**五幕骨架是對的**（接單→開窗→開放時段→不�
 - 已修：寬度改吃內容（拿掉 `w-40`/`w-32`）＋ `pr-4` → 字↔箭頭 8px、箭頭↔邊界 17px。
 - 通則：`justify-between` 只在「寬度確實要撐滿」時才用；下拉的寬度該吃內容，
   不然多出來的空白全落在字與箭頭之間。**眼睛說「太靠邊」時，量一下兩側的數字再改**。
+
+---
+
+## 資產化（作者指令：「你要記得等下要回頭修這些 ui 然後你要長出這些 ui skill」）
+
+修好畫面不算完成，教訓變成資產才算。這輪做了三件：
+
+1. **`ui-待修清單.md`**（本 repo，已 commit）：這輪發現但沒動手的 UI 問題，分後台行事曆／清單／客人頁／
+   班表 dialog／前台預約頁／全站六區，共 20 項（含成因，不只現象）。回頭修從這裡拿。
+2. **`~/.claude/skills/erp-admin-ui/SKILL.md` 長出四節新規則**（skill 是使用者層、跨 repo 生效）：
+   - 「Reusable components」開頭加**先 `ls src/components/ui/`**——那組 shadcn 元件沒人用過所以 grep 不到，
+     我就土炮了三輪（卡點 18）。
+   - 新增 **Scheduling / calendar views** 一節：命名要用業主的詞、時間 Y／日期 X／resource 是 lane 不是軸、
+     空與公休都要畫、不要圖例、步進器單位要跟 picker 一致、sticky 一律實色、格子尺寸建議值。
+   - 新增 **Native form controls — don't**：date/month input 語系不受控、select 箭頭位置不受控。
+   - 新增 **Measure before you "fix" spacing**：附上這次的實測數字（13px vs 46px ＝ `w-40` + justify-between
+     的鍋，不是 padding），提醒憑感覺改會多花一輪。
+   - Anti-patterns 補三條（土炮既有元件、留著種子的選單/前台、加畫面上已有資訊的控制項）；
+     出貨前檢查清單從 7 項擴到 11 項。
+3. **長期記憶**兩條（`~/.claude/projects/.../memory/`）：對話裡 review 計畫、UI 教訓即時回寫 skill。

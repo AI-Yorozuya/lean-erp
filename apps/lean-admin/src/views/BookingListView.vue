@@ -487,11 +487,11 @@ async function removeClosedDate(c) {
             <!-- sticky 的表頭與時間欄一律**實色底**（半透明會透出下面滑過的格子）-->
             <thead>
               <tr>
-                <th class="bg-muted sticky left-0 top-0 z-30 w-16 border-b border-r p-2 text-xs font-medium"></th>
+                <th class="bg-muted sticky left-0 top-0 z-30 w-20 border-b border-r p-2 text-xs font-medium"></th>
                 <th
                   v-for="d in week.days"
                   :key="d.date"
-                  class="bg-muted sticky top-0 z-20 border-b border-r p-2 text-center text-xs font-medium last:border-r-0"
+                  class="bg-muted sticky top-0 z-20 min-w-28 border-b border-r p-2.5 text-center text-xs font-medium last:border-r-0"
                 >
                   <div :class="isToday(d.date) ? 'text-primary font-semibold' : ''">{{ d.weekday }}</div>
                   <div :class="['tabular-nums', isToday(d.date) ? 'text-primary' : 'text-muted-foreground']">{{ d.label }}</div>
@@ -501,22 +501,22 @@ async function removeClosedDate(c) {
             </thead>
             <tbody>
               <tr v-for="row in week.rows" :key="row.time">
-                <th class="bg-card sticky left-0 z-20 w-16 border-b border-r p-1 text-right align-top text-xs font-normal tabular-nums">
+                <th class="bg-card sticky left-0 z-20 w-20 border-b border-r p-1.5 text-right align-top text-xs font-normal tabular-nums">
                   {{ row.time }}
                 </th>
                 <td
                   v-for="cell in row.cells"
                   :key="cell.date"
-                  :class="['border-b border-r p-1 align-top last:border-r-0', isToday(cell.date) ? 'bg-primary/5' : '']"
+                  :class="['border-b border-r p-1.5 align-top last:border-r-0', isToday(cell.date) ? 'bg-primary/5' : '']"
                 >
                   <!-- 一格 = **每位顧問一條道**；選了單一顧問就只有一條。
                        空著的道也照樣畫出來——「哪一位有空」要一眼看得出來，不是只看到「空 2」。 -->
-                  <div class="flex flex-col gap-0.5">
+                  <div class="flex flex-col gap-1">
                     <template v-for="lane in cell.lanes" :key="lane.resource">
                       <button
                         v-if="lane.state === 'booked'"
                         type="button"
-                        :class="['flex h-6 w-full cursor-pointer items-center gap-1 truncate rounded border px-1.5 text-left text-xs', chipClass(lane.booking)]"
+                        :class="['flex h-8 w-full cursor-pointer items-center gap-1 truncate rounded border px-2 text-left text-xs', chipClass(lane.booking)]"
                         :title="`${row.time} ${lane.resource} · ${lane.booking.customer.name}（${lane.booking.status_display}）· 點一下處理`"
                         @click="cellBooking = lane.booking"
                       >
@@ -525,7 +525,7 @@ async function removeClosedDate(c) {
                       </button>
                       <div
                         v-else
-                        :class="['flex h-6 items-center rounded border px-1.5 text-[10px]', LANE_CLASS[lane.state]]"
+                        :class="['flex h-8 items-center rounded border px-2 text-[11px]', LANE_CLASS[lane.state]]"
                         :title="lane.state === 'open' ? `${lane.resource} 這格空著，客人可以約`
                           : lane.state === 'closed' ? `${lane.resource} 公休／這段班表關掉了`
                           : `${lane.resource} 這個時間不排班`"
