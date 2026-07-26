@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input'
 import Pagination from '@/components/Pagination.vue'
 import DataTable from '@/components/DataTable.vue'
 import DatePicker from '@/components/DatePicker.vue'
+import MonthPicker from '@/components/MonthPicker.vue'
 import { TableCell } from '@/components/ui/table'
 import {
   Dialog,
@@ -103,8 +104,7 @@ function search() { keyword.value = searchInput.value.trim(); page.value = 1; lo
 function selectResource(r) {
   resourceFilter.value = r
   page.value = 1
-  load()
-  if (viewMode.value === 'calendar') loadWeek()   // 顧問篩選對兩種檢視都生效
+  load()   // 顧問篩選只影響清單（行事曆一律顯示全部顧問的道）
 }
 function onDateChange() { page.value = 1; load() }
 function clearFilters() {
@@ -156,6 +156,15 @@ function shiftWeek(n) {
   anchorDate.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
   loadWeek()
 }
+// 選月 picker 顯示的月份（＝目前這一週落在哪個月，用週一那天算）。
+const anchorMonth = computed(() => (week.value.start || anchorDate.value).slice(0, 7))
+// 選了某個月 → 跳到那個月的第一週（是本月就跳回今天那一週）。
+function pickMonth(ym) {
+  if (!ym) return
+  anchorDate.value = ym === isoToday().slice(0, 7) ? isoToday() : `${ym}-01`
+  loadWeek()
+}
+
 // 今天在不在畫面上這一週（決定要不要顯示「回到本週」）。
 const isThisWeek = computed(() => {
   const t = isoToday()
@@ -167,7 +176,8 @@ async function loadWeek() {
   weekLoading.value = true
   errorMsg.value = ''
   try {
-    week.value = await getWeekGrid({ date: anchorDate.value, resource: resourceFilter.value })
+    // 行事曆不吃顧問篩選：每一格都要有全部顧問的道（顧問篩選只在清單那邊用）。
+    week.value = await getWeekGrid({ date: anchorDate.value })
   } catch (e) {
     errorMsg.value = '行事曆載入失敗,請稍後再試'
     console.error(e)
@@ -351,29 +361,18 @@ async function removeClosedDate(c) {
             >{{ fmtCount(statusCount(tab.key)) }}</span>
           </button>
         </template>
-        <!-- 行事曆：日期 picker（前後翻一週）＋ 顧問下拉，就佔這一區 -->
+        <!-- 行事曆：選月 picker（粗調）＋ 左右箭頭翻週（細調）。顧問不做篩選——每格都有全部顧問的道。 -->
         <div v-else class="flex flex-wrap items-center gap-2 px-4 py-2.5">
           <div class="border-input flex items-center overflow-hidden rounded-md border">
             <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="前一週" @click="shiftWeek(-1)">
               <ChevronLeft class="size-4" />
             </button>
-            <div class="w-36"><DatePicker v-model="anchorDate" bare @update:model-value="loadWeek" /></div>
+            <MonthPicker :model-value="anchorMonth" @update:model-value="pickMonth" />
             <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="後一週" @click="shiftWeek(1)">
               <ChevronRight class="size-4" />
             </button>
           </div>
 
-          <!-- 顧問：下拉，預設全部 -->
-          <select
-            :value="resourceFilter"
-            class="border-input bg-background h-9 cursor-pointer rounded-md border px-3 text-sm"
-            @change="selectResource($event.target.value)"
-          >
-            <option value="">全部顧問</option>
-            <option v-for="r in resources" :key="r" :value="r">{{ r }}</option>
-          </select>
-
-          <span class="text-muted-foreground text-sm tabular-nums">{{ week.start }} – {{ week.end }}</span>
           <Button v-if="!isThisWeek" variant="ghost" size="sm" class="text-muted-foreground" @click="anchorDate = isoToday(); loadWeek()">回到本週</Button>
         </div>
 
