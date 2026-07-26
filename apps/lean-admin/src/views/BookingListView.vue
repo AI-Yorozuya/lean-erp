@@ -403,19 +403,15 @@ async function removeClosedDate(c) {
             </button>
           </div>
 
-          <!-- 月內換週（箭頭是換月，所以週要能單獨挑）-->
-          <div class="flex flex-wrap items-center gap-1">
-            <button
-              v-for="w in weeksOfMonth"
-              :key="w.start"
-              type="button"
-              :class="[
-                'cursor-pointer rounded-full border px-2.5 py-1 text-xs tabular-nums transition-colors',
-                week.start === w.start ? 'border-primary bg-primary text-primary-foreground' : 'border-input text-muted-foreground hover:bg-accent',
-              ]"
-              @click="pickWeek(w.start)"
-            >{{ w.label }}</button>
-          </div>
+          <!-- 月內換週：下拉選單（箭頭是換月，所以週要能單獨挑）-->
+          <select
+            :value="week.start"
+            class="border-input bg-background h-9 cursor-pointer rounded-md border px-3 text-sm tabular-nums"
+            title="這個月的哪一週"
+            @change="pickWeek($event.target.value)"
+          >
+            <option v-for="w in weeksOfMonth" :key="w.start" :value="w.start">{{ w.label }}</option>
+          </select>
 
           <Button v-if="!isThisWeek" variant="ghost" size="sm" class="text-muted-foreground" @click="anchorDate = isoToday(); loadWeek()">回到本週</Button>
         </div>
