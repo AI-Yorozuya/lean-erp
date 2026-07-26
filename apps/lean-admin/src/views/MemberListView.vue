@@ -1,7 +1,8 @@
 <script setup>
-// 會員列表（認識積木「表層」最單純的一頁）。規則見 intents/會員管理.md。
-// 刻意做到最小：只有 讀清單 ＋ 搜尋 ＋ 分頁。新增、狀態、編輯、刪除、篩選都「留白」——
-// 那些正是「你試」：學員看著缺口，指名讓 AI 補上（見 teaching/認識積木.md）。
+// 客人（＝後端 Member；預約第一次來順手建檔）。規則見 intents/會員管理.md。
+// 這頁是「客戶帳」的入口（第五幕播種的鉤子）：對預約店，重點不是 email——
+// 是**來過幾次、上次什麼時候、爽約幾次**（常爽約的客人看得出來＝訂金升級鉤的證據）。
+// 仍刻意留白：沒有新增/編輯/停用、沒有操作欄——那些是「你試」的缺口，學員指名讓 AI 補。
 import { computed, onMounted, ref } from 'vue'
 import { Search } from '@lucide/vue'
 import { listMembers } from '@/api/member'
@@ -16,12 +17,14 @@ const searchInput = ref('')
 const loading = ref(false)
 const errorMsg = ref('')
 
-// 欄位定義（餵給 DataTable）。email 吃剩餘寬度。刻意沒有狀態欄、沒有操作欄——留給學員指名補。
+// 欄位定義（餵給 DataTable）。姓名吃剩餘寬度。email 拿掉了——預約客人不註冊，那欄永遠是空的。
 const columns = [
-  { label: '姓名', width: 'w-40' },
-  { label: 'email' },
+  { label: '姓名' },
   { label: '電話', width: 'w-36' },
-  { label: '註冊日期', width: 'w-32', align: 'center' },
+  { label: '來過幾次', width: 'w-24', align: 'center' },
+  { label: '爽約', width: 'w-20', align: 'center' },
+  { label: '上次預約', width: 'w-28', align: 'center' },
+  { label: '建檔日期', width: 'w-28', align: 'center' },
 ]
 
 // 分頁（客戶端；整包載入後切頁）。每頁筆數可調（分頁最右邊的選單）。
@@ -68,13 +71,19 @@ onMounted(load)
         </div>
       </div>
 
-      <!-- 表格：最單純的讀清單（沒有狀態欄、沒有操作欄；那些是「你試」的缺口）。 -->
+      <!-- 表格：客戶帳一眼看（沒有操作欄；編輯/停用是「你試」的缺口）。 -->
       <DataTable :items="pagedMembers" :columns="columns" :loading="loading">
         <template #row="{ item: m }">
           <TableCell class="font-medium">{{ m.name }}</TableCell>
-          <TableCell>{{ m.email }}</TableCell>
-          <TableCell>{{ m.phone || '—' }}</TableCell>
-          <TableCell class="tabular-nums">{{ m.registered_at }}</TableCell>
+          <TableCell class="tabular-nums">{{ m.phone || '—' }}</TableCell>
+          <TableCell class="text-center tabular-nums">{{ m.visit_count || '—' }}</TableCell>
+          <TableCell class="text-center tabular-nums">
+            <span :class="m.no_show_count ? 'text-destructive font-medium' : 'text-muted-foreground'">
+              {{ m.no_show_count || '—' }}
+            </span>
+          </TableCell>
+          <TableCell class="text-center tabular-nums">{{ m.last_booking_at || '—' }}</TableCell>
+          <TableCell class="text-center tabular-nums">{{ m.registered_at }}</TableCell>
         </template>
         <template #empty>還沒有客人——有人在預約頁約了第一格，這裡就會有人</template>
       </DataTable>

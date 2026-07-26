@@ -29,6 +29,7 @@ const formError = ref('')
 
 // 送出成功後（或帶 ?t= 進來）看到的那張單。
 const ticket = ref(null)
+const ticketGone = ref(false)   // ?t= 連結失效（打錯/單子不在了）——要講清楚，不能靜靜退回預約流程
 const cancelError = ref('')
 const copied = ref(false)
 
@@ -58,19 +59,34 @@ const visibleSlots = computed(() =>
   pickedResource.value ? slots.value.filter((s) => s.resource === pickedResource.value) : slots.value,
 )
 
+// 「都可以」＝客人不在意誰接——同一時間兩位都有空就只出**一顆**（按鈕直接少一半），
+// 送出時就指派那位。指定了顧問才逐位顯示。
+const slotPool = computed(() => {
+  if (pickedResource.value) return visibleSlots.value
+  const seen = new Set()
+  const out = []
+  for (const s of visibleSlots.value) {
+    const key = `${s.date} ${s.time}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(s)
+  }
+  return out
+})
+
 // 還有空格的日期（上方橫捲條）。
 const dates = computed(() => {
   const map = new Map()
-  for (const s of visibleSlots.value) {
+  for (const s of slotPool.value) {
     if (!map.has(s.date)) map.set(s.date, { date: s.date, weekday: s.weekday, count: 0 })
     map.get(s.date).count += 1
   }
   return [...map.values()]
 })
 
-// 選定那天的格子（時間排序；同一個時間可能兩位顧問都有空）。
+// 選定那天的格子（時間排序）。
 const daySlots = computed(() =>
-  visibleSlots.value
+  slotPool.value
     .filter((s) => s.date === pickedDate.value)
     .sort((a, b) => (a.time === b.time ? a.resource.localeCompare(b.resource) : a.time.localeCompare(b.time))),
 )
@@ -142,7 +158,14 @@ const myToken = () => new URL(window.location.href).searchParams.get('t') || ''
 async function loadTicket(token) {
   try {
     const res = await fetch(`/api/v1/booking/tickets/${token}`)
-    if (!res.ok) return
+    if (!res.ok) {
+      // 連結失效（網址少貼一段、或單子不在了）——說一聲、把壞掉的 ?t 拿掉，再讓他往下約。
+      ticketGone.value = true
+      const url = new URL(window.location.href)
+      url.searchParams.delete('t')
+      window.history.replaceState({}, '', url)
+      return
+    }
     ticket.value = await res.json()
   } catch (e) {
     console.error(e)
@@ -181,6 +204,38 @@ async function copyMyLink() {
   } catch (e) {
     console.error(e)
   }
+}
+
+// ── 加入行事曆（.ics）──客人約完最常想做的下一件事。
+// 檔案就地生成（浮動本地時間——單一時區的台灣生意夠用，不搞 TZID）。
+function icsStamp(dateStr, timeStr, addMin = 0) {
+  const [y, mo, d] = dateStr.split('-').map(Number)
+  const [h, mi] = timeStr.split(':').map(Number)
+  const t = new Date(y, mo - 1, d, h, mi + addMin)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}T${p(t.getHours())}${p(t.getMinutes())}00`
+}
+function downloadIcs() {
+  const b = ticket.value.booking
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    `PRODID:-//${STORE_NAME}//booking//ZH`,
+    'BEGIN:VEVENT',
+    `UID:${myToken() || b.id}@booking`,
+    `DTSTART:${icsStamp(b.date, b.time)}`,
+    `DTEND:${icsStamp(b.date, b.time, info.value.slot_minutes || 30)}`,
+    `SUMMARY:${b.service}｜${STORE_NAME}`,
+    `DESCRIPTION:${b.resource ? `顧問 ${b.resource}\\n` : ''}我的預約：${window.location.href}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ]
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `預約-${b.date}.ics`
+  a.click()
+  URL.revokeObjectURL(a.href)
 }
 
 onMounted(async () => {
@@ -227,6 +282,7 @@ onMounted(async () => {
 
         <div class="acts">
           <button v-if="ticket.can_self_cancel" class="rd-btn ghost" @click="cancelMine">取消這筆預約</button>
+          <button v-if="ticket.booking.status !== 'CANCELLED'" class="rd-btn soft" @click="downloadIcs">加入行事曆</button>
           <button class="rd-btn soft" @click="copyMyLink">{{ copied ? '已複製連結' : '複製這頁連結' }}</button>
           <button class="rd-btn" @click="bookAnother">再約一個時段</button>
         </div>
@@ -237,6 +293,9 @@ onMounted(async () => {
 
       <!-- ══ 預約流程 ══ -->
       <template v-else>
+        <p v-if="ticketGone" class="notice">
+          這個預約連結已失效或不存在——可能網址少貼了一段。想確認原本那筆的話直接聯絡我們；也可以往下再約一個時段。
+        </p>
         <section class="hero">
           <div class="rd-kicker">{{ info.service || '顧問服務' }} · {{ info.slot_minutes }} 分鐘</div>
           <h1 class="rd-serif h1">挑一個時段，<br />我們把時間留給你。</h1>
@@ -289,6 +348,7 @@ onMounted(async () => {
               </div>
 
               <div class="times">
+                <!-- 「都可以」時同一時間只出一顆（誰接由我們排），所以不再逐顆標顧問名 -->
                 <button
                   v-for="s in daySlots"
                   :key="s.resource + s.start"
@@ -298,7 +358,6 @@ onMounted(async () => {
                   @click="pickSlot(s)"
                 >
                   <span class="rd-num t">{{ s.time }}</span>
-                  <span v-if="!pickedResource" class="who">{{ s.resource }}</span>
                 </button>
               </div>
             </template>
@@ -434,6 +493,10 @@ input:disabled, textarea:disabled { background: #f6f3ee; color: var(--ink300); c
 .tiny { font-size: 12px; color: var(--ink400); margin: 10px 0 0; line-height: 1.7; }
 .err { color: #b4342a; font-size: 14px; margin: 12px 0 0; }
 .empty { text-align: center; color: var(--ink400); padding: 32px 0; font-size: 15px; }
+.notice {
+  background: var(--cream); border: 1px solid var(--line2); border-radius: 12px;
+  padding: 12px 16px; font-size: 14px; color: var(--ink700); margin: 0 0 18px; line-height: 1.7;
+}
 
 /* 我的預約 */
 .done .h1 { font-size: 26px; margin-bottom: 18px; }

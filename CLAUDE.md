@@ -16,7 +16,7 @@
 | `apps/lean-admin` | 管理後台（auth 之後長在這） | Vue 3 + Vite（:5174） |
 | `apps/lean-web` | 對外預約頁（客人免註冊挑時段→約課→憑連結自助取消） | Vue 3 + Vite（:5175） |
 
-> **main＝預約垂直**（2026-07-27 拍板：智能萬事屋 dogfood 出貨後，main 就是預約 canonical）。`lean-web`＝單頁預約前台（`App.vue`）：選顧問→挑格→留名字＋手機（**免註冊、不登入**）→ 送出建單、首次順手建客戶檔，憑 `cancel_token` 連結查看/自助取消；空格由 `apps/booking/availability.py` 算（班表−公休−已約−過去−lead time）。後台 lean-admin＝**行事曆優先**（Y=時間 × X=日期、一週一頁、顧問=lane）＋清單第二檢視＋班表/公休 dialog。示範 loop：「前台約一格→後台行事曆跳出來」＋「後台改班表→前台空格變」。seed：`seed_booking` 灌示範班表；`seed_demo` 照舊灌測試客＋商品（零售模組後台用，測試客 `hero@ai-yorozuya.com` / 密碼 `12345678`）。**零售門市 loop 已從 lean-web 退場**——`apps/web` BFF（`POST /web/orders`）、會員登入（`POST /members/login`）、商品/訂單後台頁與 route 全保留（只收掉 nav），要示範電商味隨時掛回。兩個前端都打 `/api/v1`。
+> **main＝預約垂直**（2026-07-27 拍板：智能萬事屋 dogfood 出貨後，main 就是預約 canonical）。`lean-web`＝單頁預約前台（`App.vue`）：選顧問→挑格→留名字＋手機（**免註冊、不登入**）→ 送出建單、首次順手建客戶檔，憑 `cancel_token` 連結查看/自助取消；空格由 `apps/booking/availability.py` 算（班表−公休−已約−過去−lead time）。後台 lean-admin＝**行事曆優先**（Y=時間 × X=日期、一週一頁、顧問=lane）＋清單第二檢視＋班表/公休 dialog。示範 loop：「前台約一格→後台行事曆跳出來」＋「後台改班表→前台空格變」。seed：entrypoint（DEBUG）跑 `seed_booking` 灌示範班表（冪等）；`seed_demo`（hero 測試客＋商品，零售 demo 用，密碼 `12345678`）**改手動跑**、開機不再自動灌——預約店的客人頁不該混進門市訪客。**零售門市 loop 已從 lean-web 退場**——`apps/web` BFF（`POST /web/orders`）、會員登入（`POST /members/login`）、商品/訂單後台頁與 route 全保留（只收掉 nav），要示範電商味隨時掛回。兩個前端都打 `/api/v1`。
 
 `infra/` = 部署層（terraform 一台 EC2 + 整套 prod compose + nginx）。`intents/` = 規則先於 code。
 

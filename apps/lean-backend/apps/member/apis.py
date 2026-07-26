@@ -14,6 +14,7 @@
 - {登入才是本人}   → /login 驗雜湊密碼發憑證；/me 靠 member_auth 守衛（見 auth.py）。
 """
 from django.db import IntegrityError
+from django.db.models import Count, Max, Q
 from django.shortcuts import get_object_or_404
 from ninja import Router
 from ninja.errors import HttpError
@@ -59,8 +60,16 @@ def me(request):
 
 @router.get('', response=MemberListSchema)
 def list_members(request, page: int = 1, page_size: int = 10, search: str = '', status: str = ''):
-    """search 模糊搜姓名，status 精準篩（ACTIVE/INACTIVE），page/page_size 分頁。"""
-    qs = Member.objects.order_by('name')
+    """search 模糊搜姓名，status 精準篩（ACTIVE/INACTIVE），page/page_size 分頁。
+
+    客戶帳三欄用 annotate 算（來過幾次/爽約幾次/上次預約）——這頁是「客戶帳」的入口，
+    不只是名單（狀態值直接寫字串，避免 member↔booking 的 import 綁死）。
+    """
+    qs = Member.objects.order_by('name').annotate(
+        visit_count=Count('bookings', filter=Q(bookings__status='ARRIVED')),
+        no_show_count=Count('bookings', filter=Q(bookings__status='NO_SHOW')),
+        last_booking_at=Max('bookings__start', filter=~Q(bookings__status='CANCELLED')),
+    )
     if search:
         qs = qs.filter(name__icontains=search)
     if status:

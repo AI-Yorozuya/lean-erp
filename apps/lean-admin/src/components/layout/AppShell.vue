@@ -15,6 +15,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { CalendarCheck, Users, ChevronDown, ChevronsLeft, ChevronsRight, User } from '@lucide/vue'
 import { getHealth } from '@/api'
 import HealthBadge from '@/components/HealthBadge.vue'
+import Toaster from '@/components/Toaster.vue'
 // 品牌標：忍者熊頭徽章（換店名時改下面 template 的字；圖要換就換這個 import）。
 import bearBadge from '@/assets/bearhead_badge.png'
 
@@ -246,6 +247,9 @@ onBeforeUnmount(() => {
         <slot />
       </main>
     </div>
+
+    <!-- 頁面級錯誤/提示（浮出，不塞頁面頂端）-->
+    <Toaster />
   </div>
 </template>
 

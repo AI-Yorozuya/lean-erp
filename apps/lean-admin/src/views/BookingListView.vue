@@ -33,6 +33,7 @@ import DatePicker from '@/components/DatePicker.vue'
 import MonthPicker from '@/components/MonthPicker.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { TableCell } from '@/components/ui/table'
+import { toast } from '@/lib/toast'
 import {
   Dialog,
   DialogContent,
@@ -78,7 +79,6 @@ const ALL = 'ALL'
 
 const bookings = ref([])
 const loading = ref(false)
-const errorMsg = ref('')
 
 const statusTabs = [
   { key: 'all', label: '全部' },
@@ -123,7 +123,6 @@ const hasFilter = computed(() => !!(resourceFilter.value || dateFrom.value || da
 
 async function load() {
   loading.value = true
-  errorMsg.value = ''
   try {
     const res = await listBookings({
       page: page.value,
@@ -138,7 +137,7 @@ async function load() {
     count.value = res.count
     statusCounts.value = res.status_counts || {}
   } catch (e) {
-    errorMsg.value = '載入失敗,請稍後再試'
+    toast('預約清單載入失敗，請稍後再試')
     console.error(e)
   } finally {
     loading.value = false
@@ -212,12 +211,11 @@ const isToday = (d) => d === isoToday()
 
 async function loadWeek() {
   weekLoading.value = true
-  errorMsg.value = ''
   try {
     // 行事曆不吃顧問篩選：每一格都要有全部顧問的道（顧問篩選只在清單那邊用）。
     week.value = await getWeekGrid({ date: anchorDate.value })
   } catch (e) {
-    errorMsg.value = '行事曆載入失敗,請稍後再試'
+    toast('行事曆載入失敗，請稍後再試')
     console.error(e)
   } finally {
     weekLoading.value = false
@@ -315,23 +313,25 @@ async function resetShift(resource) {
   }
 }
 
+// 自訂加開的時間用**選的**不用打的（半點刻度）——打字打錯只有紅字，選單根本不會錯。
+const TIME_OPTS = []
+for (let h = 7; h <= 21; h++) for (const m of ['00', '30']) TIME_OPTS.push(`${String(h).padStart(2, '0')}:${m}`)
+TIME_OPTS.push('22:00')
+const endOptions = (start) => (start ? TIME_OPTS.filter((t) => t > start) : TIME_OPTS)
+
 function applyCustom(resource) {
   const r = customRange.value[resource] || {}
-  if (!/^\d{2}:\d{2}$/.test(r.start || '') || !/^\d{2}:\d{2}$/.test(r.end || '')) {
-    shiftError.value = '時間請填 HH:MM（例：09:00）'
-    return
-  }
+  if (!r.start || !r.end) { shiftError.value = '開始與結束時間都要選'; return }
   if (r.start >= r.end) { shiftError.value = '結束時間要晚於開始時間'; return }
   applyShift(resource, { segments: [{ start: r.start, end: r.end }], note: r.note || '' })
 }
 
 // ── 狀態轉移 ──
-// 取消要先確認（格子會放回去給別人約）；其餘直接送。
+// 取消要先確認（格子會放回去給別人約）；其餘直接送。錯誤用 toast——
+// 塞頁面頂端的話，人正盯著格子/清單操作，根本看不到。
 const cancelling = ref(null)
-const actionError = ref('')
 
 async function runAction(b, action) {
-  actionError.value = ''
   try {
     const updated = await transitionBooking(b.id, action)
     const i = bookings.value.findIndex((x) => x.id === updated.id)
@@ -341,7 +341,7 @@ async function runAction(b, action) {
     loadWeek()  // 行事曆跟著變（取消會把格子放回可約）
   } catch (e) {
     // 後端擋下來的原因（撞班、非法轉移）直接顯示原句。
-    actionError.value = e?.response?.data?.detail || '操作失敗,請稍後再試'
+    toast(e?.response?.data?.detail || '操作失敗，請稍後再試')
     console.error(e)
   }
 }
@@ -363,9 +363,11 @@ const scheduleOpen = ref(false)
 const rules = ref([])
 const closedDates = ref([])
 const newClosedDate = ref('')
+const newClosedDateEnd = ref('')   // 選了＝一段期間都休（長假一次設完，不用一天點五次）
 const newClosedResource = ref('')
 const newClosedReason = ref('')
 const scheduleError = ref('')
+const togglingRule = ref(null)     // 待確認「關掉整段班表」的那條（關會讓客人約不到——跟取消預約一樣要確認）
 
 const WEEK_ORDER = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
 // 班表按「顧問 → 星期」整理成好讀的樣子。
@@ -396,7 +398,13 @@ async function openSchedule() {
   }
 }
 
-async function onToggleRule(rule) {
+function onToggleRule(rule) {
+  // 關（開→關）要先確認：以後每週這段都約不到；重新打開不用問。
+  if (rule.is_open) { togglingRule.value = rule; return }
+  runToggleRule(rule)
+}
+
+async function runToggleRule(rule) {
   try {
     const updated = await toggleRule(rule.id)
     const i = rules.value.findIndex((x) => x.id === updated.id)
@@ -408,17 +416,35 @@ async function onToggleRule(rule) {
   }
 }
 
+function confirmToggleRule() {
+  const r = togglingRule.value
+  togglingRule.value = null
+  runToggleRule(r)
+}
+
 async function addClosedDate() {
   if (!newClosedDate.value) { scheduleError.value = '先選一個日期'; return }
+  const start = newClosedDate.value
+  const end = newClosedDateEnd.value || start
+  if (end < start) { scheduleError.value = '結束日不能早於開始日'; return }
+  // 展開成一天一筆（後端本來就一天一筆；31 天上限防手滑選到明年）。
+  const days = []
+  const cursor = new Date(`${start}T00:00:00`)
+  while (days.length < 31) {
+    const iso = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`
+    days.push(iso)
+    if (iso >= end) break
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  if (days[days.length - 1] < end) { scheduleError.value = '一次最多設 31 天'; return }
   scheduleError.value = ''
   try {
-    await createClosedDate({
-      date: newClosedDate.value,
-      resource: newClosedResource.value,
-      reason: newClosedReason.value,
-    })
+    for (const date of days) {
+      await createClosedDate({ date, resource: newClosedResource.value, reason: newClosedReason.value })
+    }
     closedDates.value = await listClosedDates()
     newClosedDate.value = ''
+    newClosedDateEnd.value = ''
     newClosedReason.value = ''
     load()
     loadWeek()
@@ -446,8 +472,8 @@ async function removeClosedDate(c) {
     <h1 class="shrink-0 text-lg font-semibold leading-none tracking-tight">預約表</h1>
 
     <div class="mt-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
-      <!-- 狀態篩選 tab（底線式；右側掛檢視切換）-->
-      <div class="flex shrink-0 items-center border-b pr-3">
+      <!-- 狀態篩選 tab（底線式；右側掛檢視切換）。窄螢幕讓右側那組換行，別把按鈕擠出畫面 -->
+      <div class="flex shrink-0 flex-wrap items-center gap-y-1 border-b py-1 pr-3">
         <!-- 狀態頁籤只在「清單」有意義（格子看的是一天的全貌，不篩狀態）-->
         <template v-if="viewMode === 'list'">
           <button
@@ -461,8 +487,8 @@ async function removeClosedDate(c) {
             @click="selectStatus(tab.key)"
           >
             {{ tab.label }}
+            <!-- 計數全給（要嘛全給要嘛都不給——只給兩個會被當成別的狀態沒單）-->
             <span
-              v-if="tab.key === 'PENDING' || tab.key === 'BOOKED'"
               :class="[
                 'inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-xs tabular-nums',
                 activeStatus === tab.key ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
@@ -506,7 +532,7 @@ async function removeClosedDate(c) {
             type="button"
             :class="['flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm transition-colors',
                      viewMode === 'calendar' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent']"
-            @click="switchView('grid')"
+            @click="switchView('calendar')"
           ><CalendarDays class="size-4" /> 行事曆</button>
           <button
             type="button"
@@ -518,44 +544,38 @@ async function removeClosedDate(c) {
       </div>
 
       <div class="flex min-h-0 flex-1 flex-col p-5">
-        <p v-if="errorMsg" class="text-destructive mb-3 shrink-0 text-sm">{{ errorMsg }}</p>
-        <p v-if="actionError" class="text-destructive mb-3 shrink-0 text-sm">{{ actionError }}</p>
-
-        <!-- 工具列（只有清單需要：顧問 / 日期範圍 / 搜尋）-->
-        <div v-if="viewMode === 'list'" class="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <template v-if="viewMode === 'list'">
-              <Select :model-value="resourceFilter || ALL" @update:model-value="(v) => selectResource(v === ALL ? '' : v)">
-                <SelectTrigger class="pr-4"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem :value="ALL">全部顧問</SelectItem>
-                  <SelectItem v-for="r in resources" :key="r" :value="r">{{ r }}</SelectItem>
-                </SelectContent>
-              </Select>
-              <div class="flex w-36"><DatePicker v-model="dateFrom" placeholder="從哪天" @update:model-value="onDateChange" /></div>
-              <span class="text-muted-foreground text-sm">–</span>
-              <div class="flex w-36"><DatePicker v-model="dateTo" placeholder="到哪天" @update:model-value="onDateChange" /></div>
-            </template>
-
-            <!-- 搜尋（只有清單用得上）-->
-            <div v-if="viewMode === 'list'" class="flex w-56">
-              <Input
-                v-model="searchInput"
-                placeholder="搜尋客人姓名或電話…"
-                class="relative rounded-r-none focus-visible:z-10"
-                @keyup.enter="search"
-              />
-              <Button variant="outline" size="icon" class="shrink-0 rounded-l-none border-l-0" title="搜尋" @click="search">
-                <Search class="size-4" />
-              </Button>
-            </div>
-
-            <Button v-if="hasFilter" variant="ghost" size="sm" class="text-muted-foreground" @click="clearFilters">清除篩選</Button>
+        <!-- 工具列（只有清單需要：顧問 / 日期範圍 / 搜尋）——控制項同一高度、同一節奏 -->
+        <div v-if="viewMode === 'list'" class="mb-4 flex shrink-0 flex-wrap items-center gap-2">
+          <Select :model-value="resourceFilter || ALL" @update:model-value="(v) => selectResource(v === ALL ? '' : v)">
+            <SelectTrigger class="pr-4"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="ALL">全部顧問</SelectItem>
+              <SelectItem v-for="r in resources" :key="r" :value="r">{{ r }}</SelectItem>
+            </SelectContent>
+          </Select>
+          <div class="flex w-36"><DatePicker v-model="dateFrom" placeholder="從哪天" @update:model-value="onDateChange" /></div>
+          <span class="text-muted-foreground text-sm">–</span>
+          <div class="flex w-36"><DatePicker v-model="dateTo" placeholder="到哪天" @update:model-value="onDateChange" /></div>
+          <div class="flex w-56">
+            <Input
+              v-model="searchInput"
+              placeholder="搜尋客人姓名或電話…"
+              class="relative rounded-r-none focus-visible:z-10"
+              @keyup.enter="search"
+            />
+            <Button variant="outline" size="icon" class="shrink-0 rounded-l-none border-l-0" title="搜尋" @click="search">
+              <Search class="size-4" />
+            </Button>
           </div>
+          <Button v-if="hasFilter" variant="ghost" size="sm" class="text-muted-foreground" @click="clearFilters">清除篩選</Button>
         </div>
 
         <!-- ══ 行事曆：Y 軸時間 × X 軸日期（一次一週）══ -->
-        <div v-if="viewMode === 'calendar'" class="scroll-thin min-h-0 flex-1 overflow-auto rounded-lg border">
+        <div v-if="viewMode === 'calendar'" class="scroll-thin relative min-h-0 flex-1 overflow-auto rounded-lg border">
+          <!-- 換週載入：舊格子留著蒙一層＋一顆小提示（不整塊瞬間替換）-->
+          <div v-if="weekLoading" class="bg-background/50 absolute inset-0 z-40 flex items-start justify-center pt-16">
+            <span class="text-muted-foreground rounded-full border bg-card px-3 py-1 text-xs shadow-sm">載入中…</span>
+          </div>
           <table class="w-full border-separate border-spacing-0">
             <!-- sticky 的表頭與時間欄一律**實色底**（半透明會透出下面滑過的格子）-->
             <thead>
@@ -580,15 +600,17 @@ async function removeClosedDate(c) {
                     :title="d.adjusted.length ? '這天有人不是照常態班——點開看/改' : '調這一天的班'"
                     @click="openShiftDialog(d.date)"
                   >
+                    <!-- 沒調整＝只出 icon（文字會把窄欄擠爆）；有調整才亮「已調整」 -->
                     <CalendarCheck2 class="size-3" />
-                    {{ d.adjusted.length ? '已調整' : '調班' }}
+                    <template v-if="d.adjusted.length">已調整</template>
                   </button>
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="row in week.rows" :key="row.time">
-                <th class="bg-card sticky left-0 z-20 w-20 border-b border-r p-1.5 text-right align-top text-xs font-normal tabular-nums">
+                <!-- z-10：要低於表頭列的 z-20——同 z 時 tbody 較晚畫、往上捲會蓋掉表頭 -->
+                <th class="bg-card sticky left-0 z-10 w-20 border-b border-r p-1.5 text-right align-top text-xs font-normal tabular-nums">
                   {{ row.time }}
                 </th>
                 <td
@@ -608,7 +630,7 @@ async function removeClosedDate(c) {
                         @click="cellBooking = lane.booking"
                       >
                         <span class="truncate font-medium">{{ lane.booking.customer.name }}</span>
-                        <span class="shrink-0 text-[10px] opacity-70">{{ lane.resource }}</span>
+                        <span class="shrink-0 text-[10px] opacity-70">{{ lane.resource.slice(0, 1) }}</span>
                       </button>
                       <div
                         v-else
@@ -617,7 +639,8 @@ async function removeClosedDate(c) {
                           : lane.state === 'closed' ? `${lane.resource} 公休／這段班表關掉了`
                           : `${lane.resource} 這個時間不排班`"
                       >
-                        <span class="truncate">{{ lane.resource }}</span>
+                        <!-- 只印姓氏縮寫——全名一週要印上百次＝視覺噪音；lane 順序固定＋tooltip 有全名 -->
+                        <span>{{ lane.resource.slice(0, 1) }}</span>
                         <span v-if="lane.state === 'closed'" class="ml-auto shrink-0">休</span>
                       </div>
                     </template>
@@ -773,19 +796,26 @@ async function removeClosedDate(c) {
 
             <div class="flex items-center gap-2 border-t px-3 py-2">
               <span class="text-muted-foreground w-16 shrink-0 text-xs">自訂加開</span>
-              <Input
+              <!-- 時間用選的不用打的（半點刻度）——打字打錯只有紅字提醒，選單不會錯 -->
+              <Select
                 :model-value="customRange[r]?.start || ''"
-                placeholder="09:00"
-                class="w-[4.5rem] shrink-0 tabular-nums"
                 @update:model-value="(v) => (customRange[r] = { ...(customRange[r] || {}), start: v })"
-              />
+              >
+                <SelectTrigger class="shrink-0 pr-3 tabular-nums"><SelectValue placeholder="開始" /></SelectTrigger>
+                <SelectContent class="max-h-64">
+                  <SelectItem v-for="t in TIME_OPTS.slice(0, -1)" :key="t" :value="t" class="tabular-nums">{{ t }}</SelectItem>
+                </SelectContent>
+              </Select>
               <span class="text-muted-foreground shrink-0 text-xs">–</span>
-              <Input
+              <Select
                 :model-value="customRange[r]?.end || ''"
-                placeholder="12:00"
-                class="w-[4.5rem] shrink-0 tabular-nums"
                 @update:model-value="(v) => (customRange[r] = { ...(customRange[r] || {}), end: v })"
-              />
+              >
+                <SelectTrigger class="shrink-0 pr-3 tabular-nums"><SelectValue placeholder="結束" /></SelectTrigger>
+                <SelectContent class="max-h-64">
+                  <SelectItem v-for="t in endOptions(customRange[r]?.start)" :key="t" :value="t" class="tabular-nums">{{ t }}</SelectItem>
+                </SelectContent>
+              </Select>
               <Input
                 :model-value="customRange[r]?.note || ''"
                 placeholder="原因（選填）"
@@ -839,22 +869,25 @@ async function removeClosedDate(c) {
 
           <!-- 公休日 -->
           <div class="rounded-lg border">
-            <div class="border-b bg-muted/40 px-4 py-2 text-sm font-medium">公休日（某一天不收）</div>
+            <div class="border-b bg-muted/40 px-4 py-2 text-sm font-medium">公休日（一天，或一段期間——長假一次設完）</div>
             <div class="space-y-3 p-4">
-              <div class="flex flex-wrap items-center gap-2">
-                <div class="flex w-36"><DatePicker v-model="newClosedDate" placeholder="哪一天" /></div>
+              <!-- 一排釘死不換行：固定件 shrink-0、原因欄吃剩餘寬（flex-wrap＝沒做版面決策）-->
+              <div class="flex items-center gap-2">
+                <div class="flex w-32 shrink-0"><DatePicker v-model="newClosedDate" placeholder="哪一天" /></div>
+                <span class="text-muted-foreground shrink-0 text-xs">–</span>
+                <div class="flex w-32 shrink-0" title="選了就是一段期間都休；不選＝只休一天"><DatePicker v-model="newClosedDateEnd" placeholder="到哪天" /></div>
                 <Select
                   :model-value="newClosedResource || ALL"
                   @update:model-value="(v) => (newClosedResource = v === ALL ? '' : v)"
                 >
-                  <SelectTrigger class="pr-4"><SelectValue /></SelectTrigger>
+                  <SelectTrigger class="shrink-0 pr-4"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem :value="ALL">全店都休</SelectItem>
                     <SelectItem v-for="r in resources" :key="r" :value="r">只有 {{ r }} 休</SelectItem>
                   </SelectContent>
                 </Select>
-                <Input v-model="newClosedReason" placeholder="原因（選填）" class="w-40" />
-                <Button size="sm" @click="addClosedDate"><Plus class="size-4" /> 加公休</Button>
+                <Input v-model="newClosedReason" placeholder="原因" class="min-w-0 flex-1" />
+                <Button size="sm" class="shrink-0" @click="addClosedDate"><Plus class="size-4" /> 加公休</Button>
               </div>
 
               <div v-if="closedDates.length" class="divide-y rounded-md border">
@@ -874,6 +907,26 @@ async function removeClosedDate(c) {
 
         <DialogFooter>
           <Button variant="outline" @click="scheduleOpen = false">關閉</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <!-- 關掉整段班表的確認：影響的是「以後每一週」的這段，跟取消預約一樣先問一句。
+         放在班表 dialog 之後——portal 依模板順序疊，放前面會被班表 dialog 蓋住。 -->
+    <Dialog :open="!!togglingRule" @update:open="(v) => { if (!v) togglingRule = null }">
+      <DialogContent class="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            關掉 {{ togglingRule?.resource || '全店' }} {{ togglingRule?.weekday_display }}
+            {{ togglingRule?.start_time }}–{{ togglingRule?.end_time }}？
+          </DialogTitle>
+          <DialogDescription>
+            以後每個{{ togglingRule?.weekday_display }}這段都不開放，客人會約不到（已約進來的單不受影響）。隨時可以再打開。
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" @click="togglingRule = null">先不要</Button>
+          <Button variant="destructive" @click="confirmToggleRule">確定關掉</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
