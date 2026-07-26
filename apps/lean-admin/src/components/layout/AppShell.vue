@@ -12,7 +12,7 @@ import { ref, watch, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 // 選單 icon 一律取「同一套 lucide、視覺重量相近的實心輪廓物件」——參 top-admin 的
 // constants/icons.js（避免混入 Activity 那種稀疏脈衝線，破壞整體一致性）。
-import { CalendarCheck, ShoppingCart, Server, ChevronDown, ChevronsLeft, ChevronsRight, User } from '@lucide/vue'
+import { CalendarCheck, Users, ChevronDown, ChevronsLeft, ChevronsRight, User } from '@lucide/vue'
 import { getHealth } from '@/api'
 import HealthBadge from '@/components/HealthBadge.vue'
 // 品牌標：AI萬事屋忍者熊頭（奶油圓底徽章）。import 進來讓 vite 打包＋hash。
@@ -21,19 +21,14 @@ import bearBadge from '@/assets/bearhead_badge.png'
 // 導覽：單一項 { to, label, icon }；群組 { label, icon, children:[{ to, label }] }。
 // 標籤設計上限：中文 6 字（側欄寬度就是抓這個預算 + logo 一起定的）。
 // 子母結構示範：會員/商品/訂單收進「銷售管理」母選單（群組＝有 children）；背景任務是單一項。
+// 這間店是「線上預約」：選單只留跟預約有關的兩項。
+// 種子原本的電商三兄弟（商品/訂單）與 celery 示範頁（背景任務）都從選單移除——
+// **route 與頁面都還在**（router/index.js），要用時說一句就能掛回來，不是刪掉。
 const nav = [
   // 預約＝這間店的主戰場（客人自己約進來的單子），放最上面、進站預設也是它。
   { to: '/bookings', label: '預約', icon: CalendarCheck },
-  {
-    label: '銷售管理',
-    icon: ShoppingCart,
-    children: [
-      { to: '/members', label: '會員' },
-      { to: '/products', label: '商品' },
-      { to: '/orders', label: '訂單' },
-    ],
-  },
-  { to: '/job', label: '背景任務', icon: Server },
+  // 客人＝來約過的人（就是後端的 Member；預約第一次來會順手建檔）。
+  { to: '/members', label: '客人', icon: Users },
 ]
 
 const route = useRoute()

@@ -55,7 +55,7 @@ onMounted(load)
 
 <template>
   <div class="flex h-full flex-col">
-    <h1 class="shrink-0 text-lg font-semibold leading-none tracking-tight">會員列表</h1>
+    <h1 class="shrink-0 text-lg font-semibold leading-none tracking-tight">客人</h1>
 
     <div class="mt-5 flex min-h-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-sm">
       <p v-if="errorMsg" class="text-destructive mb-3 shrink-0 text-sm">{{ errorMsg }}</p>
@@ -63,7 +63,7 @@ onMounted(load)
       <!-- 工具列：只有搜尋。新增/狀態/篩選都留白＝「你試」的缺口。 -->
       <div class="mb-4 flex shrink-0 items-center gap-2">
         <div class="flex w-56">
-          <Input v-model="searchInput" placeholder="搜尋會員姓名…" class="relative rounded-r-none focus-visible:z-10" @keyup.enter="load" />
+          <Input v-model="searchInput" placeholder="搜尋客人姓名…" class="relative rounded-r-none focus-visible:z-10" @keyup.enter="load" />
           <Button variant="outline" size="icon" class="shrink-0 rounded-l-none border-l-0" title="搜尋" @click="load"><Search class="size-4" /></Button>
         </div>
       </div>
@@ -76,7 +76,7 @@ onMounted(load)
           <TableCell>{{ m.phone || '—' }}</TableCell>
           <TableCell class="tabular-nums">{{ m.registered_at }}</TableCell>
         </template>
-        <template #empty>還沒有會員資料</template>
+        <template #empty>還沒有客人——有人在預約頁約了第一格，這裡就會有人</template>
       </DataTable>
 
       <!-- 分頁（釘在卡底）-->
