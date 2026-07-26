@@ -10,7 +10,7 @@
 import { computed, onMounted, ref } from 'vue'
 import {
   Search, Check, UserCheck, UserX, Ban, RotateCcw, CalendarCog, Trash2, Plus,
-  ChevronLeft, ChevronRight, CalendarDays, List,
+  ChevronLeft, ChevronRight, ChevronDown, CalendarDays, List,
 } from '@lucide/vue'
 import {
   listBookings,
@@ -67,6 +67,11 @@ const ACTIONS = [
   { key: 'cancel', label: '取消（格子放回去）', icon: Ban },
 ]
 const rowActions = (b) => ACTIONS.filter((a) => b.available_actions.includes(a.key))
+
+// 下拉選單一律：關掉原生外觀（原生箭頭貼死右邊界、離字太近），自己放一顆 chevron，
+// select 留 pr-8 讓文字跟箭頭、箭頭跟邊界都有呼吸。
+const SELECT_CLASS =
+  'border-input bg-background h-9 w-full cursor-pointer appearance-none rounded-md border pl-3 pr-9 text-sm'
 
 const bookings = ref([])
 const loading = ref(false)
@@ -404,14 +409,17 @@ async function removeClosedDate(c) {
           </div>
 
           <!-- 月內換週：下拉選單（箭頭是換月，所以週要能單獨挑）-->
-          <select
-            :value="week.start"
-            class="border-input bg-background h-9 cursor-pointer rounded-md border px-3 text-sm tabular-nums"
-            title="這個月的哪一週"
-            @change="pickWeek($event.target.value)"
-          >
-            <option v-for="w in weeksOfMonth" :key="w.start" :value="w.start">{{ w.label }}</option>
-          </select>
+          <div class="relative inline-flex">
+            <select
+              :value="week.start"
+              :class="[SELECT_CLASS, 'tabular-nums']"
+              title="這個月的哪一週"
+              @change="pickWeek($event.target.value)"
+            >
+              <option v-for="w in weeksOfMonth" :key="w.start" :value="w.start">{{ w.label }}</option>
+            </select>
+            <ChevronDown class="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+          </div>
 
           <Button v-if="!isThisWeek" variant="ghost" size="sm" class="text-muted-foreground" @click="anchorDate = isoToday(); loadWeek()">回到本週</Button>
         </div>
@@ -444,14 +452,13 @@ async function removeClosedDate(c) {
         <div v-if="viewMode === 'list'" class="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <template v-if="viewMode === 'list'">
-              <select
-                :value="resourceFilter"
-                class="border-input bg-background h-9 cursor-pointer rounded-md border px-3 text-sm"
-                @change="selectResource($event.target.value)"
-              >
-                <option value="">全部顧問</option>
-                <option v-for="r in resources" :key="r" :value="r">{{ r }}</option>
-              </select>
+              <div class="relative inline-flex">
+                <select :value="resourceFilter" :class="SELECT_CLASS" @change="selectResource($event.target.value)">
+                  <option value="">全部顧問</option>
+                  <option v-for="r in resources" :key="r" :value="r">{{ r }}</option>
+                </select>
+                <ChevronDown class="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+              </div>
               <div class="flex w-36"><DatePicker v-model="dateFrom" placeholder="從哪天" @update:model-value="onDateChange" /></div>
               <span class="text-muted-foreground text-sm">–</span>
               <div class="flex w-36"><DatePicker v-model="dateTo" placeholder="到哪天" @update:model-value="onDateChange" /></div>
@@ -661,13 +668,13 @@ async function removeClosedDate(c) {
             <div class="space-y-3 p-4">
               <div class="flex flex-wrap items-center gap-2">
                 <div class="flex w-36"><DatePicker v-model="newClosedDate" placeholder="哪一天" /></div>
-                <select
-                  v-model="newClosedResource"
-                  class="border-input bg-background h-9 cursor-pointer rounded-md border px-3 text-sm"
-                >
-                  <option value="">全店都休</option>
-                  <option v-for="r in resources" :key="r" :value="r">只有 {{ r }} 休</option>
-                </select>
+                <div class="relative inline-flex">
+                  <select v-model="newClosedResource" :class="SELECT_CLASS">
+                    <option value="">全店都休</option>
+                    <option v-for="r in resources" :key="r" :value="r">只有 {{ r }} 休</option>
+                  </select>
+                  <ChevronDown class="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+                </div>
                 <Input v-model="newClosedReason" placeholder="原因（選填）" class="w-40" />
                 <Button size="sm" @click="addClosedDate"><Plus class="size-4" /> 加公休</Button>
               </div>
