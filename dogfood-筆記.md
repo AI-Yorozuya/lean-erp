@@ -232,3 +232,11 @@ booking.md 的**五幕骨架是對的**（接單→開窗→開放時段→不�
   skill 列了 DataTable / DatePicker / NumberInput / 兩個 SelectDialog / PillButton，
   **但沒列 `ui/` 底下那些「沒人用過所以看不見」的 shadcn 原生元件**。
   建議 skill 補一句：動手前先 `ls src/components/ui/`，那裡的元件優先於自製。
+
+### 卡點 17 補：箭頭貼邊的真正成因是「固定寬度 + justify-between」
+- 玩家第二次指同一件事，量了才看清：trigger 寫 `w-40`（160px）但字只佔一半，
+  `justify-between` 把字推左、箭頭推到貼右內緣 → **箭頭離邊界 13px，離字卻 46px**，
+  看起來就是「箭頭被擠到邊上」。
+- 已修：寬度改吃內容（拿掉 `w-40`/`w-32`）＋ `pr-4` → 字↔箭頭 8px、箭頭↔邊界 17px。
+- 通則：`justify-between` 只在「寬度確實要撐滿」時才用；下拉的寬度該吃內容，
+  不然多出來的空白全落在字與箭頭之間。**眼睛說「太靠邊」時，量一下兩側的數字再改**。

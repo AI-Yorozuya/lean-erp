@@ -411,7 +411,7 @@ async function removeClosedDate(c) {
 
           <!-- 月內換週：下拉選單（箭頭是換月，所以週要能單獨挑）-->
           <Select :model-value="week.start" @update:model-value="pickWeek">
-            <SelectTrigger class="w-40 tabular-nums" title="這個月的哪一週">
+            <SelectTrigger class="pr-4 tabular-nums" title="這個月的哪一週">
               <SelectValue placeholder="選一週" />
             </SelectTrigger>
             <SelectContent>
@@ -453,7 +453,7 @@ async function removeClosedDate(c) {
           <div class="flex flex-wrap items-center gap-2">
             <template v-if="viewMode === 'list'">
               <Select :model-value="resourceFilter || ALL" @update:model-value="(v) => selectResource(v === ALL ? '' : v)">
-                <SelectTrigger class="w-32"><SelectValue /></SelectTrigger>
+                <SelectTrigger class="pr-4"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem :value="ALL">全部顧問</SelectItem>
                   <SelectItem v-for="r in resources" :key="r" :value="r">{{ r }}</SelectItem>
@@ -672,7 +672,7 @@ async function removeClosedDate(c) {
                   :model-value="newClosedResource || ALL"
                   @update:model-value="(v) => (newClosedResource = v === ALL ? '' : v)"
                 >
-                  <SelectTrigger class="w-40"><SelectValue /></SelectTrigger>
+                  <SelectTrigger class="pr-4"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem :value="ALL">全店都休</SelectItem>
                     <SelectItem v-for="r in resources" :key="r" :value="r">只有 {{ r }} 休</SelectItem>
