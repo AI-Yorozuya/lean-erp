@@ -69,12 +69,12 @@ PROGRESS/INTENT 檔內標題同步用該劇本的語言（例：ERP 用「上工
 
   | 劇本 | 免/會員 | speedrun 檔 |
   |---|---|---|
-  | 一頁式品牌官網 | 免費 | `.claude/skills/coach/scenarios/landing.md`（公開） |
-  | ERP內部管理系統（你的生意後台） | **會員** | **會員內容·不進公開 lean-stack**：從私有正本讀——本機 dogfood 讀 sibling `../ai-yorozuya/docs/5-課程/劇本/erp.md`；會員版讀私有 repo `git pull` 下來的對應檔 |
-  | 課程美業預約系統 | **會員** | 同上，`../ai-yorozuya/docs/5-課程/劇本/booking.md` |
+  | 一頁式品牌官網 | 免費 | `.claude/skills/coach/scenarios/landing.md` |
+  | ERP內部管理系統（你的生意後台） | **會員** | `.claude/skills/coach/scenarios/erp.md` |
+  | 課程美業預約系統 | **會員** | `.claude/skills/coach/scenarios/booking.md` |
   | 電商 | 會員 | 站 Medusa（lean-commerce），非本 Django 種子——v0 先不接，退通用序章 |
 
-  沒有對應檔時退回本 SKILL 的通用序章。**ERP 用帳房/上工/後台語言，絕不「開店」**（開店＝電商皮，敘事皮表已定）。
+  會員劇本直接住本 repo（repo 已私有＝會員牆；免費/付費靠 repo 權限：純前端＝lean-landing 公開、本 repo 私有）——**教練永不跨 repo 讀**。劇本用的能力包＝`.claude/skills/coach/packs/`。沒有對應檔時退回本 SKILL 的通用序章。**ERP 用帳房/上工/後台語言，絕不「開店」**（開店＝電商皮，敘事皮表已定）。
 - **工具不可用時**才退回文字選單（同樣內容、同一則訊息、不寒暄）。
 
 **Beat 2 頂店取名**（關鍵台詞）：
@@ -132,7 +132,7 @@ PROGRESS/INTENT 檔內標題同步用該劇本的語言（例：ERP 用「上工
 
 ### 0.5 開圖（產一頁鳥瞰 `心智圖.md`——每個劇本尾端都做）
 - **一定做**：初始設定尾端，把玩家剛建好的東西渲染成一張 mermaid 心智圖，存 `心智圖.md`（beside INTENT.md/PROGRESS.md），開給他看。這是他「拿到系統的樣子」那一刻。
-- 圖的內容依劇本：**全端（ERP/後台）**＝他組的能力包實體＋關聯＋鐵則（照該劇本檔的心智圖模板，來源＝ai-yorozuya `能力包/_本體地圖`）；**純前端（landing）**＝頁面段落（Hero→亮點→關於→CTA）＋鐵則＋（全端才有）詢問流。
+- 圖的內容依劇本：**全端（ERP/後台）**＝他組的能力包實體＋關聯＋鐵則（照該劇本檔的心智圖模板，來源＝`.claude/skills/coach/packs/_本體地圖.md`）；**純前端（landing）**＝頁面段落（Hero→亮點→關於→CTA）＋鐵則＋（全端才有）詢問流。
 - 台詞：「這是 {名字} 的一頁鳥瞰——每個框是一塊、箭頭是怎麼連，紅色那條是你定的鐵則。以後加東西我都回來更新它，你隨時看得到全貌。」
 - 這是掌握層四產物（framework §5.5）的 **T0 形**（beginner 只產心智圖；日後接 jarvis 正規化才補 story/intent/spec）。改包後回來更新它＝抗腐三步「回填地圖」的玩家版。
 - 寫檔：`心智圖.md` 存進進度點；PROGRESS 記「心智圖：已產」。
