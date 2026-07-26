@@ -764,28 +764,28 @@ async function removeClosedDate(c) {
               </span>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 border-t px-3 py-2">
-              <span class="text-muted-foreground text-xs">自訂/加開</span>
+            <div class="flex items-center gap-2 border-t px-3 py-2">
+              <span class="text-muted-foreground shrink-0 text-xs">自訂/加開</span>
               <Input
                 :model-value="customRange[r]?.start || ''"
                 placeholder="09:00"
-                class="w-20 tabular-nums"
+                class="w-[4.5rem] shrink-0 tabular-nums"
                 @update:model-value="(v) => (customRange[r] = { ...(customRange[r] || {}), start: v })"
               />
-              <span class="text-muted-foreground text-xs">–</span>
+              <span class="text-muted-foreground shrink-0 text-xs">–</span>
               <Input
                 :model-value="customRange[r]?.end || ''"
                 placeholder="12:00"
-                class="w-20 tabular-nums"
+                class="w-[4.5rem] shrink-0 tabular-nums"
                 @update:model-value="(v) => (customRange[r] = { ...(customRange[r] || {}), end: v })"
               />
               <Input
                 :model-value="customRange[r]?.note || ''"
                 placeholder="原因（選填）"
-                class="w-32"
+                class="min-w-0 flex-1"
                 @update:model-value="(v) => (customRange[r] = { ...(customRange[r] || {}), note: v })"
               />
-              <Button size="sm" :disabled="shiftSaving" @click="applyCustom(r)">套用</Button>
+              <Button size="sm" class="shrink-0" :disabled="shiftSaving" @click="applyCustom(r)">套用</Button>
             </div>
           </div>
         </div>
