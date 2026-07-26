@@ -8,6 +8,9 @@ dist/
 # IDE
 .idea/
 
+# 教練 dogfood 模式開關（作者自跑用；見 .claude/skills/coach/SKILL.md）
+.dogfood
+
 # secrets — 任何 .env 變體都不進版控（只保留 *.example）
 .env
 .env.*

@@ -3,7 +3,7 @@
 > 選了此劇本，教練照本演。目標：**一版客人能自己上網挑時段約、你不用在 LINE 一來一回喬、也不會撞班。**
 > **本檔＝劇本正本**（lean-stack 私有＝會員牆，會員內容直接住本 repo；設計理據正本在 ai-yorozuya `docs/5-課程/`，教練 runtime 不需要它）。
 > **單一真相**＝`.claude/skills/coach/packs/其他/預約.md` 這一包（下稱 `packs/`；生產計畫 §7.1）；組進服務往來型後台時是**同一包，不另做、不 fork**。
-> **dogfood 來歷（🟢 升格活例）**：創始顧問 30 分預約就用這支蓋出來——蓋給自己用→提取成包（同 landing 來歷）。預約包因這次真出貨從 **🟡 DRAFT 升格 🟢 CONFIRMED**（框架 §4.3），回填 3 坑＝成長機制活例：① availability slot 生成 → 回預約包（單客戶）；② select_for_update 防併發 → 回 `packs/patterns/`（跨客戶 pattern）；③ 客戶是抽象槽 → 回 S2 entity-resolution（框架 §3.10）。
+> **dogfood 來歷（🟢 升格活例）**：創始顧問 30 分預約就用這支蓋出來——蓋給自己用→提取成包（同 landing 來歷）。預約包因這次真出貨從 **🟡 DRAFT 升格 🟢 CONFIRMED**（框架 §4.3），回填 3 坑＝成長機制活例：① availability slot 生成 → 回預約包（單客戶）；② select_for_update 防併發 → 回 `packs/patterns/candidates/select-for-update-recalc.md`（🟡 candidate）；③ 客戶是抽象槽 → 回 S2 entity-resolution（框架 §3.10）。
 
 ## 誠實 MVP（右尺寸，LINE 共存）
 
@@ -71,7 +71,7 @@
    寫成 `INTENT.md`（白話八欄，給玩家看、要他親手改一處），再單向生成 `intents/預約管理.md`
    （規格形，給 AI 寫 code 讀）。**玩家不用看規格那份**。
 1. 生 `Customer`（主幹）＋`Booking`（照預約包右尺寸 Django 形）→ 註冊 → migrate。
-2. **不重疊（唯一硬需求·N 不變量）**：Booking 建立時 `select_for_update` 鎖同 resource 時段、檢查無交集，撞了擋下並回訊——這支防併發＝dogfood 第 2 坑回填 `packs/patterns/` 的 `select-for-update-recalc`（工程軌 enforce，不 inline 進預約包，框架 §4.4）。
+2. **不重疊（唯一硬需求·N 不變量）**：Booking 建立時 `select_for_update` 鎖同 resource 時段、檢查無交集，撞了擋下並回訊——這支防併發＝`packs/patterns/candidates/select-for-update-recalc.md`（🟡 candidate，dogfood 第 2 坑首萃；工程軌 enforce，框架 §4.4）。
 3. 公開預約頁（挑開放時段 → 填名/電話 → 送出，順手建 Customer）＋後台 `DataTable` 列表（含爽約標記）。
 4. 開兩個連結給他：公開預約頁（丟 LINE 用）＋後台。
 

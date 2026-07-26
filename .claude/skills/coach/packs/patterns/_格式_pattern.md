@@ -50,4 +50,4 @@
 ## Track B 現況（框架 §4.4/§4.8）
 
 - **founding 7（🟢 CANONICAL）**：event-sourced-ledger・period-lock-guard・snapshot・serial-advisory-lock・manager-dual-method・audit-log-write・assert-invariant——兩 ERP 一模一樣＝已 earn 的 canonical 種子，各一支 spec 在本夾。
-- **candidate queue（🟡，待第 2 次萃取升格）**：draft→commit・singleton-config+cache・sourcing-FK-chain・select-for-update-recalc・workflow-mixin/polymorphic-lookup・named-coupling-constant。存 `candidates/`（尚未建，earn 它）。
+- **candidate queue（🟡，待第 2 次萃取升格）**：draft→commit・singleton-config+cache・sourcing-FK-chain・select-for-update-recalc・workflow-mixin/polymorphic-lookup・named-coupling-constant。存 `candidates/`（2026-07-26 起建：`select-for-update-recalc` 首支落檔——booking dogfood 首萃；其餘仍待 earn 才落檔）。
