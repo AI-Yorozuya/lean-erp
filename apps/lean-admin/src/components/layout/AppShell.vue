@@ -15,7 +15,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { CalendarCheck, Users, ChevronDown, ChevronsLeft, ChevronsRight, User } from '@lucide/vue'
 import { getHealth } from '@/api'
 import HealthBadge from '@/components/HealthBadge.vue'
-// 品牌標：AI萬事屋忍者熊頭（奶油圓底徽章）。import 進來讓 vite 打包＋hash。
+// 品牌標：忍者熊頭徽章（換店名時改下面 template 的字；圖要換就換這個 import）。
 import bearBadge from '@/assets/bearhead_badge.png'
 
 // 導覽：單一項 { to, label, icon }；群組 { label, icon, children:[{ to, label }] }。
@@ -127,13 +127,13 @@ onBeforeUnmount(() => {
            整條側欄共用同一條「icon 軌」。寬度 w-44 是抓「6 字標籤 + 品牌字」的下限一起定的。 -->
       <button
         type="button"
-        title="AI萬事屋後台"
+        title="智能萬事屋 · 排班櫃檯"
         class="flex h-14 shrink-0 cursor-pointer items-center gap-3 overflow-hidden border-b border-border text-left transition-opacity hover:opacity-70"
         :class="expanded ? 'justify-start px-5' : 'justify-center'"
         @click="$router.push('/')"
       >
-        <img :src="bearBadge" alt="AI萬事屋" class="size-8 shrink-0" />
-        <span v-show="expanded" class="whitespace-nowrap text-[15px] font-semibold text-foreground">AI萬事屋後台</span>
+        <img :src="bearBadge" alt="智能萬事屋" class="size-8 shrink-0" />
+        <span v-show="expanded" class="whitespace-nowrap text-[15px] font-semibold text-foreground">智能萬事屋</span>
       </button>
 
       <!-- Menu -->
@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
         </template>
       </nav>
 
-      <div v-show="expanded" class="p-4 text-xs text-muted-foreground">lean-stack · admin</div>
+      <div v-show="expanded" class="p-4 text-xs text-muted-foreground">智能萬事屋 · 排班櫃檯</div>
     </aside>
 
     <!-- ── 右側：頂部 bar + 內容 ─────────────────────── -->
