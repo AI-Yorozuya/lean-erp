@@ -220,3 +220,15 @@ booking.md 的**五幕骨架是對的**（接單→開窗→開放時段→不�
   select 給 `pr-9`——字↔箭頭、箭頭↔邊界都有呼吸。本頁三個下拉共用同一組 class。
 - 通則（跟卡點 15 同一族，進 UI skill）：**原生表單控制項的樣式不受控**——
   date/month input 語系不受控、select 箭頭位置不受控。要嘛全部自製，要嘛 appearance-none 後自己補件。
+
+### 卡點 18（同一課上了三次）：repo 早就有 Select 元件，我卻自己土炮
+- 玩家：「你這下拉式選單也很醜啊」
+- 真相：`apps/lean-admin/src/components/ui/select/`（shadcn-vue／reka-ui 整組 11 個檔）**一直都在，
+  但整個 repo 沒有任何頁面用過它**——所以我一路土炮：原生 select →（醜）→ appearance-none 自製箭頭
+  →（還是醜）→ 才發現有現成的。
+- 已修：週／顧問／公休三處全部改用 `ui/select`（浮層有陰影、hover、選中打勾、字體一致；
+  空字串不能當 value → 用 `ALL` 哨兵）。
+- 🔴 這是**erp-admin-ui skill 的 Rule 0（先看參考再動手）在元件層的漏洞**：
+  skill 列了 DataTable / DatePicker / NumberInput / 兩個 SelectDialog / PillButton，
+  **但沒列 `ui/` 底下那些「沒人用過所以看不見」的 shadcn 原生元件**。
+  建議 skill 補一句：動手前先 `ls src/components/ui/`，那裡的元件優先於自製。
