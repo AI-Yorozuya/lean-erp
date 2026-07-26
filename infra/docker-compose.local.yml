@@ -23,8 +23,9 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      # host 5434 → 容器 5432，避開本機可能已佔用的 5432/5433（top-erp 用 5433）。
-      - "5434:5432"
+      # host 預設 5434 → 容器 5432，避開本機可能已佔用的 5432/5433（top-erp 用 5433）。
+      # 同機開第二份 checkout 時覆寫：LEAN_PG_PORT=5435（並配 `docker compose -p <別名>` 免搶 container/volume）。
+      - "${LEAN_PG_PORT:-5434}:5432"
     volumes:
       - lean-stack-pg-data:/var/lib/postgresql/data
     healthcheck:

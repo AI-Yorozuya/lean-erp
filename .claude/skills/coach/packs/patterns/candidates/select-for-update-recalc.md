@@ -19,7 +19,7 @@ domain 包宣告「不重疊／不超收／不雙佔」且實作必然是 check-
 - `transaction.atomic` 內先 `select_for_update()` 鎖住競爭列（同 resource 的既有列），把併發寫入者序列化。
 - **鎖內重算互斥條件**（時段交集／剩餘容量），通過才寫入；不通過擋下並回明確錯誤訊息。
 - 反例（這支 pattern 存在的理由）：裸 `filter(...).exists()` 檢查沒有鎖＝TOCTOU 縫——兩個請求同時看到「空」而雙寫。
-- 首筆無競爭列可鎖時，鎖父實體或 advisory lock 兜底。
+- 首筆無競爭列可鎖時，鎖父實體或 advisory lock 兜底——實證配方：`pg_advisory_xact_lock(hash(resource, slot_start))`（同 key 序列化、交易結束自動釋鎖；智能萬事屋實測 5 併發搶同格 → 1 成功 4 擋）。
 
 ## domain-agnostic 證明（≥2 個不同垂直套同一配方）
 
@@ -30,6 +30,7 @@ domain 包宣告「不重疊／不超收／不雙佔」且實作必然是 check-
 ## 萃取來源（1 次——candidate 的原因）
 
 site `apps/booking`（官網顧問預約，2026-07 真出貨）：`select_for_update` 鎖同 resource 的 Booking 後檢查時段交集＝booking dogfood 精修坑②。第 2 個獨立垂直長出同形才升 🟢（框架 §4.7 升格門檻，對稱 Track A）。
+2026-07-26 智能萬事屋（lean-stack booking）照本配方實作＋併發實測通過＝**使用驗證**（照配方做≠獨立萃取，升格仍待第 2 次獨立同形）。
 
 ## 綁定的 domain 包（本體圖的 binding 邊）
 

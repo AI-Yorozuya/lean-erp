@@ -89,8 +89,11 @@ docker info >/dev/null 2>&1 || open -a Docker   # daemon 沒起就叫起 Docker 
 docker compose -f infra/docker-compose.local.yml up --build -d
 ```
 - 首次 build 慢(拉 image + npm install),**先主動告訴她**「第一次要等幾分鐘,不是當掉」。
-- **撞 port**(`port is already allocated`):用環境變數覆寫再起,並告訴她網址變了:
-  `LEAN_BACKEND_PORT=8001 LEAN_ADMIN_PORT=5176 LEAN_WEB_PORT=5177 docker compose -f infra/docker-compose.local.yml up -d`(只覆寫撞到的那個即可)
+- **撞 port**(`port is already allocated`):**先探再定,往上找第一個沒人用的**——別死背 8001(開發機上 8001/5176 常常也被別的專案佔著,dogfood 實測連撞兩次落在 8002):
+  `for p in 8001 8002 8003; do nc -z localhost $p || break; done` 之類先確認空著,再
+  `LEAN_BACKEND_PORT=8002 docker compose -f infra/docker-compose.local.yml up -d`(只覆寫撞到的那個;admin/web 撞就換 `LEAN_ADMIN_PORT`/`LEAN_WEB_PORT`,postgres 撞 5434 用 `LEAN_PG_PORT`),並告訴她網址變了。
+- **同機已有一份 lean-stack 在跑、要開第二份 checkout**:compose 釘了 `name: lean-stack`(保 pg volume 不漂移),直接 `up` 會**接管**第一份的 container 與 volume。第二份要用自己的專案名＋自己的 port:
+  `LEAN_PG_PORT=5435 LEAN_BACKEND_PORT=8002 LEAN_ADMIN_PORT=5178 LEAN_WEB_PORT=5179 docker compose -p lean-stack-2 -f infra/docker-compose.local.yml up -d`
 
 ### 3. 驗收(全過才算跑起來)
 
@@ -106,9 +109,9 @@ curl -s localhost:5174/api/v1/health                   # 前端 proxy 穿透也�
 
 給她兩個可點的網址＋一句話:
 > 跑起來了 ✓
-> 前台(給客人逛的門市):http://localhost:5175
-> 後台(給你管理的):http://localhost:5174
-> Docker Desktop 裡那六個綠燈就是你的系統,亮著=活著。去前台下一張單,後台馬上看得到!
+> 前台(客人約時段的頁):http://localhost:5175
+> 後台(你管理的):http://localhost:5174
+> Docker Desktop 裡那六個綠燈就是你的系統,亮著=活著。去前台約一格,後台行事曆馬上看得到!
 
 ### 5. 之後的日常對應
 
