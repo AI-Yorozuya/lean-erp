@@ -260,3 +260,17 @@ booking.md 的**五幕骨架是對的**（接單→開窗→開放時段→不�
    - Anti-patterns 補三條（土炮既有元件、留著種子的選單/前台、加畫面上已有資訊的控制項）；
      出貨前檢查清單從 7 項擴到 11 項。
 3. **長期記憶**兩條（`~/.claude/projects/.../memory/`）：對話裡 review 計畫、UI 教訓即時回寫 skill。
+
+### 卡點 19：UI skill 掛著 `erp-admin-ui` 的名字，但它管的是整個 lean-admin
+- 作者：「為啥是 erp-admin-ui? 我們不是在 lean-stack 做 booking?」
+- 事實：那支 skill 的 description 本來就寫「lean-admin / ERP admin UI」，管的是**這個後台**，
+  我們改的檔（AppShell / DataTable / BookingListView）全在 lean-admin 底下 → 規則對，**名字誤導**。
+  名字讓人（和 AI）以為做預約就不該用它，於是又去土炮。
+- 已修（skill 內容層）：description 改成「the lean-admin back office — **any vertical**，
+  不只 ERP：booking/scheduling calendars、orders、members、print」，並註明名字是歷史包袱；
+  Rule 0 補一句「ns/top 是 ERP，但那是任何垂直的品質標竿；沒有 ERP 對應物的畫面（行事曆／看板）
+  才改看本檔的 Scheduling 一節」。
+- 還發現 skill 裡有**死路徑**：`~/Workspace/_project/lean-stack/apps/lean-admin/src`（那份 checkout 已刪，
+  就是卡點 2 的孤兒 container 來源）→ 改成「你人在哪個 lean-stack checkout 就是哪個，去找、不要假設」。
+- 待決（要作者點頭）：**skill 資料夾要不要改名**（`erp-admin-ui` → `admin-ui`）。改名會變更
+  `/erp-admin-ui` 這個叫法，屬於作者的環境設定，所以只改內容、不擅自改名。
