@@ -150,6 +150,12 @@ function isoToday() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
+// 左右箭頭＝換月（跟旁邊的選月 picker 同一個單位）。落到那個月的第一週。
+function shiftMonth(n) {
+  const [y, m] = anchorMonth.value.split('-').map(Number)
+  const d = new Date(y, m - 1 + n, 1)
+  pickMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
+}
 function shiftWeek(n) {
   const [y, m, d] = anchorDate.value.split('-').map(Number)
   const dt = new Date(y, m - 1, d + n * 7)
@@ -162,6 +168,30 @@ const anchorMonth = computed(() => (week.value.start || anchorDate.value).slice(
 function pickMonth(ym) {
   if (!ym) return
   anchorDate.value = ym === isoToday().slice(0, 7) ? isoToday() : `${ym}-01`
+  loadWeek()
+}
+
+// 這個月有哪幾週（週一起算）——月內換週用這排膠囊，不然選了月只能看第一週。
+const weeksOfMonth = computed(() => {
+  const [y, m] = anchorMonth.value.split('-').map(Number)
+  const first = new Date(y, m - 1, 1)
+  const cursor = new Date(y, m - 1, 1 - ((first.getDay() + 6) % 7))   // 該月第一天所在週的週一
+  const out = []
+  while (true) {
+    const mon = new Date(cursor)
+    const sun = new Date(cursor); sun.setDate(sun.getDate() + 6)
+    if (mon.getFullYear() > y || (mon.getFullYear() === y && mon.getMonth() > m - 1)) break
+    const iso = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`
+    out.push({
+      start: iso,
+      label: `${mon.getMonth() + 1}/${mon.getDate()}–${sun.getMonth() + 1}/${sun.getDate()}`,
+    })
+    cursor.setDate(cursor.getDate() + 7)
+  }
+  return out
+})
+function pickWeek(startIso) {
+  anchorDate.value = startIso
   loadWeek()
 }
 
@@ -364,13 +394,27 @@ async function removeClosedDate(c) {
         <!-- 行事曆：選月 picker（粗調）＋ 左右箭頭翻週（細調）。顧問不做篩選——每格都有全部顧問的道。 -->
         <div v-else class="flex flex-wrap items-center gap-2 px-4 py-2.5">
           <div class="border-input flex items-center overflow-hidden rounded-md border">
-            <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="前一週" @click="shiftWeek(-1)">
+            <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="上個月" @click="shiftMonth(-1)">
               <ChevronLeft class="size-4" />
             </button>
             <MonthPicker :model-value="anchorMonth" @update:model-value="pickMonth" />
-            <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="後一週" @click="shiftWeek(1)">
+            <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="下個月" @click="shiftMonth(1)">
               <ChevronRight class="size-4" />
             </button>
+          </div>
+
+          <!-- 月內換週（箭頭是換月，所以週要能單獨挑）-->
+          <div class="flex flex-wrap items-center gap-1">
+            <button
+              v-for="w in weeksOfMonth"
+              :key="w.start"
+              type="button"
+              :class="[
+                'cursor-pointer rounded-full border px-2.5 py-1 text-xs tabular-nums transition-colors',
+                week.start === w.start ? 'border-primary bg-primary text-primary-foreground' : 'border-input text-muted-foreground hover:bg-accent',
+              ]"
+              @click="pickWeek(w.start)"
+            >{{ w.label }}</button>
           </div>
 
           <Button v-if="!isThisWeek" variant="ghost" size="sm" class="text-muted-foreground" @click="anchorDate = isoToday(); loadWeek()">回到本週</Button>
