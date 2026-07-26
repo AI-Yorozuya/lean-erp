@@ -564,7 +564,7 @@ async function removeClosedDate(c) {
                 <th
                   v-for="d in week.days"
                   :key="d.date"
-                  class="bg-muted sticky top-0 z-20 min-w-28 border-b border-r p-2.5 text-center text-xs font-medium last:border-r-0"
+                  class="bg-muted sticky top-0 z-20 min-w-36 border-b border-r p-2.5 text-center text-xs font-medium last:border-r-0"
                 >
                   <div :class="isToday(d.date) ? 'text-primary font-semibold' : ''">{{ d.weekday }}</div>
                   <div :class="['tabular-nums', isToday(d.date) ? 'text-primary' : 'text-muted-foreground']">{{ d.label }}</div>
@@ -714,7 +714,7 @@ async function removeClosedDate(c) {
 
     <!-- 調班：這一天誰上不上班（當天覆寫）-->
     <Dialog :open="!!shiftDay" @update:open="(v) => { if (!v) shiftDay = null }">
-      <DialogContent class="sm:max-w-lg">
+      <DialogContent class="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>調班 · {{ shiftDayObj?.label }}（{{ shiftDayObj?.weekday }}）</DialogTitle>
           <DialogDescription>
