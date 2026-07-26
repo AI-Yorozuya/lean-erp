@@ -1,18 +1,20 @@
 <script setup>
 // 預約表，兩種看法（右上切換）：
-//   ① 格子（預設）＝會議室預約那種看板：**Y 軸顧問 × X 軸時間**，一眼看完一天誰被約走。
-//      格子的四種狀態（有人約／空著／公休關班／不排班）由後端算，前端只上色。點有人的格子就能處理。
+//   ① 行事曆（預設）＝**Y 軸時間 × X 軸日期，一次一週**（Google 行事曆那種）。
+//      一格的四種狀態（有人約／還空幾位／公休關班／不排班）由後端算，前端只上色；
+//      沒班的日子（週末、公休）照樣畫出來——行事曆不該因為沒人約就整片消失。
+//      點客人那顆就處理那張單。
 //   ② 清單＝要找某個客人、翻歷史時用（狀態頁籤／顧問／日期範圍／搜尋／分頁，全部送後端）。
 // 每筆的動作由後端 available_actions 決定——狀態機的真相在後端，前端只畫按鈕。
 // 「班表」鈕：看每位顧問的週班表（可整段開關）＋加單日公休。
 import { computed, onMounted, ref } from 'vue'
 import {
   Search, Check, UserCheck, UserX, Ban, RotateCcw, CalendarCog, Trash2, Plus,
-  ChevronLeft, ChevronRight, LayoutGrid, List,
+  ChevronLeft, ChevronRight, CalendarDays, List,
 } from '@lucide/vue'
 import {
   listBookings,
-  getDayGrid,
+  getWeekGrid,
   transitionBooking,
   listRules,
   toggleRule,
@@ -102,7 +104,7 @@ function selectResource(r) {
   resourceFilter.value = r
   page.value = 1
   load()
-  if (viewMode.value === 'grid') loadGrid()   // 顧問篩選對兩種檢視都生效
+  if (viewMode.value === 'calendar') loadWeek()   // 顧問篩選對兩種檢視都生效
 }
 function onDateChange() { page.value = 1; load() }
 function clearFilters() {
@@ -135,71 +137,68 @@ async function load() {
   }
 }
 
-// ══ 格子看板（Y 軸顧問 × X 軸時間，會議室預約那種）══
-// 日常排班用這個（一眼看完一天）；要翻歷史、找某個客人才切「清單」。
-const viewMode = ref('grid')          // grid | list
-const gridDate = ref(isoToday())
-const grid = ref({ date: '', weekday: '', times: [], rows: [], closed_note: '' })
-const gridLoading = ref(false)
-const cellBooking = ref(null)         // 點開的那一格（有人約的才點得開）
+// ══ 行事曆（Y 軸時間 × X 軸日期，一次一週）══
+// 日常排班用這個；要找某個客人、翻歷史才切「清單」。
+// 沒班的日子（週末、整天公休）**照樣顯示成格子**——行事曆不該因為沒人約就整片消失。
+const viewMode = ref('calendar')      // calendar | list
+const anchorDate = ref(isoToday())    // 落在哪一天，就顯示那一週
+const week = ref({ start: '', end: '', days: [], times: [], rows: [] })
+const weekLoading = ref(false)
+const cellBooking = ref(null)         // 點開的那張單
 
 function isoToday() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-function shiftDay(n) {
-  const [y, m, d] = gridDate.value.split('-').map(Number)
-  const dt = new Date(y, m - 1, d + n)
-  gridDate.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
-  loadGrid()
+function shiftWeek(n) {
+  const [y, m, d] = anchorDate.value.split('-').map(Number)
+  const dt = new Date(y, m - 1, d + n * 7)
+  anchorDate.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+  loadWeek()
 }
-const isToday = computed(() => gridDate.value === isoToday())
+// 今天在不在畫面上這一週（決定要不要顯示「回到本週」）。
+const isThisWeek = computed(() => {
+  const t = isoToday()
+  return week.value.start && t >= week.value.start && t <= week.value.end
+})
+const isToday = (d) => d === isoToday()
 
-async function loadGrid() {
-  gridLoading.value = true
+async function loadWeek() {
+  weekLoading.value = true
   errorMsg.value = ''
   try {
-    grid.value = await getDayGrid({ date: gridDate.value, resource: resourceFilter.value })
+    week.value = await getWeekGrid({ date: anchorDate.value, resource: resourceFilter.value })
   } catch (e) {
-    errorMsg.value = '格子載入失敗,請稍後再試'
+    errorMsg.value = '行事曆載入失敗,請稍後再試'
     console.error(e)
   } finally {
-    gridLoading.value = false
+    weekLoading.value = false
   }
 }
 
-// 格子的樣子：有人約＝實心（狀態決定顏色濃淡）、空著＝可約、公休/關班＝斜線、不排班＝留白。
+// 一格的樣子：有人約＝實心可點、空著＝乾淨、公休/關班＝斜線、不排班＝留白。
 const CELL_CLASS = {
-  booked: 'bg-primary/10 border-primary/30 text-foreground hover:bg-primary/20 cursor-pointer',
-  open: 'bg-card border-border text-muted-foreground/70',
-  closed: 'cell-closed border-border text-muted-foreground/60',
+  booked: 'bg-primary/10 border-primary/30 hover:bg-primary/20 cursor-pointer',
+  open: 'bg-card border-border',
+  closed: 'cell-closed border-border',
   off: 'bg-muted/30 border-transparent',
 }
-// 已到店/爽約/已取消是「過去的事」——字灰一階，才不會跟今天要處理的單搶注意力。
-const cellTextClass = (b) =>
-  b && (b.status === 'ARRIVED' || b.status === 'NO_SHOW') ? 'text-muted-foreground' : 'font-medium'
-
-// 落在沒班的日子（週六日、整天關班）時，一鍵往後找到下一個有班的日子。
-async function jumpToWorkday() {
-  for (let i = 0; i < 7; i++) {
-    shiftDay(1)
-    await loadGrid()
-    if (grid.value.times.length) return
-  }
-}
-
-function openCell(cell) {
-  if (cell.state === 'booked') cellBooking.value = cell.booking
-}
+// 已到店/爽約是「已經過去的事」——字灰一階，不跟今天要處理的單搶注意力。
+const chipClass = (b) =>
+  b.status === 'ARRIVED' || b.status === 'NO_SHOW'
+    ? 'bg-muted text-muted-foreground'
+    : b.status === 'PENDING'
+      ? 'bg-primary text-primary-foreground'
+      : 'bg-primary/20 text-foreground'
 
 function switchView(mode) {
   viewMode.value = mode
-  if (mode === 'grid') loadGrid()
+  if (mode === 'calendar') loadWeek()
   else load()
 }
 
 onMounted(async () => {
-  await Promise.all([load(), loadGrid()])
+  await Promise.all([load(), loadWeek()])
   try {
     resources.value = (await getSlots()).resources
   } catch (e) {
@@ -220,7 +219,7 @@ async function runAction(b, action) {
     if (i > -1) bookings.value[i] = updated
     if (cellBooking.value?.id === updated.id) cellBooking.value = updated
     load()      // 重撈狀態計數
-    loadGrid()  // 格子跟著變（取消會把格子放回可約）
+    loadWeek()  // 行事曆跟著變（取消會把格子放回可約）
   } catch (e) {
     // 後端擋下來的原因（撞班、非法轉移）直接顯示原句。
     actionError.value = e?.response?.data?.detail || '操作失敗,請稍後再試'
@@ -283,7 +282,7 @@ async function onToggleRule(rule) {
     const updated = await toggleRule(rule.id)
     const i = rules.value.findIndex((x) => x.id === updated.id)
     if (i > -1) rules.value[i] = updated
-    loadGrid()
+    loadWeek()
   } catch (e) {
     scheduleError.value = '開關失敗'
     console.error(e)
@@ -303,7 +302,7 @@ async function addClosedDate() {
     newClosedDate.value = ''
     newClosedReason.value = ''
     load()
-    loadGrid()
+    loadWeek()
   } catch (e) {
     scheduleError.value = e?.response?.data?.detail || '加公休失敗'
     console.error(e)
@@ -315,7 +314,7 @@ async function removeClosedDate(c) {
     await deleteClosedDate(c.id)
     closedDates.value = await listClosedDates()
     load()
-    loadGrid()
+    loadWeek()
   } catch (e) {
     scheduleError.value = '取消公休失敗'
     console.error(e)
@@ -352,19 +351,43 @@ async function removeClosedDate(c) {
             >{{ fmtCount(statusCount(tab.key)) }}</span>
           </button>
         </template>
-        <div v-else class="px-4 py-3 text-sm">
-          <span class="font-medium">一天的格子</span>
-          <span class="text-muted-foreground ml-2">待確認 {{ statusCount('PENDING') }} · 已預約 {{ statusCount('BOOKED') }}</span>
+        <!-- 行事曆：日期 picker（前後翻一週）＋ 顧問下拉，就佔這一區 -->
+        <div v-else class="flex flex-wrap items-center gap-2 px-4 py-2.5">
+          <div class="border-input flex items-center overflow-hidden rounded-md border">
+            <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="前一週" @click="shiftWeek(-1)">
+              <ChevronLeft class="size-4" />
+            </button>
+            <div class="w-36"><DatePicker v-model="anchorDate" bare @update:model-value="loadWeek" /></div>
+            <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="後一週" @click="shiftWeek(1)">
+              <ChevronRight class="size-4" />
+            </button>
+          </div>
+
+          <!-- 顧問：下拉，預設全部 -->
+          <select
+            :value="resourceFilter"
+            class="border-input bg-background h-9 cursor-pointer rounded-md border px-3 text-sm"
+            @change="selectResource($event.target.value)"
+          >
+            <option value="">全部顧問</option>
+            <option v-for="r in resources" :key="r" :value="r">{{ r }}</option>
+          </select>
+
+          <span class="text-muted-foreground text-sm tabular-nums">{{ week.start }} – {{ week.end }}</span>
+          <Button v-if="!isThisWeek" variant="ghost" size="sm" class="text-muted-foreground" @click="anchorDate = isoToday(); loadWeek()">回到本週</Button>
         </div>
 
-        <!-- 檢視切換：格子（排班用）⇄ 清單（找人、翻歷史用）-->
-        <div class="border-input ml-auto flex overflow-hidden rounded-md border">
+        <!-- 右上：班表 ＋ 檢視切換（行事曆＝排班用；清單＝找人、翻歷史用）-->
+        <Button variant="outline" size="sm" class="ml-auto shrink-0" @click="openSchedule">
+          <CalendarCog class="size-4" /> 班表
+        </Button>
+        <div class="border-input ml-2 flex shrink-0 overflow-hidden rounded-md border">
           <button
             type="button"
             :class="['flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm transition-colors',
-                     viewMode === 'grid' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent']"
+                     viewMode === 'calendar' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent']"
             @click="switchView('grid')"
-          ><LayoutGrid class="size-4" /> 格子</button>
+          ><CalendarDays class="size-4" /> 行事曆</button>
           <button
             type="button"
             :class="['flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm transition-colors',
@@ -378,50 +401,18 @@ async function removeClosedDate(c) {
         <p v-if="errorMsg" class="text-destructive mb-3 shrink-0 text-sm">{{ errorMsg }}</p>
         <p v-if="actionError" class="text-destructive mb-3 shrink-0 text-sm">{{ actionError }}</p>
 
-        <!-- 工具列：顧問 / 日期範圍 / 搜尋（左）＋ 班表（右）-->
-        <div class="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <!-- 工具列（只有清單需要：顧問 / 日期範圍 / 搜尋）-->
+        <div v-if="viewMode === 'list'" class="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
-            <!-- 顧問（膠囊切換，人少所以不用下拉）-->
-            <div class="flex items-center gap-1">
-              <button
-                type="button"
-                :class="[
-                  'cursor-pointer rounded-full border px-3 py-1.5 text-sm transition-colors',
-                  resourceFilter === '' ? 'border-primary bg-primary text-primary-foreground' : 'border-input text-muted-foreground hover:bg-accent',
-                ]"
-                @click="selectResource('')"
-              >全部顧問</button>
-              <button
-                v-for="r in resources"
-                :key="r"
-                type="button"
-                :class="[
-                  'cursor-pointer rounded-full border px-3 py-1.5 text-sm transition-colors',
-                  resourceFilter === r ? 'border-primary bg-primary text-primary-foreground' : 'border-input text-muted-foreground hover:bg-accent',
-                ]"
-                @click="selectResource(r)"
-              >{{ r }}</button>
-            </div>
-
-            <!-- 格子檢視：一天一天翻 -->
-            <template v-if="viewMode === 'grid'">
-              <div class="border-input flex items-center overflow-hidden rounded-md border">
-                <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="前一天" @click="shiftDay(-1)">
-                  <ChevronLeft class="size-4" />
-                </button>
-                <span class="min-w-32 px-2 text-center text-sm tabular-nums">
-                  {{ grid.date }}<span class="text-muted-foreground ml-1.5">{{ grid.weekday }}</span>
-                </span>
-                <button type="button" class="text-muted-foreground hover:bg-accent cursor-pointer px-2 py-1.5" title="後一天" @click="shiftDay(1)">
-                  <ChevronRight class="size-4" />
-                </button>
-              </div>
-              <Button v-if="!isToday" variant="ghost" size="sm" class="text-muted-foreground" @click="gridDate = isoToday(); loadGrid()">回到今天</Button>
-              <span v-if="grid.closed_note" class="text-destructive text-sm">今天公休（{{ grid.closed_note }}）</span>
-            </template>
-
-            <!-- 清單檢視：日期範圍 + 搜尋 -->
-            <template v-else>
+            <template v-if="viewMode === 'list'">
+              <select
+                :value="resourceFilter"
+                class="border-input bg-background h-9 cursor-pointer rounded-md border px-3 text-sm"
+                @change="selectResource($event.target.value)"
+              >
+                <option value="">全部顧問</option>
+                <option v-for="r in resources" :key="r" :value="r">{{ r }}</option>
+              </select>
               <div class="flex w-36"><DatePicker v-model="dateFrom" placeholder="從哪天" @update:model-value="onDateChange" /></div>
               <span class="text-muted-foreground text-sm">–</span>
               <div class="flex w-36"><DatePicker v-model="dateTo" placeholder="到哪天" @update:model-value="onDateChange" /></div>
@@ -442,66 +433,59 @@ async function removeClosedDate(c) {
 
             <Button v-if="hasFilter" variant="ghost" size="sm" class="text-muted-foreground" @click="clearFilters">清除篩選</Button>
           </div>
-
-          <Button variant="outline" @click="openSchedule"><CalendarCog class="size-4" /> 班表</Button>
         </div>
 
-        <!-- ══ 格子看板：Y 軸顧問 × X 軸時間 ══ -->
-        <template v-if="viewMode === 'grid'">
-          <!-- 格子只佔它需要的高度（兩位顧問不該撐出一個空箱子）；人多就內部捲動 -->
-          <div class="scroll-thin min-h-0 max-h-full shrink-0 overflow-auto rounded-lg border">
-            <!-- 沒有時間軸＝這天整天沒班（六日不開，或班表整天關掉）-->
-            <div v-if="!grid.times.length && !gridLoading" class="py-16 text-center">
-              <p class="text-muted-foreground text-sm">{{ grid.weekday }}沒有排班（週六日不開）。</p>
-              <Button variant="outline" size="sm" class="mt-3" @click="jumpToWorkday">看下一個上班日</Button>
-            </div>
-            <table v-else class="w-full border-separate border-spacing-0">
-              <thead>
-                <tr>
-                  <th class="bg-muted/40 sticky left-0 top-0 z-20 w-28 border-b border-r p-2 text-left text-xs font-medium">顧問</th>
-                  <th
-                    v-for="t in grid.times"
-                    :key="t"
-                    class="bg-muted/40 sticky top-0 z-10 min-w-20 border-b border-r p-2 text-center text-xs font-medium tabular-nums last:border-r-0"
-                  >{{ t }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in grid.rows" :key="row.resource">
-                  <th class="bg-card sticky left-0 z-10 w-28 border-b border-r p-2 text-left text-sm font-medium whitespace-nowrap">
-                    {{ row.resource }}
-                  </th>
-                  <td v-for="cell in row.cells" :key="cell.time" class="border-b border-r p-1 align-top last:border-r-0">
-                    <div
-                      :class="['flex h-14 flex-col justify-center rounded border px-1.5 text-center text-xs transition-colors', CELL_CLASS[cell.state]]"
-                      :title="cell.state === 'booked'
-                        ? `${cell.booking.customer.name}（${cell.booking.status_display}）· 點一下處理`
-                        : cell.state === 'open' ? '空著，客人可以約這一格'
-                        : cell.state === 'closed' ? '公休／這段班表關掉了'
-                        : '這位顧問這個時間不排班'"
-                      @click="openCell(cell)"
+        <!-- ══ 行事曆：Y 軸時間 × X 軸日期（一次一週）══ -->
+        <div v-if="viewMode === 'calendar'" class="scroll-thin min-h-0 flex-1 overflow-auto rounded-lg border">
+          <table class="w-full border-separate border-spacing-0">
+            <thead>
+              <tr>
+                <th class="bg-muted/40 sticky left-0 top-0 z-20 w-16 border-b border-r p-2 text-xs font-medium"></th>
+                <th
+                  v-for="d in week.days"
+                  :key="d.date"
+                  :class="['sticky top-0 z-10 border-b border-r p-2 text-center text-xs font-medium last:border-r-0',
+                           isToday(d.date) ? 'bg-primary/10' : 'bg-muted/40']"
+                >
+                  <div :class="isToday(d.date) ? 'text-primary' : ''">{{ d.weekday }}</div>
+                  <div class="text-muted-foreground tabular-nums">{{ d.label }}</div>
+                  <div v-if="d.closed_note" class="text-destructive mt-0.5 truncate font-normal">{{ d.closed_note }}</div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in week.rows" :key="row.time">
+                <th class="bg-card sticky left-0 z-10 w-16 border-b border-r p-1 text-right align-top text-xs font-normal tabular-nums">
+                  {{ row.time }}
+                </th>
+                <td v-for="cell in row.cells" :key="cell.date" class="border-b border-r p-1 align-top last:border-r-0">
+                  <div
+                    :class="['flex min-h-11 flex-col justify-center gap-0.5 rounded border p-1 text-xs transition-colors', CELL_CLASS[cell.state]]"
+                    :title="cell.state === 'open' ? `還有 ${cell.open_count} 位顧問可以約`
+                      : cell.state === 'closed' ? '公休／這段班表關掉了'
+                      : cell.state === 'off' ? '這個時間不排班' : ''"
+                  >
+                    <!-- 有人約：一個客人一顆，點下去處理那張單 -->
+                    <button
+                      v-for="b in cell.bookings"
+                      :key="b.id"
+                      type="button"
+                      :class="['flex cursor-pointer items-center gap-1 truncate rounded px-1.5 py-0.5 text-left', chipClass(b)]"
+                      :title="`${b.time} ${b.resource} · ${b.customer.name}（${b.status_display}）· 點一下處理`"
+                      @click="cellBooking = b"
                     >
-                      <template v-if="cell.state === 'booked'">
-                        <span :class="['truncate', cellTextClass(cell.booking)]">{{ cell.booking.customer.name }}</span>
-                        <span class="text-muted-foreground truncate">{{ cell.booking.status_display }}</span>
-                      </template>
-                      <span v-else-if="cell.state === 'open'" class="text-muted-foreground/50">空</span>
-                      <span v-else-if="cell.state === 'closed'" class="text-muted-foreground/60">休</span>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- 圖例 -->
-          <div class="text-muted-foreground mt-3 flex shrink-0 flex-wrap items-center gap-4 text-xs">
-            <span class="flex items-center gap-1.5"><span class="bg-primary/10 border-primary/30 inline-block size-3 rounded border"></span>有人約（點一下處理）</span>
-            <span class="flex items-center gap-1.5"><span class="bg-card border-border inline-block size-3 rounded border"></span>空著</span>
-            <span class="flex items-center gap-1.5"><span class="cell-closed border-border inline-block size-3 rounded border"></span>公休／關班</span>
-            <span class="flex items-center gap-1.5"><span class="bg-muted/30 inline-block size-3 rounded border border-transparent"></span>不排班（午休）</span>
-          </div>
-        </template>
+                      <span class="truncate font-medium">{{ b.customer.name }}</span>
+                      <span class="truncate opacity-70">{{ b.resource }}</span>
+                    </button>
+                    <!-- 還空著的位子（沒人約就只有這行）-->
+                    <span v-if="cell.open_count" class="text-muted-foreground/60 px-1.5 whitespace-nowrap">空 {{ cell.open_count }}</span>
+                    <span v-else-if="cell.state === 'closed'" class="text-muted-foreground/60 px-1.5">休</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <DataTable v-else :items="bookings" :columns="columns" :loading="loading" actions-width="w-40">
           <template #row="{ item: b }">

@@ -139,6 +139,34 @@ class DayGridSchema(Schema):
     closed_note: str = ''              # 那天全店公休時的原因（有就顯示）
 
 
+# ── 後台：一週的行事曆（Y 軸時間 × X 軸日期）──────────────
+class WeekDaySchema(Schema):
+    date: str                          # 2026-07-27
+    weekday: str                       # 週一
+    label: str                         # 07/27
+    closed_note: str = ''              # 那天全店公休的原因
+
+
+class WeekCellSchema(Schema):
+    date: str
+    state: str                         # booked | open | closed | off
+    bookings: list[BookingSchema] = []  # 同一格可能不只一位顧問被約
+    open_count: int = 0                # 還有幾位顧問空著
+
+
+class WeekRowSchema(Schema):
+    time: str                          # 10:00
+    cells: list[WeekCellSchema]        # 七天
+
+
+class WeekGridSchema(Schema):
+    start: str                         # 週一
+    end: str                           # 週日
+    days: list[WeekDaySchema]
+    times: list[str]
+    rows: list[WeekRowSchema]
+
+
 # ── 後台：班表與公休 ────────────────────────────────────
 class RuleSchema(Schema):
     id: int

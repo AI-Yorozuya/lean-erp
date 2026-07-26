@@ -41,6 +41,7 @@ from apps.booking.schemas import (
     MessageSchema,
     RuleSchema,
     SlotListSchema,
+    WeekGridSchema,
 )
 from apps.member.models import Member
 
@@ -192,13 +193,21 @@ def list_bookings(
     return {'items': list(qs[start:start + page_size]), 'count': count, 'status_counts': status_counts}
 
 
+@router.get('/admin/week', response=WeekGridSchema)
+def week_grid(request, date: str = '', resource: str = ''):
+    """一週的行事曆：**Y 軸時間 × X 軸日期**（Google 行事曆那種）。
+
+    `date` 省略＝今天，落在哪一週就回那一週（週一起算，含週末）。
+    格子的四種狀態（booked/open/closed/off）由 availability.week_grid 算，前端只上色——
+    「哪一格能約」的真相不放前端。
+    """
+    day = datetime.strptime(date, '%Y-%m-%d').date() if date else timezone.localdate()
+    return availability.week_grid(day, resource=resource or None)
+
+
 @router.get('/admin/day', response=DayGridSchema)
 def day_grid(request, date: str = '', resource: str = ''):
-    """一天的格子表：**Y 軸顧問 × X 軸時間**（會議室預約那種看板）。
-
-    `date` 省略＝今天。格子的四種狀態（booked/open/closed/off）由 availability.day_grid 算，
-    前端只上色——「哪一格能約」的真相不放前端。
-    """
+    """一天的格子（Y 軸顧問 × X 軸時間）——行事曆的單日版，保留給「只看今天」的用途。"""
     day = datetime.strptime(date, '%Y-%m-%d').date() if date else timezone.localdate()
     grid = availability.day_grid(day, resource=resource or None)
     closed = ClosedDate.objects.filter(date=day, resource='').first()

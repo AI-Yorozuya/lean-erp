@@ -17,7 +17,16 @@ export function listBookings({ page = 1, pageSize = 20, search = '', status = ''
   return http.get('/booking/admin/bookings', { params }).then((res) => res.data) // → { items, count, status_counts }
 }
 
-// 一天的格子表（Y 軸顧問 × X 軸時間）。格子的狀態由後端算（booked/open/closed/off）。
+// 一週的行事曆（Y 軸時間 × X 軸日期）。傳任一天，回那一週；格子狀態由後端算
+// （booked/open/closed/off）——「哪一格能約」不放前端。
+export function getWeekGrid({ date = '', resource = '' } = {}) {
+  const params = {}
+  if (date) params.date = date
+  if (resource) params.resource = resource
+  return http.get('/booking/admin/week', { params }).then((res) => res.data)
+}
+
+// 單日版（Y 軸顧問 × X 軸時間）——目前 UI 用週視圖，這支留著給「只看今天」的場景。
 export function getDayGrid({ date = '', resource = '' } = {}) {
   const params = {}
   if (date) params.date = date

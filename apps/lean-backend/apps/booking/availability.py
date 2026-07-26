@@ -131,14 +131,15 @@ def day_grid(date, resource=None):
     因為後台要看得到「今天上午誰來過」。
     """
     weekday = date.weekday()
-    rules = AvailabilityRule.objects.filter(weekday=weekday)
-    if resource:
-        rules = rules.filter(resource=resource)
-    rules = list(rules)
+    all_rules = list(AvailabilityRule.objects.filter(resource=resource) if resource
+                     else AvailabilityRule.objects.all())
+    rules = [r for r in all_rules if r.weekday == weekday]
 
-    # X 軸＝當天所有顧問班表的時間聯集（含被關掉的段，這樣軸不會因為關班而縮）。
+    # X 軸＝**整週**所有班表的時間聯集（不是只看今天）。
+    # 為什麼不只用今天的規則：軸要**每天長得一樣**，翻到週末或整天公休時
+    # 行事曆才不會整個消失（那些格子畫成「不排班／公休」就好）。
     axis = set()
-    for rule in rules:
+    for rule in all_rules:
         cursor = _aware(date, rule.start_time)
         day_end = _aware(date, rule.end_time)
         step = timedelta(minutes=rule.slot_minutes)
@@ -192,6 +193,72 @@ def day_grid(date, resource=None):
             cells.append({'time': t, 'start': start, 'state': state, 'booking': b})
         rows.append({'resource': res, 'cells': cells})
     return {'times': times, 'rows': rows}
+
+
+def week_grid(any_date, resource=None):
+    """一週的行事曆（**Y 軸時間 × X 軸日期**，Google 行事曆那種）。
+
+    `any_date` 落在哪一週就回那一週（週一起算，含週末——沒班的日子照樣顯示成格子）。
+    回傳 {'start','end','days':[...],'times':[...],'rows':[{'time','cells':[...]}]}。
+
+    每一格（某天某時段）的 state 是**該天該時段的聚合**：
+      - `booked` 有人約（可能同一格兩位顧問都有 → bookings 有兩筆）
+      - `open`   還有顧問空著（`open_count` = 幾位空著）
+      - `closed` 公休／班表關掉
+      - `off`    沒人排這個時間（午休、非上班日）
+    顧問下拉選了某一位時，一格最多一筆。
+
+    做法＝把 `day_grid` 跑七天再轉置。教學規模下這樣最好讀；量大了再換成一次查詢。
+    """
+    monday = any_date - timedelta(days=any_date.weekday())
+    days, per_day = [], []
+    for i in range(7):
+        d = monday + timedelta(days=i)
+        grid = day_grid(d, resource=resource)
+        closed = ClosedDate.objects.filter(date=d, resource='').first()
+        days.append({
+            'date': str(d),
+            'weekday': '週' + '一二三四五六日'[d.weekday()],
+            'label': d.strftime('%m/%d'),
+            'closed_note': (closed.reason or '全店公休') if closed else '',
+        })
+        per_day.append(grid)
+
+    # Y 軸＝七天的時間軸聯集（day_grid 已用整週規則算，所以七天本來就一樣）。
+    times = sorted({t for g in per_day for t in g['times']})
+
+    rows = []
+    for t in times:
+        cells = []
+        for day, grid in zip(days, per_day):
+            bookings, open_count, states = [], 0, set()
+            for row in grid['rows']:
+                cell = next((c for c in row['cells'] if c['time'] == t), None)
+                if cell is None:
+                    continue
+                states.add(cell['state'])
+                if cell['state'] == 'booked':
+                    bookings.append(cell['booking'])
+                elif cell['state'] == 'open':
+                    open_count += 1
+            if bookings:
+                state = 'booked'
+            elif open_count:
+                state = 'open'
+            elif 'closed' in states:
+                state = 'closed'
+            else:
+                state = 'off'
+            cells.append({
+                'date': day['date'],
+                'state': state,
+                'bookings': bookings,
+                'open_count': open_count,
+            })
+        rows.append({'time': t, 'cells': cells})
+
+    return {'start': str(monday), 'end': str(monday + timedelta(days=6)),
+            'days': days, 'times': times, 'rows': rows}
 
 
 def _slot_is_open(resource, start, now=None):
