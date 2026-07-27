@@ -34,10 +34,11 @@ from apps.booking.models import (
     SlotTakenError,
 )
 
-# ── 老闆定的規則（INTENT.md）──────────────────────────────────
-# 「未來兩週，今天一律不收」：從明天 00:00 開始算，往後 14 天。
-BOOKING_WINDOW_DAYS = 14
-LEAD_DAYS = 1               # 1 = 今天不收，最快明天
+# ── 老闆定的規則（INTENT.md；2026-07-27 業主實際走過一輪後改）──────
+# 「當天算起一個月」：今天剩下的時段照收（open_slots 本來就只出未來的格子），往後 30 天。
+# 這三個數字＝教練訪談必問（可約多遠／今天收不收／取消界線），每家生意自己答。
+BOOKING_WINDOW_DAYS = 30
+LEAD_DAYS = 0               # 0 = 當天可約（剩餘時段）；1 = 今天不收，最快明天
 SELF_CANCEL_HOURS = 12      # 客人自己取消的底線：開始前 12 小時
 
 
