@@ -20,7 +20,6 @@ const info = ref({ service: '', slot_minutes: 30, resources: [], window: {}, sel
 const slots = ref([])
 
 const pickedResource = ref('')   // '' = 都可以
-const pickedDate = ref('')
 const pickedSlot = ref(null)
 
 const form = ref({ name: '', phone: '', note: '' })
@@ -43,9 +42,6 @@ async function loadSlots() {
     const data = await res.json()
     info.value = data
     slots.value = data.slots
-    // 原本選的日期若已經沒空格，回到第一個還有空格的日期。
-    if (pickedDate.value && !dates.value.some((d) => d.date === pickedDate.value)) pickedDate.value = ''
-    if (!pickedDate.value && dates.value.length) pickedDate.value = dates.value[0].date
   } catch (e) {
     errorMsg.value = '時段載入失敗,請重新整理'
     console.error(e)
@@ -74,33 +70,41 @@ const slotPool = computed(() => {
   return out
 })
 
-// 還有空格的日期（上方橫捲條）。
-const dates = computed(() => {
-  const map = new Map()
-  for (const s of slotPool.value) {
-    if (!map.has(s.date)) map.set(s.date, { date: s.date, weekday: s.weekday, count: 0 })
-    map.get(s.date).count += 1
+// ── 挑格子＝一張跟後台同形的行事曆（Y=時間 × X=日期，整個可約窗一次攤開）──
+// 「都可以」的格子＝任一位顧問有空就亮（slotPool 已同時段去重），點了自動指派那位；
+// 指定顧問＝只亮他的空格。不可點（被約走/沒開放）一律淡格——不對客人洩漏原因。
+const gridDays = computed(() => {
+  const w = info.value.window || {}
+  if (!w.first || !w.last) return []
+  const out = []
+  const cur = new Date(`${w.first}T00:00:00`)
+  const last = new Date(`${w.last}T00:00:00`)
+  while (cur <= last && out.length < 21) {
+    out.push({
+      date: `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`,
+      weekday: '週' + '日一二三四五六'[cur.getDay()],
+      label: `${cur.getMonth() + 1}/${cur.getDate()}`,
+    })
+    cur.setDate(cur.getDate() + 1)
   }
-  return [...map.values()]
+  return out
 })
-
-// 選定那天的格子（時間排序）。
-const daySlots = computed(() =>
-  slotPool.value
-    .filter((s) => s.date === pickedDate.value)
-    .sort((a, b) => (a.time === b.time ? a.resource.localeCompare(b.resource) : a.time.localeCompare(b.time))),
-)
+const gridTimes = computed(() => [...new Set(slotPool.value.map((s) => s.time))].sort())
+const slotMap = computed(() => {
+  const m = new Map()
+  for (const s of slotPool.value) {
+    const k = `${s.date} ${s.time}`
+    if (!m.has(k)) m.set(k, s)
+  }
+  return m
+})
+const slotAt = (d, t) => slotMap.value.get(`${d} ${t}`) || null
 
 const mmdd = (d) => (d ? d.slice(5).replace('-', '/') : '')
 
-function pickDate(d) {
-  pickedDate.value = d
-  pickedSlot.value = null
-}
 function pickResource(r) {
   pickedResource.value = r
   pickedSlot.value = null
-  if (!dates.value.some((d) => d.date === pickedDate.value)) pickedDate.value = dates.value[0]?.date || ''
 }
 function pickSlot(s) {
   pickedSlot.value = s
@@ -309,10 +313,11 @@ onMounted(async () => {
         <p v-else-if="errorMsg" class="empty err">{{ errorMsg }}</p>
 
         <template v-else>
-          <!-- 1 選顧問 -->
+          <!-- 1 挑時段（顧問只是篩選，不是獨立步驟——跟日期/時間同一塊）-->
           <section class="card">
-            <div class="step"><span class="num">1</span><h2 class="rd-serif h2">要找哪位顧問？</h2></div>
-            <div class="chips">
+            <div class="step"><span class="num">1</span><h2 class="rd-serif h2">哪一天、幾點？</h2></div>
+
+            <div class="chips who">
               <button type="button" class="chip" :class="{ on: pickedResource === '' }" @click="pickResource('')">都可以</button>
               <button
                 v-for="r in info.resources"
@@ -323,49 +328,44 @@ onMounted(async () => {
                 @click="pickResource(r)"
               >{{ r }}</button>
             </div>
+
+            <p v-if="!gridTimes.length" class="empty">這位顧問最近沒有開放的時段了，換一位或過幾天再看看。</p>
+
+            <!-- 跟後台行事曆同一個形狀：Y=時間 × X=日期。亮格可點（就是空格），淡格＝約不到。 -->
+            <div v-else class="sgrid-wrap">
+              <table class="sgrid">
+                <thead>
+                  <tr>
+                    <th class="tcol"></th>
+                    <th v-for="d in gridDays" :key="d.date">
+                      <span class="dow">{{ d.weekday }}</span>
+                      <span class="dnum rd-num">{{ d.label }}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="t in gridTimes" :key="t">
+                    <th class="tcol rd-num">{{ t }}</th>
+                    <!-- 亮的白色小卡＝可以約（跟後台空 lane 同語言）；底色格＝約不到 -->
+                    <td v-for="d in gridDays" :key="d.date">
+                      <button
+                        v-if="slotAt(d.date, t)"
+                        type="button"
+                        class="cell"
+                        :class="{ on: pickedSlot && pickedSlot.date === d.date && pickedSlot.time === t }"
+                        :title="`${d.label}（${d.weekday}）${t}`"
+                        @click="pickSlot(slotAt(d.date, t))"
+                      ></button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
 
-          <!-- 2 選日期 + 時段 -->
-          <section class="card">
-            <div class="step"><span class="num">2</span><h2 class="rd-serif h2">哪一天、幾點？</h2></div>
-
-            <p v-if="!dates.length" class="empty">這位顧問最近沒有開放的時段了，換一位或過幾天再看看。</p>
-
-            <template v-else>
-              <div class="days">
-                <button
-                  v-for="d in dates"
-                  :key="d.date"
-                  type="button"
-                  class="day"
-                  :class="{ on: pickedDate === d.date }"
-                  @click="pickDate(d.date)"
-                >
-                  <span class="dow">{{ d.weekday }}</span>
-                  <span class="dnum rd-num">{{ mmdd(d.date) }}</span>
-                  <span class="dcnt">{{ d.count }} 格</span>
-                </button>
-              </div>
-
-              <div class="times">
-                <!-- 「都可以」時同一時間只出一顆（誰接由我們排），所以不再逐顆標顧問名 -->
-                <button
-                  v-for="s in daySlots"
-                  :key="s.resource + s.start"
-                  type="button"
-                  class="time"
-                  :class="{ on: pickedSlot && pickedSlot.start === s.start && pickedSlot.resource === s.resource }"
-                  @click="pickSlot(s)"
-                >
-                  <span class="rd-num t">{{ s.time }}</span>
-                </button>
-              </div>
-            </template>
-          </section>
-
-          <!-- 3 留資料 -->
+          <!-- 2 留資料 -->
           <section id="form" class="card" :class="{ dim: !pickedSlot }">
-            <div class="step"><span class="num">3</span><h2 class="rd-serif h2">留一下你的聯絡方式</h2></div>
+            <div class="step"><span class="num">2</span><h2 class="rd-serif h2">留一下你的聯絡方式</h2></div>
 
             <p v-if="pickedSlot" class="picked">
               已選：<strong class="rd-num">{{ pickedSlot.date }}（{{ pickedSlot.weekday }}）{{ pickedSlot.time }}</strong>
@@ -439,8 +439,9 @@ onMounted(async () => {
 }
 .h2 { font-size: 17px; margin: 0; }
 
-/* 顧問 chips */
+/* 顧問 chips（時段卡裡的篩選列，下面接日期條）*/
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips.who { margin-bottom: 16px; }
 .chip {
   border: 1px solid var(--line2); background: #fff; color: var(--ink700);
   font: 500 14px 'Noto Sans TC', sans-serif; padding: 9px 18px; border-radius: 100px; cursor: pointer;
@@ -449,30 +450,29 @@ onMounted(async () => {
 .chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-/* 日期橫捲 */
-.days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 16px; }
-.day {
-  flex: 0 0 auto; width: 72px; padding: 10px 0; border: 1px solid var(--line2); background: #fff;
-  border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
-  transition: all 0.15s;
+/* 挑格子的行事曆（跟後台同形：Y=時間 × X=日期；窄螢幕橫捲、時間欄釘左）*/
+.sgrid-wrap { overflow-x: auto; border: 1px solid var(--line2); border-radius: 12px; }
+.sgrid { border-collapse: separate; border-spacing: 0; width: 100%; }
+.sgrid th, .sgrid td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0; }
+.sgrid th:last-child, .sgrid td:last-child { border-right: 0; }
+.sgrid tbody tr:last-child th, .sgrid tbody tr:last-child td { border-bottom: 0; }
+.sgrid thead th { background: var(--cream); padding: 7px 4px; min-width: 60px; }
+.sgrid .dow, .sgrid .dnum { display: block; text-align: center; }
+.dow { font-size: 11px; color: var(--ink400); font-weight: 400; }
+.dnum { font-size: 13px; font-weight: 600; color: var(--ink900); }
+.sgrid .tcol {
+  position: sticky; left: 0; z-index: 2; background: #fff; min-width: 56px; width: 56px;
+  padding: 0 8px; text-align: right; font-size: 12px; font-weight: 400; color: var(--ink600);
 }
-.day:hover { border-color: var(--accent); }
-.day.on { background: var(--cream); border-color: var(--accent); }
-.dow { font-size: 12px; color: var(--ink400); }
-.dnum { font-size: 15px; font-weight: 600; color: var(--ink900); }
-.dcnt { font-size: 11px; color: var(--ink400); }
-
-/* 時段 grid */
-.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.time {
-  border: 1px solid var(--line2); background: #fff; border-radius: 10px; padding: 10px 6px; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: 2px; transition: all 0.15s;
+.sgrid thead .tcol { background: var(--cream); }
+.sgrid td { height: 38px; background: #f6f2eb; }   /* 底＝約不到（滿了/沒開放，不洩漏原因）*/
+.cell {
+  display: block; width: calc(100% - 8px); height: 30px; margin: 4px auto;
+  background: #fff; border: 1px solid var(--line2); border-radius: 8px;
+  cursor: pointer; transition: all 0.12s;
 }
-.time:hover { border-color: var(--accent); }
-.time.on { background: var(--accent); border-color: var(--accent); }
-.time.on .t, .time.on .who { color: #fff; }
-.t { font-size: 15px; font-weight: 600; color: var(--ink900); }
-.who { font-size: 11px; color: var(--ink400); }
+.cell:hover { border-color: var(--accent); background: var(--cream); }
+.cell.on { background: var(--accent); border-color: var(--accent); }
 
 /* 表單 */
 .picked { background: var(--cream); border-radius: 10px; padding: 10px 14px; font-size: 14px; color: var(--ink700); margin: 0 0 16px; }
