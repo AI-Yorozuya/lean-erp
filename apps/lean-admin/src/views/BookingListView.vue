@@ -10,7 +10,7 @@
 import { computed, onMounted, ref } from 'vue'
 import {
   Search, Check, UserCheck, UserX, Ban, RotateCcw, CalendarCog, Trash2, Plus,
-  ChevronLeft, ChevronRight, CalendarDays, List, CalendarCheck2, Undo2,
+  ChevronLeft, ChevronRight, CalendarDays, List, CalendarCheck2, Undo2, Eye,
 } from '@lucide/vue'
 import {
   listBookings,
@@ -79,6 +79,35 @@ const ALL = 'ALL'
 
 const bookings = ref([])
 const loading = ref(false)
+
+// ── 客人視角（研究回填）──
+// 我們的行事曆看的是**排班規則**，客人看到的是**算完的空格**——中間隔著 availability 的計算。
+// Fresha 店家的真實災情：排班設錯，店很空卻長得像客滿，兩邊都不會發現，直到客人抱怨。
+// 所以後台要能直接看「客人現在打開預約頁會看到什麼」（同一支 /booking/slots）。
+const customerView = ref(false)
+const custSlots = ref([])
+const custLoading = ref(false)
+const custDays = computed(() => {
+  const by = new Map()
+  for (const s of custSlots.value) {
+    if (!by.has(s.date)) by.set(s.date, { date: s.date, weekday: s.weekday, times: [] })
+    if (!s.taken) by.get(s.date).times.push(s.time)
+  }
+  return [...by.values()]
+    .map((d) => ({ ...d, times: [...new Set(d.times)].sort() }))
+    .sort((a, b) => a.date.localeCompare(b.date))
+})
+async function loadCustomerView() {
+  custLoading.value = true
+  try {
+    custSlots.value = (await getSlots()).slots
+  } catch (e) {
+    toast('客人視角載入失敗')
+    console.error(e)
+  } finally {
+    custLoading.value = false
+  }
+}
 
 const statusTabs = [
   { key: 'all', label: '全部' },
@@ -523,8 +552,11 @@ async function removeClosedDate(c) {
           <Button v-if="!isThisWeek" variant="ghost" size="sm" class="text-muted-foreground" @click="anchorDate = isoToday(); loadWeek()">回到本週</Button>
         </div>
 
-        <!-- 右上：班表 ＋ 檢視切換（行事曆＝排班用；清單＝找人、翻歷史用）-->
-        <Button variant="outline" size="sm" class="ml-auto shrink-0" @click="openSchedule">
+        <!-- 右上：客人視角 ＋ 班表 ＋ 檢視切換（行事曆＝排班用；清單＝找人、翻歷史用）-->
+        <Button variant="outline" size="sm" class="ml-auto shrink-0" @click="customerView = true; loadCustomerView()">
+          <Eye class="size-4" /> 客人視角
+        </Button>
+        <Button variant="outline" size="sm" class="ml-2 shrink-0" @click="openSchedule">
           <CalendarCog class="size-4" /> 班表
         </Button>
         <div class="border-input ml-2 flex shrink-0 overflow-hidden rounded-md border">
@@ -907,6 +939,38 @@ async function removeClosedDate(c) {
 
         <DialogFooter>
           <Button variant="outline" @click="scheduleOpen = false">關閉</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <!-- 客人視角：客人現在打開預約頁，實際看得到哪些格子（讀同一支 /booking/slots）-->
+    <Dialog :open="customerView" @update:open="(v) => { if (!v) customerView = false }">
+      <DialogContent class="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>客人現在看到的空格</DialogTitle>
+          <DialogDescription>
+            這是預約頁此刻真的能約到的時段（班表 − 公休 − 已約 − 過去）。
+            <b>覺得太少就是班表沒開夠</b>——排班設錯客人不會告訴你，只會約不到就走了。
+          </DialogDescription>
+        </DialogHeader>
+
+        <p v-if="custLoading" class="text-muted-foreground text-sm">載入中…</p>
+        <div v-else class="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+          <div v-for="d in custDays" :key="d.date" class="flex gap-3 rounded-md border px-3 py-2 text-sm">
+            <span class="w-28 shrink-0 tabular-nums">{{ d.date }} <span class="text-muted-foreground">{{ d.weekday }}</span></span>
+            <span v-if="!d.times.length" class="text-destructive">已約滿</span>
+            <span v-else class="text-muted-foreground min-w-0 flex-1 tabular-nums">
+              {{ d.times.join('、') }}
+              <span class="text-foreground ml-1 font-medium">（{{ d.times.length }} 格）</span>
+            </span>
+          </div>
+          <p v-if="!custDays.length" class="text-destructive text-sm">
+            客人現在<b>一格都約不到</b>。檢查班表有沒有開、公休是不是設到整段。
+          </p>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" @click="customerView = false">關閉</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

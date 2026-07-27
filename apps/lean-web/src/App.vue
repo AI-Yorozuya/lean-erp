@@ -1,15 +1,17 @@
 <script setup>
 // 智能萬事屋・線上預約頁——這是丟進 LINE / bio 的那個連結。
 //
-// 設計立場（LINE 共存鐵則）：客人**不註冊、不登入**。挑格子 → 留名字＋手機 → 送出，三步。
+// 設計立場（LINE 共存鐵則）：客人**不註冊、不登入**。挑格子 → 留名字＋手機 → 送出，兩步。
 // 送出後這一頁就變成他的「我的預約」（網址帶 ?t=<token>）——自己看、自己取消，不用帳號。
+//
+// **不讓客人挑顧問**（2026-07-27 拍板，Cal.com／Calendly round-robin 的形狀）：
+// 兩位顧問賣同一個 30 分諮詢，客人沒有判斷基礎，逼他選等於要他做一個做不了的決定。
+// 時段一律走**聯集**（任一位有空就可約）、系統指派，**送出後明白告訴他是誰**。
+// 熟客要指名 → 給他**專屬連結** `?r=徐培然`（同 Setmore 的 team booking URL、Cal.com 的個人頁）。
 //
 // 空格是後端算的（GET /api/v1/booking/slots：週班表 → 扣公休、扣已約、扣過去），
 // 前端只負責顯示與挑選。送出時撞到別人剛約走的格子 → 後端回 422，
 // 這裡把原句顯示出來並重新載入空格（鐵則的真相在後端，見 apps/booking/availability.py）。
-//
-// 原本這裡是電商櫥窗（選物小舖）——這間店做的是預約，所以前台換成預約頁；
-// 舊版還在 git 歷史裡，要拿回來隨時可以。
 import { ref, computed, watch, onMounted } from 'vue'
 
 const STORE_NAME = '智能萬事屋' // ← 換招牌改這裡
@@ -19,9 +21,11 @@ const errorMsg = ref('')
 const info = ref({ service: '', slot_minutes: 30, resources: [], window: {}, self_cancel_hours: 12 })
 const slots = ref([])
 
-const pickedResource = ref('')   // '' = 都可以
+// 熟客專屬連結 `?r=徐培然` 才會鎖定某位；一般客人是空的＝聯集，畫面上沒有選人這件事。
+const pinnedResource = ref(new URL(window.location.href).searchParams.get('r') || '')
 const pickedDate = ref('')
 const pickedSlot = ref(null)
+const calendarOpen = ref(false)   // 日期條 ⇄ 月曆（Square 形）
 
 const form = ref({ name: '', phone: '', note: '' })
 const submitting = ref(false)
@@ -51,16 +55,15 @@ async function loadSlots() {
   }
 }
 
-// 依「選的顧問」篩過的空格。
+// 專屬連結鎖定某位顧問時只看他的；否則全部顧問一起看。
 const visibleSlots = computed(() =>
-  pickedResource.value ? slots.value.filter((s) => s.resource === pickedResource.value) : slots.value,
+  pinnedResource.value ? slots.value.filter((s) => s.resource === pinnedResource.value) : slots.value,
 )
 
-// 「都可以」＝客人不在意誰接——同一時間兩位都有空就只出**一顆**（按鈕直接少一半），
-// 送出時就指派那位。指定了顧問才逐位顯示。
-// 同一時間「一位空、一位被約走」→ 留空的那顆（有人能接就是可約）。
+// **聯集**：同一個時間只出一顆（任一位有空就是可約，送出時指派有空的那位）。
+// 一位空、一位被約走 → 留空的那顆。
 const slotPool = computed(() => {
-  if (pickedResource.value) return visibleSlots.value
+  if (pinnedResource.value) return visibleSlots.value
   const best = new Map()
   for (const s of visibleSlots.value) {
     const key = `${s.date} ${s.time}`
@@ -70,22 +73,20 @@ const slotPool = computed(() => {
   return [...best.values()].sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)))
 })
 
-// ── 日期條：可約窗的每一天都列（沒空位的那天也在，標「已滿」）──
-// 為什麼不是整片 14 天 × 12 列的矩陣：一次只挑一天，客人腦裡就是「哪天方便 → 那天還有幾點」。
+// ── 日期：可約窗的每一天都列（約滿的那天也留著，半透明）──
+// 一次只挑一天，客人腦裡就是「哪天方便 → 那天還有幾點」。整片矩陣是老闆排班的形狀，不是客人的。
 const days = computed(() => {
   const w = info.value.window || {}
   if (!w.first || !w.last) return []
   const byDate = new Map()
   for (const s of slotPool.value) {
-    if (!byDate.has(s.date)) byDate.set(s.date, { open: 0, total: 0 })
-    const d = byDate.get(s.date)
-    d.total += 1
-    if (!s.taken) d.open += 1
+    if (!byDate.has(s.date)) byDate.set(s.date, { open: 0 })
+    if (!s.taken) byDate.get(s.date).open += 1
   }
   const out = []
   const cur = new Date(`${w.first}T00:00:00`)
   const last = new Date(`${w.last}T00:00:00`)
-  while (cur <= last && out.length < 21) {
+  while (cur <= last && out.length < 31) {
     const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`
     const d = byDate.get(iso)
     if (d) out.push({ date: iso, weekday: '週' + '日一二三四五六'[cur.getDay()], label: `${cur.getMonth() + 1}/${cur.getDate()}`, open: d.open })
@@ -93,13 +94,46 @@ const days = computed(() => {
   }
   return out
 })
+const dayMap = computed(() => new Map(days.value.map((d) => [d.date, d])))
 
-// 選定那天的所有格子（含被約走的——灰著，讓客人看得到這天多滿）。
-const daySlots = computed(() =>
-  slotPool.value.filter((s) => s.date === pickedDate.value).sort((a, b) => a.time.localeCompare(b.time)),
-)
+// 存量色條（Booksy 形：綠 +10／黃 6–10／橘 1–5）——比「還有 N 個時段」的文字好讀。
+const barClass = (n) => (n === 0 ? 'none' : n >= 10 ? 'hi' : n >= 6 ? 'mid' : 'lo')
+
+// 那天的格子，分上午／下午（台灣慣例：TinyBook 三欄、醫院上午診/下午診；我們中間本來就有午休）。
+// 被約走的不列出來——跟我們同型的預約制產品沒有例外（夯客：「依照空檔提供時間」）。
+const dayParts = computed(() => {
+  const open = slotPool.value.filter((s) => s.date === pickedDate.value && !s.taken)
+  return [
+    { label: '上午', slots: open.filter((s) => s.time < '12:00') },
+    { label: '下午', slots: open.filter((s) => s.time >= '12:00') },
+  ].filter((p) => p.slots.length)
+})
+
+// 月曆用：可約窗跨到的月份（我們窗只有兩週，最多兩個月）。
+const months = computed(() => {
+  const seen = new Set()
+  return days.value.map((d) => d.date.slice(0, 7)).filter((m) => !seen.has(m) && seen.add(m))
+})
+// 每個月各自算格子（可約窗跨月時兩個月都要畫出來）
+function cellsOf(ym) {
+  const [y, m] = ym.split('-').map(Number)
+  const cells = Array.from({ length: new Date(y, m - 1, 1).getDay() }, () => null)
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+    const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+    cells.push({ d, date: iso, open: dayMap.value.get(iso)?.open ?? 0 })
+  }
+  return cells
+}
+const monthLabel = (ym) => `${Number(ym.slice(5))} 月`
 
 const mmdd = (d) => (d ? d.slice(5).replace('-', '/') : '')
+const dayLabel = (date) => {
+  const d = dayMap.value.get(date)
+  return d ? `${d.label}（${d.weekday}）` : ''
+}
+
+// 逃生口：這天約滿時，下一個還有空的日子是哪天（十一家產品全都有這個，我們原本沒有）。
+const nextOpenDay = computed(() => days.value.find((d) => d.date > pickedDate.value && d.open > 0) || null)
 
 // 沒選日期、或選的那天已不在清單裡 → 落到第一個還有空位的日子。
 function ensureDate() {
@@ -114,8 +148,15 @@ function pickDate(d) {
   pickedDate.value = d
   pickedSlot.value = null
 }
-function pickResource(r) {
-  pickedResource.value = r
+function goNextOpen() {
+  if (nextOpenDay.value) pickDate(nextOpenDay.value.date)
+}
+// 熟客連結想改回「任一位顧問」（讓他有退路，不用自己刪網址參數）
+function unpinResource() {
+  pinnedResource.value = ''
+  const url = new URL(window.location.href)
+  url.searchParams.delete('r')
+  window.history.replaceState({}, '', url)
   pickedSlot.value = null
   ensureDate()
 }
@@ -326,27 +367,23 @@ onMounted(async () => {
         <p v-else-if="errorMsg" class="empty err">{{ errorMsg }}</p>
 
         <template v-else>
-          <!-- 1 挑時段（顧問只是篩選，不是獨立步驟——跟日期/時間同一塊）-->
+          <!-- 1 挑時段。**沒有選顧問這件事**——時段走聯集、系統指派，送出後才說是誰。 -->
           <section class="card">
             <div class="step"><span class="num">1</span><h2 class="rd-serif h2">哪一天、幾點？</h2></div>
 
-            <div class="chips who">
-              <button type="button" class="chip" :class="{ on: pickedResource === '' }" @click="pickResource('')">都可以</button>
-              <button
-                v-for="r in info.resources"
-                :key="r"
-                type="button"
-                class="chip"
-                :class="{ on: pickedResource === r }"
-                @click="pickResource(r)"
-              >{{ r }}</button>
-            </div>
+            <!-- 熟客的專屬連結（?r=）才會出現這一列，並給他改回任一位的退路 -->
+            <p v-if="pinnedResource" class="pinned">
+              指定顧問：<strong>{{ pinnedResource }}</strong>
+              <button type="button" class="linkish" @click="unpinResource">改成任一位顧問（時段比較多）</button>
+            </p>
 
-            <p v-if="!days.length" class="empty">這位顧問最近沒有開放的時段了，換一位或過幾天再看看。</p>
+            <p v-if="!days.length" class="empty">
+              {{ pinnedResource ? `${pinnedResource} 最近沒有開放的時段了。` : '最近沒有開放的時段了，過幾天再看看。' }}
+            </p>
 
             <template v-else>
-              <!-- 日期條：一次挑一天（沒空位的那天也留著標「已滿」，客人才知道不是沒開）-->
-              <div class="days">
+              <!-- 日期：橫向條（預設）⇄ 月曆（想跳遠時展開）。約滿的日子留著、半透明。 -->
+              <div v-if="!calendarOpen" class="days">
                 <button
                   v-for="d in days"
                   :key="d.date"
@@ -357,24 +394,61 @@ onMounted(async () => {
                 >
                   <span class="dow">{{ d.weekday }}</span>
                   <span class="dnum rd-num">{{ d.label }}</span>
-                  <span class="dcnt">{{ d.open ? `${d.open} 個時段` : '已滿' }}</span>
+                  <span class="bar" :class="barClass(d.open)"></span>
                 </button>
               </div>
 
-              <!-- 那天的時間：被約走的照樣列出來（灰、不可點）——看得到這天多滿 -->
-              <div class="times">
-                <button
-                  v-for="s in daySlots"
-                  :key="s.resource + s.start"
-                  type="button"
-                  class="time"
-                  :class="{ on: pickedSlot && pickedSlot.start === s.start, taken: s.taken }"
-                  :disabled="s.taken"
-                  :title="s.taken ? '這個時段已經有人約了' : ''"
-                  @click="pickSlot(s)"
-                >
-                  <span class="rd-num t">{{ s.time }}</span>
+              <div v-else class="cal">
+                <div v-for="ym in months" :key="ym" class="calmonth">
+                  <div class="calhd rd-serif">{{ monthLabel(ym) }}</div>
+                  <div class="calgrid">
+                    <span v-for="w in ['日','一','二','三','四','五','六']" :key="w" class="calwd">{{ w }}</span>
+                    <template v-for="(c, i) in cellsOf(ym)" :key="i">
+                      <span v-if="!c" class="calpad"></span>
+                      <button
+                        v-else
+                        type="button"
+                        class="calday"
+                        :class="{ on: pickedDate === c.date }"
+                        :disabled="!c.open"
+                        @click="pickDate(c.date)"
+                      >{{ c.d }}</button>
+                    </template>
+                  </div>
+                </div>
+                <p class="tiny">灰掉的日子沒有開放預約。</p>
+              </div>
+
+              <button type="button" class="expand" @click="calendarOpen = !calendarOpen">
+                {{ calendarOpen ? '收合成日期條' : '展開月曆，挑遠一點的日子' }}
+              </button>
+
+              <!-- 那天的時間：分上午／下午。被約走的不列（只列真的能約的）。 -->
+              <template v-if="dayParts.length">
+                <div v-for="p in dayParts" :key="p.label" class="part">
+                  <p class="partlbl">{{ p.label }}</p>
+                  <div class="times">
+                    <button
+                      v-for="s in p.slots"
+                      :key="s.resource + s.start"
+                      type="button"
+                      class="time"
+                      :class="{ on: pickedSlot && pickedSlot.start === s.start }"
+                      @click="pickSlot(s)"
+                    >
+                      <span class="rd-num t">{{ s.time }}</span>
+                    </button>
+                  </div>
+                </div>
+              </template>
+
+              <!-- 逃生口：這天約滿了不是死路，直接指下一個有空的日子 -->
+              <div v-else class="deadend">
+                <p>{{ dayLabel(pickedDate) }} 的時段都被約走了。</p>
+                <button v-if="nextOpenDay" type="button" class="rd-btn soft" @click="goNextOpen">
+                  看下一個有空的日子（{{ nextOpenDay.label }} {{ nextOpenDay.weekday }}）
                 </button>
+                <p v-else class="tiny">最近兩週都滿了，直接聯絡我們幫你安排。</p>
               </div>
             </template>
           </section>
@@ -383,9 +457,11 @@ onMounted(async () => {
           <section id="form" class="card" :class="{ dim: !pickedSlot }">
             <div class="step"><span class="num">2</span><h2 class="rd-serif h2">留一下你的聯絡方式</h2></div>
 
+            <!-- 指派給誰在送出前就講明白（Fresha 形）——別讓客人到最後都不知道要見誰 -->
             <p v-if="pickedSlot" class="picked">
-              已選：<strong class="rd-num">{{ pickedSlot.date }}（{{ pickedSlot.weekday }}）{{ pickedSlot.time }}</strong>
-              · {{ pickedSlot.resource }} · {{ info.slot_minutes }} 分鐘
+              已選：<strong class="rd-num">{{ dayLabel(pickedSlot.date) }} {{ pickedSlot.time }}</strong>
+              · {{ info.slot_minutes }} 分鐘<br />
+              <span class="who">由 <strong>{{ pickedSlot.resource }}</strong> 為你服務</span>
             </p>
             <p v-else class="hint">先在上面挑一個時段。</p>
 
@@ -455,46 +531,71 @@ onMounted(async () => {
 }
 .h2 { font-size: 17px; margin: 0; }
 
-/* 顧問 chips（時段卡裡的篩選列，下面接日期條）*/
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips.who { margin-bottom: 16px; }
-.chip {
-  border: 1px solid var(--line2); background: #fff; color: var(--ink700);
-  font: 500 14px 'Noto Sans TC', sans-serif; padding: 9px 18px; border-radius: 100px; cursor: pointer;
-  transition: all 0.15s;
-}
-.chip:hover { border-color: var(--accent); color: var(--accent-ink); }
-.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* 熟客專屬連結那一列 */
+.pinned { background: var(--cream); border-radius: 10px; padding: 10px 14px; font-size: 14px; color: var(--ink700); margin: 0 0 16px; }
+.pinned strong { color: var(--ink900); }
+.linkish { background: none; border: 0; color: var(--accent-ink); font: 400 13px 'Noto Sans TC', sans-serif; cursor: pointer; text-decoration: underline; padding: 0; margin-left: 10px; }
 
-/* 日期條（橫捲，一次挑一天）*/
-.days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 16px; }
+/* 日期條（橫捲，一次挑一天）＋存量色條 */
+.days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
 .day {
-  flex: 0 0 auto; width: 76px; padding: 10px 0; border: 1px solid var(--line2); background: #fff;
+  flex: 0 0 auto; width: 76px; padding: 10px 0 8px; border: 1px solid var(--line2); background: #fff;
   border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
   transition: all 0.15s;
 }
 .day:hover { border-color: var(--accent); }
 .day.on { background: var(--cream); border-color: var(--accent); }
-.day.full { opacity: 0.5; }
+.day.full { opacity: 0.45; }
 .dow { font-size: 12px; color: var(--ink400); }
 .dnum { font-size: 15px; font-weight: 600; color: var(--ink900); }
-.dcnt { font-size: 11px; color: var(--ink400); }
+.bar { width: 36px; height: 3px; border-radius: 2px; margin-top: 4px; background: var(--line2); }
+.bar.hi { background: #3f9e63; }
+.bar.mid { background: #d9a520; }
+.bar.lo { background: #c9762b; }
 
-/* 那天的時間格（已被約走的照樣列出來，灰、不可點——同小樹屋）*/
-.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+/* 月曆（想跳遠時展開）*/
+.cal { display: flex; flex-wrap: wrap; gap: 20px; }
+.calmonth { flex: 1 1 240px; }
+.calhd { font-size: 15px; font-weight: 700; color: var(--ink900); margin-bottom: 8px; }
+.calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.calwd { text-align: center; font-size: 11px; color: var(--ink400); padding-bottom: 3px; }
+.calpad { aspect-ratio: 1; }
+.calday {
+  aspect-ratio: 1; border: 0; border-radius: 9px; background: var(--cream); cursor: pointer;
+  font: 600 14px 'Noto Sans TC', sans-serif; color: var(--ink900); transition: all 0.12s;
+}
+.calday:hover:not(:disabled) { background: var(--line2); }
+.calday:disabled { background: transparent; color: var(--ink300); cursor: default; font-weight: 400; }
+.calday.on { background: var(--accent); color: #fff; }
+
+.expand {
+  width: 100%; margin: 12px 0 16px; padding: 9px; border: 1px dashed var(--line2); border-radius: 10px;
+  background: none; color: var(--ink600); font: 500 13px 'Noto Sans TC', sans-serif; cursor: pointer;
+}
+.expand:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+/* 那天的時間：分上午／下午，滿寬整列（手機好按——Fresha 拿密度換點擊面積）*/
+.part + .part { margin-top: 14px; }
+.partlbl { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink400); margin: 0 0 8px; }
+.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .time {
-  border: 1px solid var(--line2); background: #fff; border-radius: 10px; padding: 11px 6px; cursor: pointer;
+  border: 1px solid var(--line2); background: #fff; border-radius: 10px; padding: 14px 6px; cursor: pointer;
   display: flex; justify-content: center; transition: all 0.15s;
 }
-.time:hover:not(.taken) { border-color: var(--accent); }
+.time:hover { border-color: var(--accent); }
 .time.on { background: var(--accent); border-color: var(--accent); }
 .time.on .t { color: #fff; }
-.time.taken { background: #f4f0ea; border-color: transparent; cursor: not-allowed; }
-.time.taken .t { color: var(--ink300); text-decoration: line-through; }
 .t { font-size: 15px; font-weight: 600; color: var(--ink900); }
 
+/* 逃生口 */
+.deadend { background: var(--cream); border-radius: 12px; padding: 18px; text-align: center; }
+.deadend p { margin: 0 0 12px; font-size: 14px; color: var(--ink700); }
+.deadend .tiny { margin: 0; }
+
 /* 表單 */
-.picked { background: var(--cream); border-radius: 10px; padding: 10px 14px; font-size: 14px; color: var(--ink700); margin: 0 0 16px; }
+.picked { background: var(--cream); border-radius: 10px; padding: 12px 14px; font-size: 14px; color: var(--ink700); margin: 0 0 16px; line-height: 1.7; }
+.picked .who { color: var(--ink600); font-size: 13px; }
+.picked .who strong { color: var(--ink900); }
 .hint { font-size: 14px; color: var(--ink400); margin: 0 0 16px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
