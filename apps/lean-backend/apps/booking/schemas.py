@@ -21,6 +21,7 @@ class SlotSchema(Schema):
     time: str              # 10:00
     start: str             # ISO 字串（送回來建單時原樣帶回）
     end: str
+    taken: bool = False    # 已被約走（客人端畫成灰格：看得到這天多滿，不是整天消失）
 
 
 class SlotListSchema(Schema):

@@ -139,12 +139,16 @@ def _closed_days(first_day, last_day):
     }
 
 
-def open_slots(resource=None, now=None):
+def open_slots(resource=None, now=None, include_taken=False):
     """算出可約的空格。回傳 [{resource, start, end}, ...]，時間都是本地時區。
 
     三層優先序（見 `排班設計分析.md`）：
       **當天覆寫（DateAvailability）→ 週班表（AvailabilityRule）→ 全店公休（ClosedDate）**，
     再扣掉已被約走的、扣掉過去與可約範圍外的。
+
+    `include_taken=True`：**營業中的格子全回**，被約走的多帶 `taken: True`——
+    客人端要把「這天滿了」畫出來（同小樹屋：已被預訂照樣顯示成灰格），
+    不是整格消失讓人以為那天沒開。
     """
     now = now or timezone.now()
     first_day, last_day = booking_window(now)
@@ -166,8 +170,13 @@ def open_slots(resource=None, now=None):
                 seg_end_dt = _aware(day, seg_end)
                 step = timedelta(minutes=slot_minutes)
                 while cursor + step <= seg_end_dt:
-                    if cursor > now and (res, cursor) not in taken:
-                        slots.append({'resource': res, 'start': cursor, 'end': cursor + step})
+                    if cursor > now:
+                        is_taken = (res, cursor) in taken
+                        if not is_taken:
+                            slots.append({'resource': res, 'start': cursor, 'end': cursor + step})
+                        elif include_taken:
+                            slots.append({'resource': res, 'start': cursor, 'end': cursor + step,
+                                          'taken': True})
                     cursor += step
         day += timedelta(days=1)
     slots.sort(key=lambda s: (s['start'], s['resource']))

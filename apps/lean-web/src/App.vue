@@ -10,7 +10,7 @@
 //
 // 原本這裡是電商櫥窗（選物小舖）——這間店做的是預約，所以前台換成預約頁；
 // 舊版還在 git 歷史裡，要拿回來隨時可以。
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 
 const STORE_NAME = '智能萬事屋' // ← 換招牌改這裡
 
@@ -20,6 +20,7 @@ const info = ref({ service: '', slot_minutes: 30, resources: [], window: {}, sel
 const slots = ref([])
 
 const pickedResource = ref('')   // '' = 都可以
+const pickedDate = ref('')
 const pickedSlot = ref(null)
 
 const form = ref({ name: '', phone: '', note: '' })
@@ -57,54 +58,66 @@ const visibleSlots = computed(() =>
 
 // 「都可以」＝客人不在意誰接——同一時間兩位都有空就只出**一顆**（按鈕直接少一半），
 // 送出時就指派那位。指定了顧問才逐位顯示。
+// 同一時間「一位空、一位被約走」→ 留空的那顆（有人能接就是可約）。
 const slotPool = computed(() => {
   if (pickedResource.value) return visibleSlots.value
-  const seen = new Set()
-  const out = []
+  const best = new Map()
   for (const s of visibleSlots.value) {
     const key = `${s.date} ${s.time}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    out.push(s)
+    const cur = best.get(key)
+    if (!cur || (cur.taken && !s.taken)) best.set(key, s)
   }
-  return out
+  return [...best.values()].sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)))
 })
 
-// ── 挑格子＝一張跟後台同形的行事曆（Y=時間 × X=日期，整個可約窗一次攤開）──
-// 「都可以」的格子＝任一位顧問有空就亮（slotPool 已同時段去重），點了自動指派那位；
-// 指定顧問＝只亮他的空格。不可點（被約走/沒開放）一律淡格——不對客人洩漏原因。
-const gridDays = computed(() => {
+// ── 日期條：可約窗的每一天都列（沒空位的那天也在，標「已滿」）──
+// 為什麼不是整片 14 天 × 12 列的矩陣：一次只挑一天，客人腦裡就是「哪天方便 → 那天還有幾點」。
+const days = computed(() => {
   const w = info.value.window || {}
   if (!w.first || !w.last) return []
+  const byDate = new Map()
+  for (const s of slotPool.value) {
+    if (!byDate.has(s.date)) byDate.set(s.date, { open: 0, total: 0 })
+    const d = byDate.get(s.date)
+    d.total += 1
+    if (!s.taken) d.open += 1
+  }
   const out = []
   const cur = new Date(`${w.first}T00:00:00`)
   const last = new Date(`${w.last}T00:00:00`)
   while (cur <= last && out.length < 21) {
-    out.push({
-      date: `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`,
-      weekday: '週' + '日一二三四五六'[cur.getDay()],
-      label: `${cur.getMonth() + 1}/${cur.getDate()}`,
-    })
+    const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`
+    const d = byDate.get(iso)
+    if (d) out.push({ date: iso, weekday: '週' + '日一二三四五六'[cur.getDay()], label: `${cur.getMonth() + 1}/${cur.getDate()}`, open: d.open })
     cur.setDate(cur.getDate() + 1)
   }
   return out
 })
-const gridTimes = computed(() => [...new Set(slotPool.value.map((s) => s.time))].sort())
-const slotMap = computed(() => {
-  const m = new Map()
-  for (const s of slotPool.value) {
-    const k = `${s.date} ${s.time}`
-    if (!m.has(k)) m.set(k, s)
-  }
-  return m
-})
-const slotAt = (d, t) => slotMap.value.get(`${d} ${t}`) || null
+
+// 選定那天的所有格子（含被約走的——灰著，讓客人看得到這天多滿）。
+const daySlots = computed(() =>
+  slotPool.value.filter((s) => s.date === pickedDate.value).sort((a, b) => a.time.localeCompare(b.time)),
+)
 
 const mmdd = (d) => (d ? d.slice(5).replace('-', '/') : '')
 
+// 沒選日期、或選的那天已不在清單裡 → 落到第一個還有空位的日子。
+function ensureDate() {
+  const list = days.value
+  if (!list.length) { pickedDate.value = ''; return }
+  if (list.some((d) => d.date === pickedDate.value)) return
+  pickedDate.value = (list.find((d) => d.open > 0) || list[0]).date
+}
+watch([days], ensureDate, { immediate: true })
+
+function pickDate(d) {
+  pickedDate.value = d
+  pickedSlot.value = null
+}
 function pickResource(r) {
   pickedResource.value = r
   pickedSlot.value = null
+  ensureDate()
 }
 function pickSlot(s) {
   pickedSlot.value = s
@@ -329,38 +342,41 @@ onMounted(async () => {
               >{{ r }}</button>
             </div>
 
-            <p v-if="!gridTimes.length" class="empty">這位顧問最近沒有開放的時段了，換一位或過幾天再看看。</p>
+            <p v-if="!days.length" class="empty">這位顧問最近沒有開放的時段了，換一位或過幾天再看看。</p>
 
-            <!-- 跟後台行事曆同一個形狀：Y=時間 × X=日期。亮格可點（就是空格），淡格＝約不到。 -->
-            <div v-else class="sgrid-wrap">
-              <table class="sgrid">
-                <thead>
-                  <tr>
-                    <th class="tcol"></th>
-                    <th v-for="d in gridDays" :key="d.date">
-                      <span class="dow">{{ d.weekday }}</span>
-                      <span class="dnum rd-num">{{ d.label }}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="t in gridTimes" :key="t">
-                    <th class="tcol rd-num">{{ t }}</th>
-                    <!-- 亮的白色小卡＝可以約（跟後台空 lane 同語言）；底色格＝約不到 -->
-                    <td v-for="d in gridDays" :key="d.date">
-                      <button
-                        v-if="slotAt(d.date, t)"
-                        type="button"
-                        class="cell"
-                        :class="{ on: pickedSlot && pickedSlot.date === d.date && pickedSlot.time === t }"
-                        :title="`${d.label}（${d.weekday}）${t}`"
-                        @click="pickSlot(slotAt(d.date, t))"
-                      ></button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <template v-else>
+              <!-- 日期條：一次挑一天（沒空位的那天也留著標「已滿」，客人才知道不是沒開）-->
+              <div class="days">
+                <button
+                  v-for="d in days"
+                  :key="d.date"
+                  type="button"
+                  class="day"
+                  :class="{ on: pickedDate === d.date, full: !d.open }"
+                  @click="pickDate(d.date)"
+                >
+                  <span class="dow">{{ d.weekday }}</span>
+                  <span class="dnum rd-num">{{ d.label }}</span>
+                  <span class="dcnt">{{ d.open ? `${d.open} 個時段` : '已滿' }}</span>
+                </button>
+              </div>
+
+              <!-- 那天的時間：被約走的照樣列出來（灰、不可點）——看得到這天多滿 -->
+              <div class="times">
+                <button
+                  v-for="s in daySlots"
+                  :key="s.resource + s.start"
+                  type="button"
+                  class="time"
+                  :class="{ on: pickedSlot && pickedSlot.start === s.start, taken: s.taken }"
+                  :disabled="s.taken"
+                  :title="s.taken ? '這個時段已經有人約了' : ''"
+                  @click="pickSlot(s)"
+                >
+                  <span class="rd-num t">{{ s.time }}</span>
+                </button>
+              </div>
+            </template>
           </section>
 
           <!-- 2 留資料 -->
@@ -450,29 +466,32 @@ onMounted(async () => {
 .chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-/* 挑格子的行事曆（跟後台同形：Y=時間 × X=日期；窄螢幕橫捲、時間欄釘左）*/
-.sgrid-wrap { overflow-x: auto; border: 1px solid var(--line2); border-radius: 12px; }
-.sgrid { border-collapse: separate; border-spacing: 0; width: 100%; }
-.sgrid th, .sgrid td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0; }
-.sgrid th:last-child, .sgrid td:last-child { border-right: 0; }
-.sgrid tbody tr:last-child th, .sgrid tbody tr:last-child td { border-bottom: 0; }
-.sgrid thead th { background: var(--cream); padding: 7px 4px; min-width: 60px; }
-.sgrid .dow, .sgrid .dnum { display: block; text-align: center; }
-.dow { font-size: 11px; color: var(--ink400); font-weight: 400; }
-.dnum { font-size: 13px; font-weight: 600; color: var(--ink900); }
-.sgrid .tcol {
-  position: sticky; left: 0; z-index: 2; background: #fff; min-width: 56px; width: 56px;
-  padding: 0 8px; text-align: right; font-size: 12px; font-weight: 400; color: var(--ink600);
+/* 日期條（橫捲，一次挑一天）*/
+.days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 16px; }
+.day {
+  flex: 0 0 auto; width: 76px; padding: 10px 0; border: 1px solid var(--line2); background: #fff;
+  border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: all 0.15s;
 }
-.sgrid thead .tcol { background: var(--cream); }
-.sgrid td { height: 38px; background: #f6f2eb; }   /* 底＝約不到（滿了/沒開放，不洩漏原因）*/
-.cell {
-  display: block; width: calc(100% - 8px); height: 30px; margin: 4px auto;
-  background: #fff; border: 1px solid var(--line2); border-radius: 8px;
-  cursor: pointer; transition: all 0.12s;
+.day:hover { border-color: var(--accent); }
+.day.on { background: var(--cream); border-color: var(--accent); }
+.day.full { opacity: 0.5; }
+.dow { font-size: 12px; color: var(--ink400); }
+.dnum { font-size: 15px; font-weight: 600; color: var(--ink900); }
+.dcnt { font-size: 11px; color: var(--ink400); }
+
+/* 那天的時間格（已被約走的照樣列出來，灰、不可點——同小樹屋）*/
+.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.time {
+  border: 1px solid var(--line2); background: #fff; border-radius: 10px; padding: 11px 6px; cursor: pointer;
+  display: flex; justify-content: center; transition: all 0.15s;
 }
-.cell:hover { border-color: var(--accent); background: var(--cream); }
-.cell.on { background: var(--accent); border-color: var(--accent); }
+.time:hover:not(.taken) { border-color: var(--accent); }
+.time.on { background: var(--accent); border-color: var(--accent); }
+.time.on .t { color: #fff; }
+.time.taken { background: #f4f0ea; border-color: transparent; cursor: not-allowed; }
+.time.taken .t { color: var(--ink300); text-decoration: line-through; }
+.t { font-size: 15px; font-weight: 600; color: var(--ink900); }
 
 /* 表單 */
 .picked { background: var(--cream); border-radius: 10px; padding: 10px 14px; font-size: 14px; color: var(--ink700); margin: 0 0 16px; }

@@ -74,7 +74,8 @@ def list_slots(request, resource: str = ''):
     不是誰手動維護的清單——見 availability.open_slots。
     """
     first, last = availability.booking_window()
-    slots = availability.open_slots(resource=resource or None)
+    # 帶上被約走的格子（taken=True）：客人端要看得到「這天滿了」，不是那天整個消失。
+    slots = availability.open_slots(resource=resource or None, include_taken=True)
     return {
         'service': SERVICE_NAME,
         'slot_minutes': 30,
@@ -89,6 +90,7 @@ def list_slots(request, resource: str = ''):
                 'time': timezone.localtime(s['start']).strftime('%H:%M'),
                 'start': timezone.localtime(s['start']).isoformat(),
                 'end': timezone.localtime(s['end']).isoformat(),
+                'taken': s.get('taken', False),
             }
             for s in slots
         ],
