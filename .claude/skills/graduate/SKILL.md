@@ -26,7 +26,7 @@ description: 把玩家的 lean-landing 一頁式官網「畢業」到 lean-stack
    - 讀 lean-landing 的 `src/style.css` `:root` 主題 token → 貼進 lean-stack `apps/lean-web/src/style.css` `:root`。
    - 讀 lean-landing 的 Hero/招牌文案 → 帶進 lean-stack 官網頁。
 3. **續接進度檔**（不重問、不失憶）：把 lean-landing 的 `INTENT.md`／`PROGRESS.md`／`心智圖.md` 複製進 lean-stack 工作目錄。他在 landing 答過的六問、那條鐵則、那張心智圖——全部沿用，不從零。
-4. **接會員全端劇本**：`git pull` 私有能力包＋erp/booking 劇本（會員內容，見 ai-yorozuya），交給 `coach` 的全端劇本（erp.md／booking.md）——從「你的生意最需要盯的是哪種事」接著問，用他 INTENT 裡已寫的當預填。
+4. **告知後續**：全端方法課程＝意圖驅動設計線（第一門課種子 repo＝lean-erp，報價成交切片）；搬家後先照 START.md 把系統跑起來、INTENT 續用。（原開店記 coach 劇本 2026-08-24 已下架。）
 5. **官網留守**：提醒玩家 lean-landing 那頁繼續在 CF Pages 上跑、也可繼續改；兩個東西並存，靠同一個招牌連著。
 
 ## 續接鐵律
