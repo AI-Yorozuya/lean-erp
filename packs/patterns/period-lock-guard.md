@@ -1,6 +1,6 @@
 # 工程 pattern・period-lock-guard
 
-**信心**：🟢 CANONICAL（founding 7；top × ns 同形）
+**信心**：🟢 CANONICAL（founding 5；top × ns 同形）
 **不變量類別**：生命週期一致
 **一句話**：已關帳的期間凍結——任何寫入落在已關期間就當場擋下。
 

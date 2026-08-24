@@ -1,6 +1,6 @@
 # 工程 pattern・serial-advisory-lock
 
-**信心**：🟢 CANONICAL（founding 7；top × ns 同形）
+**信心**：🟢 CANONICAL（founding 5；top × ns 同形）
 **不變量類別**：唯一身分
 **一句話**：跨 worker 併發產流水號不撞號——同一序列同一時刻只有一個人在拿號。
 

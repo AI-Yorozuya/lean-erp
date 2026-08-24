@@ -1,6 +1,6 @@
 # 工程 pattern・event-sourced-ledger
 
-**信心**：🟢 CANONICAL（founding 7；兩 ERP + 三處同形＝最強 domain-agnostic 證據）
+**信心**：🟢 CANONICAL（founding 5；兩 ERP + 三處同形＝最強 domain-agnostic 證據）
 **不變量類別**：錢帳
 **一句話**：餘額永遠＝Σ 分錄，永不獨立存一個會 drift 的 balance 欄位。
 

@@ -1,6 +1,6 @@
 # 工程 pattern・audit-log-write
 
-**信心**：🟢 CANONICAL（founding 7；top × ns 同形）
+**信心**：🟢 CANONICAL（founding 5；top × ns 同形）
 **不變量類別**：原子冪等（＋生命週期一致）
 **一句話**：重要異動留一條不可變軌跡——寫在交易提交後、只增不改。
 

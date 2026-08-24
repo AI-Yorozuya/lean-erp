@@ -1,6 +1,14 @@
 # 工程 pattern・assert-invariant
 
-**信心**：🟢 CANONICAL（founding 7；top × ns 同形）
+**信心**：🟡 CANDIDATE（**2026-08-11 由 founding 退回**）
+
+> ⚠️ **更正**：原標 🟢 CANONICAL 並宣稱「top × ns 同形」。經 top-erp 盲測萃取 + 直接 grep 複驗：
+> **該系統零命中**（零 `assert_*` 函式、零 `with_related`/`with_details`）。本 pattern 實際
+> **只在 ns-erp 出現過一次**，未達 `≥2 次真實萃取長成同形` 門檻（[_格式_pattern](_格式_pattern.md) 判準 ③）。
+>
+> 另需重判**判準 ①**（是否 enforce 一個語意不變量）：本 pattern 更像**品質護欄**，
+> 可能根本不該進 Track B，而屬 Constraint hygiene。待第 2 次真實萃取時一併裁決。
+> 證據：`jarvis/runs/top-erp/2026-08-11-01/backfill.md` B1。
 **不變量類別**：錢帳（＋原子冪等）
 **一句話**：手動不變式當場擋——存檔前斷言關鍵等式成立，不成立就 raise 並印出算式。
 

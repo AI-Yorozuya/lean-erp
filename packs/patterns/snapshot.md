@@ -1,6 +1,6 @@
 # 工程 pattern・snapshot
 
-**信心**：🟢 CANONICAL（founding 7；top × ns 同形）
+**信心**：🟢 CANONICAL（founding 5；top × ns 同形）
 **不變量類別**：生命週期一致
 **一句話**：單據建立當下把上游的值 copy 成純值存住——上游之後改了，歷史不被改壞。
 
