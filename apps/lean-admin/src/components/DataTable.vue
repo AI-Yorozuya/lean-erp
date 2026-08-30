@@ -35,6 +35,9 @@ const bodyScroll = ref(null)
 function syncHead() {
   if (headScroll.value && bodyScroll.value) headScroll.value.scrollLeft = bodyScroll.value.scrollLeft
 }
+
+// 捲的是表身這一層（不是 <main>）——頁面要記住捲動位置就得拿得到它。
+defineExpose({ bodyScroll })
 </script>
 
 <template>
@@ -55,7 +58,7 @@ function syncHead() {
       </Table>
     </div>
     <!-- 表身（垂直捲軸只在這裡；橫捲同步表頭）-->
-    <div ref="bodyScroll" class="scroll-thin min-h-0 flex-1 overflow-x-auto overflow-y-scroll" @scroll="syncHead">
+    <div ref="bodyScroll" class="scroll-thin bg-card min-h-0 flex-1 overflow-x-auto overflow-y-scroll" @scroll="syncHead">
       <Table class="table-fixed">
         <colgroup>
           <col v-for="(col, i) in columns" :key="i" :class="col.width" />
