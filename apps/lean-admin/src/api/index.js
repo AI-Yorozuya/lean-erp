@@ -1,19 +1,52 @@
 // 最小的 API 包裝：建一個 axios instance，baseURL 設成 /api/v1。
 // 搭配 vite.config.js 的 proxy，/api 會被轉到後端 :8000。
+//
+// 教學重點：登入是 session（cookie），不是 token——
+//   1) 開站先 GET /auth/csrf 拿 csrftoken cookie；
+//   2) 之後每個 POST 帶 X-CSRFToken header（axios 認得 xsrf 那兩個設定就會自己帶）；
+//   3) 後端回 401 ＝ 沒登入，統一在這裡轉去 /login，頁面不用各自處理。
 import axios from 'axios'
+import router from '@/router'
 
 const http = axios.create({
   baseURL: '/api/v1',
   timeout: 10000,
+  xsrfCookieName: 'csrftoken',
+  xsrfHeaderName: 'X-CSRFToken',
 })
+
+http.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err.response?.status === 401 && router.currentRoute.value.name !== 'login') {
+      router.push({ name: 'login', query: { next: router.currentRoute.value.fullPath } })
+    }
+    return Promise.reject(err)
+  },
+)
 
 // 對應後端 GET /api/v1/health → { status: "ok" }
 export function getHealth() {
   return http.get('/health').then((res) => res.data)
 }
 
+// ── 登入（accounts）─────────────────────────────────────────
+export function fetchCsrf() {
+  return http.get('/auth/csrf').then((res) => res.data)
+}
+export function login(username, password) {
+  return http.post('/auth/login', { username, password }).then((res) => res.data)
+}
+export function logout() {
+  return http.post('/auth/logout').then((res) => res.data)
+}
+// GET /api/v1/auth/me → { username, display_name }；沒登入回 401
+export function me() {
+  return http.get('/auth/me').then((res) => res.data)
+}
+
 // ── 背景任務（progress）─────────────────────────────────────
-// GET /api/v1/progress → 所有背景任務清單（最新在前）。有 RUNNING 就每 3 秒輪詢。
+// GET /api/v1/progress → 所有背景任務清單（最新在前）。有 RUNNING 就每 2 秒輪詢。
 export function listJobs() {
   return http.get('/progress').then((res) => res.data)
 }

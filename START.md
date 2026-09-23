@@ -65,16 +65,17 @@ curl -s localhost:8000/api/v1/health
 cd apps/lean-admin && npm install && npm run dev
 ```
 
-瀏覽器開它印出來的網址（預設 <http://localhost:5174>）。
+瀏覽器開它印出來的網址（預設 <http://localhost:5174>），用 `dev / dev1234` 登入。這組帳號只在本機開發自動建立，正式環境不會有。
 
 ## 過關檢查
 
-四個都打勾就可以開始了：
+五個都打勾就可以開始了：
 
 - [ ] `claude --version` 有版本號
 - [ ] `docker compose version` 有版本號
 - [ ] `curl localhost:8000/api/v1/health` 回 `{"status": "ok"}`
-- [ ] 瀏覽器打得開後台首頁
+- [ ] 瀏覽器打得開後台，`dev / dev1234` 登得進去
+- [ ] 側欄「背景任務」按「跑一個示範任務」，進度會從 0 走到 100
 
 ## 卡住怎麼辦
 

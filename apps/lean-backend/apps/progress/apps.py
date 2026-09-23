@@ -1,7 +1,6 @@
 from django.apps import AppConfig
 
 
-class QuotationsConfig(AppConfig):
+class ProgressConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
-    name = 'apps.quotations'
-    label = 'quotations'
+    name = 'apps.progress'

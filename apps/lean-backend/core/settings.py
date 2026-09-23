@@ -52,10 +52,8 @@ INSTALLED_APPS = [
     # 自己的 app
     'apps._common',  # 共用：抽象 model（TimeStampedModel）等
     'apps.health',
-    'apps.accounts',
-    'apps.customers',
-    'apps.products',
-    'apps.quotations',
+    'apps.accounts',   # 使用者：登入／登出／我是誰
+    'apps.progress',   # 背景任務：worker 在背景跑、前端輪詢看進度
 ]
 
 # 自訂 User（帳號／密碼雜湊／顯示名稱）——起手就換，事後換是 Django 最痛的手術。
