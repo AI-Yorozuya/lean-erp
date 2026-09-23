@@ -23,7 +23,7 @@ infra/              本機 docker compose、正式環境 compose + Caddy、Terra
 - 背景任務：前端按按鈕 → 後端派工 → worker 背景跑 → 前端輪詢看進度，一張 Job 表就懂
 - 部署：本機一個指令全起；正式環境 Caddy 自動 HTTPS；Terraform 開機器
 
-**骨架裡沒有的**：任何生意的資料與頁面。客戶、商品、報價單這些，是你拿意圖收斂做出來的清單，一頁一頁蓋上去的。想看蓋好的樣子，看 [lean-erp](https://github.com/AI-Yorozuya/lean-erp)（報價成交切片）。
+**骨架裡沒有的**：任何生意的資料與頁面。客戶、商品、報價單這些，是你拿意圖收斂做出來的清單，一頁一頁蓋上去的。想看蓋好的樣子，看 [lean-erp](https://github.com/AI-Yorozuya/lean-erp)（課程的報價系統）。
 
 ## 紅線
 

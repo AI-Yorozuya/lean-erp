@@ -8,8 +8,8 @@
 | `頁面清單.md` | 每種資料一列：列表頁、詳細頁、會被選取的加一個對話框 | 意圖收斂第二圈 |
 | `原型.html` | 能點的畫面，用你講過的真資料；頁面清單上的每一頁都在裡面 | 意圖收斂第二圈 |
 
-三個檔都在了，才進架構管理（系統總覽），再照頁面清單一頁一頁蓋。
+三個檔都在了，才進架構管理：用 `system-overview` skill 起草 `系統總覽.json`，再照系統總覽一頁一頁蓋。
 
 還沒有？在這個 repo 裡打 `/converge-intent`，或照課程頁「拿著跑」那段貼 prompt 開始。
 
-蓋好的樣子看 [lean-erp](https://github.com/AI-Yorozuya/lean-erp)：報價成交切片的意圖定稿、架構圖、規格書與系統總覽都在它的 `intents/`。
+蓋好的樣子看 [lean-erp](https://github.com/AI-Yorozuya/lean-erp)：課程報價系統的意圖清單、頁面清單、原型、系統總覽都在它的 `intents/`，`system-overview` skill 與產生器在它的 `.claude/skills/`。
