@@ -7,26 +7,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
-  // 進站預設導到預約表（這間店的主戰場：客人自己約進來的單子）
-  { path: '/', redirect: '/bookings' },
-  // 預約表（線上預約：不重疊鐵律＋週班表算空格；規則見 intents/預約管理.md）
-  { path: '/bookings', name: 'bookings', component: () => import('@/views/BookingListView.vue') },
-  // 會員管理（最單純 CRUD；訂單的「下單的人」就是它）
-  { path: '/members', name: 'members', component: () => import('@/views/MemberListView.vue') },
-  // 商品管理（最單純 CRUD；訂單明細從這個目錄挑、抄快照）
-  { path: '/products', name: 'products', component: () => import('@/views/ProductListView.vue') },
-  // 訂單管理（有狀態：生命週期狀態機——本 repo 講「狀態與流程」的主場）
-  { path: '/orders', name: 'orders', component: () => import('@/views/OrderListView.vue') },
-  // 訂單新增/詳細/編輯共用一個 OrderDetailView（跟 ns/top 一樣不另開編輯檔）：
-  //   name=order-new → 新增、order-detail → 檢視、order-edit → 編輯。
-  //   /orders/new 要放在 /orders/:id 前面，不然 new 會被當成 id。
-  { path: '/orders/new', name: 'order-new', component: () => import('@/views/OrderDetailView.vue') },
-  { path: '/orders/:id', name: 'order-detail', component: () => import('@/views/OrderDetailView.vue') },
-  { path: '/orders/:id/edit', name: 'order-edit', component: () => import('@/views/OrderDetailView.vue') },
-  // 背景任務頁（celery 範例：任務清單 + 進度輪詢，lazy load）
-  { path: '/job', name: 'job', component: () => import('@/views/BackgroundTaskView.vue') },
-  // 新頁面路由加在這
-  // 之後的登入頁也在這加：{ path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') }
+  { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
+  // 原型（點畫面站）：假資料、簽架構圖前可整檔重寫
+  { path: '/quotations', name: 'quotations', component: () => import('@/views/QuotationListView.vue') },
+  { path: '/quotations/new', name: 'quotation-new', component: () => import('@/views/QuotationNewView.vue') },
+  // 新頁面路由加在這（客戶 / 報價單 / 訂單照 intents/ 逐塊長出來）
 ]
 
 const router = createRouter({

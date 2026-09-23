@@ -2,27 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "lean-web-preview",
-      "cwd": "apps/lean-web",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev"
-      ],
-      "autoPort": true
-    },
-    {
-      "name": "lean-admin-preview",
-      "cwd": "apps/lean-admin",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev",
-        "--",
-        "--port",
-        "5175"
-      ],
-      "port": 5175
+      "name": "intents-overview",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8901", "--directory", "intents"],
+      "port": 8901
     }
   ]
 }
