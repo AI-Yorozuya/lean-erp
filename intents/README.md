@@ -12,4 +12,6 @@
 
 還沒有？在這個 repo 裡打 `/converge-intent`，或照課程頁「拿著跑」那段貼 prompt 開始。
 
-蓋好的樣子看 [lean-erp](https://github.com/AI-Yorozuya/lean-erp)：課程報價系統的意圖清單、頁面清單、原型、系統總覽都在它的 `intents/`，`system-overview` skill 與產生器在它的 `.claude/skills/`。
+`system-overview` skill 與產生器在這個 repo 的 `.agents/skills/system-overview/`：`系統總覽.json` 是正本（AI 改），跑產生器出 `系統總覽.html`（人看），兩個都進版控。
+
+蓋好的樣子看 [lean-erp](https://github.com/AI-Yorozuya/lean-erp)：課程報價系統的意圖清單、頁面清單、原型、系統總覽都在它的 `intents/`。

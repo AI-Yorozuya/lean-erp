@@ -8,7 +8,7 @@
 
 1. `intents/` —— 有東西就先看：意圖清單、頁面清單、原型是這個系統的判斷來源。**每次動工先看全貌。**
 2. 空的就代表還在意圖站：先做意圖收斂（`converge-intent` skill），不要先寫 code。
-3. 三樣都在了，照 `intents/README.md` 進架構管理。
+3. 三樣都在了，照 `intents/README.md` 進架構管理（`system-overview` skill 起草 `intents/系統總覽.json`）。有系統總覽之後，它就是施工的依據。
 
 **規則**：新需求不要直接改 code——先問它長在頁面清單的哪一頁、哪種資料；清單改了再切一塊施工。
 
