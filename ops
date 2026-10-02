@@ -1,0 +1,356 @@
+#!/usr/bin/env bash
+# lean-stack 維運唯一入口。人和 AI 都只用這支，不要臨場拼 ssh + docker。
+#
+#   ./ops launch            上線（可重跑，從斷點接）                 AI
+#   ./ops apply             改雲端：plan → 打專案名確認 → apply        人
+#   ./ops domain <網域>     綁網域、開 HTTPS                          AI
+#   ./ops deploy            部署 GitHub 上最新的 code                 AI
+#   ./ops status            看正式環境狀態                            AI
+#   ./ops backup            立刻備份                                  AI
+#   ./ops restore [時間點]  不帶參數＝列出備份；帶時間點＝覆蓋正式 DB  人
+#
+# 標「人」的指令要在終端機打專案名確認；AI 的 shell 沒有終端機，會停下來請人跑。
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TF="$ROOT/infra/terraform"
+OPS_DIR="$ROOT/infra/.ops"
+KEY="$OPS_DIR/id_ed25519"
+SERVER_SH="$ROOT/infra/scripts/server.sh"
+CMDLINE="$*"
+
+say() { printf '==> %s\n' "$*"; }
+warn() { printf '⚠ %s\n' "$*"; }
+die() { printf '✗ %s\n' "$*" >&2; exit 1; }
+pause_for_human() { printf '\n⏸  %s\n' "$*"; exit 10; }
+
+# ── 人的關卡 ─────────────────────────────────────────────────────────
+# 從 /dev/tty 讀確認。AI 工具的 shell 沒有終端機，打不開 /dev/tty → 停下請人自己跑。
+# 擋的是 AI 誤操作，不是惡意程式。
+have_tty() { { exec 3</dev/tty; } 2>/dev/null; }
+confirm_by_human() { # confirm_by_human 說明
+  have_tty || pause_for_human "這一步要人親手確認。請在你自己的終端機跑：./ops $CMDLINE"
+  local ans name
+  name="$(project_name)"
+  printf '\n%s\n輸入專案名「%s」確認，其他任何輸入都會取消：' "$1" "$name" > /dev/tty
+  read -r ans <&3 || true
+  exec 3<&-
+  [ "$ans" = "$name" ] || die "已取消"
+}
+
+# ── terraform ───────────────────────────────────────────────────────
+tfvar() { # tfvar 名稱 預設值：讀 terraform.tfvars 裡的值
+  local v=""
+  [ -f "$TF/terraform.tfvars" ] && v="$(sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"?([^\"#]*)\"?.*/\1/p" "$TF/terraform.tfvars" | tail -1 | tr -d ' ')"
+  echo "${v:-$2}"
+}
+project_name() { tfvar project_name lean-stack; }
+tf() { terraform -chdir="$TF" "$@"; }
+tf_out() { # 讀 terraform output；還沒有機器時 terraform 會把警告印在 stdout（exit 0），要擋掉
+  local v
+  v="$(tf output -raw "$1" 2>/dev/null)" || v=""
+  case "$v" in *$'\033'*|*Warning*|*$'\n'*) v="" ;; esac
+  echo "$v"
+}
+
+my_ip() { curl -fsS --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]'; }
+
+need_tools() {
+  local t missing=""
+  for t in "$@"; do command -v "$t" >/dev/null 2>&1 || missing="$missing $t"; done
+  [ -z "$missing" ] || die "還沒裝：$missing（安裝方式見 infra/DEPLOY.md 的「第一次準備」）"
+}
+
+need_aws() {
+  need_tools aws terraform
+  aws sts get-caller-identity >/dev/null 2>&1 || die "AWS 還沒登入（或登入過期）：在終端機跑 aws login"
+  # aws login 的短期憑證轉成環境變數，terraform 才讀得到。只留在這個 process，不寫檔、不印出。
+  eval "$(aws configure export-credentials --format env 2>/dev/null)" || true
+  local acct n
+  acct="$(aws sts get-caller-identity --query Account --output text)"
+  n="$(aws budgets describe-budgets --account-id "$acct" --query 'length(Budgets)' --output text 2>/dev/null || echo 0)"
+  [ "$n" != "0" ] && [ "$n" != "None" ] || warn "這個 AWS 帳號沒看到預算警示。建議到 AWS Console → Billing → Budgets 設一個，忘了關機器才不會嚇到。"
+}
+
+ensure_key() {
+  [ -f "$KEY" ] && return 0
+  mkdir -p "$OPS_DIR"
+  ssh-keygen -q -t ed25519 -N "" -C "lean-ops" -f "$KEY"
+  say "已產生 SSH key：infra/.ops/id_ed25519（只在你電腦上，不進版控）"
+}
+
+# terraform.tfvars：沒有就從範例產生；ssh_cidr 對齊現在的對外 IP（防火牆只開給你）。
+ensure_tfvars() {
+  local ip cur
+  ip="$(my_ip)" || die "查不到你的對外 IP（網路有通嗎？）"
+  if [ ! -f "$TF/terraform.tfvars" ]; then
+    cp "$TF/terraform.tfvars.example" "$TF/terraform.tfvars"
+    say "已產生 infra/terraform/terraform.tfvars"
+  fi
+  cur="$(tfvar ssh_cidr "")"
+  if [ "$cur" != "$ip/32" ]; then
+    awk -v v="$ip/32" '/^[[:space:]]*ssh_cidr[[:space:]]*=/ { print "ssh_cidr = \"" v "\""; next } { print }' \
+      "$TF/terraform.tfvars" > "$TF/terraform.tfvars.tmp" && mv "$TF/terraform.tfvars.tmp" "$TF/terraform.tfvars"
+    say "SSH 只開給你現在的 IP：$ip"
+  fi
+}
+
+# 東京區公開牌價（2026-10 查），只是「約」。
+estimate_cost() {
+  local type hourly root data
+  type="$(tfvar instance_type t3.small)"
+  case "$type" in
+    t3.micro) hourly=0.0136 ;; t3.small) hourly=0.0272 ;; t3.medium) hourly=0.0544 ;; *) hourly="" ;;
+  esac
+  root="$(tfvar root_volume_size 20)"
+  data="$(tfvar data_volume_size 30)"
+  awk -v h="$hourly" -v r="$root" -v d="$data" -v t="$type" 'BEGIN {
+    disk = (r + d) * 0.096; ip = 0.005 * 730
+    if (h == "") { printf "  每月：磁碟約 US$%.0f＋固定 IP 約 US$%.0f＋機器（%s 依牌價）\n", disk, ip, t; exit }
+    m = h * 730
+    printf "  每月約：開著 US$%.0f（機器 %.0f＋磁碟 %.0f＋固定 IP %.0f），停機 US$%.0f\n", m + disk + ip, m, disk, ip, disk + ip
+    printf "  （東京區 2026-10 牌價估算，實際以 AWS 帳單為準）\n"
+  }'
+}
+
+# terraform plan → 翻成白話。回傳 0＝有變動，1＝沒有變動。
+show_plan() {
+  mkdir -p "$OPS_DIR"
+  tf init -input=false > "$OPS_DIR/init.log" 2>&1 || { cat "$OPS_DIR/init.log"; die "terraform init 失敗"; }
+  say "terraform plan（只是預覽，不會動到任何東西）"
+  tf plan -input=false -no-color -out="$OPS_DIR/tfplan" > "$OPS_DIR/plan.txt" 2>&1 || { cat "$OPS_DIR/plan.txt"; die "terraform plan 失敗"; }
+  if grep -q "No changes" "$OPS_DIR/plan.txt"; then say "雲端已經跟設定一致，不用改"; return 1; fi
+
+  echo
+  echo "這次會對 AWS 做的事："
+  grep -E '^  # [^d].* (will be|must be)' "$OPS_DIR/plan.txt" | sed -E 's/^  # //' | while read -r addr _ rest; do
+    local name action
+    case "$addr" in
+      aws_instance.app) name="機器（$(tfvar instance_type t3.small)）" ;;
+      aws_ebs_volume.data) name="資料碟（DB 和設定都在這）" ;;
+      aws_volume_attachment.data) name="把資料碟接到機器" ;;
+      aws_eip.app) name="固定 IP" ;;
+      aws_key_pair.ops) name="SSH 金鑰" ;;
+      aws_security_group.app) name="防火牆（只開 22 給你、80/443 給所有人）" ;;
+      aws_iam_*) name="機器權限（讀寫備份）" ;;
+      aws_s3_bucket*backup*) name="備份空間" ;;
+      aws_s3_bucket*media*) name="上傳檔空間" ;;
+      *) name="$addr" ;;
+    esac
+    case "$rest" in
+      *"be created"*) action="  ＋ 新建" ;;
+      *"updated in-place"*) action="  ～ 修改" ;;
+      *"be replaced"*) action="  ⚠ 砍掉重建" ;;
+      *"be destroyed"*) action="  ✗ 刪除" ;;
+      *) action="  ? $rest" ;;
+    esac
+    echo "$action  $name"
+  done | awk '!seen[$0]++'
+  echo
+  if grep -qE 'will be destroyed|must be replaced' "$OPS_DIR/plan.txt"; then
+    warn "這次會刪掉或重建東西（上面標 ⚠ ✗ 的）。資料碟本身刪不掉（有保護），但機器重建會停機幾分鐘。看不懂就先不要確認。"
+  else
+    say "不會刪掉或重建任何東西"
+  fi
+  estimate_cost
+  return 0
+}
+
+# ── 連線 ────────────────────────────────────────────────────────────
+IP=""
+SSH_OPTS=""
+target() {
+  IP="$(tf_out public_ip)"
+  [ -n "$IP" ] || die "還沒有機器：先跑 ./ops launch"
+  # known_hosts 按機器分：機器重建後 host key 會變，不會撞「主機身分不符」的錯。
+  SSH_OPTS="-i $KEY -o IdentitiesOnly=yes -o ConnectTimeout=10 -o LogLevel=ERROR -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$OPS_DIR/known_hosts.$(tf_out instance_id)"
+}
+ssh_ok() { ssh $SSH_OPTS -o BatchMode=yes "ubuntu@$IP" true 2>/dev/null; }
+
+# 連不上時講清楚為什麼：最常見是你的對外 IP 變了（換網路），防火牆只開給舊 IP。
+explain_no_ssh() {
+  local ip cidr
+  ip="$(my_ip 2>/dev/null || true)"
+  cidr="$(tfvar ssh_cidr "")"
+  if [ -n "$ip" ] && [ "$cidr" != "$ip/32" ]; then
+    pause_for_human "連不上機器：你的對外 IP 變了（現在 $ip，防火牆只開給 $cidr）。請在你自己的終端機跑 ./ops apply 更新防火牆。"
+  fi
+  die "連不上機器 $IP：可能停機了（AWS Console → EC2 看狀態），或剛建好還在開機——等一兩分鐘再試。"
+}
+need_ssh() { ssh_ok || explain_no_ssh; }
+
+# 把 server.sh 送上去跑（伺服器上跑的永遠是本機這一版）。
+remote() {
+  local args
+  args="$(printf ' %q' "$@")"
+  ssh $SSH_OPTS "ubuntu@$IP" "f=\$(mktemp) && cat > \$f && bash \$f$args < /dev/null; rc=\$?; rm -f \$f; exit \$rc" < "$SERVER_SH"
+}
+
+# 修錯時不准拆的保護都還在嗎（見 AGENTS.md）。被拿掉就停。
+check_guards() { "$ROOT/infra/scripts/check-guards.sh" || exit 1; }
+
+# ── git ─────────────────────────────────────────────────────────────
+# 伺服器從 GitHub 拉 code，所以本機的 commit 要先 push 上去。
+need_pushed() {
+  need_tools git
+  git -C "$ROOT" remote get-url origin >/dev/null 2>&1 || die "這個 repo 還沒接到 GitHub（沒有 origin）。先在 GitHub 建好你的 repo 並 push。"
+  git -C "$ROOT" fetch -q origin || die "連不到 GitHub（git fetch 失敗）"
+  git -C "$ROOT" rev-parse '@{u}' >/dev/null 2>&1 || die "這個 branch 還沒推上 GitHub：git push -u origin HEAD"
+  local ahead
+  ahead="$(git -C "$ROOT" rev-list --count '@{u}..HEAD')"
+  [ "$ahead" = "0" ] || die "有 $ahead 個 commit 還沒 push。伺服器只拿得到 GitHub 上的版本：先 git push 再部署。"
+  [ -z "$(git -C "$ROOT" status --porcelain)" ] || warn "有還沒 commit 的改動，這次不會被部署。"
+  local cur def
+  cur="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
+  def="$(git -C "$ROOT" rev-parse --abbrev-ref origin/HEAD 2>/dev/null | sed 's#^origin/##')"
+  [ -z "$def" ] || [ "$cur" = "$def" ] || warn "伺服器部署的是 $def，你現在在 $cur。"
+}
+
+repo_urls() { # 印出 "https網址 ssh網址"
+  local u path
+  u="$(git -C "$ROOT" remote get-url origin)"
+  case "$u" in
+    git@github.com:*) path="${u#git@github.com:}" ;;
+    https://github.com/*) path="${u#https://github.com/}" ;;
+    *) echo "$u $u"; return ;;
+  esac
+  path="${path%.git}"
+  echo "https://github.com/$path.git git@github.com:$path.git"
+}
+
+# ── 指令 ────────────────────────────────────────────────────────────
+
+cmd_apply() {
+  check_guards
+  need_aws
+  ensure_key
+  ensure_tfvars
+  show_plan || return 0
+  confirm_by_human "確認要照上面這樣改 AWS 嗎？（會開始計費）"
+  tf apply -input=false "$OPS_DIR/tfplan"
+  say "雲端已更新。接著讓 AI（或你）跑 ./ops launch"
+}
+
+cmd_launch() {
+  check_guards
+  need_tools git ssh ssh-keygen curl terraform
+  need_pushed
+
+  # 1. 還沒有機器 → plan 給人看，人確認後 apply
+  if [ -z "$(tf_out public_ip)" ]; then
+    if have_tty; then
+      exec 3<&-
+      cmd_apply   # 人自己在終端機跑 launch：直接在這裡確認
+    else
+      need_aws
+      ensure_key
+      ensure_tfvars
+      show_plan || true
+      pause_for_human "上面是要建的東西。確認沒問題，請在你自己的終端機跑：./ops apply（跑完再叫 AI 繼續 ./ops launch）"
+    fi
+    [ -n "$(tf_out public_ip)" ] || die "apply 之後還是沒有機器，看上面 terraform 的錯誤"
+  fi
+
+  target
+  # 2. 等機器開好（第一次開機要裝 docker、掛資料碟，約 3–5 分鐘）
+  say "等機器開好（第一次約 3–5 分鐘）"
+  local i
+  for i in $(seq 1 30); do ssh_ok && break; sleep 10; done
+  need_ssh
+  remote wait-ready
+
+  # 3. 拿程式碼（private repo 要人貼 deploy key）
+  local urls out rc shown=""
+  urls="$(repo_urls)"
+  for i in $(seq 1 40); do
+    rc=0
+    out="$(remote clone $urls)" || rc=$?
+    [ "$rc" != "3" ] && break
+    if [ -z "$shown" ]; then
+      shown=1
+      echo
+      echo "你的 repo 是 private，伺服器需要一把「只能讀這個 repo」的 deploy key："
+      echo "  1. 打開 $(echo "$urls" | cut -d' ' -f1 | sed 's/\.git$//')/settings/keys/new"
+      echo "  2. Title 隨便填（例如 server），Key 貼下面這一行，「Allow write access」不要勾"
+      echo
+      echo "${out#DEPLOY_KEY_NEEDED }"
+      echo
+      say "貼好之後這裡會自動接著跑（最多等 10 分鐘）"
+    fi
+    sleep 15
+  done
+  [ "$rc" = "0" ] || { [ "$rc" = "3" ] && pause_for_human "還沒偵測到 deploy key。貼好之後再跑一次 ./ops launch"; die "clone 失敗"; }
+  echo "$out"
+
+  # 4. 機器上產生機密 → 部署 → 每日備份
+  remote env-init "$IP" "$(tf_out backup_bucket_name)" "$(tf_out aws_region)"
+  remote deploy
+  remote install-timer
+
+  echo
+  say "上線了：http://$IP"
+  say "下一步：綁網域 → ./ops domain 你的網域（例如 ./ops domain shop.example.com）"
+}
+
+resolve_a() { # 用 Cloudflare 的 DNS-over-HTTPS 查 A 紀錄（不依賴 dig）
+  curl -fsS --max-time 5 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$1&type=A" 2>/dev/null \
+    | grep -oE '"data":"[0-9.]+"' | cut -d'"' -f4 | tr '\n' ' ' | sed 's/ $//'
+}
+
+cmd_domain() {
+  local d="${1:-}"
+  [ -n "$d" ] || die "用法：./ops domain 你的網域（例如 ./ops domain shop.example.com）"
+  target
+  need_ssh
+  local ans i warned=""
+  ans="$(resolve_a "$d")"
+  if [ "$ans" != "$IP" ]; then
+    echo
+    echo "到 Cloudflare → 你的網域 → DNS → Records → Add record："
+    echo "  Type: A    Name: $d    IPv4 address: $IP"
+    echo "  Proxy status: 點成灰色雲「DNS only」← 一定要，橘雲會擋掉 HTTPS 憑證"
+    echo
+    say "加好之後這裡會自動偵測（最多等 10 分鐘）"
+    for i in $(seq 1 40); do
+      ans="$(resolve_a "$d")"
+      [ "$ans" = "$IP" ] && break
+      if [ -n "$ans" ] && [ -z "$warned" ]; then
+        warned=1
+        warn "$d 目前指到 $ans，不是 $IP。若是 Cloudflare 的 IP，代表還是橘雲，請點成灰雲（DNS only）。"
+      fi
+      sleep 15
+    done
+    [ "$ans" = "$IP" ] || pause_for_human "$d 還沒指到 $IP。在 Cloudflare 加好（灰雲）之後再跑一次 ./ops domain $d"
+  fi
+  say "$d 已指到 $IP"
+  remote domain-apply "$d"
+  echo
+  say "上線了：https://$d"
+}
+
+cmd_deploy() { check_guards; need_pushed; target; need_ssh; remote deploy; }
+cmd_status() { target; need_ssh; remote status; }
+cmd_backup() { target; need_ssh; remote backup; }
+cmd_restore() {
+  target
+  need_ssh
+  if [ -z "${1:-}" ]; then remote restore; return; fi
+  confirm_by_human "確認要用 $1 的備份「覆蓋」正式資料庫嗎？之後的資料會不見（還原前會先自動備份現況）。"
+  remote restore "$1"
+}
+
+usage() { sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+
+cmd="${1:-help}"
+shift || true
+case "$cmd" in
+  launch)  cmd_launch ;;
+  apply)   cmd_apply ;;
+  domain)  cmd_domain "$@" ;;
+  deploy)  cmd_deploy ;;
+  status)  cmd_status ;;
+  backup)  cmd_backup ;;
+  restore) cmd_restore "$@" ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 1 ;;
+esac
