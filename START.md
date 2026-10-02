@@ -11,7 +11,7 @@ docker、git、npm 這些是 **Claude 的工作，不是你的**。這頁只要�
 
 ### 1. Claude Code
 
-需要 Claude 付費訂閱。安裝方式看官方文件（會變，以官方為準）：<https://docs.claude.com/en/docs/claude-code>
+需要 Claude 付費訂閱。（想用 Codex 也可以：專案規則寫在 `AGENTS.md`，兩邊讀同一份。）安裝方式看官方文件（會變，以官方為準）：<https://docs.claude.com/en/docs/claude-code>
 
 **確認裝好了**：終端機打
 

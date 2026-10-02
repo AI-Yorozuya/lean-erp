@@ -1,0 +1,44 @@
+# lean-stack：AI 不准自己跑的指令。見 AGENTS.md「維運：只用 ./ops」。
+# Codex 跑指令時可以拿到終端機，./ops 的「打專案名確認」擋不住它，所以在這裡直接禁止。
+# 只在「信任的專案」生效；這擋的是誤操作，不是隔離。
+
+prefix_rule(
+    pattern = [["./ops", "ops"], ["apply", "restore"]],
+    decision = "forbidden",
+    justification = "這是人的操作：請使用者在自己的終端機跑。",
+    match = ["./ops apply", "./ops restore 20261002T030000Z", "ops apply"],
+    not_match = ["./ops deploy", "./ops status", "./ops backup"],
+)
+
+prefix_rule(
+    pattern = ["bash", ["./ops", "ops"], ["apply", "restore"]],
+    decision = "forbidden",
+    justification = "這是人的操作：請使用者在自己的終端機跑。",
+    match = ["bash ./ops apply"],
+)
+
+prefix_rule(
+    pattern = ["terraform", ["apply", "destroy"]],
+    decision = "forbidden",
+    justification = "改雲端只能由人跑 ./ops apply。",
+    match = ["terraform apply", "terraform destroy -auto-approve"],
+    not_match = ["terraform plan", "terraform output -raw public_ip"],
+)
+
+prefix_rule(
+    pattern = ["terraform", "-chdir=infra/terraform", ["apply", "destroy"]],
+    decision = "forbidden",
+    justification = "改雲端只能由人跑 ./ops apply。",
+)
+
+prefix_rule(
+    pattern = ["docker", "volume", ["rm", "prune"]],
+    decision = "forbidden",
+    justification = "volume 裡是資料庫，不准刪。",
+)
+
+prefix_rule(
+    pattern = ["docker", "compose", "down", "-v"],
+    decision = "forbidden",
+    justification = "-v 會連資料庫 volume 一起刪；要停服務用 docker compose down（不加 -v）。",
+)

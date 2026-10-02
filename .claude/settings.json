@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(terraform apply*)",
+      "Bash(terraform * apply*)",
+      "Bash(terraform destroy*)",
+      "Bash(terraform * destroy*)",
+      "Bash(docker volume rm*)",
+      "Bash(docker volume prune*)",
+      "Bash(docker compose down -v*)",
+      "Bash(docker compose * down -v*)",
+      "Read(infra/.env.prod)",
+      "Read(infra/.ops/**)"
+    ]
+  }
+}
