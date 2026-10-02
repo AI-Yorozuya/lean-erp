@@ -17,6 +17,17 @@ const out = process.argv[3] || (fs.statSync(arg).isDirectory() ? path.join(arg, 
 const J = JSON.parse(fs.readFileSync(src, 'utf8'));
 // 原型跟資料檔放同一個資料夾：頁面頁每一頁連到原型的那一頁（原型.html#頁的 id）；那種資料實作完（built）就不連
 const PROTO_FILE = path.join(path.dirname(src), '原型.html');
+// 測試：從資料檔所在的資料夾往上找專案根（有 apps/ 的那一層），掃 apps 底下的測試檔，收集 test_ 開頭的函式名
+// 找不到程式（示範資料夾、還沒有專案）就是 null，那時只能照總覽上寫的驗收算
+const TEST_NAMES = (() => { let dir = path.resolve(path.dirname(src)), root = null;
+  for (let i = 0; i < 4 && !root; i++) { if (fs.existsSync(path.join(dir, 'apps'))) root = path.join(dir, 'apps'); dir = path.dirname(dir); }
+  if (!root) return null;
+  const names = new Set(), walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.name === 'node_modules' || e.name.startsWith('.') || e.name === '__pycache__') continue;
+    const f = path.join(d, e.name);
+    if (e.isDirectory()) walk(f);
+    else if (/^tests?(_.*)?\.py$|_test\.py$|\.(test|spec)\.[jt]s$/.test(e.name)) { const t = fs.readFileSync(f, 'utf8'); (t.match(/\btest_[A-Za-z0-9_]+/g) || []).forEach(n => names.add(n)); } } };
+  walk(root); return names; })();
 const PROTO = fs.existsSync(PROTO_FILE) ? encodeURI(path.relative(path.dirname(out), PROTO_FILE).split(path.sep).join('/')) : null;
 J.principles = (J.principles || []).map((p, i) => ({ id: p.id || `rule_${p.module}_${i + 1}`, ...p }));
 J.specs = J.specs || [];
@@ -53,8 +64,9 @@ for (const d of J.data || []) {
   { const codes = new Set(), items = [];
     (J.data || []).forEach(d => { codes.add(d.id); items.push([d.id, d]); (d.fields || []).forEach(f => { if (f && typeof f === 'object' && f.id) { codes.add(`${d.id}.${f.id}`); items.push([`${d.id}.${f.id}`, f]); } }); });
     (J.pages || []).forEach(p => { codes.add(p.id); items.push([p.id, p]); }); (J.principles || []).forEach(p => { codes.add(p.id); items.push([p.id, p]); });
-    items.forEach(([c, x]) => { if (x.on && !codes.has(x.on)) dup.push(`${c} 的 on 寫 ${x.on}，總覽上沒有這一項（寫資料 id、資料.欄位、頁 id 或原則 id）`); if (x.ask && x.ask !== 'tech') dup.push(`${c} 的 ask 只能寫 tech（技術決定）；業務的不用寫`); });
-    (J.principles || []).forEach(p => { if (p.data && !(J.data || []).some(d => d.id === p.data)) dup.push(`原則 ${p.id} 的 data 寫 ${p.data}，沒有這種資料`); }); }
+    items.forEach(([c, x]) => { if (x.sure && !['有把握', '沒把握'].includes(x.sure)) dup.push(`${c} 的 sure 只能寫「有把握」或「沒把握」`); if (x.weight && !['重', '輕'].includes(x.weight)) dup.push(`${c} 的 weight 只能寫「重」或「輕」`); });
+    (J.principles || []).forEach(p => { if (p.data && !(J.data || []).some(d => d.id === p.data)) dup.push(`原則 ${p.id} 的 data 寫 ${p.data}，沒有這種資料`); });
+    (J.numbers || []).forEach(x => { if (!x.id || !x.text) dup.push('numbers 每一筆都要有 id 和 text'); else if (codes.has(x.id)) dup.push(`numbers 的 ${x.id} 跟別的東西重名`); if (x.data && !(J.data || []).some(d => d.id === x.data)) dup.push(`numbers 的 ${x.id} 的 data 寫 ${x.data}，沒有這種資料`); }); }
   (J.principles || []).forEach(p => { if (noWhy(p)) dup.push(`原則 ${p.id || p.text} 標了 AI 推的，但沒寫為什麼這樣推`); });
   // 權限的範圍：同一頁、不同角色、看得到哪幾筆
   (J.pages || []).forEach(p => Object.keys(p.scope || {}).forEach(r => { if (!(J.roles || []).some(x => x.id === r)) dup.push(`頁 ${p.id} 的 scope 寫到的角色 ${r} 不存在`); }));
@@ -286,24 +298,27 @@ ${(() => { const cnt = {}; J.data.forEach(d => { const id = moduleOfData(d.id).i
 <tr class="emptyrow" hidden><td colspan="99">沒有資料</td></tr>
 </table></div>`;
 // ── 模組頁：系統的目的＋有哪幾個模組、誰用、各管哪些資料和頁（全是從別的地方帶來的，不另寫）──
-// 還剩幾件：不算百分比（AI 每次推的項數不一樣，分母不穩），只數還沒處理的。歸零就是這一輪做完
+const guardOf = p => { const ts = (J.tests || []).filter(t => (t.guards || []).includes(p.id));
+  if (!TEST_NAMES) return ts.length ? ts[0].id : null;
+  if (TEST_NAMES.has(`test_${p.id}`)) return `test_${p.id}`;
+  const t = ts.find(x => TEST_NAMES.has(x.id) || TEST_NAMES.has(`test_${x.id}`)); return t ? t.id : null; };
+// 一頁做出來了沒：頁自己標 built，或它的資料整種標 built
+const pageBuilt = p => { const d = (J.data || []).find(x => x.id === p.data); return !!(p.built || (d && d.built)); };
+// 一種資料做出來了沒：整種標 built，或它的列表頁、詳細頁都做出來了（互動元件可以晚點做）
+const dataBuilt = d => !!d.built || (() => { const ps = (J.pages || []).filter(p => p.data === d.id && p.kind !== 'widget'); return ps.length > 0 && ps.every(p => p.built); })();
+// 模組頁最上面：一個主要數字（重、AI 又沒把握的還有幾題），其餘用小字。不算百分比：AI 每次推的項數不一樣，分母不穩
+// 兩個標籤沒寫的，當成「沒把握」「重」：寧可排到前面讓人看到
+const isUnsure = x => x.sure !== '有把握', isHeavy = x => x.weight !== '輕', isDeferTag = x => /^先不決定/.test(String(x.tag || ''));
 const left = (() => { const all = [];
   J.data.forEach(d => { all.push(d); d.fields.forEach(f => all.push(cell(f))); }); J.pages.forEach(p => all.push(p)); J.principles.forEach(p => all.push(p));
-  const isT = x => x.ask === 'tech', isDf = x => /^先不決定/.test(String(x.tag || ''));
-  const ai = all.filter(x => x.mark === 'ai');
-  const nums = J.data.reduce((n, d) => n + d.fields.map(cell).filter(c => c.mark !== 'ai' && (c.type === '數字' || c.type === '金額') && !c.calc && c.min == null && c.max == null && c.decimals == null).length, 0);
-  const firstUnguarded = J.principles.find(p => !(J.tests || []).some(t => (t.guards || []).includes(p.id)));
-  return { you: ai.filter(x => !isT(x) && x.alt && !isDf(x)).length + nums, later: ai.filter(x => !isT(x) && !x.alt && !isDf(x)).length, hold: ai.filter(x => !isT(x) && isDf(x)).length,
-    tech: ai.filter(isT).length, dec: all.filter(x => x.mark === 'dec').length,
-    rules: J.principles.length, unguarded: J.principles.filter(p => !(J.tests || []).some(t => (t.guards || []).includes(p.id))).length, firstUnguarded,
-    pages: J.pages.length, unbuilt: J.pages.filter(p => { const d = J.data.find(x => x.id === p.data); return !(d && d.built); }).length }; })();
-const leftCard = (n, label, sub, href) => `<a class="lc${n ? '' : ' zero'}" href="${href}"><b>${n}</b><span>${label}</span><small>${sub}</small></a>`;
-const sureBox = `<div class="left"><div class="lh">還剩幾件<span>你已經確認了 ${left.dec} 項</span></div><div class="lcs">
-${leftCard(left.you, '等你決定', '難回頭的業務決定和還沒定的數值；實作那種資料之前要答' + (left.later ? `。另有 ${left.later} 項做出來再看` : '') + (left.hold ? `、${left.hold} 項你說先不決定` : ''), '#/todo')}
-${leftCard(left.tech, '等工程師看', '難回頭的技術決定；沒有工程師就照 AI 推的做', '#/todo')}
-${leftCard(left.unguarded, '條原則還沒有驗收守著', `共 ${left.rules} 條；照總覽上寫的驗收算`, left.firstUnguarded ? `#/rule/rule-${left.firstUnguarded.id}` : '#/rule')}
-${leftCard(left.unbuilt, '個頁面還沒做出來', `共 ${left.pages} 個（含互動元件）；還沒做的看原型`, '#/page')}
-</div></div>`;
+  const ai = all.filter(x => x.mark === 'ai' && !isDeferTag(x));
+  const nums = (J.numbers || []).length + J.data.reduce((n, d) => n + d.fields.map(cell).filter(c => c.mark !== 'ai' && (c.type === '數字' || c.type === '金額') && !c.calc && c.min == null && c.max == null && c.decimals == null).length, 0);
+  const firstUnguarded = J.principles.find(p => !guardOf(p));
+  return { first: ai.filter(x => isHeavy(x) && isUnsure(x)).length, rest: ai.filter(x => !(isHeavy(x) && isUnsure(x))).length, nums, dec: all.filter(x => x.mark === 'dec').length,
+    rules: J.principles.length, guarded: J.principles.filter(p => guardOf(p)).length, firstUnguarded,
+    pages: J.pages.length, built: J.pages.filter(p => pageBuilt(p)).length }; })();
+const sureBox = `<div class="card left"><a class="lmain${left.first ? '' : ' zero'}" href="#/todo"><b>${left.first}</b><span>${left.first ? '題等你先看' : '沒有等你先看的題目'}</span><small>重要、AI 又沒把握的。AI 做到那種資料時會在對話裡問你</small></a>
+<div class="lside"><a href="#/todo">AI 另外推了 ${left.rest} 項，先照推的做${left.nums ? `；${left.nums} 個數值還沒定` : ''}</a><span>你已經確認了 ${left.dec} 項</span><a href="${left.firstUnguarded ? `#/rule/rule-${left.firstUnguarded.id}` : '#/rule'}">${left.rules} 條原則，${left.guarded} 條有測試守著${TEST_NAMES ? '' : '（找不到程式，先照總覽上寫的驗收算）'}</a><a href="#/page">${left.pages} 個頁面和互動元件，${left.built} 個做出來了</a></div></div>`;
 const modView = `<section class="view" data-view="mod" data-title="模組" data-sub="">
 ${J.system.purpose ? `<p class="purpose">${esc(J.system.purpose)}</p>` : ''}
 ${sureBox}
@@ -441,7 +456,7 @@ const actionsOf = p => {
   for (const x of (p.actions || [])) { const a = typeof x === 'object' ? x : { label: x }; if (!rows.some(r => r.label === a.label)) rows.push(a); }
   return rows;
 };
-const protoLink = p => { const d = byId(J.data, p.data); return d && d.built ? '<span class="built">已實作</span>' : PROTO ? `<a class="proto" href="${PROTO}#${esc(p.id)}" target="_blank" rel="noopener">看原型</a>` : ''; };
+const protoLink = p => { return pageBuilt(p) ? '<span class="built">已實作</span>' : PROTO ? `<a class="proto" href="${PROTO}#${esc(p.id)}" target="_blank" rel="noopener">看原型</a>` : ''; };
 const wcell = w => w ? `<span class="${w.mark || 'src'}">${esc(w.name)}</span>${protoLink(w)}` : '<span class="none">—</span>';
 const wcode = w => w ? esc(w.id) : '';
 const pageView = `<section class="view fill" data-view="page" data-title="頁面" data-sub="" hidden>
@@ -469,8 +484,8 @@ ${J.modules.filter(m => flowsOf(m).length).map(m => `<div class="card blk" data-
 // ── 原則頁：一張表 ──
 const ruleView = `<section class="view fill" data-view="rule" data-title="原則" data-sub="" hidden>
 <div class="card tbl"><table>
-<tr><th class="mcol">模組</th><th>原則</th><th>備註</th><th>程式名</th></tr>
-${J.principles.map((p, i, arr) => { const first = i === 0 || arr[i - 1].module !== p.module; const n = arr.filter(x => x.module === p.module).length; return `<tr id="rule-${p.id}" data-m="${p.module}">${first ? `<td rowspan="${n}" class="grp">${esc(byId(J.modules, p.module).name)}</td>` : ''}<td class="${p.mark || 'src'}">${esc(p.text)}</td><td class="${p.mark || 'src'}">${p.mark && p.mark !== 'src' && p.tag ? `<small>${esc(p.tag)}</small>` : ''}</td><td class="code">${esc(p.id)}</td></tr>`; }).join('\n')}
+<tr><th class="mcol">模組</th><th>原則</th><th>備註</th><th>守著它的測試</th><th>程式名</th></tr>
+${J.principles.map((p, i, arr) => { const first = i === 0 || arr[i - 1].module !== p.module; const n = arr.filter(x => x.module === p.module).length; return `<tr id="rule-${p.id}" data-m="${p.module}">${first ? `<td rowspan="${n}" class="grp">${esc(byId(J.modules, p.module).name)}</td>` : ''}<td class="${p.mark || 'src'}">${esc(p.text)}</td><td class="${p.mark || 'src'}">${p.mark && p.mark !== 'src' && p.tag ? `<small>${esc(p.tag)}</small>` : ''}</td><td class="code">${guardOf(p) ? esc(guardOf(p)) : '<span class="none">還沒有</span>'}</td><td class="code">${esc(p.id)}</td></tr>`; }).join('\n')}
 <tr class="emptyrow" hidden><td colspan="99">沒有資料</td></tr>
 </table></div>
 </section>`;
@@ -566,48 +581,47 @@ const resolveRef = id => {
 const badRefs = J.releases.flatMap(r => (r.changes || []).filter(id => !resolveRef(id)).map(id => `${r.v} 動到的 ${id} 不存在`));
 if (badRefs.length) { console.error('版本紀錄有問題，不出頁：\n  ' + badRefs.join('\n  ')); process.exit(1); }
 const chg = id => { const x = resolveRef(id); return x.spec ? `<a class="act" data-spec-open="${x.spec}">${esc(x.label)}</a>` : `<a class="act" href="${x.href}">${esc(x.label)}</a>`; };
-// ── 待確認頁：AI 推的集中在這裡，寫成人可以直接點選回答的題目；答完複製成一段文字貼給 AI ──
-// 分段照「什麼時候要答」：實作某種資料之前要決定（難回頭的＋還沒定的數值）、做出來再看（好回頭的）、先不決定的
+// ── 待確認頁：AI 推的一份清單，照「輕重 × 把握」排。重且沒把握的最前面；人可以點選回答、複製成一段文字貼給 AI ──
 const fieldSay = (d, c) => { const opts = (c.options || []).map(o => typeof o === 'object' ? o.text : o); const t = c.ref ? byId(J.data, c.ref) : null;
   return `${d.name}有「${c.text}」欄位` + (opts.length ? `：${opts.join('、')}` : t ? `，選自${t.name}` : ''); };
 const whyOf = c => String(c.tag || '').replace(/^(AI 推的[，,]?\s*待確認|先不決定)[：:]?\s*/, '');
-const isDefer = c => /^先不決定/.test(String(c.tag || ''));
-// alt：另一個選項。寫成 { text: 選項, effect: 選它的後果 }；舊的字串寫法整段當後果
+// alt：沒把握、而且有另一個也合理的做法時才寫。{ text: 另一個做法, effect: 選它會怎樣 }；舊的字串寫法整段當後果
 const altOf = c => !c.alt ? null : typeof c.alt === 'string' ? { text: '', effect: c.alt } : { text: c.alt.text || '', effect: c.alt.effect || '' };
 const todoRows = [], todoNums = [];
-const tRow = (x, o) => ({ ...o, why: whyOf(x), alt: altOf(x), defer: isDefer(x), tech: x.ask === 'tech', on: x.on });
+const tRow = (x, o) => ({ ...o, why: whyOf(x), alt: altOf(x), defer: isDeferTag(x), unsure: isUnsure(x), heavy: isHeavy(x) });
 J.data.forEach(d => { const m = moduleOfData(d.id);
   if (d.mark === 'ai') todoRows.push(tRow(d, { m, d, where: '資料', name: `有「${d.name}」這種資料`, href: `#/data/d-row-${d.id}`, code: d.id }));
   d.fields.forEach(f => { const c = cell(f); const href = c.id ? `#/data/f-${d.id}.${c.id}` : `#/data/d-row-${d.id}`, code = c.id ? `${d.id}.${c.id}` : d.id;
     if (c.mark === 'ai') todoRows.push(tRow(c, { m, d, where: '資料', name: fieldSay(d, c), href, code }));
     else if (isNum(c) && !c.calc && c.min == null && c.max == null && c.decimals == null) todoNums.push({ m, d, where: '資料', name: `${d.name}的「${c.text}」最小、最大是多少，有沒有小數`, href, code, num: true }); }); });
+(J.numbers || []).forEach(x => { const d = x.data ? byId(J.data, x.data) : null; todoNums.push({ m: d ? moduleOfData(d.id) : null, d, where: '數值', name: x.text, href: d ? `#/data/d-row-${d.id}` : '#/mod', code: x.id, num: true }); });
 J.pages.forEach(p => { if (p.mark === 'ai') todoRows.push(tRow(p, { m: moduleOfData(p.data), d: byId(J.data, p.data), where: '頁面', name: `有「${p.name}」這一頁`, href: `#/page/page-${p.id}`, code: p.id })); });
 J.principles.forEach(p => { if (p.mark === 'ai') todoRows.push(tRow(p, { m: byId(J.modules, p.module), d: p.data ? byId(J.data, p.data) : null, where: '原則', name: p.text, href: `#/rule/rule-${p.id}`, code: p.id })); });
-// 建立在別題上的（on）：排在那一題下面；那一題沒選 AI 推的，這幾項就不成立，AI 會重推
-todoRows.forEach(r => { const par = r.on ? todoRows.find(x => x.code === r.on && x !== r) : null; if (par) { r.par = par; (par.kids = par.kids || []).push(r); } });
+// 緩急：還沒做出來的資料排前面（照資料的順序），做出來的排後面
+const urgency = r => { const i = r.d ? J.data.indexOf(r.d) : 999; return (r.d && dataBuilt(r.d) ? 1000 : 0) + i; };
+const byUrgency = (a, b) => urgency(a) - urgency(b);
 const todoSecs = [];
-{ const top = todoRows.filter(r => !r.par), biz = top.filter(r => !r.tech);
-  const hard = biz.filter(r => r.alt && !r.defer), easy = biz.filter(r => !r.alt && !r.defer), defer = biz.filter(r => r.defer), tech = top.filter(r => r.tech);
-  J.data.forEach(d => { if (d.built) return; const it = [...hard.filter(r => r.d === d), ...todoNums.filter(r => r.d === d)]; if (it.length) todoSecs.push({ must: true, title: `實作「${d.name}」之前要決定`, items: it }); });
-  const rest = [...hard.filter(r => !r.d || r.d.built), ...todoNums.filter(r => r.d.built)];
-  if (rest.length) todoSecs.push({ must: true, title: '其他要先決定的', items: rest });
-  if (easy.length) todoSecs.push({ title: '做出來再看', note: '這些先照 AI 推的做。現在可以不答，看到畫面覺得不對再回來答。', items: easy });
-  if (defer.length) todoSecs.push({ title: '先不決定的', note: '你說過先放著的。想決定了再回來答。', items: defer });
-  if (tech.length) todoSecs.push({ title: '技術決定（給工程師看）', note: '程式怎麼做才可靠的決定，AI 已經照成熟的做法選了。有工程師可以請他看；沒有就不用答，照 AI 推的做。', items: tech });
-  let n = 0; const num = r => { r.n = ++n; (r.kids || []).forEach(num); }; todoSecs.forEach(s => s.items.forEach(num)); }
-const todoMust = todoSecs.filter(s => s.must).reduce((a, s) => a + s.items.length, 0);
-const todoAll = todoSecs.reduce((a, s) => a + s.items.reduce((b, r) => b + 1 + (function c(x) { return (x.kids || []).reduce((k, y) => k + 1 + c(y), 0); })(r), 0), 0);
+{ const live = todoRows.filter(r => !r.defer);
+  const first = live.filter(r => r.heavy && r.unsure).sort(byUrgency), look = live.filter(r => r.heavy && !r.unsure).sort(byUrgency);
+  const light = live.filter(r => !r.heavy).sort((a, b) => (b.unsure - a.unsure) || byUrgency(a, b)), defer = todoRows.filter(r => r.defer);
+  if (first.length) todoSecs.push({ first: true, title: '先看這幾題', note: '重要，AI 又沒把握。AI 做到那種資料時會在對話裡問你；想先答也可以。', items: first });
+  if (look.length) todoSecs.push({ title: '看一眼', note: '重要，但 AI 有把握：原型上看得到，或是從你講過的話推出來的。', items: look });
+  if (todoNums.length) todoSecs.push({ title: '還沒定的數值', note: 'AI 不編數字。做到那種資料時會問你。', items: todoNums.slice().sort(byUrgency) });
+  if (light.length) todoSecs.push({ title: '先照 AI 推的做', note: '不重要的。用到覺得不對再回來改，現在可以不看。', items: light });
+  if (defer.length) todoSecs.push({ title: '你說先不決定的', note: '想決定了再回來答。', items: defer });
+  let n = 0; todoSecs.forEach(s => s.items.forEach(r => { r.n = ++n; })); }
+const todoMust = todoSecs.filter(s => s.first).reduce((a, s) => a + s.items.length, 0);
 const optBtn = (v, head, body, cls) => `<button type="button" class="opt${cls || ''}" data-v="${v}"><i class="dot"></i><span><b>${head}</b>${body ? `<small>${body}</small>` : ''}</span></button>`;
-const qCard = r => { const kind = r.num ? 'num' : r.alt ? 'hard' : 'easy';
-  const head = `<div class="qh"><span class="qn">${r.n}</span><span>${r.where}${r.d ? '・' + esc(r.d.name) : ''}</span><a class="lnk" href="${esc(r.href)}">在總覽上看</a><code>${esc(r.code)}</code></div>${r.par ? `<p class="qon">建立在第 ${r.par.n} 題上。那一題沒選 AI 推的，這一項就不成立，AI 會重新推。</p>` : ''}`;
-  const body = kind === 'num' ? `<p class="qs">${esc(r.name)}</p><input class="qt" type="text" placeholder="例：1 到 9999，整數">`
-    : kind === 'hard' ? `<div class="opts">${optBtn('a', esc(r.name) + '<em>AI 推的</em>', esc(r.why))}${optBtn('b', esc(r.alt.text || '另一個選項'), esc(r.alt.effect))}</div><div class="opts row">${optBtn('defer', '先不決定', '', ' sm')}${optBtn('other', '都不是', '', ' sm')}</div><input class="qt" type="text" placeholder="那你要怎麼做" hidden>`
+const qCard = r => { const kind = r.num ? 'num' : r.alt ? 'two' : 'one';
+  const head = `<div class="qh"><span class="qn">${r.n}</span><span>${r.where}${r.d ? '・' + esc(r.d.name) : ''}</span><a class="lnk" href="${esc(r.href)}">在總覽上看</a><code>${esc(r.code)}</code></div>`;
+  const body = kind === 'num' ? `<p class="qs">${esc(r.name)}</p><input class="qt" type="text" placeholder="直接寫你的答案">`
+    : kind === 'two' ? `<div class="opts">${optBtn('a', esc(r.name) + '<em>AI 推的</em>', esc(r.why))}${optBtn('b', esc(r.alt.text || '另一個做法'), esc(r.alt.effect))}</div><div class="opts row">${optBtn('defer', '先不決定', '', ' sm')}${optBtn('other', '都不是', '', ' sm')}</div><input class="qt" type="text" placeholder="那你要怎麼做" hidden>`
     : `<p class="qs">${esc(r.name)}</p>${r.why ? `<p class="qy">${esc(r.why)}</p>` : ''}<div class="opts row">${optBtn('yes', '對', '', ' sm')}${optBtn('no', '不對', '', ' sm')}</div><input class="qt" type="text" placeholder="那要怎麼改" hidden>`;
-  return `<div class="q${r.par ? ' kid' : ''}" data-kind="${kind}" data-code="${esc(r.code)}" data-n="${r.n}" data-say="${esc(r.name)}"${r.alt ? ` data-alt="${esc(r.alt.text || r.alt.effect)}"` : ''}${r.par ? ` data-on="${esc(r.par.code)}"` : ''}>${head}${body}</div>${(r.kids || []).map(qCard).join('\n')}`; };
+  return `<div class="q" data-kind="${kind}" data-code="${esc(r.code)}" data-n="${r.n}" data-say="${esc(r.name)}"${r.alt ? ` data-alt="${esc(r.alt.text || r.alt.effect)}"` : ''}>${head}${body}</div>`; };
 const todoView = `<section class="view" data-view="todo" data-title="待確認" data-sub="" hidden>
 ${todoSecs.length ? `<div class="todo" data-sys="${esc(J.system.name)}" data-ver="${esc(J.releases[0] ? J.releases[0].v : '')}">
-<p class="tlead">AI 推的都在這裡。點你的答案，最後按「複製我的回答」貼給 AI，它會寫回系統總覽。</p>
-${todoSecs.map(s => `<h3 class="th">${esc(s.title)}<span>${s.items.reduce((a, r) => a + 1 + (r.kids || []).length, 0)} 項</span></h3>${s.note ? `<p class="tnote">${esc(s.note)}</p>` : ''}\n${s.items.map(qCard).join('\n')}`).join('\n')}
+<p class="tlead">AI 推的都在這裡，最值得你看的排最前面。跟 AI 講你的答案就好；也可以在這裡點選，按「複製我的回答」貼給它。</p>
+${todoSecs.map(s => `<h3 class="th">${esc(s.title)}<span>${s.items.length} 項</span></h3>${s.note ? `<p class="tnote">${esc(s.note)}</p>` : ''}\n${s.items.map(qCard).join('\n')}`).join('\n')}
 <div class="tbar"><span id="tcount"></span><button type="button" id="tclear" class="btn">清空</button><button type="button" id="tcopy" class="btn pri">複製我的回答</button></div>
 <textarea id="tout" readonly hidden></textarea>
 </div>` : `<div class="card blk"><span class="none">沒有待確認的。</span></div>`}
@@ -653,17 +667,15 @@ nav .navh .chev{width:16px;height:16px;transition:transform .2s}nav .navg.open .
 nav .navc{display:none;flex-direction:column;gap:2px}nav .navg.open .navc{display:flex}
 nav a{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 44px;border-radius:var(--r-md);font-size:14px;color:var(--muted-foreground);white-space:nowrap;transition:background .15s,color .15s}
 nav a:hover{background:var(--muted);color:var(--foreground)}
-.left{flex:none;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}.lh{font-size:14px;font-weight:600;display:flex;align-items:baseline;gap:10px}.lh span{font-size:12px;font-weight:400;color:var(--muted-foreground)}
-.lcs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.lc{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}.lc:hover{border-color:var(--muted-foreground)}
-.lc b{font-size:28px;font-weight:600;line-height:1.2;color:var(--foreground)}.lc span{font-size:14px;font-weight:500}.lc small{margin-top:4px;font-size:12px;line-height:1.6;color:var(--muted-foreground)}.lc.zero b{color:var(--green)}
-@media (max-width:900px){.lcs{grid-template-columns:repeat(2,1fr)}}
+.left{flex:none;margin:0 0 12px;padding:16px 18px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.lmain{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:baseline;min-width:260px}.lmain b{grid-row:span 2;font-size:40px;font-weight:600;line-height:1;color:var(--orange)}.lmain.zero b{color:var(--green)}.lmain span{font-size:15px;font-weight:600}.lmain small{font-size:12px;color:var(--muted-foreground)}
+.lside{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted-foreground)}.lside a:hover{color:var(--foreground)}
 nav a.navtop{padding:8px 12px;gap:12px;margin-bottom:6px}nav a.navtop svg{width:18px;height:18px;flex:none}nav a.navtop>span:first-of-type{flex:1}nav a.navtop.on{color:var(--foreground);font-weight:500;background:var(--muted)}nav a.navtop.on::before{display:none}
 .todo{max-width:860px;display:flex;flex-direction:column;gap:12px}.tlead{margin:0;font-size:14px;color:var(--muted-foreground)}
 .th{margin:14px 0 0;font-size:15px;font-weight:600;display:flex;align-items:baseline;gap:8px}.th span{font-size:12px;font-weight:400;color:var(--muted-foreground)}.tnote{margin:-6px 0 0;font-size:13px;color:var(--muted-foreground)}
 .q{display:flex;flex-direction:column;gap:10px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
 .qh{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted-foreground)}.qh code{margin-left:auto;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
 .qn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--muted);color:var(--foreground);font-weight:600}.q.done .qn{background:var(--foreground);color:var(--card)}
-.q.kid{margin-left:32px}.qon{margin:-4px 0 0;font-size:12px;color:var(--muted-foreground)}.q.off{opacity:.45}.q.off .opts,.q.off .qt{pointer-events:none}
 .qs{margin:0;font-size:14px;font-weight:500;line-height:1.6}.qy{margin:-4px 0 0;font-size:13px;line-height:1.6;color:var(--muted-foreground)}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opts.row{display:flex;flex-wrap:wrap}
 .opt{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:14px;line-height:1.6;color:var(--foreground);text-align:left;cursor:pointer}.opt:hover{background:var(--muted)}
@@ -934,8 +946,7 @@ ${specDialog}
         [].forEach.call(q.querySelectorAll('.opt'),function(b){b.classList.toggle('on',b.dataset.v===a.v);});
         if(!num) t.hidden=!(a.v==='other'||a.v==='no');
         if(t.value!==(a.t||'')) t.value=a.t||'';
-        var pa=q.dataset.on?ans[q.dataset.on]:null, off=!!pa&&(pa.v==='b'||pa.v==='other'); q.classList.toggle('off',off);
-        var done=!off&&(num?!!a.t:!!a.v); q.classList.toggle('done',done); if(done)n++;
+        var done=num?!!a.t:!!a.v; q.classList.toggle('done',done); if(done)n++;
       });
       document.getElementById('tcount').textContent='已答 '+n+' / '+qs.length+' 項';
     }
@@ -952,9 +963,9 @@ ${specDialog}
     });
     function reply(){
       var L=[];
-      qs.forEach(function(q){var a=ans[q.dataset.code]; if(!a||q.classList.contains('off')) return; var s='';
+      qs.forEach(function(q){var a=ans[q.dataset.code]; if(!a) return; var s='';
         if(a.v==='a') s='照 AI 推的：'+q.dataset.say;
-        else if(a.v==='b') s='選另一個：'+q.dataset.alt;
+        else if(a.v==='b') s='選另一個做法：'+q.dataset.alt;
         else if(a.v==='defer') s='先不決定';
         else if(a.v==='other') s='都不是，我要：'+(a.t||'（還沒寫）');
         else if(a.v==='yes') s='對';
