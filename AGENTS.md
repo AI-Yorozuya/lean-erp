@@ -10,7 +10,7 @@
 2. 空的就代表還在意圖站：先做意圖收斂（`converge-intent` skill），不要先寫 code。
 3. 三樣都在了，照 `intents/README.md` 進架構管理（`system-overview` skill 起草 `intents/系統總覽.json`）。有系統總覽之後，它就是施工的依據。
 
-**規則**：新需求不要直接改 code——先問它長在頁面清單的哪一頁、哪種資料；清單改了再切一塊施工。
+**規則**：新需求不要直接改 code。還沒有系統總覽時，先問它長在頁面清單的哪一頁、哪種資料，清單改了再切一塊施工；有了系統總覽，照下面「照系統總覽施工」。
 
 ## 紅線
 
@@ -55,6 +55,18 @@
 | 正式環境缺 SECRET_KEY／ALLOWED_HOSTS 就拒絕啟動 | `apps/lean-backend/core/settings.py` | 用公開的預設 key 靜默上線 |
 
 依賴版本漂移、套件改版造成的錯誤，直接修（升降版本、改 code），跑測試過了再 deploy。
+
+## 照系統總覽施工
+
+`intents/系統總覽.json` 是正本，人看的是產生器出的 `intents/系統總覽.html`。**方向只有一個：總覽先改，程式後改。**
+
+- **新需求**：先用 `system-overview` skill 的改版模式落進 json（新的資料？新的頁？撞到哪條原則？），人點頭，跑產生器，再改程式。這一版 `releases` 的 `changes` 就是施工範圍。
+- **施工中發現總覽寫錯或漏了**：停下來，先走改版，再照著做。程式是對的也一樣，不准只改程式。
+- **修 bug**（總覽沒錯，是程式沒照做）：直接修程式，總覽不動。
+- **新的一種資料、一頁、一個角色、一個狀態，一定先進總覽**，總覽上沒有的不進程式。總覽沒寫的細節（欄位長度、提示文字、排序）你決定，留在程式裡，不用回頭補總覽。
+- **名字照總覽的 id**：資料 id＝model 名（`quote` → `Quote`）、欄位 id＝欄位名。頁和規格的 id 寫在對應程式檔開頭的註解裡（例：`// 客戶列表（系統總覽・頁面 customer_list）`），搜得到。
+- **每條原則、每條驗收都有一個同名測試守著**：原則 `rule_sent_locked` → `test_rule_sent_locked`；驗收的 id 直接當測試函式名（`test_create_ok`）。
+- 改了 json 就重出頁：`node .agents/skills/system-overview/build.cjs intents/`；json 和 html 一起 commit。
 
 ## 施工
 
