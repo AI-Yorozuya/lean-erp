@@ -1,0 +1,76 @@
+#!/bin/bash
+# 開機只做「機器層」的事：swap、掛資料碟、裝 docker（data-root 放資料碟）。
+# 應用程式不在這裡跑——由 ./ops 部署。
+# 這支只在機器「第一次開機」跑；機器重建（新機器）會再跑一次，所以每一步都要能面對「資料碟上已經有東西」。
+set -euxo pipefail
+exec > >(tee -a /var/log/lean-user-data.log) 2>&1
+
+# ── 1. swap 2GB（t3.small 只有 2GB 記憶體，build image 時會 OOM）────────────
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+swapon -a
+
+# ── 2. 等資料碟接上（attach 在機器開好之後才發生，所以要等）─────────────────
+# Nitro 機型的裝置名是 /dev/nvme1n1 之類、順序不保證；用 volume id 找才不會掛錯碟。
+DEV="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${volume_id_nodash}"
+for i in $(seq 1 120); do
+  [ -e "$DEV" ] && break
+  sleep 5
+done
+[ -e "$DEV" ] || { echo "資料碟 ${volume_id} 10 分鐘內沒接上，停止。"; exit 1; }
+
+# ── 3. 只有「空碟」才格式化 ─────────────────────────────────────────────────
+# ⚠ 這是整套最危險的一行：機器重建後掛回來的是有資料的舊碟，絕對不能 mkfs。
+#   blkid 讀得到檔案系統 → 跳過。
+if ! blkid "$DEV" >/dev/null 2>&1; then
+  mkfs.ext4 -L lean-data "$DEV"
+fi
+
+UUID="$(blkid -s UUID -o value "$DEV")"
+mkdir -p /data
+if ! grep -q "$UUID" /etc/fstab; then
+  # nofail：碟沒接上也能開機（才 ssh 得進來修），docker 那邊另外擋著不讓它在沒碟時起來。
+  echo "UUID=$UUID /data ext4 defaults,nofail 0 2" >> /etc/fstab
+fi
+mount -a
+mountpoint -q /data || { echo "/data 沒掛起來，停止。"; exit 1; }
+
+mkdir -p /data/docker /data/app
+chown ubuntu:ubuntu /data/app
+
+# ── 4. docker：data-root 放資料碟，沒掛 /data 不准起 ─────────────────────────
+# 沒有這道，資料碟沒接上時 postgres 會在根磁碟上開一個「空的新 DB」，看起來像資料全不見。
+mkdir -p /etc/docker /etc/systemd/system/docker.service.d
+cat > /etc/docker/daemon.json <<'JSON'
+{
+  "data-root": "/data/docker",
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "20m", "max-file": "5" }
+}
+JSON
+cat > /etc/systemd/system/docker.service.d/require-data.conf <<'UNIT'
+[Unit]
+RequiresMountsFor=/data
+UNIT
+
+# 第一次開機時 unattended-upgrades 常常拿著 apt 鎖；等它而不是失敗。
+APT="apt-get -o DPkg::Lock::Timeout=600"
+$APT update
+$APT install -y ca-certificates curl git
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" \
+  > /etc/apt/sources.list.d/docker.list
+$APT update
+$APT install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+usermod -aG docker ubuntu
+systemctl daemon-reload
+systemctl enable --now docker
+
+# ./ops 用這個檔判斷「機器準備好了」。
+touch /var/lib/lean-user-data.done

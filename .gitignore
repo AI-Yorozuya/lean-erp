@@ -21,4 +21,7 @@ dist/
 .terraform.lock.hcl
 *.tfvars
 !*.tfvars.example
+
+# ./ops 的本機狀態：SSH 私鑰、連線目標快取
+infra/.ops/
 media/

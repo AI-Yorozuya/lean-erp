@@ -1,13 +1,21 @@
 # 正式環境「整套」編排，跑在 terraform 開的那台 EC2 上。
 #   postgres + redis + backend(gunicorn/uvicorn) + celery-worker + caddy(服務 admin 前端 + 反代 /api，自動 HTTPS)
+# 前端在 caddy image 裡 build（infra/caddy/Dockerfile），伺服器上不需要 node。
+# DB 密碼只寫在 POSTGRES_PASSWORD 一處；backend / worker 的 DATABASE_URL 由這裡組出來。
 # 與 local compose「同構」：一樣的 redis + worker，一樣不開 eager（dev/prod parity）。
 #
-# 跑法（見 infra/DEPLOY.md / infra/scripts/deploy.sh）：
+# 正式環境由 ./ops 操作（見 infra/DEPLOY.md）。本機試跑：
 #   cp infra/.env.prod.example infra/.env.prod   # 填正式值
 #   docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d --build
 #
 # 注意路徑：build context 都用相對 repo 根目錄的 ../apps/... ，
 # 所以這個 compose 要從 repo 根目錄執行（-f infra/docker-compose.prod.yml）。
+#
+# 資料放哪：伺服器上 docker 的 data-root 設在資料碟 /data/docker（見 terraform user_data），
+# 所以下面的 named volume（DB、Caddy 憑證）都落在資料碟上；機器重建，資料碟掛回來就都在。
+# name 釘死：不釘的話專案名會取 compose 檔所在目錄（infra），volume 名跟著漂。
+name: lean-stack-prod
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -39,6 +47,10 @@ services:
       context: ../apps/lean-backend
     env_file:
       - .env.prod
+    environment: &backend-env
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # 正式環境直接用 image 裡建好的 venv，不在啟動時重新 sync（否則每次啟動都去 PyPI 裝 dev 套件，PyPI 連不上就起不來）。
+      UV_NO_SYNC: "1"
     # 不對外開 port：只在 compose 內網讓 caddy 連到 backend:8000。
     expose:
       - "8000"
@@ -56,6 +68,7 @@ services:
     command: uv run celery -A core worker -l info
     env_file:
       - .env.prod
+    environment: *backend-env
     depends_on:
       postgres:
         condition: service_healthy
@@ -64,7 +77,9 @@ services:
     restart: always
 
   caddy:
-    image: caddy:2-alpine
+    build:
+      context: ../apps/lean-admin
+      dockerfile: ../../infra/caddy/Dockerfile
     ports:
       - "80:80"
       - "443:443"
@@ -73,8 +88,6 @@ services:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      # admin 前端的 build 產物（vite build 後的 dist/），唯讀掛進來給 Caddy 服務。
-      - ../apps/lean-admin/dist:/srv/admin:ro
       # 憑證與 ACME 帳號要留著，不然每次重啟都重新申請（會撞 Let's Encrypt 速率限制）。
       - caddy-data:/data
       - caddy-config:/config

@@ -19,9 +19,10 @@ variable "instance_type" {
   default     = "t3.small"
 }
 
-variable "key_name" {
-  description = "AWS 既有的 EC2 Key Pair 名稱（用來 SSH 進機器）。先在 AWS console 建好 key pair 再填這裡。"
+variable "ssh_public_key_path" {
+  description = "SSH 公鑰路徑（相對 infra/terraform/）。由 ./ops 產生在 infra/.ops/，不用到 console 建 key pair。"
   type        = string
+  default     = "../.ops/id_ed25519.pub"
 }
 
 variable "ssh_cidr" {
@@ -36,7 +37,19 @@ variable "ssh_cidr" {
 }
 
 variable "root_volume_size" {
-  description = "根磁碟大小(GB)。留空間給 docker image + volume + log。"
+  description = "根磁碟大小(GB)。只放系統與 swap——資料都在資料碟，根磁碟可拋棄。"
+  type        = number
+  default     = 20
+}
+
+variable "data_volume_size" {
+  description = "資料碟大小(GB)。放 DB、Caddy 憑證、.env.prod、程式碼、docker image。之後可以加大，不能縮小。"
+  type        = number
+  default     = 30
+}
+
+variable "backup_retention_days" {
+  description = "備份 bucket 裡的備份保留幾天（含被覆蓋的舊版本）。"
   type        = number
   default     = 30
 }
@@ -48,7 +61,7 @@ variable "enable_media_bucket" {
 }
 
 variable "media_bucket_name" {
-  description = "S3 bucket 名。⚠ bucket 名是【全世界共用】的，別人取過你就不能用——記得加自己的後綴，例如 lean-stack-media-你的名字。只有 enable_media_bucket = true 才需要填。"
+  description = "media S3 bucket 名。空的＝<project>-media-<帳號 ID>（bucket 名全世界共用，加帳號 ID 就不會撞名）。"
   type        = string
   default     = ""
 }
