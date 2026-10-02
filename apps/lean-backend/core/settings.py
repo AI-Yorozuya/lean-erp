@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 # 專案根目錄（manage.py 所在的那一層）。BASE_DIR / 'xxx' 可組出絕對路徑。
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,10 +28,20 @@ env = environ.Env(
 # 本機開發時讀 backend/.env（docker 裡用 env_file 注入，這行讀不到也沒關係）。
 environ.Env.read_env(os.path.join(BASE_DIR, '.env'))
 
-# SECURITY WARNING: 正式環境務必用環境變數覆蓋，別用這個 fallback。
-SECRET_KEY = env('DJANGO_SECRET_KEY', default='dev-only-insecure-change-me')
+# 本機開發用的 fallback key（公開在 repo 裡，誰都看得到）。
+DEV_SECRET_KEY = 'dev-only-insecure-change-me'
+SECRET_KEY = env('DJANGO_SECRET_KEY', default=DEV_SECRET_KEY)
 
 DEBUG = env('DEBUG')
+
+# 正式環境（DEBUG=False）缺必要設定 → 直接報錯不啟動，不要靜默用公開的預設值上線。
+# 錯誤訊息寫給「看 log 的人或 AI」：缺什麼、去哪設。
+if not DEBUG and (SECRET_KEY in ('', DEV_SECRET_KEY) or SECRET_KEY.lower().startswith('change-me')):
+    raise ImproperlyConfigured(
+        'DEBUG=False 但 DJANGO_SECRET_KEY 沒設（或還是預設值）。'
+        '正式環境由 `./ops env init` 在伺服器上產生。'
+        '本機開發要的是 DEBUG=True：`cp .env.example .env`（docker compose 已經幫你設好）。'
+    )
 
 # ---- CORS / Hosts ---------------------------------------------------------
 # 開發時全開方便；正式環境才從環境變數讀白名單。
@@ -39,6 +50,11 @@ if DEBUG:
     CORS_ALLOW_ALL_ORIGINS = True
 else:
     ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=[])
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            'DEBUG=False 但 ALLOWED_HOSTS 是空的——所有請求都會回 400。'
+            '填你連進來用的網域或 IP（逗號分隔），本機試跑填 localhost。'
+        )
     CORS_ALLOW_ALL_ORIGINS = False
     # 例如 http://localhost:5174（Vite dev server）。
     CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=[])
@@ -150,7 +166,12 @@ USE_S3 = env.bool('USE_S3', default=False)
 
 if USE_S3:
     # 正式：S3。憑證優先走 EC2 instance role / 環境變數，不寫死在 code。
-    AWS_STORAGE_BUCKET_NAME = env('AWS_STORAGE_BUCKET_NAME')
+    AWS_STORAGE_BUCKET_NAME = env('AWS_STORAGE_BUCKET_NAME', default='')
+    if not AWS_STORAGE_BUCKET_NAME:
+        raise ImproperlyConfigured(
+            'USE_S3=True 但 AWS_STORAGE_BUCKET_NAME 沒填。'
+            '填 `terraform output media_bucket_name` 的值，或把 USE_S3 改回 False。'
+        )
     AWS_S3_REGION_NAME = env('AWS_S3_REGION_NAME', default='ap-northeast-1')
     AWS_DEFAULT_ACL = None          # bucket 預設私有，靠 IAM 控權
     AWS_QUERYSTRING_AUTH = True     # 私有物件用 signed URL 存取

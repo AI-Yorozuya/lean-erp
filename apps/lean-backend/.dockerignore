@@ -1,0 +1,8 @@
+# image 裡的 venv 由 Dockerfile 的 uv sync 建；別讓 host 的 .venv（不同 OS）蓋掉它。
+.venv
+__pycache__
+*.py[cod]
+.env
+.env.*
+media
+static
