@@ -8,10 +8,10 @@
 | `頁面清單.md` | 每種資料一列：列表頁、詳細頁、會被選取的加一個對話框 | 意圖收斂第二圈 |
 | `原型.html` | 能點的畫面，用你講過的真資料；頁面清單上的每一頁都在裡面 | 意圖收斂第二圈 |
 
-三個檔都在了，才進架構管理：用 `system-overview` skill 起草 `系統總覽.json`，再照系統總覽一頁一頁蓋。
+三個檔都在了，下一步是起草系統總覽：對 AI 說「起草系統總覽」，它會寫出 `系統總覽.json`、產出 `系統總覽.html`。你打開網頁，先看「待確認」那一頁，逐項告訴 AI 對不對；之後照系統總覽一種資料一種資料實作。
 
 還沒有？在這個 repo 裡打 `/converge-intent`，或照課程頁「拿著跑」那段貼 prompt 開始。
 
 `system-overview` skill 與產生器在這個 repo 的 `.agents/skills/system-overview/`：`系統總覽.json` 是正本（AI 改），跑產生器出 `系統總覽.html`（人看），兩個都進版控。
 
-蓋好的樣子看 [lean-erp](https://github.com/AI-Yorozuya/lean-erp)：課程報價系統的意圖清單、頁面清單、原型、系統總覽都在它的 `intents/`。
+做好的樣子看 [lean-erp](https://github.com/AI-Yorozuya/lean-erp)：課程報價系統的意圖清單、頁面清單、原型、系統總覽都在它的 `intents/`。

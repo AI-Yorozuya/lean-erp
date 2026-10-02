@@ -15,6 +15,9 @@ let src = arg;
 if (fs.existsSync(arg) && fs.statSync(arg).isDirectory()) src = path.join(arg, '系統總覽.json');
 const out = process.argv[3] || (fs.statSync(arg).isDirectory() ? path.join(arg, '系統總覽.html') : src.replace(/\.json$/, '.html'));
 const J = JSON.parse(fs.readFileSync(src, 'utf8'));
+// 原型跟資料檔放同一個資料夾：頁面頁每一頁連到原型的那一頁（原型.html#頁的 id）；那種資料實作完（built）就不連
+const PROTO_FILE = path.join(path.dirname(src), '原型.html');
+const PROTO = fs.existsSync(PROTO_FILE) ? encodeURI(path.relative(path.dirname(out), PROTO_FILE).split(path.sep).join('/')) : null;
 J.principles = (J.principles || []).map((p, i) => ({ id: p.id || `rule_${p.module}_${i + 1}`, ...p }));
 J.specs = J.specs || [];
 J.tests = J.tests || [];
@@ -43,6 +46,13 @@ for (const d of J.data || []) {
     if (st.lane === 'system' && st.page) dup.push(`流程 ${f.data} 的系統步驟 ${st.id} 不是人按的，不寫 page`);
   }));
   (J.specs || []).forEach(S => { if (S.when && S.module && !(J.modules || []).some(m => m.id === S.module)) dup.push(`規格 ${S.id} 的模組 ${S.module} 不存在`); });
+  // AI 推的每一項都要寫為什麼這樣推：人沒有原因就判斷不了對不對
+  const noWhy = c => c && typeof c === 'object' && c.mark === 'ai' && !String(c.tag || '').replace(/^AI 推的[，,]?\s*待確認[：:]?\s*/, '').trim();
+  (J.data || []).forEach(d => { if (noWhy(d)) dup.push(`資料 ${d.id} 標了 AI 推的，但沒寫為什麼這樣推（tag 寫「AI 推的，待確認：原因」）`); (d.fields || []).forEach(f => { if (noWhy(f)) dup.push(`${d.id}.${f.id || f.text} 標了 AI 推的，但沒寫為什麼這樣推`); }); });
+  (J.pages || []).forEach(p => { if (noWhy(p)) dup.push(`頁 ${p.id} 標了 AI 推的，但沒寫為什麼這樣推`); });
+  (J.principles || []).forEach(p => { if (noWhy(p)) dup.push(`原則 ${p.id || p.text} 標了 AI 推的，但沒寫為什麼這樣推`); });
+  // 權限的範圍：同一頁、不同角色、看得到哪幾筆
+  (J.pages || []).forEach(p => Object.keys(p.scope || {}).forEach(r => { if (!(J.roles || []).some(x => x.id === r)) dup.push(`頁 ${p.id} 的 scope 寫到的角色 ${r} 不存在`); }));
   const add = (id, what) => { if (!id) return; if (seen.has(id)) dup.push(`${id}（${seen.get(id)} 與 ${what}）`); else seen.set(id, what); };
   (J.roles || []).forEach(r => add(r.id, '角色 ' + r.name));
   (J.modules || []).forEach(m => add(m.id, '模組 ' + m.name));
@@ -247,16 +257,22 @@ const optCell = (r, k) => {
   if (r.c.ref) { const t = byId(J.data, r.c.ref); return `<a class="lnk" href="#/data/d-row-${esc(r.c.ref)}">${esc(t ? t.name : r.c.ref)}</a>`; }
   return '';
 };
-const noteCell = c => [c.calc ? '系統算出' : '', c.mark && c.mark !== 'src' && c.tag ? c.tag : ''].filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('<br>');
+// 範圍：數字與金額才有（最小、最大、小數位）；系統算出的不用填。空著的就是實作前要問人的題目
+const isNum = c => c.type === '數字' || c.type === '金額';
+const rangeCell = c => { if (!isNum(c) || c.calc) return ''; const bits = [];
+  if (c.min != null && c.max != null) bits.push(`${c.min}～${c.max}`); else if (c.min != null) bits.push(`最小 ${c.min}`); else if (c.max != null) bits.push(`最大 ${c.max}`);
+  if (c.decimals != null) bits.push(+c.decimals === 0 ? '整數' : `小數 ${c.decimals} 位`);
+  return bits.length ? esc(bits.join('、')) : '<span class="none">還沒定</span>'; };
+const noteCell = c => [c.calc ? (typeof c.calc === 'string' ? `系統算出：${c.calc}` : '系統算出') : '', c.mark && c.mark !== 'src' && c.tag ? c.tag : ''].filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('<br>');
 const dataTable = `<div class="card tbl"><table>
-<tr><th class="mcol">模組</th><th>資料</th><th>欄位</th><th>型別</th><th class="c">必填</th><th class="c">唯一</th><th>選項</th><th>備註</th><th>程式名</th></tr>
+<tr><th class="mcol">模組</th><th>資料</th><th>欄位</th><th>型別</th><th class="c">必填</th><th class="c">唯一</th><th>範圍</th><th>選項</th><th>備註</th><th>程式名</th></tr>
 ${(() => { const cnt = {}; J.data.forEach(d => { const id = moduleOfData(d.id).id; cnt[id] = (cnt[id] || 0) + fieldRows(d).reduce((n, r) => n + r.n, 0); }); const seen = new Set(); return J.data.map(d => { const m = moduleOfData(d.id); const firstM = !seen.has(m.id); seen.add(m.id); const FR = fieldRows(d); const dn = FR.reduce((n, r) => n + r.n, 0); let out = [], first = true;
   for (const r of FR) for (let k = 0; k < r.n; k++) {
     let row = `<tr${first ? ` id="d-row-${d.id}"` : ''}${k === 0 && r.c.id ? ` data-anchor="f-${d.id}.${r.c.id}"` : ''} data-m="${m.id}">`;
     if (first && firstM) row += `<td rowspan="${cnt[m.id]}" class="grp">${esc(m.name)}</td>`;
     if (first) row += `<td rowspan="${dn}" class="key ${d.mark || 'src'}"${d.mark && d.mark !== 'src' && d.tag ? ` title="${esc(d.tag)}"` : ''}>${esc(d.name)}</td>`;
     const mk = r.c.mark || 'src';
-    if (k === 0) row += `<td rowspan="${r.n}" class="${mk}">${esc(r.c.text)}</td><td rowspan="${r.n}" class="nowrap">${typeCell(r.c)}</td><td rowspan="${r.n}" class="c">${r.c.required ? '✓' : ''}</td><td rowspan="${r.n}" class="c">${r.c.unique ? '✓' : ''}</td>`;
+    if (k === 0) row += `<td rowspan="${r.n}" class="${mk}">${esc(r.c.text)}</td><td rowspan="${r.n}" class="nowrap">${typeCell(r.c)}</td><td rowspan="${r.n}" class="c">${r.c.required ? '✓' : ''}</td><td rowspan="${r.n}" class="c">${r.c.unique ? '✓' : ''}</td><td rowspan="${r.n}" class="nowrap">${rangeCell(r.c)}</td>`;
     row += `<td>${optCell(r, k)}</td>`;
     if (k === 0) row += `<td rowspan="${r.n}" class="${mk}">${noteCell(r.c)}</td><td rowspan="${r.n}" class="code">${esc(d.id)}${r.c.id ? '.' + esc(r.c.id) : ''}</td>`;
     out.push(row + '</tr>'); first = false;
@@ -401,7 +417,8 @@ const actionsOf = p => {
   for (const x of (p.actions || [])) { const a = typeof x === 'object' ? x : { label: x }; if (!rows.some(r => r.label === a.label)) rows.push(a); }
   return rows;
 };
-const wcell = w => w ? `<span class="${w.mark || 'src'}">${esc(w.name)}</span>` : '<span class="none">—</span>';
+const protoLink = p => { const d = byId(J.data, p.data); return d && d.built ? '<span class="built">已實作</span>' : PROTO ? `<a class="proto" href="${PROTO}#${esc(p.id)}" target="_blank" rel="noopener">看原型</a>` : ''; };
+const wcell = w => w ? `<span class="${w.mark || 'src'}">${esc(w.name)}</span>${protoLink(w)}` : '<span class="none">—</span>';
 const wcode = w => w ? esc(w.id) : '';
 const pageView = `<section class="view fill" data-view="page" data-title="頁面" data-sub="" hidden>
 <div class="card tbl"><table class="pages">
@@ -411,7 +428,7 @@ ${(() => { const PG = J.pages.filter(p => p.kind !== 'widget'); const rowsOf = p
   const loose = J.pages.filter(w => w.kind === 'widget' && (w.used_by || []).includes(p.id) && !acts.some(a => a.opens === w.id));
   const rows = acts.length ? acts : [{ label: null }];
   const n = rows.length;
-  const head = `${firstM ? `<td rowspan="${mrows[m.id]}" class="grp">${esc(m.name)}</td>` : ''}<td rowspan="${n}" class="key ${p.mark || 'src'}">${esc(p.name)}</td><td rowspan="${n}">${esc(byId(J.data, p.data).name)}</td>`;
+  const head = `${firstM ? `<td rowspan="${mrows[m.id]}" class="grp">${esc(m.name)}</td>` : ''}<td rowspan="${n}" class="key ${p.mark || 'src'}">${esc(p.name)}${protoLink(p)}</td><td rowspan="${n}">${esc(byId(J.data, p.data).name)}</td>`;
   return rows.map((r, i) => `<tr${i === 0 ? ` id="page-${p.id}"` : ''} data-m="${m.id}" class="${i === n - 1 ? 'last' : ''}">${i === 0 ? head : ''}<td>${!r.label ? '<span class="none">—</span>' : r.spec ? `<a class="act" data-spec-open="${r.spec}" title="看規格">${esc(r.label)}</a>` : esc(r.label)}</td><td>${r.opens ? wcell(pageById(r.opens)) : (i === 0 && loose.length ? loose.map(wcell).join('<br>') : '<span class="none">—</span>')}</td>${i === 0 ? `<td rowspan="${n}" class="code">${esc(p.id)}</td>` : ''}<td class="code">${r.opens ? wcode(pageById(r.opens)) : (i === 0 && loose.length ? loose.map(wcode).join('<br>') : '')}</td></tr>`).join('\n');
 }).join('\n'); })()}
 <tr class="emptyrow" hidden><td colspan="99">沒有資料</td></tr>
@@ -491,7 +508,7 @@ const permRows = [];
 for (const p of J.pages.filter(p => p.kind !== 'widget')) {
   const m = moduleOfData(p.data);
   const viewRoles = p.roles || m.roles || [];
-  permRows.push({ m, p, label: '查看', roles: viewRoles });
+  permRows.push({ m, p, label: '查看', roles: viewRoles, scope: p.scope || {} });
   for (const a of actionsOf(p)) {
     let roles = a.roles;
     if (!roles) { for (const f of (J.flows || [])) for (const st of f.steps) if (st.page === p.id && st.label === a.label) roles = [st.lane]; }
@@ -503,7 +520,7 @@ const permView = `<section class="view fill" data-view="perm" data-title="權限
 <tr><th class="mcol">模組</th><th>頁面</th><th>動作</th>${J.roles.map((r, i) => `<th class="c" style="color:${roleColor(i)}">${esc(r.name)}</th>`).join('')}<th>頁面程式名</th></tr>
 ${(() => { const cntM = {}, cntP = {}; permRows.forEach(r => { cntM[r.m.id] = (cntM[r.m.id] || 0) + 1; cntP[r.p.id] = (cntP[r.p.id] || 0) + 1; }); const sm = new Set(), sp = new Set();
   return permRows.map(r => { const fm = !sm.has(r.m.id), fp = !sp.has(r.p.id); sm.add(r.m.id); sp.add(r.p.id);
-    return `<tr data-m="${r.m.id}">${fm ? `<td rowspan="${cntM[r.m.id]}" class="grp">${esc(r.m.name)}</td>` : ''}${fp ? `<td rowspan="${cntP[r.p.id]}" class="key">${esc(r.p.name)}</td>` : ''}<td>${esc(r.label)}</td>${J.roles.map(ro => `<td class="c">${r.roles.includes(ro.id) ? '✓' : ''}</td>`).join('')}${fp ? `<td rowspan="${cntP[r.p.id]}" class="code">${esc(r.p.id)}</td>` : ''}</tr>`; }).join('\n'); })()}
+    return `<tr data-m="${r.m.id}">${fm ? `<td rowspan="${cntM[r.m.id]}" class="grp">${esc(r.m.name)}</td>` : ''}${fp ? `<td rowspan="${cntP[r.p.id]}" class="key">${esc(r.p.name)}</td>` : ''}<td>${esc(r.label)}</td>${J.roles.map(ro => `<td class="c">${r.roles.includes(ro.id) ? '✓' : ''}${r.scope && r.scope[ro.id] ? `<div class="scope">${esc(r.scope[ro.id])}</div>` : ''}</td>`).join('')}${fp ? `<td rowspan="${cntP[r.p.id]}" class="code">${esc(r.p.id)}</td>` : ''}</tr>`; }).join('\n'); })()}
 <tr class="emptyrow" hidden><td colspan="99">沒有資料</td></tr>
 </table></div>
 </section>`;
@@ -525,21 +542,23 @@ const resolveRef = id => {
 const badRefs = J.releases.flatMap(r => (r.changes || []).filter(id => !resolveRef(id)).map(id => `${r.v} 動到的 ${id} 不存在`));
 if (badRefs.length) { console.error('版本紀錄有問題，不出頁：\n  ' + badRefs.join('\n  ')); process.exit(1); }
 const chg = id => { const x = resolveRef(id); return x.spec ? `<a class="act" data-spec-open="${x.spec}">${esc(x.label)}</a>` : `<a class="act" href="${x.href}">${esc(x.label)}</a>`; };
-// ── 待確認頁：各頁標 ai 的集中在這裡，人拍板時不用一頁一頁找（全是帶出來的，不另寫）──
+// ── 待確認頁：各頁標 ai 的集中在這裡，人確認時不用一頁一頁找（全是帶出來的，不另寫）──
 const todoRows = [];
 // 一句完整的話：推的是什麼，不用點進去就看得懂
 const fieldSay = (d, c) => { const opts = (c.options || []).map(o => typeof o === 'object' ? o.text : o); const t = c.ref ? byId(J.data, c.ref) : null;
   return `${d.name}有「${c.text}」欄位` + (opts.length ? `：${opts.join('、')}` : t ? `，選自${t.name}` : ''); };
 const whyOf = c => String(c.tag || '').replace(/^AI 推的[，,]?\s*待確認[：:]?\s*/, '');
 J.data.forEach(d => { const m = moduleOfData(d.id);
-  if (d.mark === 'ai') todoRows.push({ m, where: '資料', name: `有「${d.name}」這種資料`, href: `#/data/d-row-${d.id}`, why: whyOf(d), code: d.id });
-  d.fields.forEach(f => { const c = cell(f); if (c.mark === 'ai') todoRows.push({ m, where: '資料', name: fieldSay(d, c), href: c.id ? `#/data/f-${d.id}.${c.id}` : `#/data/d-row-${d.id}`, why: whyOf(c), code: c.id ? `${d.id}.${c.id}` : d.id }); }); });
-J.pages.forEach(p => { if (p.mark === 'ai') todoRows.push({ m: moduleOfData(p.data), where: '頁面', name: `有「${p.name}」這一頁`, href: `#/page/page-${p.id}`, why: whyOf(p), code: p.id }); });
-J.principles.forEach(p => { if (p.mark === 'ai') todoRows.push({ m: byId(J.modules, p.module), where: '原則', name: p.text, href: `#/rule/rule-${p.id}`, why: whyOf(p), code: p.id }); });
+  if (d.mark === 'ai') todoRows.push({ m, where: '資料', name: `有「${d.name}」這種資料`, href: `#/data/d-row-${d.id}`, why: whyOf(d), alt: d.alt, code: d.id });
+  d.fields.forEach(f => { const c = cell(f); if (c.mark === 'ai') todoRows.push({ m, where: '資料', name: fieldSay(d, c), href: c.id ? `#/data/f-${d.id}.${c.id}` : `#/data/d-row-${d.id}`, why: whyOf(c), alt: c.alt, code: c.id ? `${d.id}.${c.id}` : d.id }); }); });
+J.pages.forEach(p => { if (p.mark === 'ai') todoRows.push({ m: moduleOfData(p.data), where: '頁面', name: `有「${p.name}」這一頁`, href: `#/page/page-${p.id}`, why: whyOf(p), alt: p.alt, code: p.id }); });
+J.principles.forEach(p => { if (p.mark === 'ai') todoRows.push({ m: byId(J.modules, p.module), where: '原則', name: p.text, href: `#/rule/rule-${p.id}`, why: whyOf(p), alt: p.alt, code: p.id }); });
+// 難回頭的（有寫另一個選項）排最前面
+todoRows.sort((a, b) => (b.alt ? 1 : 0) - (a.alt ? 1 : 0));
 const todoView = `<section class="view" data-view="todo" data-title="待確認" data-sub="" hidden>
 ${todoRows.length ? `<div class="card tbl"><table>
 <tr><th>在哪一頁</th><th>模組</th><th>AI 推的</th><th>為什麼這樣推</th><th>程式名</th></tr>
-${todoRows.map(r => `<tr><td class="nowrap">${r.where}</td><td class="nowrap">${esc(r.m ? r.m.name : '')}</td><td class="key"><a class="lnk" href="${esc(r.href)}">${esc(r.name)}</a></td><td>${r.why ? esc(r.why) : '<span class="none">沒寫原因</span>'}</td><td class="code">${esc(r.code)}</td></tr>`).join('\n')}
+${todoRows.map(r => `<tr><td class="nowrap">${r.where}</td><td class="nowrap">${esc(r.m ? r.m.name : '')}</td><td class="say"><a class="lnk" href="${esc(r.href)}">${esc(r.name)}</a></td><td>${r.why ? esc(r.why) : ''}${r.alt ? `<div class="alt">另一個選項：${esc(r.alt)}</div>` : ''}</td><td class="code">${esc(r.code)}</td></tr>`).join('\n')}
 </table></div>` : `<div class="card blk"><span class="none">沒有待確認的。</span></div>`}
 </section>`;
 
@@ -551,7 +570,7 @@ ${J.releases.map(r => `<tr><td class="key">${esc(r.v)}</td><td class="nowrap">${
 
 
 
-// ── 計數：AI 推的、拍板的各幾條；第一條在哪一頁，讓計數點得過去 ──
+// ── 計數：AI 推的、人確認的各幾條；第一條在哪一頁，讓計數點得過去 ──
 const marked = [];
 J.data.forEach(d => { if (d.mark && d.mark !== 'src') marked.push({ mark: d.mark, href: `#/data/d-row-${d.id}` }); d.fields.forEach(f => { const c = cell(f); if (c.mark && c.mark !== 'src') marked.push({ mark: c.mark, href: `#/data/d-row-${d.id}` }); }); });
 J.principles.forEach(p => { if (p.mark && p.mark !== 'src') marked.push({ mark: p.mark, href: `#/rule/rule-${p.id}` }); });
@@ -681,6 +700,7 @@ td.chgs a.act{margin:2px 6px 2px 0}
 .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px 10px;border-bottom:1px solid var(--border)}.dh h3{margin:0;font-size:16px;font-weight:600}.dh .note{margin:4px 0 0}
 .x{border:0;background:none;font-size:16px;color:var(--muted-foreground);cursor:pointer;width:28px;height:28px;border-radius:var(--r-md)}.x:hover{background:var(--muted)}
 .db{padding:14px 20px;overflow:auto}.db dl{margin:0;display:grid;grid-template-columns:52px 1fr;gap:10px 14px;font-size:14px}.db dt{color:var(--muted-foreground);font-weight:600}.db dd{margin:0}
+.scope{font-size:12px;color:var(--muted-foreground)}
 .fr{margin:0 0 4px}.fm{margin-left:6px;font-size:12px;color:var(--muted-foreground)}
 .tt{margin:0 0 8px}.tt:last-child{margin:0}.gd{font-size:12px;color:var(--muted-foreground);margin-top:2px}
 td .tt{margin:0 0 6px}
@@ -693,7 +713,7 @@ table{width:100%;margin:0;border-collapse:separate;border-spacing:0;font-size:14
 th,td{padding:9px 12px;text-align:left;vertical-align:top;border:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
 th{white-space:nowrap;color:var(--muted-foreground);font-weight:500;font-size:13px;height:40px;background:var(--card)}
 
-td.key{white-space:nowrap;font-weight:500}td.code{font:12px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground);white-space:nowrap}td.grp{white-space:nowrap}td.c,th.c{text-align:center}td code{margin-left:8px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground);font-weight:400;white-space:nowrap}td.nowrap{white-space:nowrap}
+td.key{white-space:nowrap;font-weight:500}td.code{font:12px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground);white-space:nowrap}td.grp{white-space:nowrap}td.c,th.c{text-align:center}td code{margin-left:8px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground);font-weight:400;white-space:nowrap}td.nowrap{white-space:nowrap}a.proto,span.built{margin-left:8px;font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap}a.proto{text-decoration:underline;text-underline-offset:3px}a.proto:hover{color:var(--foreground)}td.say{font-weight:500;min-width:220px}.alt{margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)}
 tr.hit td{background:#fff7ed}
 .spec-row td{background:#fbfcfe}
 .specbox.on rect{fill:#f1f5f9}
@@ -839,4 +859,4 @@ ${specDialog}
 `;
 const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);
 fs.writeFileSync(out, htmlOut);
-console.log(`出 ${out}：${J.modules.length} 模組、${J.data.length} 種資料、${nPages} 頁、AI 推 ${nAi}、拍板 ${nDec}`);
+console.log(`出 ${out}：${J.modules.length} 模組、${J.data.length} 種資料、${nPages} 頁、AI 推 ${nAi}、已確認 ${nDec}`);
