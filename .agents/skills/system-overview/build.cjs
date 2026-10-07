@@ -331,7 +331,7 @@ const whyOf = c => String(c.tag || '').replace(/^(AI 推的[，,]?\s*待確認|�
 // alt：沒把握、而且有另一個也合理的做法時才寫。{ text: 另一個做法, effect: 選它會怎樣 }；舊的字串寫法整段當後果
 const altOf = c => !c.alt ? null : typeof c.alt === 'string' ? { text: '', effect: c.alt } : { text: c.alt.text || '', effect: c.alt.effect || '' };
 const todoRows = [], todoNums = [], cons = {};
-const tRow = (x, o) => ({ ...o, st: o.st || storyOf(x), why: whyOf(x), alt: altOf(x), defer: isDeferTag(x), unsure: isUnsure(x), heavy: isHeavy(x) });
+const tRow = (x, o) => ({ ...o, obj: x, st: o.st || storyOf(x), why: whyOf(x), alt: altOf(x), defer: isDeferTag(x), unsure: isUnsure(x), heavy: isHeavy(x) });
 const side = (x, o, story) => { if (!HAS_ST) return todoRows.push(tRow(x, o)); const k = story || ''; (cons[k] = cons[k] || []).push({ text: o.name, href: o.href }); };
 J.stories.forEach(st => { if (st.mark === 'ai') todoRows.push(tRow(st, { st, top: true, where: '功能', say: '要有這個功能', name: storyText(st), href: `#/story/story-${st.id}`, code: st.id })); });
 J.data.forEach(d => { const m = moduleOfData(d.id);
@@ -367,6 +367,17 @@ let todoSecs;
   // 推論的編號跟著功能走：功能 3 的第 2 項是「3-2」。三頁連著算，一項從「請你確認」搬到「你決定的」編號不變的機會比較大
   const cnt = {}; todoSecs.forEach(sec => sec.items.forEach(r => { const k = r.num ? '數值' : r.st ? String(r.st.n) : '其他'; cnt[k] = (cnt[k] || 0) + 1; r.no = `${k}-${cnt[k]}`; })); }
 const todoMust = todoSecs[0].items.filter(r => !r.num).length;
+// ── 確定到哪：人當產品經理，你確定的越多，系統越穩。只算人要確認的那一層（功能、原則、數值）；連帶的資料、欄位、頁不另算 ──
+const isSrc = x => !x.mark || x.mark === 'src';
+const CERT = { src: J.stories.filter(isSrc).length + J.principles.filter(isSrc).length, dec: todoSecs[2].items.length, eng: ENG.length, rest: todoSecs[1].items.length, ask: todoSecs[0].items.length };
+const CERT_SEG = [['src', '你講的', '#/rule'], ['dec', '你決定的', '#/todo-done'], ['eng', 'AI 定的', '#/eng'], ['rest', '照 AI 的推論做', '#/todo-rest'], ['ask', '請你確認', '#/todo']];
+const certBar = () => { const sure = CERT.src + CERT.dec, total = Object.values(CERT).reduce((a, b) => a + b, 0) || 1;
+  const next = CERT.ask ? `先看「請你確認」的 ${CERT.ask} 項：做到那個功能時 AI 會問你，想先回就按那一列的鈕。`
+    : CERT.rest ? `沒有要你確認的。「照 AI 的推論做」的 ${CERT.rest} 項，看過覺得對的勾起來一次告訴 AI，就變成你決定的。` : '每一項都確定了。';
+  return `<div class="cert"><div class="certh"><b>你確定了 ${sure} 項</b><span>（${Math.round(sure / total * 100)}%）</span><small>AI 定的 ${CERT.eng} 項，AI 推論的 ${CERT.rest + CERT.ask} 項。你確定的越多，系統越穩。</small></div>
+<div class="bar">${CERT_SEG.map(([k, t]) => CERT[k] ? `<i class="b-${k}" style="flex:${CERT[k]}" title="${t} ${CERT[k]} 項"></i>` : '').join('')}</div>
+<div class="lg">${CERT_SEG.map(([k, t, h]) => `<a href="${h}"><i class="b-${k}"></i>${t}<b>${CERT[k]}</b></a>`).join('')}</div>
+<p class="certn">${next}</p></div>`; };
 // ── 意圖頁（首頁）：一頁講完這套系統。幫誰做什麼、要解決什麼事、誰在用、一定不能錯的事、模組圖、現在確定到哪 ──
 // 內容都從別處帶來：purpose、problem 來自意圖清單；一定不能錯＝標 core 的原則；模組圖從模組、資料、引用算
 function moduleMap() {
@@ -404,7 +415,9 @@ ${coreRules.length ? `<dt>一定不能錯</dt><dd>${coreRules.map(p => `<a class
 <dt>分成幾塊</dt><dd>${J.modules.map(m => { const ds = dataOf(m), ps = pagesOf(m).filter(p => p.kind !== 'widget'); return `<a class="lnk" href="#/mods/mod-${esc(m.id)}"><b>${esc(m.name)}</b></a>：${ds.map(d => esc(d.name)).join('、')}<small class="dim2">（${ps.length} 頁，${(m.roles || []).map(id => esc(roleName(id))).join('、')}用）</small>`; }).join('<br>')}</dd>
 </dl></div>
 ${HAS_ST ? `<div class="card ov"><h3 class="ovh">誰用它做什麼<small>${J.stories.length} 個功能，${J.stories.filter(st => storyBuilt(st) || st.checked).length} 個做出來了，${J.stories.filter(st => st.checked).length} 個你驗過</small></h3><div class="who">${[...J.roles.map(r => r.id), 'system'].map(rid => { const ss = ST.filter(st => st.role === rid); return ss.length ? `<b style="color:${LANE[rid].c}">${esc(roleName(rid))}</b><ul>${ss.map(st => `<li><i class="sn">${st.n}</i><a class="${st.mark || 'src'}" href="#/story/story-${esc(st.id)}">${esc(st.text)}</a>${stChip(st)}</li>`).join('')}</ul>` : ''; }).join('')}</div></div>` : ''}
-<div class="card ov"><h3 class="ovh">你決定的、AI 定的<small>你決定的 ${decAll.length} 項，AI 作的工程決定 ${ENG.length} 項</small></h3>
+<div class="card ov"><h3 class="ovh">確定到哪<small><a class="lnk" href="#/todo">到推論管理</a></small></h3>
+${certBar()}
+<h4 class="ovs">你決定的 ${decAll.length} 項</h4>
 ${decAll.length ? `<ul class="declist">${decAll.map(({ x, name, href }) => `<li><a class="dec" href="${href}">${esc(name)}</a>${x.why && x.why.reason ? `<small class="sub">${esc(x.why.reason)}</small>` : x.tag ? `<small class="sub">${esc(x.tag)}</small>` : ''}</li>`).join('')}</ul>` : `<p class="note" style="margin:0 0 8px">你還沒決定任何一項。做到那個功能時 AI 會請你決定。</p>`}
 <p class="note" style="margin:0">${ENG.length ? `AI 自己做了 ${ENG.length} 個工程決定（模組怎麼切、分頁、快照這類）。<a class="lnk" href="#/eng">去看那一頁</a>：看它怎麼決定和為什麼，驗收時驗，之後長出你自己的做法。` : 'AI 還沒標出任何工程決定。'}</p></div>
 </section>
@@ -592,12 +605,6 @@ ${J.principles.map((p, i, arr) => { const first = i === 0 || arr[i - 1].module !
 <tr class="emptyrow" hidden><td colspan="99">沒有資料</td></tr>
 </table></div>
 </section>`;
-// ── AI 作的工程決定：AI 先做、標出來。人去看（怎麼決定、為什麼）、去驗（怎麼驗）、去記（對到哪個觀念），之後長出自己的做法 ──
-const engView = `<section class="view" data-view="eng" data-title="AI 定的" data-sub="" data-ask="這一頁一定要看一遍：AI 替你做的工程決定，各附為什麼和另一種做法。驗收時逐項驗；覺得該換做法，按「複製」去問。" hidden>
-<div class="todo"><p class="tlead">模組怎麼切、列表分頁、改價舊單跟不跟著變、同時操作這類，AI 先做、大多做得對，但一定標出來。<small>看它怎麼決定和為什麼；驗收時驗；記住名字，之後長出你自己的做法。想換做法：按「複製」，貼給 AI，接著說你要怎麼做。</small></p>
-${ENG.length ? J.modules.map(m => { const ps = ENG.filter(p => p.module === m.id); return ps.length ? `<h3 class="th">${esc(m.name)}</h3>` + ps.map(p => `<div class="q" id="eng-${esc(p.id)}"><div class="qh"><span>${p.data ? esc(byId(J.data, p.data).name) : '整個模組'}</span>${kpHtml(p)}${guardOf(p) ? `<span class="chip">測試 ${esc(guardOf(p))}</span>` : ''}<a class="lnk" href="#/rule/rule-${esc(p.id)}">在原則頁看</a><code>${esc(p.id)}</code><button type="button" class="cp" data-copy="${ruleCopy(p)}">複製</button></div>
-<p class="qs">${esc(p.text)}</p><dl class="whyd">${Object.keys(WHY_LABEL).map(k => `<dt>${WHY_LABEL[k]}</dt><dd>${esc(p.why[k])}</dd>`).join('')}${p.check ? `<dt>怎麼驗</dt><dd>${esc(p.check)}</dd>` : ''}</dl></div>`).join('\n') : ''; }).join('\n') : '<div class="card blk"><span class="none">AI 還沒標出任何工程決定。</span></div>'}
-</div></section>`;
 
 // ── 權限頁：一個動作一列，每個角色一欄 ──
 const permRows = [];
@@ -638,23 +645,76 @@ J.releases.forEach(r => { r.changes = (r.changes || []).filter(id => !OLD_IDS.ha
 const badRefs = J.releases.flatMap(r => (r.changes || []).filter(id => !resolveRef(id)).map(id => `${r.v} 動到的 ${id} 不存在`));
 if (badRefs.length) { console.error('版本紀錄有問題，不出頁：\n  ' + badRefs.join('\n  ')); process.exit(1); }
 const chg = id => { const x = resolveRef(id); return `<a class="act" href="${x.href}">${esc(x.label)}</a>`; };
-// ── AI 推論的：分兩頁（請你確認、照 AI 的推論做），掛在選單同一組底下。只是清單；要回哪一項，人照編號在對話裡跟 AI 講 ──
-// 複製鈕貼出去的是問句：人看到地圖上這一點，拿去問 AI 深度（為什麼、會撞到什麼）
-const qAsk = r => r.num ? '這個數字我還沒定，先用什麼值做？' : r.dec ? '這一條當初為什麼這樣決定？' : '這一條為什麼這樣推論？另一個做法會怎樣？';
-const qCard = r => `<div class="q"><div class="qh"><span class="qn">${r.no}</span><span>${r.where}${r.d ? '・' + esc(r.d.name) : ''}</span><a class="lnk" href="${esc(r.href)}">在系統架構上看</a>${r.chip ? `<span class="chip">${r.chip}</span>` : ''}${r.rec ? kpHtml(r.rec) : ''}<code>${esc(r.code)}</code><button type="button" class="cp" data-copy="關於${r.dec ? '決定' : '推論'} ${r.no}：${esc(r.name)}（${esc(r.code)}）&#10;${qAsk(r)}">複製</button></div>
-<p class="qs">${esc(r.say || r.name)}</p>${r.why ? `<p class="qy">${esc(r.why)}</p>` : ''}${r.alt ? `<p class="qa">另一個做法：${esc([r.alt.text, r.alt.effect].filter(Boolean).join('。'))}</p>` : ''}${r.rec ? whyHtml(r.rec) : ''}</div>`;
-const todoBody = sec => { if (!HAS_ST) return sec.items.map(qCard).join('\n');
-  const out = [];
-  for (const k of [...ST.map(x => x.id), '']) { const st = k ? byId(J.stories, k) : null;
-    const it = sec.items.filter(r => !r.num && (r.st ? r.st.id : '') === k), cs = sec.key === 'todo-rest' ? (cons[k] || []) : [];
-    if (!it.length && !cs.length) continue;
-    out.push(`<h3 class="th">${st ? `<i class="sn">${st.n}</i><a href="#/story/story-${esc(st.id)}">${esc(storyText(st))}</a>${stChip(st)}` : '不屬於單一功能'}</h3>` + it.map(qCard).join('\n') + (cs.length ? `<p class="tcon">連帶加的：${cs.map(c => `<a class="lnk" href="${esc(c.href)}">${esc(c.text)}</a>`).join('；')}</p>` : '')); }
-  const nums = sec.items.filter(r => r.num); if (nums.length) out.push(`<h3 class="th">還沒定的數值</h3>` + nums.map(qCard).join('\n'));
-  return out.join('\n'); };
-const todoView = todoSecs.map(sec => `<section class="view" data-view="${sec.key}" data-title="${esc(sec.title)}" data-sub="" data-ask="${esc(sec.ask)}" hidden>
-<div class="todo"><p class="tlead">${esc(sec.note)}${sec.items.length ? `<small>${esc(sec.hint)}</small>` : ''}</p>
-${sec.items.length || (sec.key === 'todo-rest' && Object.keys(cons).length) ? todoBody(sec) : '<div class="card blk"><span class="none">這裡沒有項目。</span></div>'}
-</div></section>`).join('\n');
+// ── 推論管理：人是產品經理，在這一頁管 AI 的推論。一張表、四個頁籤（請你確認、照 AI 的推論做、你決定的、AI 定的），跟 lean-admin 的列表頁同一個長法。
+//    網頁是靜態的，按鈕不改 json：按了是把「要跟 AI 講的那句話」複製起來，人貼給 AI，AI 照決定寫回模式寫回 json、重出這一頁。
+//    一列一句話；為什麼、另一個做法、來龍去脈收在那一列底下，點那句話才展開 ──
+const engRows = ENG.map((p, i) => ({ obj: p, rec: p, st: storyOf(p), m: byId(J.modules, p.module), d: p.data ? byId(J.data, p.data) : null, name: p.text, href: `#/rule/rule-${p.id}`, code: p.id, eng: true, no: `工程-${i + 1}` }));
+const INFER_TABS = [
+  { key: 'todo', title: '請你確認', rows: todoSecs[0].items, pick: true,
+    note: '影響很大、AI 又拿不定主意的推論，和 AI 不編的數字。做到那個功能時 AI 會在對話裡問你；想先回，按那一列右邊的鈕。',
+    empty: '現在沒有要你確認的。做到下一個功能時，AI 會把那個功能上影響大、它又拿不定的推論拿出來問你。' },
+  { key: 'todo-rest', title: '照 AI 的推論做', rows: todoSecs[1].items, pick: true,
+    note: 'AI 照它推論的做，不先問你。不用讀完；看過覺得對的勾起來，按「勾選的照 AI 的推論」一次告訴 AI，就變成你決定的。',
+    empty: '沒有 AI 自己推論、先照做的項目。' },
+  { key: 'todo-done', title: '你決定的', rows: todoSecs[2].items,
+    note: '你決定過的，每一條留著來龍去脈：點那句話展開。想改，按「要改」。',
+    empty: '你還沒決定任何一項。做到那個功能時 AI 會請你決定。' },
+  { key: 'eng', title: 'AI 定的', rows: engRows,
+    note: '模組怎麼切、分頁、快照這類，AI 自己決定、一定標出來。這一頁請看一遍：點那句話看為什麼和怎麼驗，記住它對到的觀念。',
+    empty: 'AI 還沒標出任何工程決定。' },
+];
+// 跟 AI 講的那句話：先指名是哪一項（編號、那一句、程式名），再接人的回答。照 skill 決定寫回模式認得的說法
+const iHead = r => `${r.eng ? '工程決定' : r.num ? '數值' : r.dec ? `決定 ${r.no}` : `推論 ${r.no}`}：${r.name}（${r.code}）`;
+const altSay = r => r.alt ? (r.alt.text || r.alt.effect) : '';
+const iBtn = (t, msg, cls = '') => `<button type="button" class="ib${cls}" data-copy="${esc(msg)}">${t}</button>`;
+const iOps = (tab, r) => { const h = iHead(r);
+  if (r.num) return iBtn('定數字', `${h}\n這個數字我定：`, ' pri');
+  if (tab === 'todo-done') return iBtn('要改', `${h}\n這個決定我要改成：`);
+  if (tab === 'eng') return iBtn('換做法', `${h}\n這個工程決定我要換做法：`);
+  return iBtn('照你的', `${h}\n照你的。`, ' pri') + (r.alt ? iBtn('換另一個', `${h}\n選另一個做法：${altSay(r)}`) : iBtn('我要改', `${h}\n我要改成：`)) + (tab === 'todo' ? iBtn('先不決定', `${h}\n先不決定，照你推論的先做。`) : ''); };
+const iAsk = r => r.num ? '這個數字我還沒定，先用什麼值做？' : r.eng ? '這個工程決定為什麼這樣做？另一種做法會怎樣？' : r.dec ? '這一條當初為什麼這樣決定？' : '這一條為什麼這樣推論？另一個做法會怎樣？';
+// 誰驗過：AI 驗的＝原則有同名測試；你驗的＝它屬於的那個功能你走過
+const iGuard = r => { const o = r.obj || r.rec, g = o && !r.num ? guardOf(o) : null, ok = r.st && r.st.checked;
+  return (g ? `<span class="gd" title="${esc(g)}">AI 測試</span>` : '') + (ok ? `<span class="gd">你走過</span>` : '') || '<span class="none">還沒有</span>'; };
+const iImpact = r => r.num ? '<span class="none">—</span>' : `${r.heavy ? '大' : '小'}${r.unsure ? '<small>AI 拿不定</small>' : ''}`;
+const iDate = r => (String(r.why || '').match(/\d{4}-\d{2}-\d{2}/) || [''])[0];
+const iDetail = r => { const o = r.obj || r.rec || {}, rows = [];
+  if ((r.eng || r.dec) && o.why && typeof o.why === 'object') Object.keys(WHY_LABEL).forEach(k => rows.push([WHY_LABEL[k], o.why[k]]));
+  else if (r.dec && r.why) rows.push(['怎麼決定的', r.why]);
+  if (!r.eng && !r.dec) { if (r.why) rows.push([r.num ? '要定什麼' : '為什麼這樣推論', r.why]); if (r.alt) rows.push(['另一個做法', [r.alt.text, r.alt.effect].filter(Boolean).join('。')]); }
+  if (o.check) rows.push(['怎麼驗', o.check]);
+  if (o.kp) rows.push(['對到的觀念', o.kp]);
+  return `<dl class="idl">${rows.filter(x => x[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+<div class="ift"><code>${esc(r.code)}</code><a class="lnk" href="${esc(r.href)}">在系統架構上看</a>${iBtn('問 AI', `${iHead(r)}\n${iAsk(r)}`)}</div>`; };
+const iCols = tab => tab.key === 'eng' ? ['決定', '對到的觀念', '誰驗過', ''] : tab.key === 'todo-done' ? ['編號', '決定', '哪天', '誰驗過', ''] : ['', '編號', '推論', '影響', '誰驗過', ''];
+const iRow = (tab, r) => { const n = iCols(tab).length, q = esc([r.no, r.name, r.code, r.st ? storyText(r.st) : '', r.d ? r.d.name : ''].join(' ').toLowerCase());
+  const say = `<td class="say"><button type="button" class="tg"><span>${esc(r.top ? '要有這個功能' : r.name)}</span></button>${r.chip ? `<small class="sub">${esc(r.chip)}</small>` : ''}</td>`;
+  const cells = tab.key === 'eng' ? `${say}<td>${r.obj.kp ? esc(r.obj.kp) : '<span class="none">—</span>'}</td>`
+    : tab.key === 'todo-done' ? `<td class="no">${esc(r.no)}</td>${say}<td class="nowrap">${esc(iDate(r)) || '<span class="none">—</span>'}</td>`
+    : `<td class="ck">${r.num ? '' : `<input type="checkbox" aria-label="勾選 ${esc(r.no)}" data-line="${esc(iHead(r))}">`}</td><td class="no">${esc(r.no)}</td>${say}<td class="imp">${iImpact(r)}</td>`;
+  return `<tr class="ir" data-q="${q}">${cells}<td class="nowrap">${iGuard(r)}</td><td class="ops">${iOps(tab.key, r)}</td></tr>
+<tr class="idt" hidden><td colspan="${n}">${iDetail(r)}</td></tr>`; };
+// 分組：照功能（人主要在功能這一層想），數值另一組；AI 定的照模組
+const iGroups = tab => { if (tab.key === 'eng') return J.modules.map(m => ({ head: esc(m.name), rows: tab.rows.filter(r => r.m === m) }));
+  const gs = [...ST, null].map(st => ({ head: st ? `<i class="sn">${st.n}</i><a href="#/story/story-${esc(st.id)}">${esc(storyText(st))}</a>${stChip(st)}` : '不屬於單一功能', rows: tab.rows.filter(r => !r.num && (r.st || null) === st), cons: tab.key === 'todo-rest' ? (cons[st ? st.id : ''] || []) : [] }));
+  return [...gs, { head: '還沒定的數值', rows: tab.rows.filter(r => r.num) }]; };
+const iTable = tab => { const cols = iCols(tab), n = cols.length, gs = iGroups(tab).filter(g => g.rows.length || (g.cons && g.cons.length));
+  return `<table class="itbl" data-tab="${tab.key}"><colgroup>${cols.map((c, i) => `<col class="c-${tab.key === 'eng' ? ['say', 'kp', 'gd', 'ops'][i] : tab.key === 'todo-done' ? ['no', 'say', 'dt', 'gd', 'ops'][i] : ['ck', 'no', 'say', 'imp', 'gd', 'ops'][i]}">`).join('')}</colgroup>
+<thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+${gs.map(g => `<tbody class="ig"><tr class="igh"><td colspan="${n}">${g.head}</td></tr>
+${g.rows.map(r => iRow(tab, r)).join('\n')}${g.cons && g.cons.length ? `\n<tr class="icon"><td colspan="${n}">這個功能連帶加的：${g.cons.map(c => `<a class="lnk" href="${esc(c.href)}">${esc(c.text)}</a>`).join('；')}</td></tr>` : ''}</tbody>`).join('\n')}
+<tbody class="iempty"${gs.length ? ' hidden' : ''}><tr><td colspan="${n}">${gs.length ? '找不到符合的項目。' : esc(tab.empty)}</td></tr></tbody>
+</table>`; };
+const inferView = `<section class="view" data-view="infer" data-title="推論管理" data-ask="AI 推論、你作決定。這一頁看 AI 推論了什麼、哪些等你確認、你決定過什麼。按鈕會把要跟 AI 講的話複製起來，貼給 AI 就好。">
+<div class="card certc">${certBar()}</div>
+<div class="card ilist">
+<div class="tabs" role="tablist">${INFER_TABS.map(t => `<button type="button" role="tab" class="tab" data-tab="${t.key}">${t.title}${t.key === 'todo' && t.rows.length ? `<span class="pill">${t.rows.length}</span>` : `<span class="cnt">${t.rows.length}</span>`}</button>`).join('')}</div>
+<div class="ibody">
+<div class="itool"><div class="srch"><input type="search" id="isearch" placeholder="找一句話、功能或程式名" aria-label="搜尋推論"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
+<button type="button" class="bpri" id="ibatch" disabled>勾選的照 AI 的推論</button></div>
+${INFER_TABS.map(t => `<div class="ipane" data-tab="${t.key}" hidden><p class="inote">${esc(t.note)}</p>${iTable(t)}</div>`).join('\n')}
+</div></div>
+</section>`;
 
 const releasesView = `<section class="view" data-view="releases" data-title="版本" data-sub="" data-ask="這一頁拿來問：這一版為什麼要改？改了之後哪些功能受影響？" hidden>
 <div class="card tbl"><table><tr><th>版本</th><th>日期</th><th>改了什麼</th><th>因為什麼</th><th>動到哪些</th><th>誰決定的</th></tr>
@@ -673,38 +733,41 @@ J.pages.forEach(p => { if (p.mark && p.mark !== 'src') marked.push({ mark: p.mar
 const firstOf = mk => { const x = marked.find(y => y.mark === mk); return x ? x.href : '#/data'; };
 const nAi = marked.filter(x => x.mark === 'ai').length, nDec = marked.filter(x => x.mark === 'dec').length;
 const nPages = J.modules.reduce((n, m) => n + pageCount(m), 0);
+const LATEST = J.releases.slice().sort((a, b) => (parseInt(String(b.v).replace(/\D/g, '')) || 0) - (parseInt(String(a.v).replace(/\D/g, '')) || 0))[0];
 
 // ── 版面：照 lean-admin 的 AppShell（側欄 w-44 白底、品牌列 h-14、選單 p-2 rounded-md text-sm、頂 bar h-14、內容 p-5）與設計 token ──
 const CSS = `
-:root{--radius:.375rem;--background:oklch(.96 .004 247.858);--foreground:oklch(.129 .042 264.695);--card:oklch(1 0 0);--muted:oklch(.968 .007 247.896);--muted-foreground:oklch(.554 .046 257.417);--primary:oklch(.208 .042 265.755);--primary-foreground:oklch(.984 .003 247.858);--border:oklch(.929 .013 255.508);--destructive:oklch(.577 .245 27.325);
---blue:#2563eb;--green:#059669;--orange:#c2410c;--gray:#8a94a6;--r-sm:calc(var(--radius) - 4px);--r-md:calc(var(--radius) - 2px);--r-lg:var(--radius);--shadow-sm:0 1px 3px 0 rgb(0 0 0/.1),0 1px 2px -1px rgb(0 0 0/.1)}
+:root{--radius:.375rem;--background:#f0f4f9;--foreground:#17191f;--card:#fff;--muted:#f4f6fa;--muted-foreground:#5f646c;--primary:#17191f;--primary-foreground:#f5f5f1;--border:#e3e8ef;--card-border:#e1e7ef;--input:#d5dbe3;--destructive:#a03a2e;
+--table-head:#f7f9fc;--nav-active:#f0f4f9;--nav-active-foreground:#1d3a5c;--nav-active-bar:#3a6596;--nav-hover:#f6f8fb;--spacing-card:24px;
+--blue:#3a6596;--green:#2e6b4e;--orange:#8a6418;--gray:#858b94;--violet:#5a4f8c;--r-sm:calc(var(--radius) - 4px);--r-md:calc(var(--radius) - 2px);--r-lg:var(--radius);--shadow-sm:0 1px 2px rgb(16 24 40/.04),0 2px 8px -2px rgb(16 24 40/.06)}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.55 Inter,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.55 Inter,"Noto Sans TC",-apple-system,"PingFang TC",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum"}
+code,.code,td.code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace!important}
 a{color:inherit;text-decoration:none}
 .shell{display:flex;height:100vh;width:100vw;overflow:hidden}
-aside{width:208px;flex:none;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border);background:var(--card)}
+aside{width:200px;transition:width .2s;flex:none;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border);background:var(--card)}
 .brand{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--border)}
-.brand i{width:32px;height:32px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;font-size:13px;font-weight:700;font-style:normal;flex:none}
+.brand i{width:28px;height:28px;border-radius:6px;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;font-size:13px;font-weight:700;font-style:normal;flex:none}
 .brand b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{flex:1;display:flex;flex-direction:column;gap:2px;overflow:auto;padding:8px}
 nav .navg{display:flex;flex-direction:column;gap:2px}
 nav .navh{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;border:0;background:none;border-radius:var(--r-md);font:inherit;font-size:14px;color:var(--muted-foreground);white-space:nowrap;cursor:pointer;text-align:left;transition:background .15s,color .15s}
-nav .navh:hover{background:var(--muted);color:var(--foreground)}
-nav .navg.has-on .navh{color:var(--foreground);font-weight:500}
+nav .navh:hover{background:var(--nav-hover);color:var(--foreground)}
+nav .navg.has-on .navh{color:var(--foreground);font-weight:600}
 nav .navh svg{width:18px;height:18px;flex:none}nav .navh span{flex:1}
 nav .navh .chev{width:16px;height:16px;transition:transform .2s}nav .navg.open .navh .chev{transform:rotate(180deg)}
 nav .navc{display:none;flex-direction:column;gap:2px}nav .navg.open .navc{display:flex}
 nav a{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 44px;border-radius:var(--r-md);font-size:14px;color:var(--muted-foreground);white-space:nowrap;transition:background .15s,color .15s}
-nav a:hover{background:var(--muted);color:var(--foreground)}
-nav a.navtop{padding:8px 12px;gap:12px}nav a.navtop svg{width:18px;height:18px;flex:none}nav a.navtop>span:first-of-type{flex:1}nav a.navtop.on{color:var(--foreground);font-weight:500;background:var(--muted)}nav a.navtop.on::before{display:none}
+nav a:hover{background:var(--nav-hover);color:var(--foreground)}
+nav a.navtop{padding:8px 12px;gap:12px}nav a.navtop svg{width:18px;height:18px;flex:none}nav a.navtop>span:first-of-type{flex:1}nav a.navtop.on::before{left:0;height:18px}
 .todo{max-width:860px;display:flex;flex-direction:column;gap:12px}.tlead{margin:0 0 4px;font-size:14px;color:var(--foreground)}.tlead small{display:block;margin-top:2px;font-size:12px;color:var(--muted-foreground)}
 .th{margin:14px 0 0;font-size:15px;font-weight:600;display:flex;align-items:baseline;gap:8px}.th span{font-size:12px;font-weight:400;color:var(--muted-foreground)}.tnote{margin:-6px 0 0;font-size:13px;color:var(--muted-foreground)}
 .q{display:flex;flex-direction:column;gap:10px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
 .qh{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted-foreground)}.qh code{margin-left:auto;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
 .qn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--muted);color:var(--foreground);font-weight:600}
 .qs{margin:0;font-size:14px;font-weight:500;line-height:1.6}.qy{margin:-4px 0 0;font-size:13px;line-height:1.6;color:var(--muted-foreground)}
-.st{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:400;line-height:20px;white-space:nowrap;vertical-align:1px}.st.todo{background:var(--muted);color:var(--muted-foreground)}.st.built{background:#eff6ff;color:#2563eb}.st.done{background:#ecfdf5;color:#059669}td .st{margin-left:0}
+.st{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:400;line-height:20px;white-space:nowrap;vertical-align:1px}.st.todo{background:var(--muted);color:var(--muted-foreground)}.st.built{background:#f7f1e3;color:var(--orange)}.st.done{background:#e9f2ed;color:var(--green)}td .st{margin-left:0}
 .who{display:grid;grid-template-columns:auto 1fr;gap:12px 24px;font-size:14px}.who b{font-weight:600;white-space:nowrap}.who ul{margin:0;padding:0;list-style:none}.who li{margin:0 0 4px}.who a:hover{text-decoration:underline;text-underline-offset:3px}
 table.stories td.say{min-width:240px;font-weight:500}tr.mh td{background:var(--muted);font-size:13px;font-weight:600;color:var(--foreground);padding:6px 12px}.sub{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--muted-foreground)}a.hot{display:block;margin-top:4px;font-size:12px;font-weight:400;color:var(--orange);text-decoration:underline;text-underline-offset:3px}
 .th a:hover{text-decoration:underline;text-underline-offset:3px}.tcon{margin:-4px 0 0;padding:0 2px;font-size:13px;color:var(--muted-foreground)}
@@ -713,19 +776,22 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .sn{display:inline-block;min-width:20px;margin-right:8px;font-style:normal;font-size:12px;font-weight:400;color:var(--muted-foreground);text-align:right}.th .sn{font-size:13px}td.say .chip{margin-left:8px;font-size:12px;font-weight:400;color:var(--muted-foreground)}
 .chip{padding:1px 8px;border:1px solid var(--border);border-radius:999px;color:var(--foreground);white-space:nowrap}
 .qa{margin:0;padding-top:8px;border-top:1px dashed var(--border);font-size:13px;line-height:1.6;color:var(--muted-foreground)}
-.ask{margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--primary);background:var(--card);border-radius:0 var(--r-md) var(--r-md) 0;font-size:13px;color:var(--muted-foreground)}
-.kp{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;background:#f5f3ff;color:#7c3aed;font-size:12px;font-weight:400;white-space:nowrap;vertical-align:1px}
+.ptitle{flex:none;margin:0 0 16px}.ptitle h1{margin:0;font-size:24px;line-height:36px;font-weight:700;letter-spacing:-.01em}.ask{margin:2px 0 0;font-size:13px;color:var(--muted-foreground)}
+.kp{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted-foreground);font-size:12px;font-weight:400;white-space:nowrap;vertical-align:1px}
 details.why{margin-top:4px;font-size:12px}details.why summary{color:var(--muted-foreground);cursor:pointer}details.why dl,.whyd{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;line-height:1.6}details.why dt,.whyd dt{color:var(--muted-foreground);white-space:nowrap}details.why dd,.whyd dd{margin:0;white-space:normal}
 .whyd{padding-top:8px;border-top:1px dashed var(--border)}
 ul.declist{margin:0 0 10px;padding:0;list-style:none}ul.declist li{margin:0 0 6px}ul.declist a{font-weight:500}ul.declist a:hover{text-decoration:underline;text-underline-offset:3px}
 .dim2{color:var(--muted-foreground);font-weight:400;margin-left:6px}
-.eng{color:#7c3aed}.eng .tag{color:#7c3aed}
-nav a .nb{margin-left:auto;min-width:20px;padding:0 6px;border-radius:999px;background:var(--muted);color:var(--foreground);font-size:12px;font-weight:500;line-height:20px;text-align:center}nav a.on .nb,nav a:hover .nb{background:var(--card)}
-nav a.on{background:var(--muted);color:var(--foreground);font-weight:500}
-nav a.on::before{content:"";position:absolute;left:32px;top:50%;width:3px;height:16px;transform:translateY(-50%);border-radius:999px;background:var(--primary)}
-.foot{padding:16px;font-size:12px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eng{color:var(--violet)}.eng .tag{color:var(--violet)}
+nav a .nb{margin-left:auto;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:var(--muted);color:var(--foreground);font-size:11px;font-weight:600;line-height:18px;text-align:center}nav a .nb.hot{background:rgb(160 58 46/.1);color:var(--destructive)}
+nav a.on{background:var(--nav-active);color:var(--nav-active-foreground);font-weight:600}
+nav a.on::before{content:"";position:absolute;left:32px;top:50%;width:3px;height:16px;transform:translateY(-50%);border-radius:999px;background:var(--nav-active-bar)}
+.foot{padding:16px;font:11px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.04em;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .right{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
 header{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 24px;border-bottom:1px solid var(--border);background:var(--card)}
+.coll{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:-8px;border:0;border-radius:8px;background:none;color:var(--muted-foreground);cursor:pointer}.coll:hover{background:var(--muted);color:var(--foreground)}.coll svg{width:20px;height:20px;transition:transform .2s}.collapsed .coll svg{transform:rotate(180deg)}
+.hr{display:flex;align-items:center;gap:16px;font-size:13px;color:var(--muted-foreground)}.hbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--input);border-radius:var(--r-md);background:var(--card);color:var(--foreground)}.hbtn:hover{background:var(--muted)}.hbtn svg{width:15px;height:15px}
+.collapsed aside{width:64px}.collapsed .brand{justify-content:center;padding:0}.collapsed .brand b,.collapsed nav span,.collapsed .navh .chev,.collapsed .navc,.collapsed .foot{display:none!important}.collapsed nav .navh,.collapsed nav a.navtop{justify-content:center;padding:10px 0}.collapsed nav a.navtop.on::before{display:none}
 header h1{font-size:18px;margin:0;line-height:1;font-weight:600;letter-spacing:-.01em}
 header .sub{margin-left:12px;font-size:13px;color:var(--muted-foreground)}
 .sel{position:relative}
@@ -740,20 +806,20 @@ header .sub{margin-left:12px;font-size:13px;color:var(--muted-foreground)}
 .count b{font-weight:600;color:var(--foreground)}
 .count a.ai{color:var(--gray);border-color:var(--gray)}.count a.ai b{color:var(--gray)}
 .count a.dec{color:var(--orange);border-color:var(--orange)}.count a.dec b{color:var(--orange)}
-main{flex:1;min-width:0;overflow:auto;padding:20px;background:#fbfcfe;display:flex;flex-direction:column}
+main{flex:1;min-width:0;overflow:auto;padding:28px;background:var(--background);display:flex;flex-direction:column}
 .emptyrow td{color:var(--muted-foreground);text-align:center;padding:28px 12px}.empty{color:var(--muted-foreground);font-size:14px;text-align:center;padding:28px 0;margin:0}
 .view{flex:none}.view.fill{flex:1;min-height:0;display:flex;flex-direction:column}
 .view[hidden]{display:none!important}
 .view.fill>.tbl{flex:1;min-height:0;overflow:auto}
 .view.fill>.tbl::-webkit-scrollbar{width:6px;height:6px}.view.fill>.tbl::-webkit-scrollbar-thumb{background:rgb(15 23 42/.35);border-radius:99px}
-.tbl th{position:sticky;top:0;z-index:3;background:var(--card)}
+.tbl th{position:sticky;top:0;z-index:3;background:var(--table-head)}
 .tbl td .stk{position:sticky;top:calc(var(--thh, 40px) + 9px)}
 .view.fill>.relwrap{height:auto}.view.fill>.relwrap:not(.dim){flex:1;min-height:0}
 .view.fill>.card.blk{flex:none}
 main::-webkit-scrollbar{width:4px;height:4px}main::-webkit-scrollbar-thumb{background:rgb(15 23 42/.6);border-radius:99px}
 .view{width:100%}
 .h{font-size:12px;color:var(--muted-foreground);font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin:24px 0 6px}.view>.h:first-child{margin-top:0}
-.card{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow-sm)}
+.card{border:1px solid var(--card-border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow-sm)}
 .tbl{overflow:hidden}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin:0 0 16px}
 .mbar{flex:none;margin:0 0 12px}
@@ -776,8 +842,8 @@ svg.relsvg .bx.sel rect{stroke-width:3}
 .relpanel a{text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;cursor:pointer}
 .selbtn .lbl{color:var(--muted-foreground)}.selbtn b{font-weight:600}
 th.mcol,td.grp,.blk>h3{display:none}
-.tab{padding:8px 14px;font-size:14px;color:var(--muted-foreground);border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
-.tab:hover{color:var(--foreground)}.tab.on{color:var(--foreground);font-weight:500;border-bottom-color:var(--primary)}
+.tab{display:inline-flex;align-items:center;gap:6px;padding:14px 20px 12px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;font:inherit;font-size:15px;color:var(--muted-foreground);white-space:nowrap;cursor:pointer}
+.tab:first-child{padding-left:var(--spacing-card)}.tab:hover{color:var(--foreground);border-bottom-color:var(--border)}.tab.on{color:var(--nav-active-foreground);font-weight:600;border-bottom-color:var(--nav-active-bar)}
 td.grp{font-weight:500;color:var(--muted-foreground);vertical-align:top}
 
 .blk{padding:16px 20px 18px;margin-bottom:12px}
@@ -811,11 +877,46 @@ a.lnk{text-decoration:underline;text-decoration-color:var(--border);text-underli
 table{width:100%;margin:0;border-collapse:separate;border-spacing:0;font-size:14px;clip-path:inset(0 1px 0 0)}
 .view:not(.fill) .tbl table{clip-path:inset(0 1px 1px 0)}
 th,td{padding:9px 12px;text-align:left;vertical-align:top;border:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
-th{white-space:nowrap;color:var(--muted-foreground);font-weight:500;font-size:13px;height:40px;background:var(--card)}
+th{white-space:nowrap;color:var(--muted-foreground);font-weight:500;font-size:13px;height:40px;background:var(--table-head)}
 
 td.key{white-space:nowrap;font-weight:500}td.code{font:12px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground);white-space:nowrap}td.grp{white-space:nowrap}td.c,th.c{text-align:center}td code{margin-left:8px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground);font-weight:400;white-space:nowrap}td.nowrap{white-space:nowrap}a.proto,span.built{margin-left:8px;font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap}a.proto{text-decoration:underline;text-underline-offset:3px}a.proto:hover{color:var(--foreground)}td.say{font-weight:500;min-width:220px}.alt{margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)}
 tr.hit td{background:#fff7ed}
 @media (max-width:767px){.shell{flex-direction:column;height:auto;overflow:visible}aside{width:auto;border-right:0;border-bottom:1px solid var(--border)}nav{flex-direction:row;flex-wrap:wrap}nav .navg,nav .navc,nav .navg.open .navc{display:contents}nav .navh{display:none}nav a{padding:8px 12px}nav a.on::before{display:none}main{overflow:visible}.ent.linked{grid-template-columns:1fr}header .sub{display:none}}
+.card.certc{padding:20px var(--spacing-card);margin:0 0 12px}
+.cert .certh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}.cert .certh b{font-size:17px;font-weight:700}.cert .certh span{font-size:14px;color:var(--muted-foreground)}.cert .certh small{flex-basis:100%;font-size:13px;color:var(--muted-foreground)}
+.cert .bar{display:flex;gap:2px;height:10px;margin:12px 0 10px;border-radius:999px;overflow:hidden;background:var(--muted)}.cert .bar i{display:block;min-width:4px}
+.b-src{background:#17191f}.b-dec{background:var(--orange)}.b-eng{background:var(--violet)}.b-rest{background:#c9ced6}.b-ask{background:var(--destructive)}
+.cert .lg{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--muted-foreground)}.cert .lg a{display:inline-flex;align-items:center;gap:6px}.cert .lg a:hover{color:var(--foreground)}.cert .lg i{width:10px;height:10px;border-radius:3px}.cert .lg b{color:var(--foreground);font-weight:600}
+.cert .certn{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:14px}
+.ovs{margin:18px 0 8px;font-size:14px;font-weight:600;color:var(--muted-foreground)}
+.card.ilist{overflow:hidden}.ilist .tabs{margin:0;gap:0}
+.tab .pill{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:rgb(160 58 46/.1);color:var(--destructive);font-size:11px;font-weight:600;line-height:1}.tab.on .pill{background:var(--nav-active-bar);color:#fff}
+.tab .cnt{font-size:13px;font-weight:400;color:var(--muted-foreground)}
+.ibody{padding:20px var(--spacing-card) var(--spacing-card)}
+.itool{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.srch{display:flex;width:288px}.srch input{flex:1;min-width:0;height:36px;padding:0 12px;border:1px solid var(--input);border-right:0;border-radius:var(--r-md) 0 0 var(--r-md);background:var(--card);font:inherit;font-size:14px;color:var(--foreground);outline:none}.srch input:focus-visible{border-color:var(--ring,#777d85);box-shadow:0 0 0 3px rgb(119 125 133/.2)}
+.srch span{display:grid;place-items:center;width:36px;height:36px;border-radius:0 var(--r-md) var(--r-md) 0;background:var(--primary);color:var(--primary-foreground)}.srch svg{width:16px;height:16px}
+.bpri{height:36px;padding:0 16px;border:0;border-radius:var(--r-md);background:var(--primary);color:var(--primary-foreground);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}.bpri:hover{opacity:.9}.bpri:disabled{opacity:.35;cursor:default}.bpri[hidden]{display:none}
+.inote{margin:14px 0 12px;font-size:13px;color:var(--muted-foreground)}
+table.itbl{table-layout:fixed;border:1px solid var(--border);border-radius:var(--r-lg);clip-path:none;overflow:hidden}
+table.itbl th,table.itbl td{border-right:0}table.itbl th{position:sticky;top:-28px;z-index:2}
+col.c-ck{width:44px}col.c-no{width:64px}col.c-imp{width:96px}col.c-gd{width:140px}col.c-dt{width:110px}col.c-kp{width:150px}col.c-ops{width:236px}
+table.itbl td{vertical-align:middle}table.itbl td.ck{text-align:center}table.itbl td.ck input{width:16px;height:16px;cursor:pointer;accent-color:var(--primary)}
+table.itbl td.no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
+tr.igh td{background:var(--card);padding:16px 12px 8px;font-size:14px;font-weight:600;border-bottom:1px solid var(--border)}tr.igh a:hover{text-decoration:underline;text-underline-offset:3px}tbody.ig:first-of-type tr.igh td{padding-top:12px}
+tr.ir:hover td{background:var(--nav-hover)}tr.ir.pk td{background:var(--nav-active)}tr.ir.open td{background:var(--nav-active);border-bottom-color:transparent}
+.tg{display:block;width:100%;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:500;line-height:1.6;color:var(--foreground);text-align:left;cursor:pointer}.tg span{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}.tg:hover span{text-decoration-color:var(--border)}
+td.imp{white-space:nowrap}td.imp small{display:block;font-size:12px;color:var(--muted-foreground)}
+.gd{display:inline-block;margin:1px 6px 1px 0;font-size:13px;color:var(--green);white-space:nowrap}.gd::before{content:"✓ "}
+td.ops{text-align:right;white-space:nowrap}
+.ib{height:28px;margin-left:6px;padding:0 10px;border:1px solid var(--input);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:13px;color:var(--foreground);cursor:pointer;white-space:nowrap}.ib:hover{background:var(--muted)}.ib.pri{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}.ib.pri:hover{opacity:.9}
+tr.idt td{background:var(--nav-active);padding:4px 16px 16px 12px}
+.idl{margin:0;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;border:1px solid var(--card-border);border-radius:var(--r-md);background:var(--card);font-size:13px;line-height:1.7}.idl dt{color:var(--muted-foreground);white-space:nowrap}.idl dd{margin:0}
+.ift{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:12px;color:var(--muted-foreground)}.ift code{font-size:12px}.ift .ib{margin-left:auto}
+tr.icon td{font-size:13px;color:var(--muted-foreground);background:var(--card)}
+tbody.iempty td{padding:36px 12px;text-align:center;color:var(--muted-foreground)}
+.toast{position:fixed;right:24px;bottom:24px;z-index:50;padding:10px 16px;border-radius:var(--r-md);background:var(--primary);color:var(--primary-foreground);font-size:14px;box-shadow:0 10px 24px -6px rgb(16 24 40/.3)}.toast[hidden]{display:none}
+@media (max-width:767px){main{padding:16px}.ilist .tabs{overflow-x:auto;scrollbar-width:none}.tab{padding:12px 14px 10px}.tab:first-child{padding-left:16px}.ibody{padding:16px}.card.certc{padding:16px}.itool{flex-direction:column;align-items:stretch}.srch{width:auto}.srch input{font-size:16px}col.c-imp,col.c-gd,col.c-no{width:0}table.itbl td:nth-child(n){overflow:hidden}col.c-ops{width:120px}td.ops{white-space:normal}header{display:none}}
 `;
 
 const ICON = {
@@ -831,9 +932,8 @@ const ICON = {
   releases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>'
 };
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
-// 三組就是系統架構的三件事：資料、頁面、規則。總覽、待確認在最上面，版本在最下面，各自一項。
+// 推論管理在最上面（人當產品經理，先看這裡）；三組是系統架構的三件事：資料、頁面、規則；版本在最下面。
 const NAV_GROUPS = [
-  ['AI 推論的', 'todo', [...todoSecs.map(sec => [sec.key, sec.title, sec.items.length]), ['eng', 'AI 定的', ENG.length]]],
   ['系統', 'overview', [['mod', '意圖'], ['mods', '模組'], ['story', '功能']]],
   ['資料', 'data', [['data', '資料'], ['rel', '關係']]],
   ['頁面', 'page', [['page', '頁面'], ['flow', '流程']]],
@@ -844,7 +944,7 @@ const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentC
 const html = `<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(J.system.name)}｜系統架構</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>${CSS}</style></head>
 <body>
 <!-- 由 build.cjs 從 系統架構.json 產生；正本是 json，不手改這個檔 -->
@@ -852,13 +952,17 @@ const html = `<!doctype html>
 <aside>
   <a class="brand" href="#/mod"><i>架</i><b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
   <nav>
+    <a class="navtop" href="#/todo" data-nav="infer">${ICON.todo}<span>推論管理</span>${CERT.ask ? `<span class="nb hot">${CERT.ask}</span>` : ''}</a>
 ${NAV_GROUPS.map(([g, icon, items]) => `    <div class="navg open"><button type="button" class="navh">${ICON[icon]}<span>${g}</span>${CHEV}</button><div class="navc">\n` + items.map(([id, name, n]) => `      <a href="#/${id}" data-nav="${id}">${name}${n != null ? `<span class="nb">${n}</span>` : ''}</a>`).join('\n') + `\n    </div></div>`).join('\n')}
     <a class="navtop" href="#/releases" data-nav="releases">${ICON.releases}<span>版本</span></a>
   </nav>
-  <div class="foot">${esc(J.releases[0] ? J.releases[0].v + ' · ' + J.releases[0].date : '')}</div>
+  <div class="foot">系統架構${LATEST ? ' · ' + esc(LATEST.v) : ''}</div>
 </aside>
 <div class="right">
+  <header><button type="button" class="coll" id="coll" aria-label="收合側邊欄" title="收合側邊欄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
+  <div class="hr">${LATEST ? `<span>${esc(LATEST.v)} · ${esc(LATEST.date)}</span>` : ''}${PROTO ? `<a class="hbtn" href="${PROTO}" target="_blank" rel="noopener">${ICON.proto}看原型</a>` : ''}</div></header>
   <main>
+<div class="ptitle"><h1 id="ptitle"></h1><p class="ask" id="pask"></p></div>
 <div class="mbar" id="mbar"><div class="sel" id="modsel"><button type="button" class="selbtn"><span class="lbl">模組</span><b id="modsel-txt"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="menu" hidden>${J.modules.map(m => `<a data-m="${m.id}">${esc(m.name)}</a>`).join('')}</div></div></div>
 ${modView}
@@ -870,21 +974,26 @@ ${flowView}
 ${permView}
 ${ruleView}
 ${releasesView}
-${todoView}
-${engView}
+${inferView}
 
   </main>
 </div>
 </div>
+<div class="toast" id="toast" role="status" hidden></div>
 <script>
 (function(){
   const views=[...document.querySelectorAll('.view')], navs=[...document.querySelectorAll('nav a')], main=document.querySelector('main');
-  // 每一頁開頭一行：這一頁拿來問什麼（首頁是人讀的，其餘頁是問的入口）
-  views.forEach(v=>{if(!v.dataset.ask)return; const p=document.createElement('p'); p.className='ask'; p.textContent=v.dataset.ask; v.insertBefore(p,v.firstChild);});
+  // 每一頁開頭：頁名＋一行「這一頁拿來問什麼」（首頁是人讀的，其餘頁是問的入口）
+  const ptitle=document.getElementById('ptitle'), pask=document.getElementById('pask');
+  // 推論管理：舊的四個網址（#/todo、#/todo-rest、#/todo-done、#/eng）是它的四個頁籤
+  const ITABS=['todo','todo-rest','todo-done','eng'];
   document.querySelectorAll('nav .navh').forEach(b=>b.addEventListener('click',()=>b.parentNode.classList.toggle('open')));
   let route=function(){
     const p=(location.hash.replace(/^#\\/?/,'')||'mod').split('/');
+    let tab=null; if(p[0]==='infer'||ITABS.includes(p[0])){tab=ITABS.includes(p[0])?p[0]:null; p[0]='infer';}
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
+    ptitle.textContent=v.dataset.title||''; pask.textContent=v.dataset.ask||''; pask.hidden=!v.dataset.ask;
+    if(v.dataset.view==='infer') setTab(tab);
     views.forEach(x=>x.hidden=x!==v);
     navs.forEach(a=>a.classList.toggle('on',a.dataset.nav===v.dataset.view));
     document.querySelectorAll('nav .navg').forEach(g=>{const on=!!g.querySelector('a.on'); g.classList.toggle('has-on',on); if(on) g.classList.add('open');});
@@ -906,7 +1015,7 @@ ${engView}
   document.addEventListener('click',()=>{menu.hidden=true;});
   const r0=route; route=function(){
     r0();
-    const v=views.find(x=>!x.hidden); mbar.hidden=['releases','mod','mods','story','eng'].includes(v.dataset.view)||v.dataset.view.indexOf('todo')===0;
+    const v=views.find(x=>!x.hidden); mbar.hidden=['releases','mod','mods','story','infer'].includes(v.dataset.view);
     const t=document.querySelector('tr.hit'); if(t&&t.dataset.m&&t.dataset.m!==curM){curM=t.dataset.m;}
     applyM(); if(t)t.scrollIntoView({block:'center'});
   };
@@ -947,10 +1056,36 @@ ${engView}
     if(e.target.closest('#modsel')) return;
     document.querySelectorAll('.hit').forEach(t=>t.classList.remove('hit'));
   });
-  // 推論的每一張卡有一顆「複製」：把那一項複製成一句話，人貼給 AI 接著講
-  document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]'); if(!b) return; var t=b.dataset.copy+String.fromCharCode(10), done=function(){b.textContent='已複製'; setTimeout(function(){b.textContent='複製';},1500);};
-    var old=function(){var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');done();}catch(x){} a.remove();};
-    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,old); else old();});
+  // 複製：把要跟 AI 講的那句話放進剪貼簿，右下角浮一句「已複製」（按鈕上的字不換，才不會跳）
+  const toast=document.getElementById('toast'); let tt=null;
+  function copyText(t,msg){ t=t+String.fromCharCode(10);
+    const done=()=>{toast.textContent=msg||'已複製，貼給 AI'; toast.hidden=false; clearTimeout(tt); tt=setTimeout(()=>{toast.hidden=true;},2200);};
+    const old=()=>{const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');done();}catch(x){} a.remove();};
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,old); else old(); }
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]'); if(!b) return; e.stopPropagation(); copyText(b.dataset.copy);});
+  // ── 推論管理：頁籤、搜尋、勾選、展開 ──
+  const tabs=[...document.querySelectorAll('.ilist .tab')], panes=[...document.querySelectorAll('.ipane')], isearch=document.getElementById('isearch'), ibatch=document.getElementById('ibatch');
+  let curTab=null;
+  function setTab(k){ if(!k) k=curTab||(document.querySelector('.ilist .tab .pill')?'todo':'todo-rest'); curTab=k;
+    tabs.forEach(t=>{const on=t.dataset.tab===k; t.classList.toggle('on',on); t.setAttribute('aria-selected',on);});
+    panes.forEach(x=>x.hidden=x.dataset.tab!==k);
+    const pick=!!document.querySelector('.ipane[data-tab="'+k+'"] input[type=checkbox]'); ibatch.hidden=!pick; filter(); syncBatch(); }
+  tabs.forEach(t=>t.addEventListener('click',()=>{ history.replaceState(null,'','#/'+t.dataset.tab); setTab(t.dataset.tab); }));
+  function filter(){ const q=(isearch.value||'').trim().toLowerCase(); const pane=panes.find(x=>!x.hidden); if(!pane) return; let any=false;
+    pane.querySelectorAll('tbody.ig').forEach(g=>{ let n=0; g.querySelectorAll('tr.ir').forEach(r=>{const hit=!q||r.dataset.q.indexOf(q)>=0; r.hidden=!hit; if(!hit){r.nextElementSibling.hidden=true; r.classList.remove('open');} if(hit)n++;});
+      const c=g.querySelector('tr.icon'); if(c) c.hidden=!!q; g.hidden=!n&&!(c&&!q); if(!g.hidden)any=true; });
+    const e=pane.querySelector('tbody.iempty'); if(e&&pane.querySelector('tbody.ig')) e.hidden=any; }
+  isearch.addEventListener('input',filter);
+  function picked(){ const pane=panes.find(x=>!x.hidden); return pane?[...pane.querySelectorAll('input[type=checkbox]:checked')]:[]; }
+  function syncBatch(){ const n=picked().length; ibatch.disabled=!n; ibatch.textContent=n?'勾選的 '+n+' 項照 AI 的推論':'勾選的照 AI 的推論'; }
+  document.addEventListener('change',e=>{ if(e.target.matches('.itbl input[type=checkbox]')){ e.target.closest('tr').classList.toggle('pk',e.target.checked); syncBatch(); } });
+  ibatch.addEventListener('click',()=>{ const ps=picked(); if(!ps.length) return; copyText('下面這 '+ps.length+' 項照你的推論，標成我決定的：'+String.fromCharCode(10)+ps.map(x=>x.dataset.line).join(String.fromCharCode(10)),'已複製 '+ps.length+' 項，貼給 AI'); });
+  document.addEventListener('click',e=>{ const b=e.target.closest('.itbl .tg'); if(!b) return; const tr=b.closest('tr'), d=tr.nextElementSibling; d.hidden=!d.hidden; tr.classList.toggle('open',!d.hidden); });
+  // 側欄收合（照 lean-admin：記在 localStorage）
+  const shell=document.querySelector('.shell'), coll=document.getElementById('coll');
+  const setColl=c=>{shell.classList.toggle('collapsed',c); coll.setAttribute('aria-label',c?'展開側邊欄':'收合側邊欄'); coll.title=coll.getAttribute('aria-label');};
+  try{ setColl(localStorage.getItem('ovSidebar')==='0'); }catch(e){}
+  coll.addEventListener('click',()=>{const c=!shell.classList.contains('collapsed'); setColl(c); try{localStorage.setItem('ovSidebar',c?'0':'1');}catch(e){}});
   // 功能頁：選「誰」只看那個人的功能
   (function(){var sel=document.getElementById('rolesel'); if(!sel) return; var m=sel.querySelector('.menu'), txt=document.getElementById('rolesel-txt');
     sel.querySelector('.selbtn').addEventListener('click',function(e){e.stopPropagation();m.hidden=!m.hidden;});
