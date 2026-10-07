@@ -375,9 +375,10 @@ const todoMust = todoSecs[0].items.filter(r => !r.num).length;
 const STATE = { ask: 'AI 無法推論', ai: 'AI 自行推論', ok: '你已確認' };
 const ORIGIN = { src: '你講的', dec: '你決定的', tried: '你試過的' };
 const INF = [];
-const stateOf = (x, st, num) => num ? 'ask' : (!x.mark || x.mark === 'src' || x.mark === 'dec') ? 'ok' : (st && st.checked) ? 'ok' : (x.mark === 'ai' && isUnsure(x)) ? 'ask' : 'ai';
+// 功能那一列也只有這三種：做出來了、人還沒走過＝AI 自行推論（AI 做了，等你試）；人走過＝你已確認；還沒做就看它是誰講的
+const stateOf = (x, st, num, top) => num ? 'ask' : top && st.checked ? 'ok' : top && storyBuilt(st) ? 'ai' : (!x.mark || x.mark === 'src' || x.mark === 'dec') ? 'ok' : (st && st.checked) ? 'ok' : (x.mark === 'ai' && isUnsure(x)) ? 'ask' : 'ai';
 const originOf = (x, st) => (!x.mark || x.mark === 'src') ? 'src' : x.mark === 'dec' ? 'dec' : 'tried';
-const pushInf = (x, o) => { const st = o.st !== undefined ? o.st : storyOf(x); const state = stateOf(x, st, o.num);
+const pushInf = (x, o) => { const st = o.st !== undefined ? o.st : storyOf(x); const state = stateOf(x, st, o.num, o.top);
   INF.push({ ...o, obj: x, st, state, origin: state === 'ok' ? originOf(x, st) : null, eng: x.mark === 'eng', heavy: isHeavy(x), unsure: isUnsure(x), why: o.num ? x.text : whyOf(x), alt: altOf(x), defer: isDeferTag(x), guard: o.num ? null : guardOf(x) }); };
 J.stories.forEach(st => pushInf(st, { st, top: true, name: storyText(st), href: `#/story/story-${st.id}`, code: st.id, m: storyModule(st) }));
 J.principles.forEach(p => pushInf(p, { m: byId(J.modules, p.module), d: p.data ? byId(J.data, p.data) : null, name: p.text, href: `#/rule/rule-${p.id}`, code: p.id }));
@@ -709,9 +710,9 @@ ${r.top && st && (cons[st.id] || []).length ? dSec('連帶加的', `<p class="di
 </template>`; };
 const iRow = r => { const st = r.st, fs = fnStateOf(r);
   return `<tr class="qi st-${r.state}${isWait(r) ? ' wait' : ''}${r.top ? ' top' : ''}" data-code="${esc(r.code)}" data-head="${esc(iHead(r))}" data-q="${esc([r.no, iSay(r), r.code, st ? storyText(st) : '', r.d ? r.d.name : '', iKind(r)].join(' ').toLowerCase())}">
-<td class="c-no">${esc(r.no)}</td><td class="c-st">${r.top ? stChip(st) : `<span class="qst st-${r.state}">${STATE[r.state]}</span>`}</td>
+<td class="c-no">${esc(r.no)}</td><td class="c-st"><span class="qst st-${r.state}">${STATE[r.state]}</span></td>
 <td class="c-fn">${st && !r.top ? `<span class="fnn" title="${esc(storyText(st))}"><i class="sn">${st.n}</i>${esc(st.text)}</span>` : r.top ? '<span class="none">（功能本身）</span>' : '<span class="none">—</span>'}</td>
-<td class="c-say"><button type="button" class="qb" title="看全部">${esc(iSay(r))}</button>${r.origin ? `<small class="sub">${ORIGIN[r.origin]}${r.state !== 'ok' ? '' : ''}</small>` : r.state !== 'ok' && !r.num && !r.top ? `<small class="sub">影響${r.heavy ? '大' : '小'}${r.defer ? '・你說先不決定' : ''}</small>` : ''}</td>
+<td class="c-say"><button type="button" class="qb" title="看全部">${esc(iSay(r))}</button>${r.top ? `<small class="sub">${esc(storyState(st)[1])}</small>` : r.origin ? `<small class="sub">${ORIGIN[r.origin]}</small>` : r.state !== 'ok' && !r.num ? `<small class="sub">影響${r.heavy ? '大' : '小'}${r.defer ? '・你說先不決定' : ''}</small>` : ''}</td>
 <td class="c-kind">${iKind(r)}</td><td class="c-gd">${guardCell(r)}</td><td class="c-ops"><span class="qa" hidden></span>${iBtns(r)}</td></tr>`; };
 const TABS = [['all', '全部', INF.length], ['wait', '待你確認', WAIT, true], ['ask', STATE.ask, CERT.ask], ['ai', STATE.ai, CERT.ai], ['ok', STATE.ok, CERT.ok]];
 const inferView = `<section class="view fill" data-view="infer" data-title="推論管理" data-ask="">
