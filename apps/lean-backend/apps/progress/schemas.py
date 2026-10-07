@@ -9,6 +9,8 @@ class JobSchema(Schema):
     name: str
     status: str                              # code（PENDING / RUNNING / …）
     status_display: str                      # 中文（排隊中 / 執行中 / …）
+    trigger: str                             # manual / schedule
+    trigger_display: str                     # 手動 / 排程
     progress: int
     message: str
     started_at: Optional[str] = None         # 開始執行（ISO 字串）
@@ -18,6 +20,10 @@ class JobSchema(Schema):
     @staticmethod
     def resolve_status_display(obj):
         return obj.get_status_display()
+
+    @staticmethod
+    def resolve_trigger_display(obj):
+        return obj.get_trigger_display()
 
     @staticmethod
     def resolve_started_at(obj):

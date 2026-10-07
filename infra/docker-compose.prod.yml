@@ -1,5 +1,5 @@
 # 正式環境「整套」編排，跑在 terraform 開的那台 EC2 上。
-#   postgres + redis + backend(gunicorn/uvicorn) + celery-worker + caddy(服務 admin 前端 + 反代 /api，自動 HTTPS)
+#   postgres + redis + backend(gunicorn/uvicorn) + celery-worker + celery-beat（排程）+ caddy(服務 admin 前端 + 反代 /api，自動 HTTPS)
 # 前端在 caddy image 裡 build（infra/caddy/Dockerfile），伺服器上不需要 node。
 # DB 密碼只寫在 POSTGRES_PASSWORD 一處；backend / worker 的 DATABASE_URL 由這裡組出來。
 # 與 local compose「同構」：一樣的 redis + worker，一樣不開 eager（dev/prod parity）。
@@ -72,6 +72,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+
+  # 排程：到點把任務丟進佇列，執行的還是 worker。排程表在 settings 的 CELERY_BEAT_SCHEDULE。只能開一個。
+  celery-beat:
+    build:
+      context: ../apps/lean-backend
+    command: uv run celery -A core beat -l info --schedule /tmp/celerybeat-schedule
+    env_file:
+      - .env.prod
+    environment: *backend-env
+    depends_on:
       redis:
         condition: service_healthy
     restart: always

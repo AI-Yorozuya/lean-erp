@@ -19,7 +19,12 @@ class Job(TimeStampedModel):
         SUCCESS = 'SUCCESS', '完成'
         FAILED = 'FAILED', '失敗'
 
+    class Trigger(models.TextChoices):
+        MANUAL = 'manual', '手動'
+        SCHEDULE = 'schedule', '排程'
+
     name = models.CharField(max_length=100)
+    trigger = models.CharField(max_length=10, choices=Trigger.choices, default=Trigger.MANUAL)  # 誰叫它跑的
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -39,6 +44,14 @@ class Job(TimeStampedModel):
         if self.started_at and self.completed_at:
             return round((self.completed_at - self.started_at).total_seconds(), 2)
         return None
+
+    @classmethod
+    def for_task(cls, job_id, name):
+        """task 開頭拿自己的 Job：有人按按鈕派的工，API 先建好、帶 job_id 進來；
+        排程（celery beat）到點派的工沒有 job_id，就自己開一筆，背景任務頁一樣看得到。"""
+        if job_id is not None:
+            return cls.objects.get(pk=job_id)
+        return cls.objects.create(name=name, trigger=cls.Trigger.SCHEDULE)
 
     # ── 狀態轉換 helper：集中在 model，task 只管呼叫 ──────────────
     def mark_running(self):

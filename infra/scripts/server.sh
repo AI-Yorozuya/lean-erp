@@ -186,14 +186,14 @@ cmd_restore() { # restore [時間點]：沒給時間點就列出可還原的備�
   cmd_backup
   user="$(envget POSTGRES_USER)"
   db="$(envget POSTGRES_DB)"
-  say "停掉 backend / worker，還原 $ts"
-  compose stop backend celery-worker
+  say "停掉 backend / worker / 排程，還原 $ts"
+  compose stop backend celery-worker celery-beat
   if ! compose exec -T postgres pg_restore -U "$user" -d "$db" --clean --if-exists --no-owner < "$f"; then
-    compose start backend celery-worker || true
+    compose start backend celery-worker celery-beat || true
     die "還原失敗（DB 可能只還原了一部分）。上一步的備份就是還原前的狀態。"
   fi
   rm -f "$f"
-  compose start backend celery-worker
+  compose start backend celery-worker celery-beat
   health || die "還原完成但健康檢查沒過"
   say "還原完成：$ts"
 }
@@ -256,7 +256,7 @@ cmd_status() {
   fi
   systemctl is-active --quiet lean-backup.timer 2>/dev/null || warn "每日備份排程沒開（重跑 ./ops launch 會補上）"
   local errs
-  errs="$(compose logs --since 1h --no-color backend celery-worker 2>/dev/null | grep -E 'ERROR|Traceback|Exception' | tail -10 || true)"
+  errs="$(compose logs --since 1h --no-color backend celery-worker celery-beat 2>/dev/null | grep -E 'ERROR|Traceback|Exception' | tail -10 || true)"
   if [ -n "$errs" ]; then say "最近 1 小時的錯誤："; echo "$errs"; else say "最近 1 小時沒有錯誤 log"; fi
 }
 

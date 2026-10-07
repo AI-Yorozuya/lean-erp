@@ -1,4 +1,4 @@
-# 本機開發用：一句話起整套 —— postgres + backend + redis + celery worker + admin 前端。
+# 本機開發用：一句話起整套 —— postgres + backend + redis + celery worker + celery beat（排程）+ admin 前端。
 # 跑法（repo 根目錄）：docker compose -f infra/docker-compose.local.yml up --build -d
 #
 # 設計重點：
@@ -77,6 +77,27 @@ services:
       context: ../apps/lean-backend
     command: uv run celery -A core worker -l info
     # 掛 source（celery 無自動 reload；改 worker code 後 docker compose restart celery-worker）。
+    volumes:
+      - ../apps/lean-backend:/app
+      - /app/.venv
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_stack
+      CELERY_BROKER_URL: redis://redis:6379/0
+      DJANGO_SECRET_KEY: dev-only-insecure-change-me
+      DEBUG: "True"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # 排程：到點把任務丟進佇列（真正執行的還是上面的 worker）。排程表寫在 settings 的 CELERY_BEAT_SCHEDULE。
+  # 只能開一個，開兩個同一件事會跑兩次。排程進度檔寫到 /tmp，不寫進掛載的 source。
+  celery-beat:
+    build:
+      context: ../apps/lean-backend
+    command: uv run celery -A core beat -l info --schedule /tmp/celerybeat-schedule
+    # 改了排程表要 docker compose restart celery-beat 才生效。
     volumes:
       - ../apps/lean-backend:/app
       - /app/.venv

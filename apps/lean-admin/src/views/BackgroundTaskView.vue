@@ -76,12 +76,13 @@ onUnmounted(() => {
         <div class="scroll-thin bg-card shrink-0 overflow-y-auto">
           <Table class="table-fixed">
             <colgroup>
-              <col class="w-14" /><col class="w-40" /><col class="w-24" /><col class="w-48" /><col class="w-28" /><col class="w-24" /><col />
+              <col class="w-14" /><col class="w-40" /><col class="w-20" /><col class="w-24" /><col class="w-48" /><col class="w-28" /><col class="w-24" /><col />
             </colgroup>
             <TableHeader>
               <TableRow>
                 <TableHead>#</TableHead>
                 <TableHead>名稱</TableHead>
+                <TableHead>觸發</TableHead>
                 <TableHead>狀態</TableHead>
                 <TableHead>進度</TableHead>
                 <TableHead>開始</TableHead>
@@ -94,12 +95,14 @@ onUnmounted(() => {
         <div class="scroll-thin min-h-0 flex-1 overflow-y-auto">
           <Table class="table-fixed">
             <colgroup>
-              <col class="w-14" /><col class="w-40" /><col class="w-24" /><col class="w-48" /><col class="w-28" /><col class="w-24" /><col />
+              <col class="w-14" /><col class="w-40" /><col class="w-20" /><col class="w-24" /><col class="w-48" /><col class="w-28" /><col class="w-24" /><col />
             </colgroup>
             <TableBody>
               <TableRow v-for="j in jobs" :key="j.id">
                 <TableCell class="text-muted-foreground">{{ j.id }}</TableCell>
                 <TableCell class="font-medium">{{ j.name }}</TableCell>
+                <!-- 手動＝有人按按鈕；排程＝celery beat 到點派的（排程表在後端 settings 的 CELERY_BEAT_SCHEDULE）-->
+                <TableCell class="text-muted-foreground">{{ j.trigger_display }}</TableCell>
                 <TableCell><Badge :variant="STATUS[j.status]">{{ j.status_display }}</Badge></TableCell>
                 <TableCell>
                   <div class="bg-secondary h-2 w-full overflow-hidden rounded-full">
@@ -115,7 +118,7 @@ onUnmounted(() => {
                 <TableCell class="text-muted-foreground truncate">{{ j.message || '-' }}</TableCell>
               </TableRow>
               <TableRow v-if="!loading && jobs.length === 0">
-                <TableCell colspan="7" class="text-muted-foreground py-16 text-center">
+                <TableCell colspan="8" class="text-muted-foreground py-16 text-center">
                   還沒有背景任務——按右上「跑一個示範任務」開始
                 </TableCell>
               </TableRow>

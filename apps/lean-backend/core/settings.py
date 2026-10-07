@@ -144,6 +144,14 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = 'Asia/Taipei'
 
+# 排程（celery beat 讀這張表，到點把任務丟進佇列，worker 執行）。
+# 加一筆＝某個任務每天幾點自動跑；改完 restart celery-beat 才生效。task 要接受 job_id=None（見 apps/progress/tasks.py）。
+#   from celery.schedules import crontab
+#   CELERY_BEAT_SCHEDULE = {
+#       '每天凌晨統計': {'task': 'apps.xxx.tasks.some_task', 'schedule': crontab(hour=3, minute=0)},
+#   }
+CELERY_BEAT_SCHEDULE = {}
+
 # ---- 國際化 ---------------------------------------------------------------
 LANGUAGE_CODE = 'zh-hant'
 TIME_ZONE = 'Asia/Taipei'
