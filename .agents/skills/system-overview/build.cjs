@@ -686,12 +686,13 @@ const guardCell = r => r.num ? '<span class="none">—</span>' : [r.guard ? `<sp
 // 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句。表上和對話框裡都用
 const btn = (label, say, need) => `<button type="button" class="ib${need ? '' : ' pri'}" data-ans="${esc(say)}"${need ? ' data-need="1"' : ''}>${label}</button>`;
 const iBtns = r => { const fs = fnStateOf(r); if (r.num) return btn('定數字', '這個數字我定：', 1);
-  if (r.top) return fs === 'built' ? btn('正確', '正確。') + btn('錯誤', '錯誤：', 1) : '';
+  if (r.top) return fs === 'built' ? btn('錯誤', '錯誤：', 1) + btn('正確', '正確。') : '';
   if (r.state === 'ask') return btn('照你的', '照你的。') + (r.alt && r.alt.text ? btn('選另一個做法', `選另一個做法：${r.alt.text}`) : '') + btn('我要改', '我要改成：', 1) + (r.defer ? '' : btn('先不決定', '先不決定，照你的建議先做。'));
   if (fs === 'built') return btn('錯誤', '錯誤：', 1);
   if (r.state === 'ok' && r.origin === 'dec') return btn('要改', '這個決定我要改成：', 1);
   if (r.eng) return btn('換做法', '這個工程決定我要換做法：', 1);
   return ''; };
+const askBtn = r => `<button type="button" class="ib" data-copy="${esc(`${iHead(r)}\n${r.num ? '這個數字我還沒定，先用什麼值做？' : r.top ? '這個功能做到哪？還有什麼要我決定的？' : r.eng ? '這個工程決定為什麼這樣做？另一種做法會怎樣？' : r.state === 'ok' ? '這一條當初為什麼這樣定？' : '這一條為什麼這樣推論？另一個做法會怎樣？'}`)}">問 AI</button>`;
 // 對話框的內容：一項一個 template，開的時候塞進去
 const iDialog = r => { const o = r.obj, st = r.st, w = o.why && typeof o.why === 'object' ? o.why : null, vs = verOf(r.code), fs = fnStateOf(r);
   const items = r.top ? infOf(st).filter(x => !x.top) : [];
@@ -699,7 +700,7 @@ const iDialog = r => { const o = r.obj, st = r.st, w = o.why && typeof o.why ===
 <div class="dlh"><span class="qst st-${r.state}">${STATE[r.state]}</span><b class="dno">${esc(r.no)}</b><span class="dk">${iKind(r)}</span>${r.origin ? `<span class="dk">${ORIGIN[r.origin]}</span>` : ''}${r.defer ? '<span class="dk">你說先不決定</span>' : ''}</div>
 <h2 class="ds">${esc(iSay(r))}</h2>
 <dl class="dmeta">${st && !r.top ? `<dt>功能</dt><dd><a class="lnk" href="#/infer/${esc(st.id)}">${esc(storyShort(st))}</a><small class="dim2">${esc(storyText(st))}</small></dd>` : ''}${r.d ? `<dt>資料</dt><dd><a class="lnk" href="#/data/d-row-${esc(r.d.id)}">${esc(r.d.name)}</a></dd>` : ''}${r.state !== 'ok' && !r.num && !r.top ? `<dt>影響</dt><dd>${r.heavy ? '大：用的時候不會自己發現，或很多別的建立在它上面' : '小：用到覺得不對再講就好'}</dd>` : ''}${r.num || r.top ? '' : `<dt>守著</dt><dd>${r.guard ? `<span class="gd">AI 測試 <code>${esc(r.guard)}</code></span>` : '<span class="none">還沒有測試</span>'}${st && st.checked ? `<span class="gd">你走過這個功能（${esc(st.checked === true ? '' : st.checked)}）</span>` : ''}</dd>`}</dl>
-${r.top ? `<section class="dsec"><h3>頁面</h3><div class="dpg"><p>${tryPages(st) || '<span class="none">—</span>'}</p>${fs === 'built' ? `<div class="dact">${iBtns(r)}</div>` : ''}</div></section>` : ''}
+${r.top ? `<section class="dsec"><h3>頁面</h3><div class="dpg"><p>${tryPages(st) || '<span class="none">—</span>'}</p><div class="dact">${fs === 'built' ? iBtns(r) : ''}${askBtn(r)}</div></div></section>` : ''}
 ${r.top && items.length ? dSec('這個功能上的推論', `<ol class="dlist">${items.map(x => `<li><span class="qst st-${x.state}">${STATE[x.state]}</span><a class="lnk" href="#/infer/${esc(x.code)}">${esc(x.name)}</a>${x.guard ? '<span class="gd">AI 測試</span>' : ''}</li>`).join('')}</ol>`) : ''}
 ${r.state === 'ask' ? dSec(r.num ? '要定什麼' : 'AI 為什麼拿不定', r.why ? `<p>${esc(r.why)}</p>` : '') : r.state === 'ai' && !r.eng && !r.top ? dSec('AI 為什麼這樣推論', r.why ? `<p>${esc(r.why)}</p>` : '') : r.state === 'ok' && r.origin === 'tried' && r.why && !r.eng ? dSec('AI 當初為什麼這樣推論', `<p>${esc(r.why)}</p>`) : r.top && r.why && r.state !== 'ok' ? dSec('AI 為什麼推論要有這個功能', `<p>${esc(r.why)}</p>`) : ''}
 ${r.alt ? dSec('另一個做法', `<p>${esc(r.alt.text || '')}</p>${r.alt.effect ? `<p class="dim">選它會怎樣：${esc(r.alt.effect)}</p>` : ''}`) : ''}
@@ -708,7 +709,7 @@ ${o.check ? dSec('怎麼驗', `<p>${esc(o.check)}</p>`) : ''}
 ${o.kp ? dSec('對到的觀念', `<p>${esc(o.kp)}</p>`) : ''}
 ${vs.length ? dSec('演變', `<ol class="dver">${vs.map(x => `<li><b>${esc(x.v)}</b><span>${esc(x.date)}</span><p>${esc(x.what)}${x.why ? `<small>${esc(x.why)}</small>` : ''}</p></li>`).join('')}</ol>`) : ''}
 ${r.top && st && (cons[st.id] || []).length ? dSec('連帶加的', `<p class="dim">${(cons[st.id] || []).map(c => `<a class="lnk" href="${esc(c.href)}">${esc(c.text)}</a>`).join('；')}</p>`) : ''}
-<div class="dft"><code>${esc(r.code)}</code><a class="lnk" href="${esc(r.href)}">在系統架構上看</a><button type="button" class="ib" data-copy="${esc(`${iHead(r)}\n${r.num ? '這個數字我還沒定，先用什麼值做？' : r.top ? '這個功能做到哪？還有什麼要我決定的？' : r.eng ? '這個工程決定為什麼這樣做？另一種做法會怎樣？' : r.state === 'ok' ? '這一條當初為什麼這樣定？' : '這一條為什麼這樣推論？另一個做法會怎樣？'}`)}">問 AI</button></div>
+<div class="dft"><code>${esc(r.code)}</code><a class="lnk" href="${esc(r.href)}">在系統架構上看</a>${r.top ? '' : askBtn(r)}</div>
 </template>`; };
 const iRow = r => { const st = r.st, fs = fnStateOf(r);
   return `<tr class="qi st-${r.state}${isWait(r) ? ' wait' : ''}${r.top ? ' top' : ''}" data-code="${esc(r.code)}" data-head="${esc(iHead(r))}" data-q="${esc([r.no, iSay(r), r.code, st ? storyText(st) : '', r.d ? r.d.name : '', iKind(r)].join(' ').toLowerCase())}">
@@ -941,7 +942,7 @@ body.noscroll{overflow:hidden}
 .dmeta{margin:0 var(--spacing-card) 16px;display:grid;grid-template-columns:96px 1fr;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden;font-size:13.5px;line-height:1.6}.dmeta dt,.dmeta dd{padding:8px 12px;border-bottom:1px solid var(--border)}.dmeta dt:nth-last-of-type(1),.dmeta dd:last-of-type{border-bottom:0}.dmeta dt{background:var(--muted);color:var(--muted-foreground);border-right:1px solid var(--border)}.dmeta dd{margin:0}.dmeta code{font-size:12px}.dmeta .dim2{display:block;margin:0}
 .dsec{margin:0 var(--spacing-card) 12px;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden}.dsec h3{margin:0;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--table-head);font-size:12.5px;font-weight:600;color:var(--muted-foreground)}.dsec>p,.dsec>ol,.dsec>dl{margin:0;padding:10px 12px}.dsec p{font-size:14px;line-height:1.7}.dsec>p+p{padding-top:0}.dsec .dim{font-size:13px;color:var(--muted-foreground)}
 .dsec .idl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px;line-height:1.65}.dsec .idl dt{color:var(--muted-foreground);white-space:nowrap}.dsec .idl dd{margin:0}
-.dpg{display:flex;align-items:center;gap:12px;padding:10px 12px}.dpg p{flex:1;margin:0;padding:0;font-size:14px}.dact{display:flex;gap:8px}.dact .ib{height:32px;padding:0 14px;font-size:14px}
+.dpg{display:flex;align-items:center;gap:12px;padding:10px 12px}.dpg p{flex:1;margin:0;padding:0;font-size:14px}.dact{display:flex;gap:8px}.dact .ib{height:32px;padding:0 14px;font-size:14px}.dact .ib:last-child{margin-left:8px}
 .dlist{padding-left:32px!important;font-size:14px;line-height:1.7}.dlist li{margin:3px 0}.dlist .qst{margin-right:8px;vertical-align:1px}.dlist .gd{margin-left:8px;font-size:12px}
 .dver{list-style:none;padding-left:12px!important}.dver li{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;margin:0 0 6px;font-size:13px}.dver b{font-weight:600}.dver span{color:var(--muted-foreground)}.dver p{margin:0;padding:0;font-size:13px}.dver small{display:block;color:var(--muted-foreground)}
 .dft{display:flex;align-items:center;gap:12px;margin:4px var(--spacing-card) 0;padding:6px 0 0;font-size:12px;color:var(--muted-foreground)}.dft .ib{margin-left:auto}
