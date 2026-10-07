@@ -707,7 +707,7 @@ const fnCard = st => { const [k, t] = storyState(st), rows = infOf(st), ask = ro
 <div class="fnb">${lead}<ul class="qlist">${rows.map(r => iRow(r, k)).join('')}</ul>
 ${k === 'built' ? `<div class="fnf"><button type="button" class="bpri" data-fnok="功能 ${st.n}：${esc(storyText(st))}（${esc(st.id)}）">走過了，都對</button><small>按了收進「你的回答」，AI 會把這個功能標成你驗過，上面 AI 推論的都轉成你已確認。</small></div>` : ''}</div></details>`; };
 const orphan = INF.filter(r => !r.st);
-const inferView = `<section class="view" data-view="infer" data-title="推論管理" data-ask="AI 推論、你作決定。一個功能一張卡：AI 無法推論的你答，做出來的你走一遍；回答先收進「你的回答」，一次複製給 AI。">
+const inferView = `<section class="view" data-view="infer" data-title="推論管理" data-ask="">
 <div class="card certc">${certBar()}</div>
 <div class="qtool" data-ver="${esc(LATEST_V)}" data-sys="${esc(J.system.name)}"><div class="srch"><input type="search" id="qsearch" placeholder="找功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
 <div class="qflt"><button type="button" class="fchip on" data-f="">全部</button><button type="button" class="fchip" data-f="act">要你動手的 <b>${ACT}</b></button><button type="button" class="fchip" data-f="ask">AI 無法推論 <b>${CERT.ask}</b></button><button type="button" class="fchip" data-f="ai">AI 自行推論 <b>${CERT.ai}</b></button></div>
