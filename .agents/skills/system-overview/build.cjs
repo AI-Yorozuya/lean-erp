@@ -693,6 +693,7 @@ const iBtns = r => { const fs = fnStateOf(r); if (r.num) return btn('定數字',
   if (r.eng) return btn('換做法', '這個工程決定我要換做法：', 1);
   return ''; };
 const askBtn = r => `<button type="button" class="ib" data-copy="${esc(`${iHead(r)}\n${r.num ? '這個數字我還沒定，先用什麼值做？' : r.top ? '這個功能做到哪？還有什麼要我決定的？' : r.eng ? '這個工程決定為什麼這樣做？另一種做法會怎樣？' : r.state === 'ok' ? '這一條當初為什麼這樣定？' : '這一條為什麼這樣推論？另一個做法會怎樣？'}`)}">問 AI</button>`;
+const tableBtns = r => r.state === 'ask' ? `<button type="button" class="ib pri qb">回答</button>` : r.top && fnStateOf(r) === 'built' ? iBtns(r) : '';
 // 對話框的內容：一項一個 template，開的時候塞進去
 const iDialog = r => { const o = r.obj, st = r.st, w = o.why && typeof o.why === 'object' ? o.why : null, vs = verOf(r.code), fs = fnStateOf(r);
   const items = r.top ? infOf(st).filter(x => !x.top) : [];
@@ -716,7 +717,7 @@ const iRow = r => { const st = r.st, fs = fnStateOf(r);
 <td class="c-no">${esc(r.no)}</td><td class="c-st"><span class="qst st-${r.state}">${STATE[r.state]}</span></td>
 <td class="c-fn">${st ? `<a class="lnk fnn" href="#/infer/${esc(st.id)}" title="${esc(storyText(st))}">${esc(storyShort(st))}</a>` : '<span class="none">—</span>'}</td>
 <td class="c-say"><span class="qt${r.top ? ' top' : ''}">${esc(iSay(r))}</span>${r.top ? '' : r.origin ? `<small class="sub">${ORIGIN[r.origin]}</small>` : r.state !== 'ok' && !r.num ? `<small class="sub">影響${r.heavy ? '大' : '小'}${r.defer ? '・你說先不決定' : ''}</small>` : ''}</td>
-<td class="c-kind">${iKind(r)}</td><td class="c-gd">${guardCell(r)}</td><td class="c-ops"><span class="qa" hidden></span>${iBtns(r)}</td><td class="c-act"><button type="button" class="ic qb" title="檢視" aria-label="檢視"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg></button></td></tr>`; };
+<td class="c-kind">${iKind(r)}</td><td class="c-gd">${guardCell(r)}</td><td class="c-ops"><span class="qa" hidden></span>${tableBtns(r)}</td><td class="c-act"><button type="button" class="ic qb" title="檢視" aria-label="檢視"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg></button></td></tr>`; };
 const TABS = [['all', '全部', INF.length], ['wait', '待你確認', WAIT, true], ['ask', STATE.ask, CERT.ask], ['ai', STATE.ai, CERT.ai], ['ok', STATE.ok, CERT.ok]];
 const inferView = `<section class="view fill" data-view="infer" data-title="推論管理" data-ask="">
 <div class="card certc"><div class="cert">
@@ -736,6 +737,7 @@ const inferView = `<section class="view fill" data-view="infer" data-title="推�
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><button type="button" class="dlgx" id="dlgx" aria-label="關閉">✕</button><div class="dlgc" id="dlgc"></div>
 <div class="dlgf"><div class="qansw" id="qansw" hidden><label>寫一句</label><textarea rows="2"></textarea><div class="qbtns"><button type="button" class="bpri" data-ok>收進回答</button><button type="button" class="bout" data-cancel>取消</button></div></div><div class="dlgb" id="dlgb"></div></div></div></div>
 ${INF.map(iDialog).join('\n')}
+${INF.filter(r => !r.top).map(r => `<template id="btn-${esc(r.code)}">${iBtns(r)}</template>`).join('\n')}
 </section>`;
 
 const releasesView = `<section class="view" data-view="releases" data-title="版本" data-sub="" data-ask="這一頁拿來問：這一版為什麼要改？改了之後哪些功能受影響？" hidden>
@@ -919,7 +921,7 @@ tr.hit td{background:#fff7ed}
 .qtw{flex:1;min-height:0;overflow:auto;margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg)}
 .qtw::-webkit-scrollbar{width:6px;height:6px}.qtw::-webkit-scrollbar-thumb{background:rgb(15 23 42/.35);border-radius:99px}
 table.qtbl{table-layout:fixed;clip-path:none;min-width:1120px}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
-col.c-no{width:60px}col.c-st{width:112px}col.c-fn{width:132px}col.c-kind{width:80px}col.c-gd{width:104px}col.c-ops{width:236px}col.c-act{width:56px}
+col.c-no{width:60px}col.c-st{width:112px}col.c-fn{width:132px}col.c-kind{width:80px}col.c-gd{width:104px}col.c-ops{width:160px}col.c-act{width:56px}
 td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
 .qst{display:inline-flex;align-items:center;justify-content:center;width:88px;height:22px;font-size:12px;white-space:nowrap;border-radius:999px}.qst.st-ask{background:rgb(160 58 46/.1);color:var(--destructive)}.qst.st-ai{background:var(--muted);color:var(--muted-foreground)}.qst.st-ok{background:#e9f2ed;color:var(--green)}
 
@@ -928,9 +930,10 @@ td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
 .fnn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 td.c-say .sub{margin-top:1px}td.c-kind{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
 .gd{display:inline-block;margin-right:8px;font-size:13px;color:var(--green);white-space:nowrap}.gd::before{content:"✓ "}
-td.c-ops{white-space:nowrap}td.c-ops .ib{margin-right:6px}
+td.c-ops{white-space:nowrap}td.c-ops .ib{min-width:64px;height:30px;margin-right:6px}
 .qa{display:inline-block;margin-right:8px;padding:2px 8px;border-radius:999px;background:#e9f2ed;color:var(--green);font-size:12px;white-space:nowrap}.qa[hidden]{display:none}
 .ib{height:28px;padding:0 10px;border:1px solid var(--input);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:13px;color:var(--foreground);cursor:pointer;white-space:nowrap}.ib:hover{background:var(--muted)}.ib.pri{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}.ib.pri:hover{opacity:.9}
+.ib.on,.ib.pri.on{border-color:var(--green);background:#e9f2ed;color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}.ib.on::before{content:"✓ "}
 tr.qempty td{padding:40px 12px;text-align:center;color:var(--muted-foreground)}
 body.noscroll{overflow:hidden}
 .dlg{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px;background:rgb(23 25 31/.45);overflow:auto}.dlg[hidden]{display:none}
@@ -942,12 +945,12 @@ body.noscroll{overflow:hidden}
 .dmeta{margin:0 var(--spacing-card) 16px;display:grid;grid-template-columns:96px 1fr;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden;font-size:13.5px;line-height:1.6}.dmeta dt,.dmeta dd{padding:8px 12px;border-bottom:1px solid var(--border)}.dmeta dt:nth-last-of-type(1),.dmeta dd:last-of-type{border-bottom:0}.dmeta dt{background:var(--muted);color:var(--muted-foreground);border-right:1px solid var(--border)}.dmeta dd{margin:0}.dmeta code{font-size:12px}.dmeta .dim2{display:block;margin:0}
 .dsec{margin:0 var(--spacing-card) 12px;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden}.dsec h3{margin:0;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--table-head);font-size:12.5px;font-weight:600;color:var(--muted-foreground)}.dsec>p,.dsec>ol,.dsec>dl{margin:0;padding:10px 12px}.dsec p{font-size:14px;line-height:1.7}.dsec>p+p{padding-top:0}.dsec .dim{font-size:13px;color:var(--muted-foreground)}
 .dsec .idl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px;line-height:1.65}.dsec .idl dt{color:var(--muted-foreground);white-space:nowrap}.dsec .idl dd{margin:0}
-.dpg{display:flex;align-items:center;gap:12px;padding:10px 12px}.dpg p{flex:1;margin:0;padding:0;font-size:14px}.dact{display:flex;gap:8px}.dact .ib{height:32px;padding:0 14px;font-size:14px}.dact .ib:last-child{margin-left:8px}
+.dpg{display:flex;align-items:center;gap:12px;padding:10px 12px}.dpg p{flex:1;margin:0;padding:0;font-size:14px}.dact{display:flex;gap:8px}.dact .ib{min-width:72px;height:32px;padding:0 14px;font-size:14px}.dact .ib:last-child{margin-left:8px}
 .dlist{padding-left:32px!important;font-size:14px;line-height:1.7}.dlist li{margin:3px 0}.dlist .qst{margin-right:8px;vertical-align:1px}.dlist .gd{margin-left:8px;font-size:12px}
 .dver{list-style:none;padding-left:12px!important}.dver li{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;margin:0 0 6px;font-size:13px}.dver b{font-weight:600}.dver span{color:var(--muted-foreground)}.dver p{margin:0;padding:0;font-size:13px}.dver small{display:block;color:var(--muted-foreground)}
 .dft{display:flex;align-items:center;gap:12px;margin:4px var(--spacing-card) 0;padding:6px 0 0;font-size:12px;color:var(--muted-foreground)}.dft .ib{margin-left:auto}
 .dlgf{flex:none;padding:12px var(--spacing-card) 16px;border-top:1px solid var(--border);background:var(--table-head)}
-.dlgb{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.dlgb .ib{height:34px;padding:0 14px;font-size:14px}.dlgb .bout{margin-left:auto;height:34px}.qcur{flex-basis:100%;font-size:13px;color:var(--green)}
+.dlgb{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.dlgb .ib{min-width:88px;height:34px;padding:0 14px;font-size:14px}.dlgb .bout{margin-left:auto;height:34px}.qcur{flex-basis:100%;font-size:13px;color:var(--green)}
 .qansw{margin:0 0 12px}.qansw[hidden]{display:none}.qansw label{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
 .qansw textarea{display:block;width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--input);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:14px;line-height:1.6;color:var(--foreground);resize:vertical;outline:none}.qansw textarea:focus-visible{border-color:#777d85;box-shadow:0 0 0 3px rgb(119 125 133/.2)}.qansw textarea.need{border-color:var(--destructive);box-shadow:0 0 0 3px rgb(160 58 46/.12)}
 .qbtns{display:flex;gap:8px;margin-top:8px}.qbtns .bpri,.qbtns .bout{height:32px;font-size:13px}
@@ -1117,13 +1120,16 @@ ${inferView}
     tray=tray.filter(a=>a.v===VER);   // 版本換了（AI 寫回會加一版）就清掉
     const tray$=document.getElementById('tray'), trn=document.getElementById('trn'), trlist=document.getElementById('trlist'), trpop=document.getElementById('trpop'), trtg=document.getElementById('trtoggle');
     function save(){try{localStorage.setItem(KEY,JSON.stringify(tray));}catch(e){} renderTray(); mark();}
-    function mark(){ rows.forEach(tr=>{const a=tray.find(x=>x.code===tr.dataset.code), s=tr.querySelector('.qa'); tr.classList.toggle('done',!!a); s.hidden=!a; s.textContent=a?a.label:'';}); if(cur) fillBtns(cur); }
+    function mark(){ rows.forEach(tr=>{const a=tray.find(x=>x.code===tr.dataset.code), s=tr.querySelector('.qa'); tr.classList.toggle('done',!!a);
+        const bs=[...tr.querySelectorAll('.c-ops [data-ans]')]; bs.forEach(b=>b.classList.toggle('on',!!a&&b.textContent===a.label));
+        const shown=!!a&&!bs.some(b=>b.classList.contains('on')); s.hidden=!shown; s.textContent=shown?a.label:'';}); if(cur) fillBtns(cur); }
     function renderTray(){ tray$.hidden=!tray.length; trn.textContent='你的回答 '+tray.length+' 項'; if(!tray.length){trpop.hidden=true; trtg.setAttribute('aria-expanded','false');}
       trlist.innerHTML=''; tray.forEach(a=>{const li=document.createElement('li'); const h=document.createElement('b'); h.textContent=a.head; const p=document.createElement('p'); p.textContent='→ '+a.ans; const x=document.createElement('button'); x.type='button'; x.className='trx'; x.textContent='✕'; x.setAttribute('aria-label','拿掉這一項'); x.onclick=()=>{tray=tray.filter(y=>y!==a); save();}; li.append(h,p,x); trlist.appendChild(li);}); }
     trtg.onclick=e=>{e.stopPropagation(); trpop.hidden=!trpop.hidden; trtg.setAttribute('aria-expanded',String(!trpop.hidden));}; trpop.addEventListener('click',e=>e.stopPropagation()); document.addEventListener('click',()=>{trpop.hidden=true; trtg.setAttribute('aria-expanded','false');});
     document.getElementById('trclear').onclick=()=>{tray=[]; save();};
     document.getElementById('trcopy').onclick=()=>copyText('我在推論管理的回答（系統架構 '+VER+'）：'+NL+tray.map((a,i)=>(i+1)+'. '+a.head+NL+'   → '+a.ans).join(NL),'已複製 '+tray.length+' 項，貼給 AI');
     function put(tr,label,ans){ tray=tray.filter(x=>x.code!==tr.dataset.code); tray.push({v:VER,code:tr.dataset.code,head:tr.dataset.head,label:label,ans:ans}); save(); }
+    function unput(tr){ tray=tray.filter(x=>x.code!==tr.dataset.code); save(); }
     // 頁籤＋搜尋
     const inTab=tr=>tab==='all'||(tab==='wait'?tr.classList.contains('wait'):tr.classList.contains('st-'+tab));
     function filter(){ const q=(search.value||'').trim().toLowerCase(); let n=0; rows.forEach(tr=>{const ok=inTab(tr)&&(!q||tr.dataset.q.indexOf(q)>=0); tr.hidden=!ok; if(ok)n++;}); qempty.hidden=!!n; }
@@ -1131,8 +1137,9 @@ ${inferView}
     tabs.forEach(t=>t.addEventListener('click',()=>{history.replaceState(null,'','#/infer/'+t.dataset.tab); setTab(t.dataset.tab);}));
     search.addEventListener('input',filter);
     // 對話框
-    function fillBtns(tr){ dlgb.innerHTML=''; const a=tray.find(x=>x.code===tr.dataset.code); if(a){const s=document.createElement('span'); s.className='qcur'; s.textContent='你答了：'+a.ans+'（再按一個就換掉）'; dlgb.appendChild(s);}
-      if(!tr.classList.contains('top')) tr.querySelectorAll('.c-ops [data-ans]').forEach(b=>dlgb.appendChild(b.cloneNode(true))); const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg; dlgb.appendChild(x); }
+    function fillBtns(tr){ dlgb.innerHTML=''; const a=tray.find(x=>x.code===tr.dataset.code); if(a){const s=document.createElement('span'); s.className='qcur'; s.textContent='你答了：'+a.ans; dlgb.appendChild(s);}
+      dlgc.querySelectorAll('[data-ans]').forEach(b=>b.classList.toggle('on',!!a&&b.textContent===a.label));
+      if(!tr.classList.contains('top')){ const t=document.getElementById('btn-'+tr.dataset.code); if(t) dlgb.appendChild(t.content.cloneNode(true)); dlgb.querySelectorAll('[data-ans]').forEach(b=>b.classList.toggle('on',!!a&&b.textContent===a.label)); } const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg; dlgb.appendChild(x); }
     function openDlg(tr){ cur=tr; const t=document.getElementById('dlg-'+tr.dataset.code); dlgc.innerHTML=''; dlgc.appendChild(t.content.cloneNode(true)); answ.hidden=true; ta.value=''; ta.classList.remove('need'); fillBtns(tr); dlg.hidden=false; document.body.classList.add('noscroll'); dlg.querySelector('.dlgbox').scrollTop=0; history.replaceState(null,'','#/infer/'+tab+'/'+tr.dataset.code); }
     function closeDlg(){ dlg.hidden=true; cur=null; document.body.classList.remove('noscroll'); history.replaceState(null,'','#/infer/'+tab); }
     qcard.addEventListener('click',e=>{const b=e.target.closest('.qb'); if(b) openDlg(b.closest('tr'));});
@@ -1143,10 +1150,10 @@ ${inferView}
     dlgc.addEventListener('click',e=>{const a=e.target.closest('a[href^="#/"]'); if(!a) return; const h=a.getAttribute('href'); if(h.indexOf('#/infer/')===0){e.preventDefault(); const tr=rows.find(x=>x.dataset.code===h.slice(8)); if(tr){openDlg(tr);} return;} closeDlg();});
     // 回答：表上或對話框裡的鈕。要寫一句的，開對話框、打開文字框
     document.addEventListener('click',e=>{ const b=e.target.closest('[data-ans]'); if(!b||!root.contains(b)) return; const tr=b.closest('tr.qi')||cur; if(!tr) return;
-      if(!b.dataset.need){ put(tr,b.textContent,b.dataset.ans); if(cur===tr) closeDlg(); return; }
+      if(!b.dataset.need){ if(b.classList.contains('on')) unput(tr); else put(tr,b.textContent,b.dataset.ans); return; }
       if(cur!==tr) openDlg(tr); answ.hidden=false; answ.dataset.say=b.dataset.ans; answ.dataset.label=b.textContent; ta.placeholder=b.dataset.ans; ta.value=''; ta.focus(); });
     answ.addEventListener('click',e=>{ const ok=e.target.closest('[data-ok]'), no=e.target.closest('[data-cancel]'); if(!ok&&!no) return; if(no){answ.hidden=true; return;}
-      const t=ta.value.trim(); if(!t){ta.classList.add('need'); ta.focus(); return;} put(cur,answ.dataset.label,answ.dataset.say+t); closeDlg(); });
+      const t=ta.value.trim(); if(!t){ta.classList.add('need'); ta.focus(); return;} put(cur,answ.dataset.label,answ.dataset.say+t); answ.hidden=true; });
     ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)) answ.querySelector('[data-ok]').click(); });
     // 路由：#/infer、#/infer/<頁籤>、#/infer/<頁籤>/<程式名>、#/infer/<程式名>
     window.inferRoute=function(a,b){ const ks=['all','wait','ask','ai','ok']; let k=ks.includes(a)?a:null, code=k?b:a;
