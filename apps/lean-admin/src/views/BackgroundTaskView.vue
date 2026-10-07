@@ -70,7 +70,7 @@ onUnmounted(() => {
     </div>
 
     <!-- 平面內容區（表格頁不用大卡片，表格自己那圈細框就夠界定）-->
-    <div class="mt-5 flex min-h-0 flex-1 flex-col rounded-lg border bg-card p-5 shadow-sm">
+    <div class="surface mt-5 flex min-h-0 flex-1 flex-col p-5">
       <!-- 表格：表頭固定（捲軸不碰它）＋ 表身內捲；同一組 colgroup 對齊 -->
       <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border">
         <div class="scroll-thin bg-card shrink-0 overflow-y-auto">

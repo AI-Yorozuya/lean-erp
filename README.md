@@ -1,6 +1,6 @@
 # lean-stack — 商業系統的基礎骨架
 
-一個小生意系統起手就該有、但跟你的生意無關的東西，先做好放在這裡：**登入、背景任務、部署**。你的資料與頁面從這裡長出來。
+一個商業系統起手就該有、但跟你的業務邏輯無關的東西，先做好放在這裡：**登入、員工、背景任務、部署**。你的資料與頁面從這裡長出來。
 
 這個 repo 同時是一份教材。它自己照著「意圖驅動設計」做：先把判斷寫成文件（`intents/`），程式再照著文件長出來。你現在看到的順序，就是我們主張的順序。
 
@@ -12,18 +12,19 @@
 
 ```
 intents/            知識層：意圖收斂做出來的意圖清單、頁面清單、原型放這裡（先有這個）
-apps/lean-backend   Django-Ninja 後端：登入（accounts）、背景任務（progress）、存活檢查（health）
-apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、首頁、背景任務頁
+apps/lean-backend   Django-Ninja 後端：登入（accounts）、員工（staff）、背景任務（progress）、存活檢查（health）
+apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、空的儀表板、員工、背景任務頁
 infra/              本機 docker compose、正式環境 compose + Caddy、Terraform
 ```
 
 **骨架裡有的**
 
-- 登入：session 認證，每個動作都記得到誰在操作；預設帳號 `dev / dev1234`（只在本機 DEBUG 灌）
+- 登入：session 認證，每個動作都記得到誰在操作；預設帳號 `admin / admin1234`（管理員，只在本機 DEBUG 灌）
+- 員工：老闆維護員工名單和角色（老闆、業務、會計），每個員工接一個登入帳號，離職改成不在職；管理員是 superuser，不是員工
 - 背景任務：前端按按鈕 → 後端派工 → worker 背景跑 → 前端輪詢看進度，一張 Job 表就懂
 - 部署：本機一個指令全起；正式環境 Caddy 自動 HTTPS；Terraform 開機器
 
-**骨架裡沒有的**：任何生意的資料與頁面。客戶、商品、報價單這些，是你拿意圖收斂做出來的清單，一頁一頁做出來的。想看做好的樣子，看 [lean-erp](https://github.com/AI-Yorozuya/lean-erp)（課程的報價系統）。
+**骨架裡沒有的**：任何業務的資料與頁面。客戶、商品、報價單這些，是你拿意圖收斂做出來的清單，一頁一頁做出來的。想看做好的樣子，切到分支 [`example/quote-finance`](https://github.com/AI-Yorozuya/lean-stack/tree/example/quote-finance)（課程的報價＋財務系統，從這個骨架長出來的）。
 
 ## 紅線
 

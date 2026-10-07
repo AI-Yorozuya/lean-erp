@@ -3,7 +3,7 @@
 import { ref } from 'vue'
 import { fetchCsrf, me, login as apiLogin, logout as apiLogout } from '@/api'
 
-const user = ref(null)   // { username, display_name } 或 null
+const user = ref(null)   // { username, display_name, role } 或 null
 let checked = false      // 開站是否已問過後端
 
 export function useSession() {

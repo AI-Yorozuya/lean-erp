@@ -323,7 +323,7 @@ const storyModule = st => byId(J.modules, st.module) || (() => { const ps = stor
 const ST = J.stories.map((st, i) => ({ st, i })).sort((a, b) => (J.modules.indexOf(storyModule(a.st)) - J.modules.indexOf(storyModule(b.st))) || (roleIdx(a.st.role) - roleIdx(b.st.role)) || (a.i - b.i)).map(x => x.st);
 ST.forEach((st, i) => { st.n = i + 1; });
 
-// ── AI 的推論：人讀的每一張卡都是一句話（一條功能或一條原則）。
+// ── AI 推論的：人讀的每一張卡都是一句話（一條功能或一條原則）。
 //    功能帶出來的資料、欄位、頁面不各自成卡，掛在那條功能底下（cons）。沒有功能清單的舊資料，照舊每項一張卡 ──
 const fieldSay = (d, c) => { const opts = (c.options || []).map(o => typeof o === 'object' ? o.text : o); const t = c.ref ? byId(J.data, c.ref) : null;
   return `${d.name}的資料要記「${c.text}」` + (opts.length ? `，分成：${opts.join('、')}` : t ? `，從${t.name}裡選` : ''); };
@@ -360,11 +360,11 @@ let todoSecs;
   const rest = HAS_ST ? live.filter(r => !(r.heavy && r.unsure)).sort(byUrgency) : [...live.filter(r => r.heavy && !r.unsure).sort(byUrgency), ...live.filter(r => !r.heavy).sort((a, b) => (b.unsure - a.unsure) || byUrgency(a, b))];
   defer.forEach(r => { r.chip = '你說先不決定'; });
   todoSecs = [
-    { key: 'todo', title: '請你確認', ask: '這一頁拿來問：這一項為什麼這樣推？另一個做法會怎樣？', note: 'AI 沒把握的重要推論，和它不編的數字。實作前它會在對話裡問你。', hint: '想先回：按那一項的「複製」，貼給 AI，接著說「照你的」或你要怎麼改。', items: [...first, ...todoNums.slice().sort((a, b) => urgency(a) - urgency(b))] },
-    { key: 'todo-rest', title: '照推論做', ask: '這一頁不用讀完。用到覺得不對再來找那一條，按「複製」拿去問。', note: 'AI 照它推論的做，不先問你。', hint: '覺得哪一項不對：按「複製」，貼給 AI，接著說要怎麼改。', items: [...rest, ...defer.sort(byUrgency)] },
-    { key: 'todo-done', title: '你確認的', ask: '這一頁拿來問：這一條當初為什麼這樣決定？點「來龍去脈」先看。', note: '你決定過的推論，每一條留著來龍去脈。確認的越多，系統越確定。', hint: '想改：按「複製」，貼給 AI，接著說要怎麼改。', items: doneRows.sort(byUrgency) },
+    { key: 'todo', title: '請你確認', ask: '這一頁拿來問：這一項為什麼這樣推論？另一個做法會怎樣？', note: '影響很大、AI 又拿不定主意的推論，和它不編的數字。實作前它會在對話裡問你。', hint: '想先回：按那一項的「複製」，貼給 AI，接著說「照你的」或你要怎麼改。', items: [...first, ...todoNums.slice().sort((a, b) => urgency(a) - urgency(b))] },
+    { key: 'todo-rest', title: '照 AI 的推論做', ask: '這一頁不用讀完。用到覺得不對再來找那一條，按「複製」拿去問。', note: 'AI 照它推論的做，不先問你。', hint: '覺得哪一項不對：按「複製」，貼給 AI，接著說要怎麼改。', items: [...rest, ...defer.sort(byUrgency)] },
+    { key: 'todo-done', title: '你決定的', ask: '這一頁拿來問：這一條當初為什麼這樣決定？點「來龍去脈」先看。', note: '你決定過的，每一條留著來龍去脈。你確定的越多，系統越穩。', hint: '想改：按「複製」，貼給 AI，接著說要怎麼改。', items: doneRows.sort(byUrgency) },
   ];
-  // 推論的編號跟著功能走：功能 3 的第 2 項是「3-2」。三頁連著算，一項從「請你確認」搬到「你確認的」編號不變的機會比較大
+  // 推論的編號跟著功能走：功能 3 的第 2 項是「3-2」。三頁連著算，一項從「請你確認」搬到「你決定的」編號不變的機會比較大
   const cnt = {}; todoSecs.forEach(sec => sec.items.forEach(r => { const k = r.num ? '數值' : r.st ? String(r.st.n) : '其他'; cnt[k] = (cnt[k] || 0) + 1; r.no = `${k}-${cnt[k]}`; })); }
 const todoMust = todoSecs[0].items.filter(r => !r.num).length;
 // ── 意圖頁（首頁）：一頁講完這套系統。幫誰做什麼、要解決什麼事、誰在用、一定不能錯的事、模組圖、現在確定到哪 ──
@@ -392,7 +392,7 @@ function moduleMap() {
   return `<svg viewBox="-2 -2 ${VW + 4} ${VH + 4}" width="${VW + 4}" role="img" aria-label="模組圖"><defs><marker id="${mk}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>${g}</svg>`;
 }
 const coreRules = J.principles.filter(p => p.core);
-// 首頁＝地圖：接手的人先讀這一頁，三分鐘。意圖、一定不能錯、模組（資料、頁）、功能、角色、你確認的決定。其餘頁是問的入口
+// 首頁＝地圖：接手的人先讀這一頁，三分鐘。意圖、一定不能錯、模組（資料、頁）、功能、角色、你決定的。其餘頁是問的入口
 const decAll = [...J.stories.filter(x => x.mark === 'dec').map(x => ({ x, name: storyText(x), href: `#/story/story-${x.id}` })), ...J.principles.filter(x => x.mark === 'dec').map(x => ({ x, name: x.text, href: `#/rule/rule-${x.id}` }))];
 const modView = `<section class="view" data-view="mod" data-title="意圖" data-sub="" data-ask="接手的人先讀這一頁，三分鐘。看完知道這套系統做什麼、分幾塊、誰用、定了什麼；要問為什麼，到各頁按「複製」。">
 <div class="card ov">
@@ -404,7 +404,7 @@ ${coreRules.length ? `<dt>一定不能錯</dt><dd>${coreRules.map(p => `<a class
 <dt>分成幾塊</dt><dd>${J.modules.map(m => { const ds = dataOf(m), ps = pagesOf(m).filter(p => p.kind !== 'widget'); return `<a class="lnk" href="#/mods/mod-${esc(m.id)}"><b>${esc(m.name)}</b></a>：${ds.map(d => esc(d.name)).join('、')}<small class="dim2">（${ps.length} 頁，${(m.roles || []).map(id => esc(roleName(id))).join('、')}用）</small>`; }).join('<br>')}</dd>
 </dl></div>
 ${HAS_ST ? `<div class="card ov"><h3 class="ovh">誰用它做什麼<small>${J.stories.length} 個功能，${J.stories.filter(st => storyBuilt(st) || st.checked).length} 個做出來了，${J.stories.filter(st => st.checked).length} 個你驗過</small></h3><div class="who">${[...J.roles.map(r => r.id), 'system'].map(rid => { const ss = ST.filter(st => st.role === rid); return ss.length ? `<b style="color:${LANE[rid].c}">${esc(roleName(rid))}</b><ul>${ss.map(st => `<li><i class="sn">${st.n}</i><a class="${st.mark || 'src'}" href="#/story/story-${esc(st.id)}">${esc(st.text)}</a>${stChip(st)}</li>`).join('')}</ul>` : ''; }).join('')}</div></div>` : ''}
-<div class="card ov"><h3 class="ovh">你定的、AI 定的<small>你確認的 ${decAll.length} 項，AI 作的工程決定 ${ENG.length} 項</small></h3>
+<div class="card ov"><h3 class="ovh">你決定的、AI 定的<small>你決定的 ${decAll.length} 項，AI 作的工程決定 ${ENG.length} 項</small></h3>
 ${decAll.length ? `<ul class="declist">${decAll.map(({ x, name, href }) => `<li><a class="dec" href="${href}">${esc(name)}</a>${x.why && x.why.reason ? `<small class="sub">${esc(x.why.reason)}</small>` : x.tag ? `<small class="sub">${esc(x.tag)}</small>` : ''}</li>`).join('')}</ul>` : `<p class="note" style="margin:0 0 8px">你還沒決定任何一項。做到那個功能時 AI 會請你決定。</p>`}
 <p class="note" style="margin:0">${ENG.length ? `AI 自己做了 ${ENG.length} 個工程決定（模組怎麼切、分頁、快照這類）。<a class="lnk" href="#/eng">去看那一頁</a>：看它怎麼決定和為什麼，驗收時驗，之後長出你自己的做法。` : 'AI 還沒標出任何工程決定。'}</p></div>
 </section>
@@ -426,7 +426,7 @@ ${HAS_ST ? `<div class="mbar"><div class="sel" id="rolesel"><button type="button
 <div class="card tbl"><table class="stories">
 <tr><th>誰</th><th class="c">編號</th><th>做什麼</th><th>狀態</th><th>用到的頁</th><th>要守的原則</th><th>程式名</th><th></th></tr>
 ${ST.map((st, k) => { const rs = storyRules(st), hot = todoSecs[0].items.filter(r => r.st === st).length, m = storyModule(st), firstOfMod = k === 0 || storyModule(ST[k - 1]) !== m, firstOfRole = firstOfMod || ST[k - 1].role !== st.role, nRole = ST.filter(x => x.role === st.role && storyModule(x) === m).length;
-  return `${firstOfMod ? `<tr class="mh"><td colspan="8">${esc(m.name)}<code>${esc(m.id)}</code></td></tr>\n` : ''}<tr id="story-${st.id}" data-role="${esc(st.role)}">${firstOfRole ? `<td rowspan="${nRole}" class="key" style="color:${LANE[st.role].c}">${esc(roleName(st.role))}</td>` : ''}<td class="c">${st.n}</td><td class="say ${st.mark || 'src'}">${esc(st.text)}${st.mark === 'ai' ? '<span class="chip">AI 推論</span>' : st.mark === 'dec' ? '<span class="chip">你確認</span>' : ''}${st.mark && st.mark !== 'src' && st.tag ? `<small class="sub">${esc(whyOf(st))}</small>` : ''}${hot ? `<a class="hot" href="#/todo">${hot} 項推論請你確認</a>` : ''}</td><td class="nowrap">${stChip(st)}</td><td class="nowrap">${storyPages(st).map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>`).join('<br>') || '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `<details><summary>${rs.length} 條${rs.some(p => p.mark === 'ai') ? `<span class="ai">（${rs.filter(p => p.mark === 'ai').length} 條推論）</span>` : ''}</summary><ul class="rl">${rs.map(p => `<li><a class="${p.mark || 'src'}" href="#/rule/rule-${esc(p.id)}">${esc(p.text)}</a></li>`).join('')}</ul></details>` : '<span class="none">—</span>'}</td><td class="code">${esc(st.id)}</td><td class="nowrap"><button type="button" class="cp" data-copy="關於功能 ${st.n}：${esc(storyText(st))}（${esc(st.id)}）&#10;這個功能做到哪？還有什麼要我決定的？">複製</button></td></tr>`; }).join('\n')}
+  return `${firstOfMod ? `<tr class="mh"><td colspan="8">${esc(m.name)}<code>${esc(m.id)}</code></td></tr>\n` : ''}<tr id="story-${st.id}" data-role="${esc(st.role)}">${firstOfRole ? `<td rowspan="${nRole}" class="key" style="color:${LANE[st.role].c}">${esc(roleName(st.role))}</td>` : ''}<td class="c">${st.n}</td><td class="say ${st.mark || 'src'}">${esc(st.text)}${st.mark === 'ai' ? '<span class="chip">AI 推論</span>' : st.mark === 'dec' ? '<span class="chip">你決定</span>' : ''}${st.mark && st.mark !== 'src' && st.tag ? `<small class="sub">${esc(whyOf(st))}</small>` : ''}${hot ? `<a class="hot" href="#/todo">${hot} 項請你確認</a>` : ''}</td><td class="nowrap">${stChip(st)}</td><td class="nowrap">${storyPages(st).map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>`).join('<br>') || '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `<details><summary>${rs.length} 條${rs.some(p => p.mark === 'ai') ? `<span class="ai">（${rs.filter(p => p.mark === 'ai').length} 條 AI 推論）</span>` : ''}</summary><ul class="rl">${rs.map(p => `<li><a class="${p.mark || 'src'}" href="#/rule/rule-${esc(p.id)}">${esc(p.text)}</a></li>`).join('')}</ul></details>` : '<span class="none">—</span>'}</td><td class="code">${esc(st.id)}</td><td class="nowrap"><button type="button" class="cp" data-copy="關於功能 ${st.n}：${esc(storyText(st))}（${esc(st.id)}）&#10;這個功能做到哪？還有什麼要我決定的？">複製</button></td></tr>`; }).join('\n')}
 </table></div>` : `<div class="card blk"><span class="none">還沒有功能清單。</span></div>`}
 </section>`;
 
@@ -583,7 +583,7 @@ ${J.modules.filter(m => flowsOf(m).length).map(m => `<div class="card blk" data-
 </section>`;
 
 // ── 原則頁：一張表 ──
-const MARK_CHIP = { ai: 'AI 推論', dec: '你確認', eng: 'AI 定的' };
+const MARK_CHIP = { ai: 'AI 推論', dec: '你決定', eng: 'AI 定的' };
 const ruleCopy = p => `關於${p.mark === 'eng' ? '工程決定' : '原則'}：${esc(p.text)}（${esc(p.id)}）&#10;${p.mark === 'dec' ? '這一條當初為什麼這樣決定？' : p.mark === 'eng' ? '這個工程決定為什麼這樣做？另一種做法會怎樣？' : '這一條為什麼這樣定？有沒有測試守著？'}`;
 const ruleView = `<section class="view fill" data-view="rule" data-title="原則" data-sub="" data-ask="這一頁是 AI 跟測試之間的約定，不用讀完。被點名、或用到覺得不對，找到那一條按「複製」去問：為什麼這樣定？有沒有測試守著？" hidden>
 <div class="card tbl"><table>
@@ -638,9 +638,9 @@ J.releases.forEach(r => { r.changes = (r.changes || []).filter(id => !OLD_IDS.ha
 const badRefs = J.releases.flatMap(r => (r.changes || []).filter(id => !resolveRef(id)).map(id => `${r.v} 動到的 ${id} 不存在`));
 if (badRefs.length) { console.error('版本紀錄有問題，不出頁：\n  ' + badRefs.join('\n  ')); process.exit(1); }
 const chg = id => { const x = resolveRef(id); return `<a class="act" href="${x.href}">${esc(x.label)}</a>`; };
-// ── AI 的推論：分兩頁（請你確認、照推論做），掛在選單同一組底下。只是清單；要回哪一項，人照編號在對話裡跟 AI 講 ──
+// ── AI 推論的：分兩頁（請你確認、照 AI 的推論做），掛在選單同一組底下。只是清單；要回哪一項，人照編號在對話裡跟 AI 講 ──
 // 複製鈕貼出去的是問句：人看到地圖上這一點，拿去問 AI 深度（為什麼、會撞到什麼）
-const qAsk = r => r.num ? '這個數字我還沒定，先用什麼值做？' : r.dec ? '這一條當初為什麼這樣決定？' : '這一條為什麼這樣推？另一個做法會怎樣？';
+const qAsk = r => r.num ? '這個數字我還沒定，先用什麼值做？' : r.dec ? '這一條當初為什麼這樣決定？' : '這一條為什麼這樣推論？另一個做法會怎樣？';
 const qCard = r => `<div class="q"><div class="qh"><span class="qn">${r.no}</span><span>${r.where}${r.d ? '・' + esc(r.d.name) : ''}</span><a class="lnk" href="${esc(r.href)}">在系統架構上看</a>${r.chip ? `<span class="chip">${r.chip}</span>` : ''}${r.rec ? kpHtml(r.rec) : ''}<code>${esc(r.code)}</code><button type="button" class="cp" data-copy="關於${r.dec ? '決定' : '推論'} ${r.no}：${esc(r.name)}（${esc(r.code)}）&#10;${qAsk(r)}">複製</button></div>
 <p class="qs">${esc(r.say || r.name)}</p>${r.why ? `<p class="qy">${esc(r.why)}</p>` : ''}${r.alt ? `<p class="qa">另一個做法：${esc([r.alt.text, r.alt.effect].filter(Boolean).join('。'))}</p>` : ''}${r.rec ? whyHtml(r.rec) : ''}</div>`;
 const todoBody = sec => { if (!HAS_ST) return sec.items.map(qCard).join('\n');
@@ -664,7 +664,7 @@ ${J.releases.map(r => `<tr><td class="key">${esc(r.v)}</td><td class="nowrap">${
 
 
 
-// ── 計數：AI 推論的、人確認的各幾條 ──
+// ── 計數：AI 推論的、人決定的各幾條 ──
 const marked = [];
 J.data.forEach(d => { if (d.mark && d.mark !== 'src') marked.push({ mark: d.mark, href: `#/data/d-row-${d.id}` }); d.fields.forEach(f => { const c = cell(f); if (c.mark && c.mark !== 'src') marked.push({ mark: c.mark, href: `#/data/d-row-${d.id}` }); }); });
 J.principles.forEach(p => { if (p.mark && p.mark !== 'src') marked.push({ mark: p.mark, href: `#/rule/rule-${p.id}` }); });
@@ -833,7 +833,7 @@ const ICON = {
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
 // 三組就是系統架構的三件事：資料、頁面、規則。總覽、待確認在最上面，版本在最下面，各自一項。
 const NAV_GROUPS = [
-  ['AI 的推論', 'todo', [...todoSecs.map(sec => [sec.key, sec.title, sec.items.length]), ['eng', 'AI 定的', ENG.length]]],
+  ['AI 推論的', 'todo', [...todoSecs.map(sec => [sec.key, sec.title, sec.items.length]), ['eng', 'AI 定的', ENG.length]]],
   ['系統', 'overview', [['mod', '意圖'], ['mods', '模組'], ['story', '功能']]],
   ['資料', 'data', [['data', '資料'], ['rel', '關係']]],
   ['頁面', 'page', [['page', '頁面'], ['flow', '流程']]],
@@ -967,6 +967,6 @@ ${engView}
 `;
 const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);
 fs.writeFileSync(out, htmlOut);
-console.log(`出 ${out}：${J.modules.length} 模組、${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\n請你確認：${todoMust} 項推論、${todoNums.length} 個數值；照推論做：${todoSecs[1].items.length} 項；你確認的：${todoSecs[2].items.length} 項；AI 作的工程決定：${ENG.length} 項`);
+console.log(`出 ${out}：${J.modules.length} 模組、${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\n請你確認：${todoMust} 項推論、${todoNums.length} 個數值；照 AI 的推論做：${todoSecs[1].items.length} 項；你決定的：${todoSecs[2].items.length} 項；AI 作的工程決定：${ENG.length} 項`);
 // 地圖的上限：首頁三分鐘講得完。功能超過十條、模組超過五個就提醒：先問是不是該切成兩套系統
 if (J.stories.length > 10 || J.modules.length > 5) console.log(`提醒：${J.stories.length} 個功能、${J.modules.length} 個模組，首頁可能三分鐘講不完。先問人是不是該切成兩套系統，不要縮字。`);

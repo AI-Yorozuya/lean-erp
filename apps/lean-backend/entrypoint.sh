@@ -26,7 +26,7 @@ fi
 echo "Running migrations..."
 uv run python manage.py migrate --noinput
 
-# 本機開發（DEBUG）→ 灌示範帳號（dev / dev1234），第一次起來就能登入。
+# 本機開發（DEBUG）→ 灌示範帳號（管理員 admin / admin1234），第一次起來就能登入。
 # 指令冪等（帳號已存在就跳過），所以每次開機都跑也安全。
 # prod 不灌：entrypoint 是 local/prod 共用，這裡用 DEBUG 擋住。
 if [ "${DEBUG}" = "True" ] || [ "${DEBUG}" = "true" ] || [ "${DEBUG}" = "1" ]; then

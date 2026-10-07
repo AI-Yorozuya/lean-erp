@@ -15,6 +15,12 @@ const http = axios.create({
   xsrfHeaderName: 'X-CSRFToken',
 })
 
+// 網址上的篩選條件空著就不送（列表的狀態都放在網址，空的 customer= 後端會當成不是數字）
+http.interceptors.request.use((config) => {
+  if (config.params) config.params = Object.fromEntries(Object.entries(config.params).filter(([, v]) => v !== '' && v != null))
+  return config
+})
+
 http.interceptors.response.use(
   (res) => res,
   (err) => {
@@ -40,7 +46,7 @@ export function login(username, password) {
 export function logout() {
   return http.post('/auth/logout').then((res) => res.data)
 }
-// GET /api/v1/auth/me → { username, display_name }；沒登入回 401
+// GET /api/v1/auth/me → { username, display_name, role }；role＝boss／sales／accountant／admin，沒登入回 401
 export function me() {
   return http.get('/auth/me').then((res) => res.data)
 }
@@ -59,6 +65,23 @@ export function startDemoJob() {
 // GET /api/v1/progress/{id} → 查單一任務目前進度
 export function getJob(id) {
   return http.get(`/progress/${id}`).then((res) => res.data)
+}
+
+// ── 員工（staff，只有老闆）──────────────────────────────────
+// GET /api/v1/employees?q=&status=active|inactive|all&page=&page_size= → { items, count }
+export function listEmployees(params) {
+  return http.get('/employees', { params }).then((res) => res.data)
+}
+export function getEmployee(id) {
+  return http.get(`/employees/${id}`).then((res) => res.data)
+}
+// POST { name, role, username, password }：同時開登入帳號
+export function createEmployee(payload) {
+  return http.post('/employees', payload).then((res) => res.data)
+}
+// PATCH { name?, role?, active? }：沒有刪除，離職改成不在職
+export function updateEmployee(id, payload) {
+  return http.patch(`/employees/${id}`, payload).then((res) => res.data)
 }
 
 export default http

@@ -8,23 +8,25 @@
 //   - nav 支援兩種：單一項（有 to）與群組（有 children）。加頁往這個陣列加一筆。
 //   - active 用 derive（讀 route，不用 watch）；含 active 子項的群組自動展開。
 //   - 可收合（w-56 完整 ⇄ w-16 icon-only），狀態存 localStorage、小螢幕自動收。
-import { ref, watch, nextTick, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 // 選單 icon 一律取「同一套 lucide、視覺重量相近的實心輪廓物件」——參 top-admin 的
 // constants/icons.js（避免混入 Activity 那種稀疏脈衝線，破壞整體一致性）。
-import { Home, ListChecks, ChevronDown, ChevronsLeft, ChevronsRight, User, LogOut } from '@lucide/vue'
+import { LayoutDashboard, ListChecks, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, LogOut } from '@lucide/vue'
 import { getHealth } from '@/api'
 import { useSession } from '@/session'
 import HealthBadge from '@/components/HealthBadge.vue'
 import Toaster from '@/components/Toaster.vue'
-// 品牌標：忍者熊頭徽章（換店名時改下面 template 的字；圖要換就換這個 import）。
-import bearBadge from '@/assets/bearhead_badge.png'
+// 品牌標：UNCAPPABLE 識別 v0.2 的 app icon（未封頂的 U）＋外框化字標。字標一律全大寫，不改成小寫。
+import brandIcon from '@/assets/brand/app-icon.svg'
+import brandWordmark from '@/assets/brand/wordmark.svg'
 
-// 導覽：單一項 { to, label, icon }；群組 { label, icon, children:[{ to, label }] }。
+// 導覽：單一項 { to, label, icon, roles? }；群組 { label, icon, roles?, children:[{ to, label, roles? }] }。
+// 一項／一組＝系統架構的一個模組；roles 照模組的角色，不寫＝大家都看得到。
 // 標籤設計上限：中文 6 字（側欄寬度就是抓這個預算 + logo 一起定的）。
-// 你的頁面照 intents/ 的頁面清單長出來後掛在這。
 const nav = [
-  { to: '/', label: '首頁', icon: Home },
+  { to: '/', label: '儀表板', icon: LayoutDashboard },
+  { label: '人事', icon: Users, roles: ['boss'], children: [{ to: '/employees', label: '員工' }] }, // 員工只有老闆
   { to: '/tasks', label: '背景任務', icon: ListChecks },
 ]
 
@@ -51,7 +53,7 @@ const isGroupActive = (item) => item.children.some((c) => isItemActive(c.to))
 
 // ── 群組展開狀態 ──
 // 開合只認 openGroups 這一個真相（不再用「active 子項」臨時算開，那會讓群組一離開就自動收、忽開忽關）。
-const openGroups = ref(new Set())
+const openGroups = ref(new Set(nav.filter((i) => i.children).map((i) => i.label))) // 預設全開，整張選單一眼看完
 const isGroupOpen = (item) => openGroups.value.has(item.label)
 function toggleGroup(item) {
   // 收合狀態下點群組 → 先把側欄展開，再打開該群組。
@@ -113,6 +115,12 @@ const status = ref('checking') // checking | ok | error
 // ── 使用者選單（顯示登入者、登出）──
 const session = useSession()
 const userMenuOpen = ref(false)
+// 側欄只列這個角色做得到的事
+// 管理員（系統架構・角色 admin）看得到全部
+const canSee = (roles) => !roles || session.user.value?.role === 'admin' || roles.includes(session.user.value?.role)
+const visibleNav = computed(() =>
+  nav.filter((i) => canSee(i.roles)).map((i) => (i.children ? { ...i, children: i.children.filter((c) => canSee(c.roles)) } : i)),
+)
 async function doLogout() {
   userMenuOpen.value = false
   await session.logout()
@@ -152,17 +160,18 @@ onBeforeUnmount(() => {
            整條側欄共用同一條「icon 軌」。寬度 w-44 是抓「6 字標籤 + 品牌字」的下限一起定的。 -->
       <RouterLink
         to="/"
-        title="lean-stack"
+        title="UNCAPPABLE"
+        aria-label="UNCAPPABLE 首頁"
         class="flex h-14 shrink-0 cursor-pointer items-center gap-3 overflow-hidden border-b border-border text-left transition-opacity hover:opacity-70"
         :class="expanded ? 'justify-start px-5' : 'justify-center'"
       >
-        <img :src="bearBadge" alt="lean-stack" class="size-8 shrink-0" />
-        <span v-show="expanded" class="whitespace-nowrap text-[15px] font-semibold text-foreground">lean-stack</span>
+        <img :src="brandIcon" alt="" class="size-7 shrink-0" />
+        <img v-show="expanded" :src="brandWordmark" alt="UNCAPPABLE" class="h-[13px] w-auto" />
       </RouterLink>
 
       <!-- Menu -->
       <nav class="flex flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto p-2">
-        <template v-for="item in nav" :key="item.label">
+        <template v-for="item in visibleNav" :key="item.label">
           <!-- 單一項 -->
           <RouterLink
             v-if="item.to"
@@ -172,8 +181,8 @@ onBeforeUnmount(() => {
               'flex w-full items-center rounded-md text-sm transition-colors',
               expanded ? 'gap-3 px-3 py-2' : 'justify-center px-0 py-2.5',
               isItemActive(item.to)
-                ? 'relative bg-muted font-medium text-foreground before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-primary'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                ? 'nav-on font-semibold'
+                : 'text-muted-foreground hover:bg-nav-hover hover:text-foreground',
             ]"
           >
             <component :is="item.icon" class="size-[18px] shrink-0" />
@@ -188,8 +197,8 @@ onBeforeUnmount(() => {
                 'flex w-full items-center rounded-md text-sm transition-colors',
                 expanded ? 'gap-3 px-3 py-2' : 'justify-center px-0 py-2.5',
                 isGroupActive(item)
-                  ? 'font-medium text-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                  ? ['font-semibold text-foreground hover:bg-nav-hover', !expanded && 'nav-on']
+                  : 'text-muted-foreground hover:bg-nav-hover hover:text-foreground',
               ]"
               @click="toggleGroup(item)"
             >
@@ -209,8 +218,8 @@ onBeforeUnmount(() => {
                 :class="[
                   'flex w-full items-center rounded-md py-2 pl-11 pr-3 text-left text-sm transition-colors',
                   isItemActive(child.to)
-                    ? 'relative bg-muted font-medium text-foreground before:absolute before:top-1/2 before:left-8 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-primary'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                    ? 'nav-on nav-on-child font-semibold'
+                    : 'text-muted-foreground hover:bg-nav-hover hover:text-foreground',
                 ]"
               >
                 <span class="whitespace-nowrap">{{ child.label }}</span>
@@ -220,7 +229,7 @@ onBeforeUnmount(() => {
         </template>
       </nav>
 
-      <div v-show="expanded" class="overflow-hidden p-4 text-xs whitespace-nowrap text-muted-foreground">lean-stack · 基礎骨架</div>
+      <div v-show="expanded" class="overflow-hidden p-4 font-mono text-[11px] tracking-wide whitespace-nowrap text-muted-foreground">BUILD. OWN. UNCAPPED.</div>
     </aside>
 
     <!-- ── 右側：頂部 bar + 內容 ─────────────────────── -->
@@ -272,7 +281,7 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <main ref="mainRef" class="main-content min-w-0 flex-1 overflow-auto p-5">
+      <main ref="mainRef" class="main-content min-w-0 flex-1 overflow-auto px-7 py-7">
         <slot />
       </main>
     </div>
@@ -283,9 +292,9 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* 內容區底色（暖奶油紙，比卡片深一點讓卡片浮起來）+ 暖捲軸。 */
+/* 內容區底色＝紙白（比卡片深一階，卡片才浮得起來）。 */
 .main-content {
-  background-color: #fbfcfe;
+  background-color: var(--background);
 }
 .main-content::-webkit-scrollbar {
   width: 4px;
@@ -302,6 +311,28 @@ onBeforeUnmount(() => {
 }
 nav::-webkit-scrollbar {
   width: 4px;
+}
+/* 作用中的選單：白側欄上一格淡鋼藍底＋深海軍藍字＋左邊細鋼藍條（token 在 index.css 的 --nav-*）。
+   不用黑（太重）、不用灰帶（像沒做完）。 */
+.nav-on {
+  position: relative;
+  background: var(--nav-active);
+  color: var(--nav-active-foreground);
+}
+.nav-on::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 18px;
+  width: 3px;
+  border-radius: 9999px;
+  background: var(--nav-active-bar);
+  transform: translateY(-50%);
+}
+.nav-on-child::before {
+  left: 2rem;
+  height: 14px;
 }
 nav::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.12);

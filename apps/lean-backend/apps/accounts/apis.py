@@ -5,6 +5,8 @@ from ninja import Router, Schema
 from ninja.errors import HttpError
 from ninja.security import django_auth
 
+from apps.staff.permissions import role_of
+
 # 門預設是關的：router 層掛 auth，之後新增的端點沒寫 auth 就是「要登入」。
 # 反過來寫（router 不掛、每支自己掛）漏一支就是公開端點，而且從 code 上看不出來——
 # 白名單漏列正是 ns-erp 2026-08-27 那顆 logout 匿名可打的成因。公開的只有下面兩支，
@@ -20,6 +22,7 @@ class LoginIn(Schema):
 class MeOut(Schema):
     username: str
     display_name: str
+    role: str | None = None   # 員工角色（boss／sales／accountant）；沒有員工資料就是 None
 
 
 @router.get('/csrf', auth=None)
@@ -48,4 +51,4 @@ def logout_view(request):
 
 @router.get('/me', response=MeOut)
 def me(request):
-    return {'username': request.user.username, 'display_name': request.user.shown_name}
+    return {'username': request.user.username, 'display_name': request.user.shown_name, 'role': role_of(request.user)}

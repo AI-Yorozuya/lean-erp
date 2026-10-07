@@ -7,6 +7,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import brandWordmark from '@/assets/brand/wordmark.svg'
+
+// 示範帳號只在本機開發顯示（seed_demo 建的假帳號），正式站不露。
+const isDev = import.meta.env.DEV
 
 const route = useRoute()
 const router = useRouter()
@@ -35,8 +39,9 @@ async function submit() {
   <div class="flex min-h-screen items-center justify-center bg-muted/40 p-6">
     <Card class="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>登入 lean-stack</CardTitle>
-        <CardDescription>本機開發預設帳號 dev / dev1234</CardDescription>
+        <img :src="brandWordmark" alt="UNCAPPABLE" class="mb-3 h-4 w-auto self-start" />
+        <CardTitle>登入</CardTitle>
+        <CardDescription v-if="isDev">本機示範帳號：admin（管理員）、boss（老闆）、sales（業務）、accountant（會計），密碼都是帳號加 1234</CardDescription>
       </CardHeader>
       <CardContent>
         <form class="flex flex-col gap-4" @submit.prevent="submit">

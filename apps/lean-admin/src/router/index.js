@@ -10,8 +10,12 @@ import { useSession } from '@/session'
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
-  { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
+  // 首頁＝儀表板，一開始是空的；系統長出來後放每天要看的數字（也可以照角色帶到各自的頁）
+  { path: '/', name: 'home', component: () => import('@/views/DashboardView.vue') },
   { path: '/tasks', name: 'tasks', component: () => import('@/views/BackgroundTaskView.vue') },
+  // meta.roles：哪些角色進得去；管理員哪頁都進得去。
+  // 人事：員工只有老闆（列表＋對話框，照 top-admin）
+  { path: '/employees', name: 'employees', component: () => import('@/views/EmployeeListView.vue'), meta: { roles: ['boss'] } },
   // 新頁面路由加在這（照 intents/ 的頁面清單逐頁長出來）
 ]
 
@@ -25,6 +29,10 @@ router.beforeEach(async (to) => {
   if (to.meta.public) return true
   const session = useSession()
   if (!(await session.ensure())) return { name: 'login', query: { next: to.fullPath } }
+  // 角色限定的頁（meta.roles）：不是這個角色就回首頁。真正擋的是後端，這裡只是不讓人走進一頁空白。
+  // 管理員（superuser）哪頁都進得去。
+  const role = session.user.value?.role
+  if (to.meta.roles && role !== 'admin' && !to.meta.roles.includes(role)) return { name: 'home' }
   return true
 })
 

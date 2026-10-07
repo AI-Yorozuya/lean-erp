@@ -12,6 +12,7 @@ from ninja import NinjaAPI
 from apps.accounts.apis import router as auth_router
 from apps.health.apis import router as health_router
 from apps.progress.apis import router as progress_router
+from apps.staff.apis import router as staff_router
 
 # title / version 會顯示在自動產生的 API 文件（/api/v1/docs）。
 api = NinjaAPI(title='lean-stack API', version='1.0.0')
@@ -23,3 +24,4 @@ api = NinjaAPI(title='lean-stack API', version='1.0.0')
 api.add_router('/health', health_router)      # 公開：存活檢查
 api.add_router('/auth', auth_router)          # 登入／登出／我是誰
 api.add_router('/progress', progress_router)  # 背景任務（要登入）
+api.add_router('/employees', staff_router)    # 員工（只有老闆）
