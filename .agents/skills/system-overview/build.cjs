@@ -693,7 +693,7 @@ const iBtns = r => { const fs = fnStateOf(r); if (r.num) return btn('定數字',
   if (r.eng) return btn('換做法', '這個工程決定我要換做法：', 1);
   return ''; };
 const askBtn = r => `<button type="button" class="ib" data-copy="${esc(`${iHead(r)}\n${r.num ? '這個數字我還沒定，先用什麼值做？' : r.top ? '這個功能做到哪？還有什麼要我決定的？' : r.eng ? '這個工程決定為什麼這樣做？另一種做法會怎樣？' : r.state === 'ok' ? '這一條當初為什麼這樣定？' : '這一條為什麼這樣推論？另一個做法會怎樣？'}`)}">問 AI</button>`;
-const tableBtns = r => r.state === 'ask' ? `<button type="button" class="ib pri qb">回答</button>` : r.top && fnStateOf(r) === 'built' ? iBtns(r) : '';
+const tableBtns = r => r.top && fnStateOf(r) === 'built' ? iBtns(r) : '';
 // 對話框的內容：一項一個 template，開的時候塞進去
 const iDialog = r => { const o = r.obj, st = r.st, w = o.why && typeof o.why === 'object' ? o.why : null, vs = verOf(r.code), fs = fnStateOf(r);
   const items = r.top ? infOf(st).filter(x => !x.top) : [];
@@ -702,7 +702,7 @@ const iDialog = r => { const o = r.obj, st = r.st, w = o.why && typeof o.why ===
 <h2 class="ds">${esc(iSay(r))}</h2>
 <dl class="dmeta">${st && !r.top ? `<dt>功能</dt><dd><a class="lnk" href="#/infer/${esc(st.id)}">${esc(storyShort(st))}</a><small class="dim2">${esc(storyText(st))}</small></dd>` : ''}${r.d ? `<dt>資料</dt><dd><a class="lnk" href="#/data/d-row-${esc(r.d.id)}">${esc(r.d.name)}</a></dd>` : ''}${r.state !== 'ok' && !r.num && !r.top ? `<dt>影響</dt><dd>${r.heavy ? '大：用的時候不會自己發現，或很多別的建立在它上面' : '小：用到覺得不對再講就好'}</dd>` : ''}${r.num || r.top ? '' : `<dt>守著</dt><dd>${r.guard ? `<span class="gd">AI 測試 <code>${esc(r.guard)}</code></span>` : '<span class="none">還沒有測試</span>'}${st && st.checked ? `<span class="gd">你走過這個功能（${esc(st.checked === true ? '' : st.checked)}）</span>` : ''}</dd>`}</dl>
 ${r.top ? `<section class="dsec"><h3>頁面</h3><div class="dpg"><p>${tryPages(st) || '<span class="none">—</span>'}</p><div class="dact">${fs === 'built' ? iBtns(r) : ''}${askBtn(r)}</div></div></section>` : ''}
-${r.top && items.length ? dSec('這個功能上的推論', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col><col class="c-kind"><col class="c-gd"><col class="c-act"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>內容</th><th>類型</th><th>守著</th><th class="c">操作</th></tr></thead><tbody>${items.map(x => `<tr data-open="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td>${esc(x.name)}</td><td class="c-kind">${iKind(x)}</td><td>${guardCell(x)}</td><td class="c-act"><button type="button" class="ic" title="檢視" aria-label="檢視" data-open="${esc(x.code)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg></button></td></tr>`).join('')}</tbody></table>`) : ''}
+${r.top && items.length ? dSec('這個功能上的推論', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col><col class="c-kind"><col class="c-gd"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>內容</th><th>類型</th><th>守著</th></tr></thead><tbody>${items.map(x => `<tr data-open="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td>${esc(x.name)}</td><td class="c-kind">${iKind(x)}</td><td>${guardCell(x)}</td></tr>`).join('')}</tbody></table>`) : ''}
 ${r.state === 'ask' ? dSec(r.num ? '要定什麼' : 'AI 為什麼拿不定', r.why ? `<p>${esc(r.why)}</p>` : '') : r.state === 'ai' && !r.eng && !r.top ? dSec('AI 為什麼這樣推論', r.why ? `<p>${esc(r.why)}</p>` : '') : r.state === 'ok' && r.origin === 'tried' && r.why && !r.eng ? dSec('AI 當初為什麼這樣推論', `<p>${esc(r.why)}</p>`) : r.top && r.why && r.state !== 'ok' ? dSec('AI 為什麼推論要有這個功能', `<p>${esc(r.why)}</p>`) : ''}
 ${r.alt ? dSec('另一個做法', `<p>${esc(r.alt.text || '')}</p>${r.alt.effect ? `<p class="dim">選它會怎樣：${esc(r.alt.effect)}</p>` : ''}`) : ''}
 ${w ? dSec('來龍去脈', `<dl class="idl">${Object.keys(WHY_LABEL).map(k => `<dt>${WHY_LABEL[k]}</dt><dd>${esc(w[k] || '')}</dd>`).join('')}</dl>`) : r.origin === 'dec' && o.tag ? dSec('怎麼決定的', `<p>${esc(o.tag)}</p>`) : ''}
@@ -717,7 +717,7 @@ const iRow = r => { const st = r.st, fs = fnStateOf(r);
 <td class="c-no">${esc(r.no)}</td><td class="c-st"><span class="qst st-${r.state}">${STATE[r.state]}</span></td>
 <td class="c-fn">${st ? `<a class="lnk fnn" href="#/infer/${esc(st.id)}" title="${esc(storyText(st))}">${esc(storyShort(st))}</a>` : '<span class="none">—</span>'}</td>
 <td class="c-say"><span class="qt${r.top ? ' top' : ''}">${esc(iSay(r))}</span>${r.top ? '' : r.origin ? `<small class="sub">${ORIGIN[r.origin]}</small>` : r.state !== 'ok' && !r.num ? `<small class="sub">影響${r.heavy ? '大' : '小'}${r.defer ? '・你說先不決定' : ''}</small>` : ''}</td>
-<td class="c-kind">${iKind(r)}</td><td class="c-gd">${guardCell(r)}</td><td class="c-ops"><span class="qa" hidden></span>${tableBtns(r)}</td><td class="c-act"><button type="button" class="ic qb" title="檢視" aria-label="檢視"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg></button></td></tr>`; };
+<td class="c-kind">${iKind(r)}</td><td class="c-gd">${guardCell(r)}</td><td class="c-ops"><span class="qa" hidden></span>${tableBtns(r)}</td></tr>`; };
 const TABS = [['all', '全部', INF.length], ['wait', '待你確認', WAIT, true], ['ask', STATE.ask, CERT.ask], ['ai', STATE.ai, CERT.ai], ['ok', STATE.ok, CERT.ok]];
 const inferView = `<section class="view fill" data-view="infer" data-title="推論管理" data-ask="">
 <div class="card certc"><div class="cert">
@@ -729,10 +729,10 @@ const inferView = `<section class="view fill" data-view="infer" data-title="推�
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
 <div class="tray" id="tray" hidden><button type="button" class="trn" id="trtoggle" aria-expanded="false"><b id="trn"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="bpri" id="trcopy">複製給 AI</button>
 <div class="trpop" id="trpop" hidden><ol id="trlist"></ol><div class="trf"><p>貼給 AI，它會寫回系統架構、加一版；重新整理這一頁，這些就會清掉。</p><button type="button" class="bout" id="trclear">全部清掉</button></div></div></div></div>
-<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-fn"><col class="c-say"><col class="c-kind"><col class="c-gd"><col class="c-ops"><col class="c-act"></colgroup>
-<thead><tr><th>編號</th><th>狀態</th><th>功能</th><th>內容</th><th>類型</th><th>守著</th><th>回答</th><th class="c">操作</th></tr></thead>
+<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-fn"><col class="c-say"><col class="c-kind"><col class="c-gd"><col class="c-ops"></colgroup>
+<thead><tr><th>編號</th><th>狀態</th><th>功能</th><th>內容</th><th>類型</th><th>守著</th><th>回答</th></tr></thead>
 <tbody>${INF_BY_ST.flatMap(x => x.rows).map(iRow).join('\n')}
-<tr class="qempty" hidden><td colspan="8">找不到符合的。</td></tr></tbody></table></div>
+<tr class="qempty" hidden><td colspan="7">找不到符合的。</td></tr></tbody></table></div>
 </div>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><button type="button" class="dlgx" id="dlgx" aria-label="關閉">✕</button><div class="dlgc" id="dlgc"></div>
 <div class="dlgf"><div class="qansw" id="qansw" hidden><label>寫一句</label><textarea rows="2"></textarea><div class="qbtns"><button type="button" class="bpri" data-ok>收進回答</button><button type="button" class="bout" data-cancel>取消</button></div></div><div class="dlgb" id="dlgb"></div></div></div></div>
@@ -921,13 +921,12 @@ tr.hit td{background:#fff7ed}
 .bpri{height:36px;padding:0 16px;border:1px solid var(--primary);border-radius:var(--r-md);background:var(--primary);color:var(--primary-foreground);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}.bpri:hover{opacity:.9}.bpri:disabled{opacity:.4;cursor:default}
 .qtw{flex:1;min-height:0;overflow:auto;margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg)}
 .qtw::-webkit-scrollbar{width:6px;height:6px}.qtw::-webkit-scrollbar-thumb{background:rgb(15 23 42/.35);border-radius:99px}
-table.qtbl{table-layout:fixed;clip-path:none;min-width:1120px}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
-col.c-no{width:60px}col.c-st{width:112px}col.c-fn{width:132px}col.c-kind{width:80px}col.c-gd{width:104px}col.c-ops{width:160px}col.c-act{width:56px}
+table.qtbl{table-layout:fixed;clip-path:none;min-width:1060px}tr.qi{cursor:pointer}tr.qi:hover td{background:var(--nav-hover)}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
+col.c-no{width:60px}col.c-st{width:112px}col.c-fn{width:132px}col.c-kind{width:80px}col.c-gd{width:104px}col.c-ops{width:160px}
 td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
 .qst{display:inline-flex;align-items:center;justify-content:center;width:88px;height:22px;font-size:12px;white-space:nowrap;border-radius:999px}.qst.st-ask{background:rgb(160 58 46/.1);color:var(--destructive)}.qst.st-ai{background:var(--muted);color:var(--muted-foreground)}.qst.st-ok{background:#e9f2ed;color:var(--green)}
 
 .qt{display:block;font-size:14px;font-weight:500;line-height:1.55}.qt.top{font-weight:600}tr.st-ok .qt{font-weight:400}tr.done .qt{color:var(--muted-foreground)}
-.ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:6px;background:none;color:var(--muted-foreground);cursor:pointer}.ic:hover{background:var(--muted);color:var(--foreground)}.ic svg{width:17px;height:17px}td.c-act,th.c-act{text-align:center}
 .fnn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 td.c-say .sub{margin-top:1px}td.c-kind{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
 .gd{display:inline-block;margin-right:8px;font-size:13px;color:var(--green);white-space:nowrap}.gd::before{content:"✓ "}
@@ -947,7 +946,7 @@ body.noscroll{overflow:hidden}
 .dsec{margin:0 var(--spacing-card) 12px;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden}.dsec h3{margin:0;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--table-head);font-size:12.5px;font-weight:600;color:var(--muted-foreground)}.dsec>p,.dsec>ol,.dsec>dl{margin:0;padding:10px 12px}.dsec p{font-size:14px;line-height:1.7}.dsec>p+p{padding-top:0}.dsec .dim{font-size:13px;color:var(--muted-foreground)}
 .dsec .idl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px;line-height:1.65}.dsec .idl dt{color:var(--muted-foreground);white-space:nowrap}.dsec .idl dd{margin:0}
 .dpg{display:flex;align-items:center;gap:12px;padding:10px 12px}.dpg p{flex:1;margin:0;padding:0;font-size:14px}.dact{display:flex;gap:8px}.dact .ib{min-width:72px;height:32px;padding:0 14px;font-size:14px}.dact .ib:last-child{margin-left:8px}
-.dsec>table.dtbl{margin:0;clip-path:none;table-layout:fixed;font-size:13.5px}.dtbl th,.dtbl td{border-right:0;vertical-align:middle;padding:7px 12px}.dtbl th{height:34px;font-size:12.5px}.dtbl tr:last-child td{border-bottom:0}.dtbl tbody tr[data-open]{cursor:pointer}.dtbl tbody tr[data-open]:hover td{background:var(--nav-hover)}.dtbl col.c-no{width:64px}.dtbl col.c-st{width:112px}.dtbl col.c-kind{width:84px}.dtbl col.c-gd{width:110px}.dtbl col.c-act{width:56px}.dtbl col.c-dt{width:110px}.dtbl td.c-act{text-align:center}
+.dsec>table.dtbl{margin:0;clip-path:none;table-layout:fixed;font-size:13.5px}.dtbl th,.dtbl td{border-right:0;vertical-align:middle;padding:7px 12px}.dtbl th{height:34px;font-size:12.5px}.dtbl tr:last-child td{border-bottom:0}.dtbl tbody tr[data-open]{cursor:pointer}.dtbl tbody tr[data-open]:hover td{background:var(--nav-hover)}.dtbl col.c-no{width:64px}.dtbl col.c-st{width:112px}.dtbl col.c-kind{width:84px}.dtbl col.c-gd{width:110px}.dtbl col.c-dt{width:110px}
 .dlist{padding-left:32px!important;font-size:14px;line-height:1.7}.dlist li{margin:3px 0}.dlist .qst{margin-right:8px;vertical-align:1px}.dlist .gd{margin-left:8px;font-size:12px}
 .dver{list-style:none;padding-left:12px!important}.dver li{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;margin:0 0 6px;font-size:13px}.dver b{font-weight:600}.dver span{color:var(--muted-foreground)}.dver p{margin:0;padding:0;font-size:13px}.dver small{display:block;color:var(--muted-foreground)}
 .dft{display:flex;align-items:center;gap:12px;margin:4px var(--spacing-card) 0;padding:6px 0 0;font-size:12px;color:var(--muted-foreground)}.dft .ib{margin-left:auto}
@@ -1144,7 +1143,7 @@ ${inferView}
       if(!tr.classList.contains('top')){ const t=document.getElementById('btn-'+tr.dataset.code); if(t) dlgb.appendChild(t.content.cloneNode(true)); dlgb.querySelectorAll('[data-ans]').forEach(b=>b.classList.toggle('on',!!a&&b.textContent===a.label)); } const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg; dlgb.appendChild(x); }
     function openDlg(tr){ cur=tr; const t=document.getElementById('dlg-'+tr.dataset.code); dlgc.innerHTML=''; dlgc.appendChild(t.content.cloneNode(true)); answ.hidden=true; ta.value=''; ta.classList.remove('need'); fillBtns(tr); dlg.hidden=false; document.body.classList.add('noscroll'); dlg.querySelector('.dlgbox').scrollTop=0; history.replaceState(null,'','#/infer/'+tab+'/'+tr.dataset.code); }
     function closeDlg(){ dlg.hidden=true; cur=null; document.body.classList.remove('noscroll'); history.replaceState(null,'','#/infer/'+tab); }
-    qcard.addEventListener('click',e=>{const b=e.target.closest('.qb'); if(b) openDlg(b.closest('tr'));});
+    qcard.addEventListener('click',e=>{ if(e.target.closest('button,a,input,textarea,label')) return; const tr=e.target.closest('tr.qi'); if(tr) openDlg(tr); });
     qcard.addEventListener('click',e=>{const a=e.target.closest('a.fnn'); if(!a) return; e.preventDefault(); const tr=rows.find(x=>x.dataset.code===a.getAttribute('href').slice(8)); if(tr) openDlg(tr);});
     document.getElementById('dlgx').onclick=closeDlg; dlg.addEventListener('click',e=>{if(e.target===dlg) closeDlg();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.hidden) closeDlg();});
