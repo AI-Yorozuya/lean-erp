@@ -391,12 +391,12 @@ INF_BY_ST.forEach(({ st, rows }) => rows.forEach((r, i) => { r.no = r.top ? Stri
 const nState = k => INF.filter(r => r.state === k).length;
 const CERT = { ok: nState('ok'), ai: nState('ai'), ask: nState('ask') };
 const fnBuilt = ST.filter(st => storyBuilt(st) && !st.checked), fnTodo = ST.filter(st => !storyBuilt(st) && !st.checked);
-const ACT = CERT.ask + fnBuilt.length;   // 要你動手的：選單上的數字
+const ACT = CERT.ask + fnBuilt.length;   // 待你確認的：選單上的數字
 const certBar = () => { const total = CERT.ok + CERT.ai + CERT.ask || 1;
   return `<div class="cert"><div class="certh"><b>你已確認 ${CERT.ok} 項</b><span>（${Math.round(CERT.ok / total * 100)}%）</span><small>AI 自行推論 ${CERT.ai} 項，AI 無法推論 ${CERT.ask} 項。你確認的越多，系統越穩。</small></div>
 <div class="bar">${[['ok', CERT.ok], ['ai', CERT.ai], ['ask', CERT.ask]].map(([k, n]) => n ? `<i class="b-${k}" style="flex:${n}" title="${STATE[k]} ${n} 項"></i>` : '').join('')}</div>
 <div class="lg">${[['ok'], ['ai'], ['ask']].map(([k]) => `<span><i class="b-${k}"></i>${STATE[k]}<b>${CERT[k]}</b></span>`).join('')}</div>
-<p class="certn">${ACT ? `要你動手的：${CERT.ask ? `${CERT.ask} 項 AI 無法推論，等你答` : ''}${CERT.ask && fnBuilt.length ? '；' : ''}${fnBuilt.length ? `${fnBuilt.length} 個功能做出來了，等你走一遍` : ''}。` : '沒有要你動手的。'}</p></div>`; };
+<p class="certn">${ACT ? `待你確認：${CERT.ask ? `${CERT.ask} 項 AI 無法推論，等你答` : ''}${CERT.ask && fnBuilt.length ? '；' : ''}${fnBuilt.length ? `${fnBuilt.length} 個功能做出來了，等你走一遍` : ''}。` : '沒有待你確認的。'}</p></div>`; };
 // 每個功能的小長條：底下的項目各是哪一種狀態
 const stBar = st => { const rs = infOf(st), c = k => rs.filter(r => r.state === k).length;
   return `<span class="mbar2">${['ok', 'ai', 'ask'].map(k => c(k) ? `<i class="b-${k}" style="flex:${c(k)}"></i>` : '').join('')}</span>`; };
@@ -668,54 +668,70 @@ const badRefs = J.releases.flatMap(r => (r.changes || []).filter(id => !resolveR
 if (badRefs.length) { console.error('版本紀錄有問題，不出頁：\n  ' + badRefs.join('\n  ')); process.exit(1); }
 const chg = id => { const x = resolveRef(id); return `<a class="act" href="${x.href}">${esc(x.label)}</a>`; };
 const LATEST_V = (J.releases.slice().sort((a, b) => (parseInt(String(b.v).replace(/\D/g, '')) || 0) - (parseInt(String(a.v).replace(/\D/g, '')) || 0))[0] || {}).v || '';
-// ── 推論管理：一個功能一張卡，卡裡一列一句、標它是哪一種狀態。人在這裡答（AI 無法推論的）和試（功能做出來了，走一遍）。
-//    網頁是靜態的，回答不改 json：按了先收進「你的回答」，一次複製給 AI；AI 照決定寫回模式寫回、加一版、重出這一頁 ──
+// ── 推論管理：照 ns-admin 產線管理頁的長法。上面一張狀況卡（確認率、待你確認幾項），下面頁籤＋一張表，一列一項；
+//    點那一句開對話框看全部、在對話框裡回答。網頁是靜態的，回答不改 json：先收進「你的回答」，一次複製給 AI ──
 const iHead = r => `${r.num ? '數值' : r.top ? `功能 ${r.no}` : r.eng ? `工程決定 ${r.no}` : r.state === 'ok' && r.origin === 'dec' ? `決定 ${r.no}` : `推論 ${r.no}`}：${r.top ? storyText(r.st) : r.name}（${r.code}）`;
-const iSay = r => r.top ? `要有這個功能` : r.name;
+const iSay = r => r.top ? storyText(r.st) : r.name;
+const iKind = r => r.top ? '功能' : r.num ? '數值' : r.eng ? '工程做法' : '業務邏輯';
+const fnStateOf = r => r.st ? storyState(r.st)[0] : 'todo';
+// 待你確認＝AI 無法推論的（等你答）＋做出來了、你還沒走過的功能那一列（等你走一遍）
+const isWait = r => r.state === 'ask' || (r.top && fnStateOf(r) === 'built');
+const WAIT = INF.filter(isWait).length;
 const verOf = code => J.releases.filter(x => (x.changes || []).includes(code)).slice().sort((a, b) => (parseInt(String(b.v).replace(/\D/g, '')) || 0) - (parseInt(String(a.v).replace(/\D/g, '')) || 0));
 const dSec = (h, body) => body ? `<section class="dsec"><h3>${h}</h3>${body}</section>` : '';
 const tryPages = st => storyPages(st).filter(p => p.kind !== 'widget').map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>`).join('、');
-const iDetail = r => { const o = r.obj, st = r.st, w = o.why && typeof o.why === 'object' ? o.why : null, vs = verOf(r.code);
-  return `<div class="idt" hidden><div class="idb">
-<dl class="dmeta">${r.d ? `<dt>資料</dt><dd><a class="lnk" href="#/data/d-row-${esc(r.d.id)}">${esc(r.d.name)}</a></dd>` : ''}${r.state !== 'ok' && !r.num ? `<dt>影響</dt><dd>${r.heavy ? '大：用的時候不會自己發現，或很多別的建立在它上面' : '小：用到覺得不對再講就好'}</dd>` : ''}${r.num ? '' : `<dt>守著</dt><dd>${r.guard ? `<span class="gd">AI 測試 <code>${esc(r.guard)}</code></span>` : '<span class="none">還沒有測試</span>'}${st && st.checked ? `<span class="gd">你走過這個功能（${esc(st.checked === true ? '' : st.checked)}）</span>` : ''}</dd>`}</dl>
-${r.state === 'ask' ? dSec(r.num ? '要定什麼' : 'AI 為什麼拿不定', r.why ? `<p>${esc(r.why)}</p>` : '') : r.state === 'ai' && !r.eng ? dSec('AI 為什麼這樣推論', r.why ? `<p>${esc(r.why)}</p>` : '') : r.state === 'ok' && r.origin === 'tried' && r.why && !r.eng ? dSec('AI 當初為什麼這樣推論', `<p>${esc(r.why)}</p>`) : ''}
+const guardCell = r => r.num ? '<span class="none">—</span>' : [r.guard ? `<span class="gd" title="${esc(r.guard)}">AI 測試</span>` : '', r.st && r.st.checked ? '<span class="gd">你走過</span>' : ''].filter(Boolean).join('') || '<span class="none">還沒有</span>';
+// 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句。表上和對話框裡都用
+const btn = (label, say, need) => `<button type="button" class="ib${need ? '' : ' pri'}" data-ans="${esc(say)}"${need ? ' data-need="1"' : ''}>${label}</button>`;
+const iBtns = r => { const fs = fnStateOf(r); if (r.num) return btn('定數字', '這個數字我定：', 1);
+  if (r.top) return fs === 'built' ? btn('走過了，都對', '走過了，都對。') + btn('不對', '不對：', 1) : '';
+  if (r.state === 'ask') return btn('照你的', '照你的。') + (r.alt && r.alt.text ? btn('選另一個做法', `選另一個做法：${r.alt.text}`) : '') + btn('我要改', '我要改成：', 1) + (r.defer ? '' : btn('先不決定', '先不決定，照你的建議先做。'));
+  if (fs === 'built') return btn('不對', '不對：', 1);
+  if (r.state === 'ok' && r.origin === 'dec') return btn('要改', '這個決定我要改成：', 1);
+  if (r.eng) return btn('換做法', '這個工程決定我要換做法：', 1);
+  return ''; };
+// 對話框的內容：一項一個 template，開的時候塞進去
+const iDialog = r => { const o = r.obj, st = r.st, w = o.why && typeof o.why === 'object' ? o.why : null, vs = verOf(r.code), fs = fnStateOf(r);
+  const items = r.top ? infOf(st).filter(x => !x.top) : [];
+  return `<template id="dlg-${esc(r.code)}">
+<div class="dlh"><span class="qst st-${r.state}">${STATE[r.state]}</span><span class="dno">${esc(r.no)}</span><span class="dk">${iKind(r)}</span>${r.origin ? `<span class="dk">${ORIGIN[r.origin]}</span>` : ''}${r.defer ? '<span class="dk">你說先不決定</span>' : ''}</div>
+<h2 class="ds">${esc(iSay(r))}</h2>
+<dl class="dmeta">${st && !r.top ? `<dt>功能</dt><dd><a class="lnk" href="#/story/story-${esc(st.id)}">${st.n}　${esc(storyText(st))}</a>${stChip(st)}</dd>` : r.top ? `<dt>狀態</dt><dd>${stChip(st)}${fs === 'built' ? '　做出來了，等你走一遍' : fs === 'done' ? '' : '　還沒做'}</dd><dt>用到的頁</dt><dd>${tryPages(st) || '<span class="none">—</span>'}</dd>` : ''}${r.d ? `<dt>資料</dt><dd><a class="lnk" href="#/data/d-row-${esc(r.d.id)}">${esc(r.d.name)}</a></dd>` : ''}${r.state !== 'ok' && !r.num && !r.top ? `<dt>影響</dt><dd>${r.heavy ? '大：用的時候不會自己發現，或很多別的建立在它上面' : '小：用到覺得不對再講就好'}</dd>` : ''}${r.num || r.top ? '' : `<dt>守著</dt><dd>${r.guard ? `<span class="gd">AI 測試 <code>${esc(r.guard)}</code></span>` : '<span class="none">還沒有測試</span>'}${st && st.checked ? `<span class="gd">你走過這個功能（${esc(st.checked === true ? '' : st.checked)}）</span>` : ''}</dd>`}</dl>
+${r.top && items.length ? dSec(fs === 'built' ? '走一遍要試的' : '這個功能上的推論', `<ol class="dlist">${items.map(x => `<li><span class="qst st-${x.state}">${STATE[x.state]}</span><a class="lnk" href="#/infer/${esc(x.code)}">${esc(x.name)}</a>${x.guard ? '<span class="gd">AI 測試</span>' : ''}</li>`).join('')}</ol>`) : ''}
+${r.state === 'ask' ? dSec(r.num ? '要定什麼' : 'AI 為什麼拿不定', r.why ? `<p>${esc(r.why)}</p>` : '') : r.state === 'ai' && !r.eng && !r.top ? dSec('AI 為什麼這樣推論', r.why ? `<p>${esc(r.why)}</p>` : '') : r.state === 'ok' && r.origin === 'tried' && r.why && !r.eng ? dSec('AI 當初為什麼這樣推論', `<p>${esc(r.why)}</p>`) : r.top && r.why && r.state !== 'ok' ? dSec('AI 為什麼推論要有這個功能', `<p>${esc(r.why)}</p>`) : ''}
 ${r.alt ? dSec('另一個做法', `<p>${esc(r.alt.text || '')}</p>${r.alt.effect ? `<p class="dim">選它會怎樣：${esc(r.alt.effect)}</p>` : ''}`) : ''}
 ${w ? dSec('來龍去脈', `<dl class="idl">${Object.keys(WHY_LABEL).map(k => `<dt>${WHY_LABEL[k]}</dt><dd>${esc(w[k] || '')}</dd>`).join('')}</dl>`) : r.origin === 'dec' && o.tag ? dSec('怎麼決定的', `<p>${esc(o.tag)}</p>`) : ''}
 ${o.check ? dSec('怎麼驗', `<p>${esc(o.check)}</p>`) : ''}
 ${o.kp ? dSec('對到的觀念', `<p>${esc(o.kp)}</p>`) : ''}
 ${vs.length ? dSec('演變', `<ol class="dver">${vs.map(x => `<li><b>${esc(x.v)}</b><span>${esc(x.date)}</span><p>${esc(x.what)}${x.why ? `<small>${esc(x.why)}</small>` : ''}</p></li>`).join('')}</ol>`) : ''}
 ${r.top && st && (cons[st.id] || []).length ? dSec('連帶加的', `<p class="dim">${(cons[st.id] || []).map(c => `<a class="lnk" href="${esc(c.href)}">${esc(c.text)}</a>`).join('；')}</p>`) : ''}
-<div class="dft"><code>${esc(r.code)}</code><a class="lnk" href="${esc(r.href)}">在系統架構上看</a><button type="button" class="ib" data-copy="${esc(`${iHead(r)}\n${r.num ? '這個數字我還沒定，先用什麼值做？' : r.eng ? '這個工程決定為什麼這樣做？另一種做法會怎樣？' : r.state === 'ok' ? '這一條當初為什麼這樣定？' : '這一條為什麼這樣推論？另一個做法會怎樣？'}`)}">問 AI</button></div>
-<div class="qansw" hidden><label>寫一句</label><textarea rows="2"></textarea><div class="qbtns"><button type="button" class="bpri" data-ok>收進回答</button><button type="button" class="bout" data-cancel>取消</button></div></div>
-</div></div>`; };
-// 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句。網頁不改 json，收進「你的回答」
-const btn = (label, say, need) => `<button type="button" class="ib${need ? '' : ' pri'}" data-ans="${esc(say)}"${need ? ' data-need="1"' : ''}>${label}</button>`;
-const iBtns = (r, fnState) => { if (r.num) return btn('定數字', '這個數字我定：', 1);
-  if (r.state === 'ask') return btn('照你的', '照你的。') + (r.alt && r.alt.text ? btn('選另一個做法', `選另一個做法：${r.alt.text}`) : '') + btn('我要改', '我要改成：', 1) + (r.defer ? '' : btn('先不決定', '先不決定，照你的建議先做。'));
-  if (fnState === 'built') return btn('不對', '不對：', 1);
-  if (r.state === 'ok' && r.origin === 'dec') return btn('要改', '這個決定我要改成：', 1);
-  if (r.eng) return btn('換做法', '這個工程決定我要換做法：', 1);
-  return ''; };
-const iRow = (r, fnState) => `<li class="qi st-${r.state}" data-code="${esc(r.code)}" data-head="${esc(iHead(r))}" data-q="${esc([r.no, iSay(r), r.name, r.code, r.d ? r.d.name : ''].join(' ').toLowerCase())}">
-<div class="qr"><span class="qst">${STATE[r.state]}</span><span class="qno">${esc(r.no)}</span><button type="button" class="qb"><span class="qt">${esc(iSay(r))}</span><span class="qm">${[r.top ? '' : r.eng ? '工程做法' : '業務邏輯', r.origin ? ORIGIN[r.origin] : '', r.state !== 'ok' && !r.num ? (r.heavy ? '影響大' : '影響小') : '', r.defer ? '你說先不決定' : '', r.guard ? '✓ AI 測試' : ''].filter(Boolean).map(esc).join('・')}</span></button><span class="qa" hidden></span><span class="qops">${iBtns(r, fnState)}</span></div>
-${iDetail(r)}</li>`;
-const fnCard = st => { const [k, t] = storyState(st), rows = infOf(st), ask = rows.filter(r => r.state === 'ask').length;
-  const lead = k === 'built' ? `<p class="qlead"><b>做出來了，請你走一遍。</b>從${tryPages(st) || '真的系統'}開始，底下每一條照著做一次：對的不用動，不對的按「不對」寫一句；${ask ? `${ask} 項 AI 無法推論的先答；` : ''}全部對了按「走過了，都對」。</p>`
-    : k === 'todo' ? `<p class="qlead">${ask ? `<b>還沒做。</b>開工前 AI 會問你底下 ${ask} 項 AI 無法推論的；想先答，按那一列的鈕。` : '<b>還沒做。</b>沒有要你先答的；做出來再請你走一遍。'}</p>`
-    : `<p class="qlead"><b>你驗過了。</b>要改哪一條，展開那一列按「問 AI」。</p>`;
-  return `<details class="card fncard st-${k}" id="fn-${esc(st.id)}" data-st="${esc(st.id)}" data-q="${esc(storyText(st).toLowerCase())}"${k === 'done' ? '' : ' open'}><summary><i class="sn">${st.n}</i><span class="fnt">${esc(storyText(st))}</span>${stChip(st)}${stBar(st)}<span class="fnc">${rows.length} 項</span></summary>
-<div class="fnb">${lead}<ul class="qlist">${rows.map(r => iRow(r, k)).join('')}</ul>
-${k === 'built' ? `<div class="fnf"><button type="button" class="bpri" data-fnok="功能 ${st.n}：${esc(storyText(st))}（${esc(st.id)}）">走過了，都對</button><small>按了收進「你的回答」，AI 會把這個功能標成你驗過，上面 AI 推論的都轉成你已確認。</small></div>` : ''}</div></details>`; };
-const orphan = INF.filter(r => !r.st);
-const inferView = `<section class="view" data-view="infer" data-title="推論管理" data-ask="">
-<div class="card certc">${certBar()}</div>
-<div class="qtool" data-ver="${esc(LATEST_V)}" data-sys="${esc(J.system.name)}"><div class="srch"><input type="search" id="qsearch" placeholder="找功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
-<div class="qflt"><button type="button" class="fchip on" data-f="">全部</button><button type="button" class="fchip" data-f="act">要你動手的 <b>${ACT}</b></button><button type="button" class="fchip" data-f="ask">AI 無法推論 <b>${CERT.ask}</b></button><button type="button" class="fchip" data-f="ai">AI 自行推論 <b>${CERT.ai}</b></button></div>
+<div class="dft"><code>${esc(r.code)}</code><a class="lnk" href="${esc(r.href)}">在系統架構上看</a><button type="button" class="ib" data-copy="${esc(`${iHead(r)}\n${r.num ? '這個數字我還沒定，先用什麼值做？' : r.top ? '這個功能做到哪？還有什麼要我決定的？' : r.eng ? '這個工程決定為什麼這樣做？另一種做法會怎樣？' : r.state === 'ok' ? '這一條當初為什麼這樣定？' : '這一條為什麼這樣推論？另一個做法會怎樣？'}`)}">問 AI</button></div>
+</template>`; };
+const iRow = r => { const st = r.st, fs = fnStateOf(r);
+  return `<tr class="qi st-${r.state}${isWait(r) ? ' wait' : ''}${r.top ? ' top' : ''}" data-code="${esc(r.code)}" data-head="${esc(iHead(r))}" data-q="${esc([r.no, iSay(r), r.code, st ? storyText(st) : '', r.d ? r.d.name : '', iKind(r)].join(' ').toLowerCase())}">
+<td class="c-no">${esc(r.no)}</td><td class="c-st">${r.top ? stChip(st) : `<span class="qst st-${r.state}">${STATE[r.state]}</span>`}</td>
+<td class="c-fn">${st && !r.top ? `<span class="fnn" title="${esc(storyText(st))}"><i class="sn">${st.n}</i>${esc(st.text)}</span>` : r.top ? '<span class="none">（功能本身）</span>' : '<span class="none">—</span>'}</td>
+<td class="c-say"><button type="button" class="qb" title="看全部">${esc(iSay(r))}</button>${r.origin ? `<small class="sub">${ORIGIN[r.origin]}${r.state !== 'ok' ? '' : ''}</small>` : r.state !== 'ok' && !r.num && !r.top ? `<small class="sub">影響${r.heavy ? '大' : '小'}${r.defer ? '・你說先不決定' : ''}</small>` : ''}</td>
+<td class="c-kind">${iKind(r)}</td><td class="c-gd">${guardCell(r)}</td><td class="c-ops"><span class="qa" hidden></span>${iBtns(r)}</td></tr>`; };
+const TABS = [['all', '全部', INF.length], ['wait', '待你確認', WAIT, true], ['ask', STATE.ask, CERT.ask], ['ai', STATE.ai, CERT.ai], ['ok', STATE.ok, CERT.ok]];
+const inferView = `<section class="view fill" data-view="infer" data-title="推論管理" data-ask="">
+<div class="card certc"><div class="cert">
+<div class="certrow"><div class="certp"><div class="pbar"><i style="width:${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%"><b>${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%</b></i></div><h3>你已確認 ${CERT.ok} 項，共 ${CERT.ok + CERT.ai + CERT.ask} 項</h3><small>你確認的越多，系統越穩。</small></div>
+<div class="certn2"><div class="cn"><b>待你確認</b><h2 class="hot">${WAIT}</h2><small>${CERT.ask} 項等你答，${fnBuilt.length} 個功能等你走一遍</small></div><div class="cn"><b>${STATE.ai}</b><h2>${CERT.ai}</h2><small>做出來你試</small></div><div class="cn"><b>${STATE.ok}</b><h2>${CERT.ok}</h2><small>你講的、你決定的、你試過的</small></div></div></div>
+</div></div>
+<div class="card qcard" data-ver="${esc(LATEST_V)}" data-sys="${esc(J.system.name)}">
+<div class="tabs" role="tablist">${TABS.map(([k, t, n, hot]) => `<button type="button" role="tab" class="tab" data-tab="${k}">${t}<span class="${hot && n ? 'pill' : 'cnt'}">${n}</span></button>`).join('')}</div>
+<div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
 <div class="tray" id="tray" hidden><button type="button" class="trn" id="trtoggle" aria-expanded="false"><b id="trn"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="bpri" id="trcopy">複製給 AI</button>
 <div class="trpop" id="trpop" hidden><ol id="trlist"></ol><div class="trf"><p>貼給 AI，它會寫回系統架構、加一版；重新整理這一頁，這些就會清掉。</p><button type="button" class="bout" id="trclear">全部清掉</button></div></div></div></div>
-${J.modules.map(m => { const ss = ST.filter(st => storyModule(st) === m); return ss.length ? `<h3 class="qmh" data-m="${esc(m.id)}">${esc(m.name)}</h3>${ss.map(fnCard).join('\n')}` : ''; }).join('\n')}
-${orphan.length ? `<details class="card fncard" open><summary><span class="fnt">不屬於單一功能</span><span class="fnc">${orphan.length} 項</span></summary><div class="fnb"><ul class="qlist">${orphan.map(r => iRow(r, 'todo')).join('')}</ul></div></details>` : ''}
-<p class="qempty" id="qempty" hidden>找不到符合的。</p>
+<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-fn"><col class="c-say"><col class="c-kind"><col class="c-gd"><col class="c-ops"></colgroup>
+<thead><tr><th>編號</th><th>狀態</th><th>功能</th><th>內容</th><th>類型</th><th>守著</th><th>回答</th></tr></thead>
+<tbody>${INF_BY_ST.flatMap(x => x.rows).map(iRow).join('\n')}
+<tr class="qempty" hidden><td colspan="7">找不到符合的。</td></tr></tbody></table></div>
+</div>
+<div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><button type="button" class="dlgx" id="dlgx" aria-label="關閉">✕</button><div class="dlgc" id="dlgc"></div>
+<div class="dlgf"><div class="qansw" id="qansw" hidden><label>寫一句</label><textarea rows="2"></textarea><div class="qbtns"><button type="button" class="bpri" data-ok>收進回答</button><button type="button" class="bout" data-cancel>取消</button></div></div><div class="dlgb" id="dlgb"></div></div></div></div>
+${INF.map(iDialog).join('\n')}
 </section>`;
 
 const releasesView = `<section class="view" data-view="releases" data-title="版本" data-sub="" data-ask="這一頁拿來問：這一版為什麼要改？改了之後哪些功能受影響？" hidden>
@@ -884,55 +900,59 @@ th{white-space:nowrap;color:var(--muted-foreground);font-weight:500;font-size:13
 td.key{white-space:nowrap;font-weight:500}td.code{font:12px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground);white-space:nowrap}td.grp{white-space:nowrap}td.c,th.c{text-align:center}td code{margin-left:8px;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground);font-weight:400;white-space:nowrap}td.nowrap{white-space:nowrap}a.proto,span.built{margin-left:8px;font-size:12px;font-weight:400;color:var(--muted-foreground);white-space:nowrap}a.proto{text-decoration:underline;text-underline-offset:3px}a.proto:hover{color:var(--foreground)}td.say{font-weight:500;min-width:220px}.alt{margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)}
 tr.hit td{background:#fff7ed}
 @media (max-width:767px){.shell{flex-direction:column;height:auto;overflow:visible}aside{width:auto;border-right:0;border-bottom:1px solid var(--border)}nav{flex-direction:row;flex-wrap:wrap}nav .navg,nav .navc,nav .navg.open .navc{display:contents}nav .navh{display:none}nav a{padding:8px 12px}nav a.on::before{display:none}main{overflow:visible}.ent.linked{grid-template-columns:1fr}header .sub{display:none}}
-.card.certc{padding:20px var(--spacing-card);margin:0 0 12px}
-.cert .certh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}.cert .certh b{font-size:17px;font-weight:700}.cert .certh span{font-size:14px;color:var(--muted-foreground)}.cert .certh small{flex-basis:100%;font-size:13px;color:var(--muted-foreground)}
-.cert .bar{display:flex;gap:2px;height:10px;margin:12px 0 10px;border-radius:999px;overflow:hidden;background:var(--muted)}.cert .bar i{display:block;min-width:4px}
-.b-ok{background:#17191f}.b-ai{background:#c9ced6}.b-ask{background:var(--destructive)}
-.cert .lg{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--muted-foreground)}.cert .lg span{display:inline-flex;align-items:center;gap:6px}.cert .lg i{width:10px;height:10px;border-radius:3px}.cert .lg b{color:var(--foreground);font-weight:600}
-.cert .certn{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:14px}
-.ovs{margin:18px 0 8px;font-size:14px;font-weight:600;color:var(--muted-foreground)}
-.mbar2{display:flex;gap:1px;width:72px;height:6px;border-radius:99px;overflow:hidden;background:var(--muted)}.mbar2 i{display:block}
-.qtool{position:relative;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
-.srch{display:flex;width:288px}.srch input{flex:1;min-width:0;height:36px;padding:0 12px;border:1px solid var(--input);border-right:0;border-radius:var(--r-md) 0 0 var(--r-md);background:var(--card);font:inherit;font-size:14px;color:var(--foreground);outline:none}.srch input:focus-visible{border-color:#777d85;box-shadow:0 0 0 3px rgb(119 125 133/.2)}
+.card.certc{flex:none;padding:18px var(--spacing-card);margin:0 0 12px}
+.certrow{display:flex;align-items:center;gap:32px;flex-wrap:wrap}
+.certp{flex:1;min-width:280px}.certp h3{margin:10px 0 2px;font-size:16px;font-weight:600}.certp small{font-size:13px;color:var(--muted-foreground)}
+.pbar{height:20px;border-radius:999px;background:var(--muted);overflow:hidden}.pbar i{display:flex;align-items:center;justify-content:flex-end;height:100%;min-width:44px;padding-right:8px;border-radius:999px;background:var(--green)}.pbar b{font-size:12px;font-weight:600;color:#fff;font-style:normal}
+.certn2{display:flex}.cn{display:flex;flex-direction:column;align-items:flex-end;padding:0 28px;border-left:1px solid var(--border)}.cn:last-child{padding-right:4px}.cn b{font-size:13px;font-weight:600;color:var(--muted-foreground)}.cn h2{margin:2px 0 0;font-size:28px;line-height:1.1;font-weight:700}.cn h2.hot{color:var(--destructive)}.cn small{font-size:12px;color:var(--muted-foreground);white-space:nowrap}
+.card.qcard{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}.qcard>.tabs{flex:none;margin:0;gap:0;overflow-x:auto;scrollbar-width:none}
+.tab .pill{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:rgb(160 58 46/.1);color:var(--destructive);font-size:11px;font-weight:600;line-height:1}.tab.on .pill{background:var(--nav-active-bar);color:#fff}
+.tab .cnt{font-size:13px;font-weight:400;color:var(--muted-foreground)}
+.qtool{flex:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px var(--spacing-card) 12px}
+.srch{display:flex;width:320px}.srch input{flex:1;min-width:0;height:36px;padding:0 12px;border:1px solid var(--input);border-right:0;border-radius:var(--r-md) 0 0 var(--r-md);background:var(--card);font:inherit;font-size:14px;color:var(--foreground);outline:none}.srch input:focus-visible{border-color:#777d85;box-shadow:0 0 0 3px rgb(119 125 133/.2)}
 .srch span{display:grid;place-items:center;width:36px;height:36px;border-radius:0 var(--r-md) var(--r-md) 0;background:var(--primary);color:var(--primary-foreground)}.srch svg{width:16px;height:16px}
-.qflt{display:flex;gap:6px;flex-wrap:wrap}.fchip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--input);border-radius:999px;background:var(--card);font:inherit;font-size:13px;color:var(--muted-foreground);cursor:pointer}.fchip b{font-weight:600;color:var(--foreground)}.fchip:hover{background:var(--muted)}.fchip.on{background:var(--nav-active);border-color:var(--nav-active-bar);color:var(--nav-active-foreground)}.fchip.on b{color:inherit}
 .bout{height:36px;padding:0 14px;border:1px solid var(--input);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:14px;color:var(--foreground);cursor:pointer;white-space:nowrap}.bout:hover{background:var(--muted)}
-.qmh{margin:20px 0 8px;font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--muted-foreground)}.qmh[hidden]{display:none}.qmh:first-of-type{margin-top:4px}
-.fncard{margin:0 0 12px;overflow:visible}.fncard[hidden]{display:none}
-.fncard summary{display:flex;align-items:center;gap:10px;padding:14px var(--spacing-card);cursor:pointer;list-style:none}.fncard summary::-webkit-details-marker{display:none}.fncard summary::before{content:"";width:0;height:0;border:5px solid transparent;border-left:6px solid var(--muted-foreground);transition:transform .15s}.fncard[open] summary::before{transform:rotate(90deg)}
-.fncard summary .sn{margin:0}.fnt{font-size:15px;font-weight:600;flex:1;min-width:0}.fnc{font-size:12px;color:var(--muted-foreground);white-space:nowrap}.fncard summary .st{margin:0}
-.fnb{border-top:1px solid var(--border);padding:12px var(--spacing-card) var(--spacing-card)}
-.qlead{margin:0 0 12px;font-size:14px;line-height:1.7;color:var(--muted-foreground)}.qlead b{color:var(--foreground)}.st-done .qlead{margin-bottom:8px}
-.qlist{margin:0;padding:0;list-style:none;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.qi{margin:0}.qi+.qi{border-top:1px solid var(--border)}
-.qr{display:grid;grid-template-columns:92px 44px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 12px;background:var(--card)}.qi:hover .qr{background:var(--nav-hover)}.qi.open .qr{background:var(--nav-active)}
-.qst{font-size:12px;white-space:nowrap;padding:2px 8px;border-radius:999px;text-align:center}.st-ask .qst{background:rgb(160 58 46/.1);color:var(--destructive)}.st-ai .qst{background:var(--muted);color:var(--muted-foreground)}.st-ok .qst{background:#e9f2ed;color:var(--green)}
-.qno{font-size:12px;color:var(--muted-foreground);white-space:nowrap}
-.qb{display:block;min-width:0;padding:2px 0;border:0;background:none;font:inherit;text-align:left;color:var(--foreground);cursor:pointer}.qt{display:block;font-size:14px;font-weight:500;line-height:1.55}.st-ok .qt{font-weight:400}.qb:hover .qt{text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
-.qm{display:block;margin-top:1px;font-size:12px;color:var(--muted-foreground)}
-.qa{padding:2px 8px;border-radius:999px;background:#e9f2ed;color:var(--green);font-size:12px;white-space:nowrap}.qa[hidden]{display:none}.qi.done .qt{color:var(--muted-foreground)}
-.qops{display:flex;gap:6px;justify-content:flex-end;white-space:nowrap}
+.qtw{flex:1;min-height:0;overflow:auto;margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg)}
+.qtw::-webkit-scrollbar{width:6px;height:6px}.qtw::-webkit-scrollbar-thumb{background:rgb(15 23 42/.35);border-radius:99px}
+table.qtbl{table-layout:fixed;clip-path:none;min-width:900px}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
+col.c-no{width:64px}col.c-st{width:112px}col.c-fn{width:200px}col.c-kind{width:84px}col.c-gd{width:120px}col.c-ops{width:260px}
+td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
+.qst{display:inline-block;font-size:12px;white-space:nowrap;padding:2px 8px;border-radius:999px}.qst.st-ask{background:rgb(160 58 46/.1);color:var(--destructive)}.qst.st-ai{background:var(--muted);color:var(--muted-foreground)}.qst.st-ok{background:#e9f2ed;color:var(--green)}
+td.c-fn{font-size:13px}.fnn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fnn .sn{margin-right:6px}td.c-st .st{margin:0}
+.qb{display:block;width:100%;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:500;line-height:1.55;text-align:left;color:var(--foreground);cursor:pointer}.qb:hover{text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}tr.top .qb{font-weight:600}tr.st-ok .qb{font-weight:400}tr.done .qb{color:var(--muted-foreground)}
+td.c-say .sub{margin-top:1px}td.c-kind{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
+.gd{display:inline-block;margin-right:8px;font-size:13px;color:var(--green);white-space:nowrap}.gd::before{content:"✓ "}
+td.c-ops{white-space:nowrap}td.c-ops .ib{margin-right:6px}
+.qa{display:inline-block;margin-right:8px;padding:2px 8px;border-radius:999px;background:#e9f2ed;color:var(--green);font-size:12px;white-space:nowrap}.qa[hidden]{display:none}
 .ib{height:28px;padding:0 10px;border:1px solid var(--input);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:13px;color:var(--foreground);cursor:pointer;white-space:nowrap}.ib:hover{background:var(--muted)}.ib.pri{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}.ib.pri:hover{opacity:.9}
-.idt{background:var(--nav-active);padding:0 12px 12px 148px}.idt[hidden]{display:none}.idb{padding:14px 16px 10px;border:1px solid var(--card-border);border-radius:var(--r-md);background:var(--card)}
-.dmeta{margin:0 0 6px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;line-height:1.6}.dmeta dt{color:var(--muted-foreground);white-space:nowrap}.dmeta dd{margin:0}.dmeta code{font-size:12px}.dmeta:empty{display:none}
-.gd{display:inline-block;margin-right:10px;color:var(--green)}.gd::before{content:"✓ "}
+tr.qempty td{padding:40px 12px;text-align:center;color:var(--muted-foreground)}
+body.noscroll{overflow:hidden}
+.dlg{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:48px 16px;background:rgb(23 25 31/.45);overflow:auto}.dlg[hidden]{display:none}
+.dlgbox{position:relative;width:min(760px,100%);max-height:calc(100vh - 96px);display:flex;flex-direction:column;border-radius:var(--r-xl,10px);background:var(--card);box-shadow:0 24px 64px -12px rgb(16 24 40/.4)}
+.dlgx{position:absolute;right:12px;top:12px;z-index:2;width:32px;height:32px;border:0;border-radius:99px;background:none;color:var(--muted-foreground);cursor:pointer;font-size:14px}.dlgx:hover{background:var(--muted);color:var(--foreground)}
+.dlgc{flex:1;min-height:0;overflow:auto;padding:22px 26px 10px}
+.dlh{display:flex;align-items:center;gap:8px;padding-right:36px;font-size:12px;color:var(--muted-foreground)}.dno{font-weight:600;color:var(--foreground)}.dk{padding:1px 8px;border-radius:999px;border:1px solid var(--border)}
+.ds{margin:10px 0 14px;font-size:18px;font-weight:600;line-height:1.55;letter-spacing:-.005em}
+.dmeta{margin:0 0 6px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;line-height:1.6}.dmeta dt{color:var(--muted-foreground);white-space:nowrap}.dmeta dd{margin:0}.dmeta code{font-size:12px}.dmeta .st{margin-left:8px}
 .dsec{padding:10px 0;border-top:1px solid var(--border)}.dsec h3{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--muted-foreground)}.dsec p{margin:0;font-size:14px;line-height:1.7}.dsec p+p{margin-top:4px}.dsec .dim{font-size:13px;color:var(--muted-foreground)}
 .dsec .idl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.6}.dsec .idl dt{color:var(--muted-foreground);white-space:nowrap}.dsec .idl dd{margin:0}
+.dlist{margin:0;padding:0 0 0 20px;font-size:14px;line-height:1.7}.dlist li{margin:2px 0}.dlist .qst{margin-right:8px;vertical-align:1px}.dlist .gd{margin-left:8px;font-size:12px}
 .dver{margin:0;padding:0;list-style:none}.dver li{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;margin:0 0 6px;font-size:13px}.dver b{font-weight:600}.dver span{color:var(--muted-foreground)}.dver p{margin:0;font-size:13px}.dver small{display:block;color:var(--muted-foreground)}
-.dft{display:flex;align-items:center;gap:12px;padding:10px 0 2px;border-top:1px solid var(--border);font-size:12px;color:var(--muted-foreground)}.dft .ib{margin-left:auto}
-.qansw{margin-top:10px;padding:12px 14px;border:1px solid var(--input);border-radius:var(--r-md);background:var(--table-head)}.qansw[hidden]{display:none}.qansw label{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.dft{display:flex;align-items:center;gap:12px;padding:10px 0 4px;border-top:1px solid var(--border);font-size:12px;color:var(--muted-foreground)}.dft .ib{margin-left:auto}
+.dlgf{flex:none;padding:14px 26px 18px;border-top:1px solid var(--border);background:var(--table-head);border-radius:0 0 var(--r-xl,10px) var(--r-xl,10px)}
+.dlgb{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.dlgb .ib{height:34px;padding:0 14px;font-size:14px}.dlgb .bout{margin-left:auto;height:34px}.qcur{flex-basis:100%;font-size:13px;color:var(--green)}
+.qansw{margin:0 0 12px}.qansw[hidden]{display:none}.qansw label{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
 .qansw textarea{display:block;width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--input);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:14px;line-height:1.6;color:var(--foreground);resize:vertical;outline:none}.qansw textarea:focus-visible{border-color:#777d85;box-shadow:0 0 0 3px rgb(119 125 133/.2)}.qansw textarea.need{border-color:var(--destructive);box-shadow:0 0 0 3px rgb(160 58 46/.12)}
 .qbtns{display:flex;gap:8px;margin-top:8px}.qbtns .bpri,.qbtns .bout{height:32px;font-size:13px}
-.fnf{display:flex;align-items:center;gap:12px;margin-top:12px}.fnf small{font-size:12px;color:var(--muted-foreground)}.fnf .bpri:disabled{opacity:.5;cursor:default}
-.qempty{margin:0;padding:40px 12px;text-align:center;color:var(--muted-foreground);border:1px dashed var(--border);border-radius:var(--r-lg)}.qempty[hidden]{display:none}
 .tray{position:relative;display:flex;align-items:center;gap:8px;margin-left:auto}.tray[hidden]{display:none}
 .trn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 14px;border:1px solid #cfe0d6;border-radius:var(--r-md);background:#eef6f1;color:var(--green);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}.trn b{font-weight:600}.trn svg{width:14px;height:14px}.trn[aria-expanded="true"] svg{transform:rotate(180deg)}
 .trpop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(520px,calc(100vw - 32px));padding:14px;border:1px solid var(--card-border);border-radius:var(--r-lg);background:var(--card);box-shadow:0 12px 32px -8px rgb(16 24 40/.28)}.trpop[hidden]{display:none}
 .trpop ol{margin:0;padding:0 0 0 20px;max-height:50vh;overflow:auto;font-size:13px}.trpop li{position:relative;margin:0 0 10px;padding-right:28px}.trpop li b{font-weight:500}.trpop li p{margin:2px 0 0;color:var(--green)}
 .trx{position:absolute;right:0;top:0;width:22px;height:22px;border:0;border-radius:99px;background:none;color:var(--muted-foreground);cursor:pointer}.trx:hover{background:var(--muted)}
 .trf{display:flex;align-items:center;gap:12px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border)}.trf p{flex:1;margin:0;font-size:12px;color:var(--muted-foreground)}.trf .bout{height:30px;font-size:13px}
+.mbar2{display:none}
 .toast{bottom:auto;top:72px}
-@media (max-width:999px){.qr{grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto auto}.qops{grid-column:1/-1;justify-content:flex-start}.qa{grid-column:1/-1;justify-self:start}.idt{padding-left:12px}}
-@media (max-width:767px){main{padding:16px}.card.certc{padding:16px}.srch{width:100%}.srch input,.qansw textarea{font-size:16px}.fncard summary{padding:12px 16px;flex-wrap:wrap}.fnb{padding:12px 16px 16px}.mbar2{display:none}.tray{margin-left:0}header{display:none}}
+@media (max-width:767px){main{padding:16px}.card.certc{padding:16px}.certrow{gap:16px}.certn2{width:100%;justify-content:space-between}.cn{padding:0 12px;align-items:flex-start;border-left:0}.cn small{white-space:normal}.srch{width:100%}.srch input,.qansw textarea{font-size:16px}.qtool{padding:12px 16px}.qtw{margin:0 16px 16px}.tray{margin-left:0}.dlg{padding:0}.dlgbox{max-height:100vh;height:100vh;border-radius:0}.dlgc{padding:20px 16px 8px}.dlgf{padding:12px 16px 16px;border-radius:0}header{display:none}}
 `;
 
 const ICON = {
@@ -1009,7 +1029,7 @@ ${inferView}
     if(ITABS.includes(p[0])) p[0]='infer';
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
     ptitle.textContent=v.dataset.title||''; pask.textContent=v.dataset.ask||''; pask.hidden=!v.dataset.ask;
-    if(v.dataset.view==='infer'&&window.inferRoute) window.inferRoute(p[1]);
+    if(v.dataset.view==='infer'&&window.inferRoute) window.inferRoute(p[1],p[2]);
     views.forEach(x=>x.hidden=x!==v);
     navs.forEach(a=>a.classList.toggle('on',a.dataset.nav===v.dataset.view));
     document.querySelectorAll('nav .navg').forEach(g=>{const on=!!g.querySelector('a.on'); g.classList.toggle('has-on',on); if(on) g.classList.add('open');});
@@ -1079,52 +1099,53 @@ ${inferView}
     const old=()=>{const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');done();}catch(x){} a.remove();};
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,old); else old(); }
   document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]'); if(!b) return; e.stopPropagation(); copyText(b.dataset.copy);});
-  // ── 推論管理：展開一列看全部、按回答鈕收進「你的回答」、一次複製給 AI ──
+  // ── 推論管理：頁籤＋表；點那一句開對話框，在對話框裡回答；回答收進「你的回答」，一次複製給 AI ──
   (function(){
     const root=document.querySelector('.view[data-view="infer"]'); if(!root){window.inferRoute=function(){};return;}
-    const tool=root.querySelector('.qtool'), NL=String.fromCharCode(10), VER=tool.dataset.ver, KEY='ovAnswers:'+tool.dataset.sys;
-    const search=document.getElementById('qsearch'), chips=[...tool.querySelectorAll('.fchip')], cards=[...root.querySelectorAll('.fncard')], heads=[...root.querySelectorAll('.qmh')], qempty=document.getElementById('qempty');
-    let flt='', tray=[];
+    const qcard=root.querySelector('.qcard'), NL=String.fromCharCode(10), VER=qcard.dataset.ver, KEY='ovAnswers:'+qcard.dataset.sys;
+    const tabs=[...qcard.querySelectorAll('.tab')], rows=[...qcard.querySelectorAll('tr.qi')], search=document.getElementById('qsearch'), qempty=qcard.querySelector('tr.qempty');
+    const dlg=document.getElementById('dlg'), dlgc=document.getElementById('dlgc'), dlgb=document.getElementById('dlgb'), answ=document.getElementById('qansw'), ta=answ.querySelector('textarea');
+    let tab='all', cur=null, tray=[];
     try{tray=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){}
-    // 收著的回答：版本換了（AI 寫回會加一版）就清掉
-    tray=tray.filter(a=>a.v===VER);
+    tray=tray.filter(a=>a.v===VER);   // 版本換了（AI 寫回會加一版）就清掉
     const tray$=document.getElementById('tray'), trn=document.getElementById('trn'), trlist=document.getElementById('trlist'), trpop=document.getElementById('trpop'), trtg=document.getElementById('trtoggle');
     function save(){try{localStorage.setItem(KEY,JSON.stringify(tray));}catch(e){} renderTray(); mark();}
-    function mark(){ root.querySelectorAll('li.qi').forEach(li=>{const a=tray.find(x=>x.code===li.dataset.code), s=li.querySelector('.qa'); li.classList.toggle('done',!!a); s.hidden=!a; s.textContent=a?a.label:'';});
-      cards.forEach(c=>{const a=tray.find(x=>x.code==='fn:'+c.dataset.st), b=c.querySelector('[data-fnok]'); if(b){b.disabled=!!a; b.textContent=a?'已收進回答：走過了，都對':'走過了，都對';}}); }
+    function mark(){ rows.forEach(tr=>{const a=tray.find(x=>x.code===tr.dataset.code), s=tr.querySelector('.qa'); tr.classList.toggle('done',!!a); s.hidden=!a; s.textContent=a?a.label:'';}); if(cur) fillBtns(cur); }
     function renderTray(){ tray$.hidden=!tray.length; trn.textContent='你的回答 '+tray.length+' 項'; if(!tray.length){trpop.hidden=true; trtg.setAttribute('aria-expanded','false');}
       trlist.innerHTML=''; tray.forEach(a=>{const li=document.createElement('li'); const h=document.createElement('b'); h.textContent=a.head; const p=document.createElement('p'); p.textContent='→ '+a.ans; const x=document.createElement('button'); x.type='button'; x.className='trx'; x.textContent='✕'; x.setAttribute('aria-label','拿掉這一項'); x.onclick=()=>{tray=tray.filter(y=>y!==a); save();}; li.append(h,p,x); trlist.appendChild(li);}); }
     trtg.onclick=e=>{e.stopPropagation(); trpop.hidden=!trpop.hidden; trtg.setAttribute('aria-expanded',String(!trpop.hidden));}; trpop.addEventListener('click',e=>e.stopPropagation()); document.addEventListener('click',()=>{trpop.hidden=true; trtg.setAttribute('aria-expanded','false');});
     document.getElementById('trclear').onclick=()=>{tray=[]; save();};
     document.getElementById('trcopy').onclick=()=>copyText('我在推論管理的回答（系統架構 '+VER+'）：'+NL+tray.map((a,i)=>(i+1)+'. '+a.head+NL+'   → '+a.ans).join(NL),'已複製 '+tray.length+' 項，貼給 AI');
-    function put(code,head,label,ans){ tray=tray.filter(x=>x.code!==code); tray.push({v:VER,code:code,head:head,label:label,ans:ans}); save(); }
-    // 篩選：搜尋字 + 四顆 chip（全部／要你動手的／AI 無法推論／AI 自行推論）。篩的是卡和列：功能卡符合就整張留著
-    function filter(){ const q=(search.value||'').trim().toLowerCase(); let any=false;
-      cards.forEach(c=>{ const built=c.classList.contains('st-built'); let n=0, hitCard=!q||c.dataset.q.indexOf(q)>=0;
-        c.querySelectorAll('li.qi').forEach(li=>{ const st=li.classList.contains('st-ask')?'ask':li.classList.contains('st-ai')?'ai':'ok';
-          const okF=!flt||(flt==='act'?(st==='ask'||built):st===flt), okQ=hitCard||li.dataset.q.indexOf(q)>=0; li.hidden=!(okF&&okQ); if(!li.hidden)n++; });
-        c.hidden=!n; if(n)any=true; c.classList.toggle('filtered',!!(q||flt)); });
-      heads.forEach(h=>{h.hidden=!cards.some(c=>!c.hidden&&c.previousElementSibling&&cardsBelong(h,c));});
-      qempty.hidden=any; }
-    const cardsBelong=(h,c)=>{let x=h.nextElementSibling; while(x&&!x.classList.contains('qmh')){if(x===c)return true; x=x.nextElementSibling;} return false;};
+    function put(tr,label,ans){ tray=tray.filter(x=>x.code!==tr.dataset.code); tray.push({v:VER,code:tr.dataset.code,head:tr.dataset.head,label:label,ans:ans}); save(); }
+    // 頁籤＋搜尋
+    const inTab=tr=>tab==='all'||(tab==='wait'?tr.classList.contains('wait'):tr.classList.contains('st-'+tab));
+    function filter(){ const q=(search.value||'').trim().toLowerCase(); let n=0; rows.forEach(tr=>{const ok=inTab(tr)&&(!q||tr.dataset.q.indexOf(q)>=0); tr.hidden=!ok; if(ok)n++;}); qempty.hidden=!!n; }
+    function setTab(k){ tab=k; tabs.forEach(t=>{const on=t.dataset.tab===k; t.classList.toggle('on',on); t.setAttribute('aria-selected',on);}); filter(); }
+    tabs.forEach(t=>t.addEventListener('click',()=>{history.replaceState(null,'','#/infer/'+t.dataset.tab); setTab(t.dataset.tab);}));
     search.addEventListener('input',filter);
-    chips.forEach(b=>b.addEventListener('click',()=>{flt=b.dataset.f; chips.forEach(x=>x.classList.toggle('on',x===b)); filter(); if(flt) cards.forEach(c=>{if(!c.hidden)c.open=true;});}));
-    // 展開一列
-    root.addEventListener('click',e=>{ const b=e.target.closest('.qb'); if(!b) return; const li=b.closest('li.qi'), d=li.querySelector('.idt'); d.hidden=!d.hidden; li.classList.toggle('open',!d.hidden); });
-    // 回答鈕：不用寫一句的直接收；要寫一句的，展開那一列、打開文字框
-    root.addEventListener('click',e=>{ const b=e.target.closest('[data-ans]'); if(!b) return; const li=b.closest('li.qi'), d=li.querySelector('.idt'), a=li.querySelector('.qansw'), ta=a.querySelector('textarea');
-      if(!b.dataset.need){ put(li.dataset.code,li.dataset.head,b.textContent,b.dataset.ans); return; }
-      d.hidden=false; li.classList.add('open'); a.hidden=false; a.dataset.say=b.dataset.ans; a.dataset.label=b.textContent; ta.placeholder=b.dataset.ans; ta.value=''; ta.focus(); });
-    root.addEventListener('click',e=>{ const ok=e.target.closest('[data-ok]'), no=e.target.closest('[data-cancel]'); if(!ok&&!no) return; const a=e.target.closest('.qansw'), ta=a.querySelector('textarea'), li=a.closest('li.qi');
-      if(no){a.hidden=true; return;} const t=ta.value.trim(); if(!t){ta.classList.add('need'); ta.focus(); return;} ta.classList.remove('need');
-      put(li.dataset.code,li.dataset.head,a.dataset.label,a.dataset.say+t); a.hidden=true; });
-    root.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.matches('.qansw textarea')) e.target.closest('.qansw').querySelector('[data-ok]').click(); });
-    // 功能：走過了，都對
-    root.addEventListener('click',e=>{ const b=e.target.closest('[data-fnok]'); if(!b||b.disabled) return; const c=b.closest('.fncard'); put('fn:'+c.dataset.st,b.dataset.fnok,'走過了，都對','走過了，都對。'); });
-    // 路由：#/infer、#/infer/<功能 id 或程式名>；舊網址 #/todo 等也進來
-    window.inferRoute=function(target){ if(!target) return; const c=document.getElementById('fn-'+target); if(c){c.open=true; c.scrollIntoView({block:'start'}); return;}
-      const li=root.querySelector('li.qi[data-code="'+target+'"]'); if(li){const card=li.closest('.fncard'); if(card)card.open=true; li.querySelector('.idt').hidden=false; li.classList.add('open'); li.scrollIntoView({block:'center'});} };
-    renderTray(); mark();
+    // 對話框
+    function fillBtns(tr){ dlgb.innerHTML=''; const a=tray.find(x=>x.code===tr.dataset.code); if(a){const s=document.createElement('span'); s.className='qcur'; s.textContent='你答了：'+a.ans+'（再按一個就換掉）'; dlgb.appendChild(s);}
+      tr.querySelectorAll('.c-ops [data-ans]').forEach(b=>dlgb.appendChild(b.cloneNode(true))); const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg; dlgb.appendChild(x); }
+    function openDlg(tr){ cur=tr; const t=document.getElementById('dlg-'+tr.dataset.code); dlgc.innerHTML=''; dlgc.appendChild(t.content.cloneNode(true)); answ.hidden=true; ta.value=''; ta.classList.remove('need'); fillBtns(tr); dlg.hidden=false; document.body.classList.add('noscroll'); dlg.querySelector('.dlgbox').scrollTop=0; history.replaceState(null,'','#/infer/'+tab+'/'+tr.dataset.code); }
+    function closeDlg(){ dlg.hidden=true; cur=null; document.body.classList.remove('noscroll'); history.replaceState(null,'','#/infer/'+tab); }
+    qcard.addEventListener('click',e=>{const b=e.target.closest('.qb'); if(b) openDlg(b.closest('tr'));});
+    document.getElementById('dlgx').onclick=closeDlg; dlg.addEventListener('click',e=>{if(e.target===dlg) closeDlg();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.hidden) closeDlg();});
+    // 對話框裡點「在系統架構上看」這類連結：關掉對話框再跳
+    dlgc.addEventListener('click',e=>{const a=e.target.closest('a[href^="#/"]'); if(!a) return; const h=a.getAttribute('href'); if(h.indexOf('#/infer/')===0){e.preventDefault(); const tr=rows.find(x=>x.dataset.code===h.slice(8)); if(tr){openDlg(tr);} return;} closeDlg();});
+    // 回答：表上或對話框裡的鈕。要寫一句的，開對話框、打開文字框
+    document.addEventListener('click',e=>{ const b=e.target.closest('[data-ans]'); if(!b||!root.contains(b)) return; const tr=b.closest('tr.qi')||cur; if(!tr) return;
+      if(!b.dataset.need){ put(tr,b.textContent,b.dataset.ans); if(cur===tr) closeDlg(); return; }
+      if(cur!==tr) openDlg(tr); answ.hidden=false; answ.dataset.say=b.dataset.ans; answ.dataset.label=b.textContent; ta.placeholder=b.dataset.ans; ta.value=''; ta.focus(); });
+    answ.addEventListener('click',e=>{ const ok=e.target.closest('[data-ok]'), no=e.target.closest('[data-cancel]'); if(!ok&&!no) return; if(no){answ.hidden=true; return;}
+      const t=ta.value.trim(); if(!t){ta.classList.add('need'); ta.focus(); return;} put(cur,answ.dataset.label,answ.dataset.say+t); closeDlg(); });
+    ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)) answ.querySelector('[data-ok]').click(); });
+    // 路由：#/infer、#/infer/<頁籤>、#/infer/<頁籤>/<程式名>、#/infer/<程式名>
+    window.inferRoute=function(a,b){ const ks=['all','wait','ask','ai','ok']; let k=ks.includes(a)?a:null, code=k?b:a;
+      if(!k){ k=tab||'all'; } setTab(k);
+      if(code){ const tr=rows.find(x=>x.dataset.code===code)||rows.find(x=>x.classList.contains('top')&&x.dataset.code===code); if(tr){ if(tr.hidden){setTab('all');} openDlg(tr); } }
+      else if(!dlg.hidden) closeDlg(); };
+    renderTray(); mark(); setTab(document.querySelector('.tab[data-tab="wait"] .pill')?'wait':'all');
   })();
   // 側欄收合（照 lean-admin：記在 localStorage）
   const shell=document.querySelector('.shell'), coll=document.getElementById('coll');
