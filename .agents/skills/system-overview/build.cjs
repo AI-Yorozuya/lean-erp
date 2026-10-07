@@ -393,7 +393,7 @@ const CERT = { ok: nState('ok'), ai: nState('ai'), ask: nState('ask') };
 const fnBuilt = ST.filter(st => storyBuilt(st) && !st.checked), fnTodo = ST.filter(st => !storyBuilt(st) && !st.checked);
 const ACT = CERT.ask + fnBuilt.length;   // 待你確認的：選單上的數字
 const certBar = () => { const total = CERT.ok + CERT.ai + CERT.ask || 1;
-  return `<div class="cert"><div class="certh"><b>你已確認 ${CERT.ok} 項</b><span>（${Math.round(CERT.ok / total * 100)}%）</span><small>AI 自行推論 ${CERT.ai} 項，AI 無法推論 ${CERT.ask} 項。你確認的越多，系統越穩。</small></div>
+  return `<div class="cert"><div class="certh"><b>你已確認 ${CERT.ok} 項</b><span>（${Math.round(CERT.ok / total * 100)}%）</span></div>
 <div class="bar">${[['ok', CERT.ok], ['ai', CERT.ai], ['ask', CERT.ask]].map(([k, n]) => n ? `<i class="b-${k}" style="flex:${n}" title="${STATE[k]} ${n} 項"></i>` : '').join('')}</div>
 <div class="lg">${[['ok'], ['ai'], ['ask']].map(([k]) => `<span><i class="b-${k}"></i>${STATE[k]}<b>${CERT[k]}</b></span>`).join('')}</div>
 <p class="certn">${ACT ? `待你確認：${CERT.ask ? `${CERT.ask} 項 AI 無法推論，等你答` : ''}${CERT.ask && fnBuilt.length ? '；' : ''}${fnBuilt.length ? `${fnBuilt.length} 個功能做出來了，等你走一遍` : ''}。` : '沒有待你確認的。'}</p></div>`; };
@@ -716,8 +716,8 @@ const iRow = r => { const st = r.st, fs = fnStateOf(r);
 const TABS = [['all', '全部', INF.length], ['wait', '待你確認', WAIT, true], ['ask', STATE.ask, CERT.ask], ['ai', STATE.ai, CERT.ai], ['ok', STATE.ok, CERT.ok]];
 const inferView = `<section class="view fill" data-view="infer" data-title="推論管理" data-ask="">
 <div class="card certc"><div class="cert">
-<div class="certrow"><div class="certp"><div class="pbar"><i style="width:${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%"><b>${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%</b></i></div><h3>你已確認 ${CERT.ok} 項，共 ${CERT.ok + CERT.ai + CERT.ask} 項</h3><small>你確認的越多，系統越穩。</small></div>
-<div class="certn2"><div class="cn"><b>待你確認</b><h2 class="hot">${WAIT}</h2><small>${CERT.ask} 項等你答，${fnBuilt.length} 個功能等你走一遍</small></div><div class="cn"><b>${STATE.ai}</b><h2>${CERT.ai}</h2><small>做出來你試</small></div><div class="cn"><b>${STATE.ok}</b><h2>${CERT.ok}</h2><small>你講的、你決定的、你試過的</small></div></div></div>
+<div class="certrow"><div class="certp"><div class="pbar"><i style="width:${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%"><b>${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%</b></i></div><h3>你已確認 ${CERT.ok} 項，共 ${CERT.ok + CERT.ai + CERT.ask} 項</h3></div>
+<div class="certn2"><div class="cn"><b>待你確認</b><h2 class="hot">${WAIT}</h2></div><div class="cn"><b>${STATE.ai}</b><h2>${CERT.ai}</h2></div><div class="cn"><b>${STATE.ok}</b><h2>${CERT.ok}</h2></div></div></div>
 </div></div>
 <div class="card qcard" data-ver="${esc(LATEST_V)}" data-sys="${esc(J.system.name)}">
 <div class="tabs" role="tablist">${TABS.map(([k, t, n, hot]) => `<button type="button" role="tab" class="tab" data-tab="${k}">${t}<span class="${hot && n ? 'pill' : 'cnt'}">${n}</span></button>`).join('')}</div>
