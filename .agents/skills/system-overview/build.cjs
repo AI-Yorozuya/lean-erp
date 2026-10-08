@@ -162,7 +162,8 @@ const pagesOfData = d => J.pages.filter(p => p.data === d.id);
 const dataRoles = d => d.roles || J.roles.map(r => r.id);
 const prinOfData = d => J.principles.filter(p => p.data === d.id);
 const parentOf = d => { const r = (d.refs || []).find(r => r.part); return r ? dataById(r.to) : null; };
-const MAIN = J.data.filter(d => !parentOf(d));          // 主要資料：側欄一種一項；從屬的（報價單品項）收在母資料底下
+const CLS_ORD = { main: 0, pick: 1, made: 2, part: 3 };
+const MAIN = J.data.filter(d => !parentOf(d)).sort((a, b) => CLS_ORD[DCLASS[a.id]] - CLS_ORD[DCLASS[b.id]]);          // 主要資料：側欄一種一項；從屬的（報價單品項）收在母資料底下
 const DATA_ORDER = MAIN.flatMap(d => [d, ...J.data.filter(x => parentOf(x) === d)]);
 const PAGES = J.pages.filter(p => p.kind !== 'widget');
 // 狀態怎麼轉：從頁面按鈕的 turns 和資料的 auto 推導出來，不另外寫一份流程
@@ -268,7 +269,9 @@ const storyOf = x => x && x.story ? byId(J.stories, x.story) : null;
 const roleIdx = id => { const i = J.roles.findIndex(r => r.id === id); return i < 0 ? 999 : i; };
 // 功能屬於哪種資料：自己寫了 data 就照寫的；沒寫就看它用到的第一個列表頁或詳細頁管哪種資料
 const storyData = st => dataById(st.data) || (() => { const ps = storyPages(st), p = ps.find(x => x.kind !== 'widget') || ps[0]; return (p && dataById(p.data)) || J.data[0]; })();
-const ST = J.stories.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(storyData(a.st)) - DATA_ORDER.indexOf(storyData(b.st))) || (roleIdx(a.st.role) - roleIdx(b.st.role)) || (a.i - b.i)).map(x => x.st);
+// 功能的順序（也是編號）：照系統總覽，資料照輕重排；同一種資料先建立和修改，再動作（會改狀態或只產生紀錄的）
+const isActStory = st => bizActs().some(({ a }) => a.story === st.id && ((a.turns || []).some(t => t.from && t.from !== t.to) || ((a.makes || []).length && !(a.turns || []).some(t => !t.from))));
+const ST = J.stories.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(storyData(a.st)) - DATA_ORDER.indexOf(storyData(b.st))) || ((isActStory(a.st) ? 1 : 0) - (isActStory(b.st) ? 1 : 0)) || (roleIdx(a.st.role) - roleIdx(b.st.role)) || (a.i - b.i)).map(x => x.st);
 ST.forEach((st, i) => { st.n = i + 1; });
 
 // ── AI 推論的：人讀的每一張卡都是一句話（一條功能或一條原則）。
@@ -635,20 +638,18 @@ const iRow = r => `<tr class="qi st-${r.state}" data-code="${esc(r.code)}" data-
 <td class="c-ops"><span class="qa" hidden></span>${rowBtns(r)}</td></tr>`;
 // 功能那一列：編號、狀態（它路徑上東西裡最差的）、功能、做什麼、底下各幾項、頁面、回答（做出來了的有錯誤／正確）
 const heavyBiz = r => r.heavy && !r.eng && !r.num;
-const fnRow = st => { const rs = INF.filter(r => r.st === st && r.ans), k = fnState(st);
-  return `<tr class="qi st-${k}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', storyText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
-<td class="c-no">${st.n}</td><td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-say"><span class="qt" title="${esc(storyText(st))}">${esc(storyText(st))}</span></td>${['ask', 'ai', 'ok'].map(k => { const ks = rs.filter(r => r.state === k), n = ks.length, h = ks.filter(heavyBiz).length, e = ks.filter(r => r.eng).length; const sub = k === 'ok' ? [] : [k === 'ask' && e ? `工程做法 ${e}` : '', h ? `影響大 ${h}` : ''].filter(Boolean); return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>${sub.map(t => `<small class="nsub">${t}</small>`).join('')}` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
+const fnRow = (st, span) => { const rs = INF.filter(r => r.st === st && r.ans), k = fnState(st), d = storyData(st);
+  return `<tr class="qi st-${k}" data-d="${esc(d.id)}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', storyText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
+<td class="c-no">${st.n}</td>${span ? `<td class="c-dat" rowspan="${span}"><a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a></td>` : ''}<td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-say"><span class="qt" title="${esc(storyText(st))}">${esc(storyText(st))}</span></td>${['ask', 'ai', 'ok'].map(k => { const ks = rs.filter(r => r.state === k), n = ks.length, h = ks.filter(heavyBiz).length, e = ks.filter(r => r.eng).length; const sub = k === 'ok' ? [] : [k === 'ask' && e ? `工程做法 ${e}` : '', h ? `影響大 ${h}` : ''].filter(Boolean); return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>${sub.map(t => `<small class="nsub">${t}</small>`).join('')}` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
 const ORPH = INF.filter(r => !r.st);
 const orphState = ORPH.some(r => r.state === 'ask') ? 'ask' : ORPH.some(r => r.state === 'ai') ? 'ai' : 'ok';
-const orphRow = ORPH.length ? `<tr class="qi st-${orphState}" data-code="_sys" data-head="整套系統（_sys）" data-q="${esc(['整套系統', ...ORPH.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}"><td class="c-no">—</td><td class="c-fn2"><b>整套系統</b></td><td class="c-say"><span class="qt">不屬於哪一個功能的原則和工程決定</span></td>${['ask', 'ai', 'ok'].map(k => { const n = ORPH.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>` : '';
+const orphRow = ORPH.length ? `<tr class="qi st-${orphState}" data-d="_sys" data-code="_sys" data-head="整套系統（_sys）" data-q="${esc(['整套系統', ...ORPH.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}"><td class="c-no">—</td><td class="c-dat"><span class="none">—</span></td><td class="c-fn2"><b>整套系統</b></td><td class="c-say"><span class="qt">不屬於哪一個功能的原則和工程決定</span></td>${['ask', 'ai', 'ok'].map(k => { const n = ORPH.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>` : '';
 const orphDialog = ORPH.length ? `<template id="dlg-_sys" data-head="整套系統（_sys）"><h2 class="ds">整套系統</h2>
 ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-kind"><col><col class="c-ans2"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>種類</th><th>內容</th><th>回答</th></tr></thead><tbody>${ORPH.slice().sort((a, b) => Number(a.no) - Number(b.no)).map(x => `<tr data-open="${esc(x.code)}" data-code="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td class="c-kind">${x.kind}</td><td>${esc(x.text)}</td><td class="c-ops"><span class="qa" hidden></span>${rowBtns(x)}</td></tr>`).join('')}</tbody></table>`)}
 </template>` : '';
 const cntOf = (st, k) => INF.filter(r => r.st === st && r.ans && r.state === k).length;
-// 排法：AI 自主推論的業務邏輯多的在前，再看影響大的（不算工程做法、數值），再看自主、有據的項數，再照功能編號。答掉一項，順序自己往下掉
-const openOf = st => INF.filter(r => r.st === st && r.ans && r.state !== 'ok');
-const FN_SORTED = ST.slice().sort((a, b) => { const A = openOf(a), B = openOf(b), c = (L, f) => L.filter(f).length; return (c(B, r => r.state === 'ask' && !r.eng) - c(A, r => r.state === 'ask' && !r.eng)) || (c(B, heavyBiz) - c(A, heavyBiz)) || (cntOf(b, 'ask') - cntOf(a, 'ask')) || (cntOf(b, 'ai') - cntOf(a, 'ai')) || (a.n - b.n); });
-const iRows = FN_SORTED.map(fnRow).join('\n') + '\n' + orphRow;
+// 排法跟系統總覽一樣（ST 的順序）：同一種資料連在一起，第一列的資料格合併整組
+const iRows = ST.map((st, i) => { const d = storyData(st); if (i && storyData(ST[i - 1]) === d) return fnRow(st, 0); let n = 0; while (ST[i + n] && storyData(ST[i + n]) === d) n++; return fnRow(st, n); }).join('\n') + '\n' + orphRow;
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
 <div class="card certc"><div class="cert">
 <div class="certrow"><div class="certp"><div class="pbar"><i style="width:${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%"><b>${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%</b></i></div><h3>你已確認 ${CERT.ok} 項，共 ${CERT.ok + CERT.ai + CERT.ask} 項</h3><small class="dim2">${['src', 'dec', 'tried'].map(o => `${ORIGIN[o]} ${nOrigin(o)}`).join('・')}</small></div>
@@ -658,8 +659,8 @@ const inferView = `<section class="view fill" data-view="infer" data-title="功�
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
 <div class="tray" id="tray" hidden><button type="button" class="trn" id="trtoggle" aria-expanded="false"><b id="trn"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="bpri" id="trcopy">複製給 AI</button>
 <div class="trpop" id="trpop" hidden><ol id="trlist"></ol><div class="trf"><p>貼給 AI，它會寫回系統架構、加一版；重新整理這一頁，這些就會清掉。</p><button type="button" class="bout" id="trclear">全部清掉</button></div></div></div></div>
-<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-fn2"><col class="c-say"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
-<thead><tr><th>編號</th><th>功能</th><th>做什麼</th><th class="c">${STATE.ask}</th><th class="c">${STATE.ai}</th><th class="c">${STATE.ok}</th></tr></thead>
+<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-dat"><col class="c-fn2"><col class="c-say"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
+<thead><tr><th>編號</th><th>資料</th><th>功能</th><th>做什麼</th><th class="c">${STATE.ask}</th><th class="c">${STATE.ai}</th><th class="c">${STATE.ok}</th></tr></thead>
 <tbody>${iRows}
 <tr class="qempty" hidden><td colspan="7">找不到符合的。</td></tr></tbody></table></div>
 </div>
@@ -856,7 +857,7 @@ tr.hit td{background:#fff7ed}
 .bpri{height:36px;padding:0 16px;border:1px solid var(--primary);border-radius:var(--r-md);background:var(--primary);color:var(--primary-foreground);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}.bpri:hover{opacity:.9}.bpri:disabled{opacity:.4;cursor:default}
 .qtw{flex:1;min-height:0;overflow:auto;margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg)}
 .qtw.split,.view.fill>.tbl.split{display:flex;flex-direction:column;overflow:hidden}.split>.thw{flex:none;overflow-x:hidden;overflow-y:scroll}.split>.tbw{flex:1;min-height:0;overflow:auto;overflow-y:scroll}.split>.thw::-webkit-scrollbar,.split>.tbw::-webkit-scrollbar{width:6px;height:6px}.split>.tbw::-webkit-scrollbar-thumb{background:rgb(15 23 42/.35);border-radius:99px}.split>.thw::-webkit-scrollbar-thumb{background:transparent}.split>.thw table{border-bottom:0}.qtw::-webkit-scrollbar{width:6px;height:6px}.qtw::-webkit-scrollbar-thumb{background:rgb(15 23 42/.35);border-radius:99px}
-table.qtbl{table-layout:fixed;clip-path:none;min-width:910px}tr.qi{cursor:pointer}tr.qi:hover td{background:var(--nav-hover)}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
+table.qtbl{table-layout:fixed;clip-path:none;min-width:1020px}col.c-dat{width:110px}table.qtbl td.c-dat{vertical-align:top;font-size:13px}tr.qi{cursor:pointer}tr.qi:hover td{background:var(--nav-hover)}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
 col.c-no{width:56px}col.c-st{width:112px}col.c-kind{width:84px}col.c-fn2{width:120px}col.c-say{width:400px}col.c-num{width:110px}p.chk{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--green)}small.fnask{font-size:12px;color:var(--destructive);margin-left:6px;white-space:nowrap}td.c-num small.nsub{display:block;font-size:11px;line-height:1.5;color:var(--muted-foreground);white-space:nowrap}td.c-fn2 .chip{margin-left:6px}td.c-fn2{white-space:nowrap}td.c-fn2 b{font-weight:600}table.qtbl td.c-say .qt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td.c-num{text-align:center;font-size:15px}td.c-num b{font-weight:600}td.c-num .n-ask{color:var(--destructive)}td.c-num .n-ai{color:var(--foreground)}td.c-num .n-ok{color:var(--green)}table.qtbl th.c{text-align:center}.dtbl col.c-ans2{width:150px}.dtbl td.c-ops .ib{height:26px;min-width:56px;font-size:12.5px}.dtbl col.c-kind{width:84px}.dlist li .kd{display:inline-block;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dlgf .qansw{margin:0 0 12px}.dsec h3{display:flex;align-items:center;gap:8px}.dlist li[data-open]{cursor:pointer}.dlist li .sn{display:inline-block;min-width:28px;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dsec h3 .ib{margin-left:auto;height:22px;min-width:0;padding:0 8px;font-size:12px;font-weight:400}.certp small{display:block;margin-top:4px}.lg small{margin-left:4px}
 
 .dback{height:26px;padding:0 10px 0 6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:12.5px;color:var(--foreground);cursor:pointer}.dback:hover{background:var(--muted)}.dtbl col.c-ans{width:96px}
@@ -1066,7 +1067,9 @@ ${J.pages.map(pageDialog).join('\n')}
     function put(code,label,ans){ tray=tray.filter(x=>x.code!==code); tray.push({v:VER,code:code,head:headOf(code),label:label,ans:ans}); save(); }
     function unput(code){ tray=tray.filter(x=>x.code!==code); save(); }
     // 表上永遠是全部功能，照裡面沒確定的項數排；只有搜尋（功能和它底下的東西都搜）
-    function filter(){ const q=(search.value||'').trim().toLowerCase(); let n=0; rows.forEach(tr=>{ const ok=!q||tr.dataset.q.indexOf(q)>=0; tr.hidden=!ok; if(ok)n++; }); qempty.hidden=!!n; }
+    const dcells={}; rows.forEach(tr=>{ const c=tr.querySelector('td.c-dat'); if(c) dcells[tr.dataset.d]=c; });
+    function regroup(){ const g={}, order=[]; rows.forEach(tr=>{ const k=tr.dataset.d||''; if(!(k in g)){ g[k]=[]; order.push(k); } if(!tr.hidden) g[k].push(tr); }); order.forEach(k=>{ const c=dcells[k]; if(!c) return; const v=g[k]; if(!v.length){ c.remove(); return; } c.rowSpan=v.length; const ref=v[0].querySelector('td.c-no'); if(ref.nextElementSibling!==c) ref.after(c); }); }
+    function filter(){ const q=(search.value||'').trim().toLowerCase(); let n=0; rows.forEach(tr=>{ const ok=!q||tr.dataset.q.indexOf(q)>=0; tr.hidden=!ok; if(ok)n++; }); qempty.hidden=!!n; regroup(); }
     search.addEventListener('input',filter);
     // 對話框（照 top-admin：標題固定、中間捲、底下鈕）：一項的、功能的、資料的、頁的，都用程式名開
     const onInfer=()=>!root.hidden;
