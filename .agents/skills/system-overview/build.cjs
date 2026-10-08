@@ -128,6 +128,9 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
     if (noWhy(st)) dup.push(`功能 ${st.id} 標了 AI 推的，但沒寫為什麼這樣推`); });
   { const sid = new Set((J.stories || []).map(x => x.id)), chk = (c, x) => { if (x && typeof x === 'object' && x.story && !sid.has(x.story)) dup.push(`${c} 的 story 寫 ${x.story}，沒有這個功能`); };
     (J.principles || []).forEach(x => chk(x.id, x)); (J.pages || []).forEach(x => chk(x.id, x)); (J.data || []).forEach(d => { chk(d.id, d); (d.fields || []).forEach(f => chk(`${d.id}.${f && f.id}`, f)); }); }
+  // 功能名不能跟狀態同名：狀態是資料停在哪個階段，功能是人做了什麼（「客戶說好」當功能名就是這樣來的）
+  { const stNames = new Set((J.data || []).flatMap(d => (d.states || []).map(o => o.text)));
+    (J.stories || []).forEach(st => { if (st.name && stNames.has(st.name)) dup.push(`功能 ${st.id} 的名稱「${st.name}」跟一個狀態同名：寫成角色做的動作（例「確認成交」），狀態名是階段`); }); }
   // 系統總覽：每種資料歸得到；被選來用的要有功能維護它；主要資料要有 life（一句白話：從開始到結束經過什麼）
   (J.data || []).forEach(d => { const k = DCLASS[d.id], pgs = (J.pages || []).filter(p => p.data === d.id).map(p => p.id), used = (J.stories || []).some(st => (st.pages || []).some(id => pgs.includes(id)));
     if (k === 'main' && !String(d.life || '').trim()) dup.push(`資料 ${d.id} 是主要資料，要寫 life：一句白話講它從開始到結束經過哪些動作`);
@@ -1112,5 +1115,7 @@ const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0
 fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
 console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 自主推論：${CERT.ask} 項（工程決定 ${INF.filter(r => r.eng && r.state === 'ask').length} 項、數值 ${todoNums.length} 個）；AI 有據推論：${CERT.ai} 項；你已確認：${CERT.ok} 項。做出來了、你還沒走過的功能 ${fnBuilt.length} 個`);
+// 狀態名是階段：兩到四個字、不帶「了」。超過或帶了就提醒（不擋，名字要人定）
+{ const bad = J.data.flatMap(d => (d.states || []).filter(o => [...o.text].length > 4 || /了/.test(o.text)).map(o => `${d.name}「${o.text}」`)); if (bad.length) console.log(`提醒：這些狀態名不像階段，問人這一行叫什麼：${bad.join('、')}`); }
 // 系統總覽的上限：一套簡易後台二到五種主要資料。超過就提醒：先問是不是該切成兩套系統（功能條數不設上限）
 if (nCls('main') > 5) console.log(`提醒：主要資料 ${nCls('main')} 種，系統總覽講不完；問人是不是該切成兩套系統`);
