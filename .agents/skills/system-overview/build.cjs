@@ -314,6 +314,10 @@ ${decAll.length ? `<ul class="declist">${decAll.map(({ x, name, href }) => `<li>
 
 const pgHref = p => `#/page/${p.id}`;
 const stRoles = [...new Set(ST.map(st => st.role))];
+// 功能頁的兩個下拉：先「資料」再「誰」，跟表格分段的層次一樣（2026-10-08 使用者定）
+const stDatas = DATA_ORDER.filter(d => ST.some(st => storyData(st) === d));
+const selBox = (id, label, opts) => `<div class="sel" id="${id}"><button type="button" class="selbtn"><span class="lbl">${esc(label)}</span><b class="seltxt">全部</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="menu" hidden>${opts.map(([v, t], k) => `<a data-v="${esc(v)}"${k ? '' : ' class="on"'}>${esc(t)}</a>`).join('')}</div></div>`;
 
 // ── 關係頁：一個模組一張資料關係圖（這個模組的資料＋它引用到的別模組資料）。
 //    線各走各的軌道：出口、入口高度錯開；欄與欄之間每條線一條直軌；跨欄的線走圖上方的通道。線會交叉，不會重疊。
@@ -433,9 +437,13 @@ function relMapAll() {
 const secRow = (name, id, n) => `<tr class="mh"><td colspan="${n}">${esc(name)}${id ? `<code>${esc(id)}</code>` : ''}</td></tr>`;
 const byData = (items, keyOf, rowFn, ncol) => [...DATA_ORDER, null].map(d => { const its = items.filter(x => keyOf(x) === d); return its.length ? secRow(d ? d.name : '整套系統', d ? d.id : '', ncol) + '\n' + its.map(rowFn).join('\n') : ''; }).filter(Boolean).join('\n');
 const listCard = (head, rows, ncol) => `<div class="card tbl"><table class="olist"><tr>${head}</tr>\n${rows || `<tr class="emptyrow"><td colspan="${ncol}">沒有資料</td></tr>`}</table></div>`;
-const dataView = `<section class="view" data-view="data" data-title="資料" hidden>
-${relMapAll()}
-${listCard('<th>資料</th><th>哪一種</th><th class="c">欄位</th><th>狀態</th><th>頁面</th><th class="c">功能</th><th class="c">原則</th><th>誰用</th><th>程式名</th>', DATA_ORDER.map(dataRow).join('\n'), 9)}
+// 資料頁分兩個頁籤（2026-10-08 使用者定）：列表（預設）／關係圖。兩個都填滿畫面：
+// 列表在表格裡捲、表頭固定；關係圖整塊撐滿。網址 #/data＝列表、#/data/rel＝關係圖（舊的 #/rel 也進關係圖）。
+// 頁籤和兩個 pane 都是 .view 的直接子元素——.view.fill>.tbl／.view.fill>.relwrap 的填滿規則才吃得到。
+const dataView = `<section class="view fill" data-view="data" data-title="資料" hidden>
+<div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab" data-dtab="list">列表</button><button type="button" role="tab" class="tab" data-dtab="rel">關係圖</button></div>
+${listCard('<th>資料</th><th>哪一種</th><th class="c">欄位</th><th>狀態</th><th>頁面</th><th class="c">功能</th><th class="c">原則</th><th>誰用</th><th>程式名</th>', DATA_ORDER.map(dataRow).join('\n'), 9).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}
+${relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-pane="rel" hidden>')}
 </section>`;
 const pageView = `<section class="view" data-view="page" data-title="頁面" hidden>
 ${listCard('<th>頁面</th><th>種類</th><th>資料</th><th>按鈕</th><th>互動元件</th><th>功能</th><th></th><th>程式名</th>', byData(PAGES, p => dataById(p.data), pageRow, 8), 8)}
@@ -556,12 +564,11 @@ ${INF.filter(r => !r.top).map(r => `<template id="btn-${esc(r.code)}">${iBtns(r)
 
 // ── 功能頁：一條功能一列。它同時是「走一遍流程」和「驗收」的清單 ──
 const storyView = `<section class="view fill" data-view="story" data-title="功能" data-sub="" hidden>
-${HAS_ST ? `<div class="mbar"><div class="sel" id="rolesel"><button type="button" class="selbtn"><span class="lbl">誰</span><b id="rolesel-txt">全部</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-  <div class="menu" hidden><a data-r="" class="on">全部（${ST.length}）</a>${stRoles.map(r => `<a data-r="${esc(r)}">${esc(roleName(r))}（${ST.filter(st => st.role === r).length}）</a>`).join('')}</div></div></div>
+${HAS_ST ? `<div class="mbar">${selBox('datasel', '資料', [['', `全部（${ST.length}）`], ...stDatas.map(d => [d.id, `${d.name}（${ST.filter(st => storyData(st) === d).length}）`])])}${selBox('rolesel', '誰', [['', `全部（${ST.length}）`], ...stRoles.map(r => [r, `${roleName(r)}（${ST.filter(st => st.role === r).length}）`])])}</div>
 <div class="card tbl"><table class="stories">
 <tr><th>誰</th><th class="c">編號</th><th>功能</th><th>做什麼</th><th>狀態</th><th>用到的頁</th><th>原則</th><th>程式名</th></tr>
 ${ST.map((st, k) => { const rs = storyRules(st), m = storyData(st), firstOfMod = k === 0 || storyData(ST[k - 1]) !== m, firstOfRole = firstOfMod || ST[k - 1].role !== st.role, nRole = ST.filter(x => x.role === st.role && storyData(x) === m).length;
-  return `${firstOfMod ? `<tr class="mh"><td colspan="8">${esc(m.name)}<code>${esc(m.id)}</code></td></tr>\n` : ''}<tr id="story-${st.id}" class="orow" data-code="${esc(st.id)}" data-role="${esc(st.role)}">${firstOfRole ? `<td rowspan="${nRole}" class="key" style="color:${LANE[st.role].c}">${esc(roleName(st.role))}</td>` : ''}<td class="c">${st.n}</td><td class="nowrap"><b>${esc(st.name || '')}</b></td><td class="say ${st.mark || 'src'}">${esc(st.text)}</td><td class="nowrap">${fnChip(st)}</td><td class="nowrap">${storyPages(st).map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>`).join('<br>') || '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `${rs.length} 條` : '<span class="none">—</span>'}</td><td class="code">${esc(st.id)}</td></tr>`; }).join('\n')}
+  return `${firstOfMod ? `<tr class="mh" data-d="${esc(m.id)}"><td colspan="8">${esc(m.name)}<code>${esc(m.id)}</code></td></tr>\n` : ''}<tr id="story-${st.id}" class="orow" data-code="${esc(st.id)}" data-role="${esc(st.role)}" data-d="${esc(m.id)}">${firstOfRole ? `<td rowspan="${nRole}" class="key" style="color:${LANE[st.role].c}">${esc(roleName(st.role))}</td>` : ''}<td class="c">${st.n}</td><td class="nowrap"><b>${esc(st.name || '')}</b></td><td class="say ${st.mark || 'src'}">${esc(st.text)}</td><td class="nowrap">${fnChip(st)}</td><td class="nowrap">${storyPages(st).map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>`).join('<br>') || '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `${rs.length} 條` : '<span class="none">—</span>'}</td><td class="code">${esc(st.id)}</td></tr>`; }).join('\n')}
 </table></div>` : `<div class="card blk"><span class="none">還沒有功能清單。</span></div>`}
 </section>`;
 
@@ -620,7 +627,7 @@ nav a.navtop{padding:8px 12px;gap:12px}nav a.navtop svg{width:18px;height:18px;f
 .musts .must{margin:0 0 8px}.musts .must:last-child{margin:0}.musts .must b{font-weight:500}.musts ul{margin:4px 0 0;padding:0;list-style:none}.musts li{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:13px;color:var(--muted-foreground)}.musts li .qst{flex:none}
 .who{display:grid;grid-template-columns:auto 1fr;gap:12px 24px;font-size:14px}.who b{font-weight:600;white-space:nowrap}.who ul{margin:0;padding:0;list-style:none}.who li{margin:0 0 4px}.who a:hover{text-decoration:underline;text-underline-offset:3px}
 table.stories td.say{min-width:240px;font-weight:500}tr.orow{cursor:pointer}tr.orow:hover td{background:var(--nav-hover)}table.olist td.say{min-width:280px}
-.view[data-view="data"] .relwrap{flex:none;height:440px;margin:0 0 12px}nav a .ext{margin-left:4px;font-size:11px;color:var(--muted-foreground)}.ds small.dim2{display:block;margin:2px 0 0;font-size:13px;font-weight:400}
+.dtabs{flex:none}.dtabs .tab{padding:10px 0;margin-right:28px}.dtabs .tab:first-child{padding-left:0}.view [data-pane][hidden]{display:none!important}nav a .ext{margin-left:4px;font-size:11px;color:var(--muted-foreground)}.ds small.dim2{display:block;margin:2px 0 0;font-size:13px;font-weight:400}
 col.c-fld{width:150px}col.c-typ{width:70px}col.c-ck{width:48px}col.c-rng{width:110px}col.c-code2{width:170px}col.c-stn{width:110px}col.c-pg2{width:150px}col.c-who{width:120px}td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}tr.mh td{background:var(--muted);font-size:13px;font-weight:600;color:var(--foreground);padding:6px 12px}.sub{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--muted-foreground)}a.hot{display:block;margin-top:4px;font-size:12px;font-weight:400;color:var(--orange);text-decoration:underline;text-underline-offset:3px}
 .th a:hover{text-decoration:underline;text-underline-offset:3px}.tcon{margin:-4px 0 0;padding:0 2px;font-size:13px;color:var(--muted-foreground)}
 details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color:var(--gray)}ul.rl{margin:6px 0 0;padding-left:18px;font-size:13px;white-space:normal;min-width:320px}ul.rl li{margin:2px 0}ul.rl a:hover{text-decoration:underline;text-underline-offset:3px}
@@ -674,7 +681,7 @@ main::-webkit-scrollbar{width:4px;height:4px}main::-webkit-scrollbar-thumb{backg
 .card{border:1px solid var(--card-border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow-sm)}
 .tbl{overflow:hidden}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin:0 0 16px}
-.mbar{flex:none;margin:0 0 12px}
+.mbar{flex:none;display:flex;gap:8px;margin:0 0 12px}
 .mbar[hidden]{display:none}
 .relwrap{position:relative;height:calc(100vh - 110px);border:1px solid var(--border);border-radius:var(--r-lg);background:#fff;box-shadow:var(--shadow-sm);overflow:hidden}
 svg.relsvg{width:100%;height:100%;display:block;cursor:grab;user-select:none}svg.relsvg.drag{cursor:grabbing}
@@ -862,7 +869,9 @@ ${J.pages.map(pageDialog).join('\n')}
   document.querySelectorAll('nav .navh').forEach(b=>b.addEventListener('click',()=>b.parentNode.classList.toggle('open')));
   let route=function(){
     const p=(location.hash.replace(/^#\\/?/,'')||'mod').split('/');
+    const relHash=p[0]==='rel'||(p[0]==='data'&&p[1]==='rel');
     if(ALIAS[p[0]]) p[0]=ALIAS[p[0]];
+    if(p[0]==='data'){ if(relHash){ setDtab('rel'); p[1]=''; } else setDtab('list'); }   // 帶程式名的網址（#/data/quote）開的是列表上那一項的對話框
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
     ptitle.textContent=v.dataset.title||'';
     views.forEach(x=>x.hidden=x!==v);
@@ -873,6 +882,10 @@ ${J.pages.map(pageDialog).join('\n')}
     main.scrollTop=0;
     if(p[1]){const t=document.getElementById(p[1])||document.querySelector('[data-anchor="'+p[1]+'"]'); if(t){t.classList.add('hit'); t.scrollIntoView({block:'center'});}}
   }
+  // 資料頁的兩個頁籤：只切顯示；換頁籤走網址（#/data、#/data/rel），上一頁才回得去
+  const dtabs=[...document.querySelectorAll('.dtabs .tab')], dpanes=[...document.querySelectorAll('.view[data-view="data"] [data-pane]')];
+  function setDtab(k){ dtabs.forEach(t=>{const on=t.dataset.dtab===k; t.classList.toggle('on',on); t.setAttribute('aria-selected',on);}); dpanes.forEach(x=>x.hidden=x.dataset.pane!==k); if(k==='rel'&&window.relFit) requestAnimationFrame(window.relFit); }
+  dtabs.forEach(t=>t.addEventListener('click',()=>{ location.hash=t.dataset.dtab==='rel'?'#/data/rel':'#/data'; }));
   const relInits=[];
   document.querySelectorAll('.relwrap').forEach(wrap=>{
     const svg=wrap.querySelector('svg.relsvg'); const W=+svg.dataset.w, H=+svg.dataset.h; let vb=null;
@@ -983,14 +996,22 @@ ${J.pages.map(pageDialog).join('\n')}
   const setColl=c=>{shell.classList.toggle('collapsed',c); coll.setAttribute('aria-label',c?'展開側邊欄':'收合側邊欄'); coll.title=coll.getAttribute('aria-label');};
   try{ setColl(localStorage.getItem('ovSidebar')==='0'); }catch(e){}
   coll.addEventListener('click',()=>{const c=!shell.classList.contains('collapsed'); setColl(c); try{localStorage.setItem('ovSidebar',c?'0':'1');}catch(e){}});
-  // 功能頁：選「誰」只看那個人的功能
-  (function(){var sel=document.getElementById('rolesel'); if(!sel) return; var m=sel.querySelector('.menu'), txt=document.getElementById('rolesel-txt');
-    sel.querySelector('.selbtn').addEventListener('click',function(e){e.stopPropagation();m.hidden=!m.hidden;});
-    document.addEventListener('click',function(){m.hidden=true;});
-    [].forEach.call(m.querySelectorAll('a'),function(a){a.addEventListener('click',function(){var r=a.dataset.r;
-      [].forEach.call(document.querySelectorAll('table.stories tr[data-role]'),function(tr){tr.style.display=(!r||tr.dataset.role===r)?'':'none';});
-      [].forEach.call(m.querySelectorAll('a'),function(x){x.classList.toggle('on',x===a);}); txt.textContent=a.textContent.replace(/（.*/,'');
-      [].forEach.call(document.querySelectorAll('table.stories tr.mh'),function(h){var n=h.nextElementSibling, any=false; while(n&&!n.classList.contains('mh')){if(n.style.display!=='none')any=true; n=n.nextElementSibling;} h.style.display=any?'':'none';});});});
+  // 功能頁：先選「資料」再選「誰」，兩個一起篩。選了資料之後，「誰」只列那段裡有的人，數字跟著換。
+  (function(){var ds=document.getElementById('datasel'), rs=document.getElementById('rolesel'); if(!ds||!rs) return;
+    var rows=[].slice.call(document.querySelectorAll('table.stories tr[data-role]')), heads=[].slice.call(document.querySelectorAll('table.stories tr.mh')), cur={d:'',r:''};
+    var label=function(a){return a.textContent.replace(/（.*/,'');};
+    function apply(){
+      rows.forEach(function(tr){tr.style.display=((!cur.d||tr.dataset.d===cur.d)&&(!cur.r||tr.dataset.role===cur.r))?'':'none';});
+      heads.forEach(function(h){h.style.display=rows.some(function(tr){return tr.dataset.d===h.dataset.d&&tr.style.display!=='none';})?'':'none';});
+      [].forEach.call(rs.querySelectorAll('.menu a'),function(a){var v=a.dataset.v, n=rows.filter(function(tr){return (!cur.d||tr.dataset.d===cur.d)&&(!v||tr.dataset.role===v);}).length; a.hidden=!!v&&!n; a.textContent=label(a)+'（'+n+'）';});
+    }
+    function wire(sel,key){var m=sel.querySelector('.menu'), txt=sel.querySelector('.seltxt');
+      sel.querySelector('.selbtn').addEventListener('click',function(e){e.stopPropagation(); [ds,rs].forEach(function(o){if(o!==sel)o.querySelector('.menu').hidden=true;}); m.hidden=!m.hidden;});
+      document.addEventListener('click',function(){m.hidden=true;});
+      [].forEach.call(m.querySelectorAll('a'),function(a){a.addEventListener('click',function(){cur[key]=a.dataset.v;
+        if(key==='d'){var keep=!cur.r||rows.some(function(tr){return (!cur.d||tr.dataset.d===cur.d)&&tr.dataset.role===cur.r;}); if(!keep){cur.r=''; var all=rs.querySelector('.menu a[data-v=""]'); [].forEach.call(rs.querySelectorAll('.menu a'),function(x){x.classList.toggle('on',x===all);}); rs.querySelector('.seltxt').textContent='全部';}}
+        [].forEach.call(m.querySelectorAll('a'),function(x){x.classList.toggle('on',x===a);}); txt.textContent=label(a); apply();});});}
+    wire(ds,'d'); wire(rs,'r');
   })();
   window.addEventListener('hashchange',route); route();
 })();
