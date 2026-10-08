@@ -622,8 +622,8 @@ const fnDialog = st => { const vs = verOf(st.id), head = fnHead(st), ex = st.exa
   const biz = ruleRows('業務邏輯'), perm = ruleRows('權限'), eng = ruleRows('工程做法');
   const nums = INF.filter(r => r.st === st && r.num).map(r => infRow(r, esc(r.text)));
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
-<h2 class="ds">${esc(storyText(st))}</h2>
-<dl class="dmeta"><dt>狀態</dt><dd>${fnChip(st)}${own ? `<small class="dim2">要有這個功能是 AI 推的</small>` : ''}</dd><dt>資料</dt><dd>${fnDatas(st).map(d => `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`).join('、') || '<span class="none">—</span>'}</dd><dt>誰能做</dt><dd>${fnRoles(st).map(roleName).map(esc).join('、') || '<span class="none">—</span>'}</dd></dl>
+<h2 class="ds">功能 ${st.n}</h2>
+<dl class="dmeta"><dt>功能</dt><dd>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(storyText(st))}</dd><dt>狀態</dt><dd>${fnChip(st)}${own ? `<small class="dim2">要有這個功能是 AI 推的</small>` : ''}</dd><dt>資料</dt><dd>${fnDatas(st).map(d => `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`).join('、') || '<span class="none">—</span>'}</dd><dt>誰能做</dt><dd>${fnRoles(st).map(roleName).map(esc).join('、') || '<span class="none">—</span>'}</dd></dl>
 ${acts.length ? dSec('業務動作', specTbl(acts)) : ''}
 ${own && own.why ? dAsk(head, 'AI 為什麼推論要有這個功能', `<p>${esc(own.why)}</p>`, own.why, '這個功能要有嗎？理由站得住嗎？') : ''}
 ${dSec('頁面', fnPageTbl(st))}
