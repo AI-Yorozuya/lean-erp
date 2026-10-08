@@ -525,7 +525,6 @@ const dAsk = (head, h, body, text, q) => body ? `<section class="dsec"><h3>${h}<
 const EX_LABEL = { situation: '什麼情況', action: '做了什麼', result: '結果' };
 const exText = e => e && typeof e === 'object' ? Object.keys(EX_LABEL).map(k => `${EX_LABEL[k]}：${e[k] || ''}`).join('；') : '';
 const tryPages = st => storyPages(st).filter(p => p.kind !== 'widget').map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>`).join('、');
-const builtWord = st => { const k = storyState(st)[0]; return k === 'built' ? '做出來了' : k === 'done' ? '你走過' : '還沒做'; };
 // 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句
 const btn = (label, say, need) => `<button type="button" class="ib${need ? '' : ' pri'}" data-ans="${esc(say)}"${need ? ' data-need="1"' : ''}>${label}</button>`;
 // 每一項自己能答：AI 無法推論的照你的／先不決定／我要改（選另一個做法在對話框裡，看到內容才按）；AI 自行推論的正確／我要改；工程做法正確／換做法；你已確認的要改
@@ -553,10 +552,10 @@ ${vs.length ? dSec('演變', verTable(vs)) : ''}
 </template>
 <template id="btn-${esc(r.code)}">${rowBtns(r)}</template>`; };
 // 功能的對話框：頁面、做出來了沒、它路徑上的每一樣東西（點了開那一項）、演變。鈕：錯誤／正確（一次翻整個功能）
-const fnDialog = st => { const rows = INF.filter(r => r.st === st), vs = verOf(st.id), head = fnHead(st);
+const fnDialog = st => { const rows = INF.filter(r => r.st === st).sort((a, b) => Number(a.no) - Number(b.no)), vs = verOf(st.id), head = fnHead(st);
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">${esc(storyText(st))}</h2>
-<dl class="dmeta"><dt>狀態</dt><dd>${fnChip(st)}<small class="dim2">${builtWord(st)}${st.checked ? `，你走過（${esc(st.checked === true ? '' : st.checked)}）` : ''}</small></dd><dt>頁面</dt><dd>${tryPages(st) || '<span class="none">—</span>'}</dd></dl>
+<dl class="dmeta"><dt>狀態</dt><dd>${fnChip(st)}</dd><dt>頁面</dt><dd>${storyPages(st).filter(p => p.kind !== 'widget').map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>${protoLink(p)}`).join('　') || '<span class="none">—</span>'}</dd></dl>
 ${rows.length ? dSec('這個功能走到的', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-kind"><col><col class="c-ans2"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>種類</th><th>內容</th><th>回答</th></tr></thead><tbody>${rows.map(x => `<tr data-open="${esc(x.code)}" data-code="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td class="c-kind">${x.kind}</td><td>${esc(x.text)}</td><td class="c-ops"><span class="qa" hidden></span>${rowBtns(x)}</td></tr>`).join('')}</tbody></table>`) : ''}
 ${vs.length ? dSec('演變', verTable(vs)) : ''}
 <div class="dft"><code>${esc(st.id)}</code>${askBtn(head, '這個功能做到哪？還有什麼要我決定的？')}</div>
