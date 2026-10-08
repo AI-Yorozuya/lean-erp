@@ -152,7 +152,7 @@ const rangeCell = c => { if (!isNum(c) || c.calc) return ''; const bits = [];
   return esc(bits.join('、')); };
 const noteCell = c => [c.calc ? (typeof c.calc === 'string' ? `系統算出：${c.calc}` : '系統算出') : '', c.mark && c.mark !== 'src' && c.tag ? c.tag : ''].filter(Boolean).map(x => `<small class="dim">${esc(x)}</small>`).join('<br>');
 const optsCell = c => c.options ? c.options.map(optText).map(esc).join('、') : c.ref ? `引用 <a class="lnk" href="#/data/${esc(c.ref)}">${esc((dataById(c.ref) || {}).name || c.ref)}</a>` : '';
-const fieldTable = d => `<table class="dtbl"><colgroup><col class="c-fld"><col class="c-typ"><col class="c-ck"><col class="c-ck"><col class="c-rng"><col><col class="c-code2"></colgroup><thead><tr><th>欄位</th><th>型別</th><th>必填</th><th>唯一</th><th>範圍</th><th>選項、引用、備註</th><th>程式名</th></tr></thead><tbody>${d.fields.map(f => { const c = cell(f); return `<tr><td>${esc(c.text)}${c.state ? '<span class="chip">狀態</span>' : ''}${objChip(c, d.story, c.id ? `${d.id}.${c.id}` : '')}</td><td>${typeCell(c)}</td><td class="c">${c.required ? '✓' : ''}</td><td class="c">${c.unique ? '✓' : ''}</td><td>${rangeCell(c)}</td><td>${[optsCell(c), noteCell(c)].filter(Boolean).join('<br>')}</td><td class="code">${c.id ? esc(c.id) : ''}</td></tr>`; }).join('')}</tbody></table>`;
+const fieldTable = d => `<table class="dtbl"><colgroup><col class="c-fld"><col class="c-typ"><col class="c-ck"><col class="c-ck"><col class="c-rng"><col><col class="c-code2"><col class="c-ans2"></colgroup><thead><tr><th>欄位</th><th>型別</th><th>必填</th><th>唯一</th><th>範圍</th><th>選項、引用、備註</th><th>程式名</th><th>回答</th></tr></thead><tbody>${d.fields.map(f => { const c = cell(f), fr = c.id ? INF.find(i => i.code === `${d.id}.${c.id}`) : null; return `<tr${fr ? ` data-open="${esc(fr.code)}" data-code="${esc(fr.code)}"` : ''}><td>${esc(c.text)}${c.state ? '<span class="chip">狀態</span>' : ''}${objChip(c, d.story, c.id ? `${d.id}.${c.id}` : '')}</td><td>${typeCell(c)}</td><td class="c">${c.required ? '✓' : ''}</td><td class="c">${c.unique ? '✓' : ''}</td><td>${rangeCell(c)}</td><td>${[optsCell(c), noteCell(c)].filter(Boolean).join('<br>')}</td><td class="code">${c.id ? esc(c.id) : ''}</td><td class="c-ops">${fr ? `<span class="qa" hidden></span>${rowBtns(fr)}` : ''}</td></tr>`; }).join('')}</tbody></table>`;
 const transTable = d => { const rows = transOf(d); if (!rows.length) return '';
   const stName = id => { const o = (d.states || []).find(o => o.id === id); return o ? o.text : id || ''; };
   return `<table class="dtbl"><colgroup><col class="c-stn"><col class="c-stn"><col><col class="c-pg2"><col class="c-who"><col></colgroup><thead><tr><th>從</th><th>到</th><th>按什麼</th><th>在哪一頁</th><th>誰</th><th>進了之後</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.from ? esc(stName(r.from)) : '<span class="none">（新的）</span>'}</td><td><b>${esc(stName(r.to))}</b></td><td>${r.act && r.act.id ? objChip(r.act, r.act.story, r.act.id) : ''}${esc(r.label)}${r.when ? `<small class="dim2">${esc(r.when)}</small>` : ''}</td><td>${r.page ? `<a class="lnk" href="#/page/${esc(r.page.id)}">${esc(r.page.name)}</a>` : '<span class="none">系統自己做</span>'}</td><td>${(r.roles || (r.page ? dataRoles(dataById(r.page.data)) : [])).map(roleName).map(esc).join('、')}</td><td>${r.lock ? esc(r.lock) : ''}</td></tr>`).join('')}</tbody></table>`; };
@@ -165,6 +165,14 @@ const markWord = x => x.mark === 'ai' ? 'AI 推論的' : x.mark === 'dec' ? '你
 // AI 加的資料、欄位、頁不各自推論：它跟著那個功能，功能走過就是你已確認。原型上有的（src）不標
 // 東西身上的標記：帳本有它那一列就用那一列的狀態，點了跳到帳本那一列
 const objChip = (x, story, code) => { if (!x || !x.mark || x.mark === 'src') return ''; const r = code ? INF.find(i => i.code === code) : null; let k; if (r) k = r.state; else if (x.mark === 'dec') k = 'ok'; else { const st = byId(J.stories, x.story || story || ''); k = st && st.checked ? 'ok' : 'ai'; } const chip = `<span class="qst st-${k}">${STATE[k]}</span>`; return code ? `<a class="lnk" href="#/infer/${esc(code)}">${chip}</a>` : chip; };
+// 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句
+const btn = (label, say, need) => `<button type="button" class="ib${need ? '' : ' pri'}" data-ans="${esc(say)}"${need ? ' data-need="1"' : ''}>${label}</button>`;
+// 每一項自己能答：AI 無法推論的照你的／先不決定／我要改（選另一個做法在對話框裡，看到內容才按）；AI 自行推論的正確／我要改；工程做法正確／換做法；你已確認的要改
+const rowBtns = r => r.num ? btn('定數字', '這個數字我定：', 1)
+  : r.state === 'ask' ? btn('照你的', '照你的。') + (r.defer ? '' : btn('先不決定', '先不決定，照你的建議先做。')) + btn('我要改', '我要改成：', 1)
+  : r.eng ? btn('正確', '正確。') + btn('換做法', '這個工程決定我要換做法：', 1)
+  : r.state === 'ai' ? btn('正確', '正確。') + btn('我要改', '我要改成：', 1)
+  : btn('要改', '這一條我要改成：', 1);
 const aboutRule = (d, k) => J.principles.find(p => p.about === k && p.data === d.id);
 const aboutChip = (d, k) => { const p = aboutRule(d, k); return p ? `<a class="lnk" href="#/infer/${esc(p.id)}">${ruleChip(p.id)}</a>` : ''; };
 const dataDialog = d => { const pg = pagesOfData(d), par = parentOf(d), kids = J.data.filter(x => parentOf(x) === d), rs = prinOfData(d), ss = dataStories(d), outs = refsOf(d), ins = refdBy(d), vs = verOf(d.id), first = pg.find(p => p.kind !== 'widget');
@@ -289,7 +297,7 @@ const originOf = x => (!x.mark || x.mark === 'src') ? 'src' : x.mark === 'dec' ?
 const KIND_ORD = ['功能', '資料', '欄位', '頁', '按鈕', '誰用得到', '原則', '工程做法', '數值'];
 // 一列：kind（哪一種東西）、d（哪種資料底下）、st（哪個功能的路徑）、name（東西的名字）、text（AI 怎麼推／人怎麼講）、code、href（它在系統架構上的位置）
 const pushInf = (x, o) => { const st = o.st !== undefined ? o.st : storyOf(x); const state = stateOf(x, st, o.num, o.kind);
-  INF.push({ ...o, obj: x, st, state, origin: state === 'ok' ? originOf(x) : null, eng: x.mark === 'eng', heavy: isHeavy(x), unsure: unsureOf(x, o.kind), why: o.num ? x.text : whyOf(x), alt: altOf(x), defer: isDeferTag(x), guard: o.kind === '原則' || o.kind === '工程做法' || o.kind === '誰用得到' ? guardOf(x) : null, example: x.example }); };
+  INF.push({ ...o, obj: x, st, state, origin: state === 'ok' ? originOf(x) : null, eng: x.mark === 'eng', heavy: isHeavy(x), unsure: unsureOf(x, o.kind), why: o.num ? x.text : whyOf(x), alt: altOf(x), defer: isDeferTag(x), guard: ['原則', '工程做法', '誰用得到', '按鈕'].includes(o.kind) ? guardOf(x) : null, example: x.example }); };
 const isMarked = x => x && typeof x === 'object' && x.mark && x.mark !== 'src';
 J.stories.forEach(st => { if (isMarked(st)) pushInf(st, { kind: '功能', st, d: storyData(st), name: st.name || '', text: storyText(st), code: st.id, href: '#/story' }); });
 J.data.forEach(d => {
@@ -318,7 +326,7 @@ const certBar = () => { const total = CERT.ok + CERT.ai + CERT.ask || 1;
   return `<div class="cert"><div class="certh"><b>你已確認 ${CERT.ok} 項</b><span>（${Math.round(CERT.ok / total * 100)}%）</span></div>
 <div class="bar">${[['ok', CERT.ok], ['ai', CERT.ai], ['ask', CERT.ask]].map(([k, n]) => n ? `<i class="b-${k}" style="flex:${n}" title="${STATE[k]} ${n} 項"></i>` : '').join('')}</div>
 <div class="lg">${[['ok'], ['ai'], ['ask']].map(([k]) => `<span><i class="b-${k}"></i>${STATE[k]}<b>${CERT[k]}</b>${k === 'ok' && CERT.ok ? `<small class="dim2">${['src', 'dec', 'tried'].map(o => `${ORIGIN[o]} ${nOrigin(o)}`).join('・')}</small>` : ''}</span>`).join('')}</div>
-<p class="certn">${WAITF ? `待你確認 ${WAITF} 項。` : '沒有待你確認的。'}<a class="lnk" href="#/infer">到推論管理</a></p></div>`; };
+<p class="certn">${WAITF ? `待你確認 ${WAITF} 項。` : '沒有待你確認的。'}<a class="lnk" href="#/infer">到功能頁</a></p></div>`; };
 // ── 意圖頁（首頁）：一頁講完這套系統。幫誰做什麼、要解決什麼事、誰在用、一定不能錯的事、模組圖、現在確定到哪 ──
 // 內容都從別處帶來：purpose、problem 來自意圖清單；一定不能錯＝標 core 的原則；模組圖從模組、資料、引用算
 const coreRules = J.principles.filter(p => p.core);
@@ -334,7 +342,7 @@ ${(J.system.musts || []).length ? `<dt>一定不能錯</dt><dd class="musts">${J
 <dt>有哪些資料</dt><dd>${MAIN.map(d => { const kids = J.data.filter(x => parentOf(x) === d), ps = pagesOfData(d).filter(p => p.kind !== 'widget'); return `<a class="lnk" href="#/data/${esc(d.id)}"><b>${esc(d.name)}</b></a>${kids.length ? '＋' + kids.map(k => esc(k.name)).join('、') : ''}<small class="dim2">${d.kind ? esc(d.kind) + '，' : ''}${ps.length} 頁，${dataRoles(d).map(roleName).map(esc).join('、')}用</small>`; }).join('<br>')}</dd>
 </dl></div>
 ${HAS_ST ? `<div class="card ov"><h3 class="ovh">誰用它做什麼<small>${J.stories.length} 個功能，${['ask','ai','ok'].map(k => `${STATE[k]} ${ST.filter(st => fnState(st) === k).length}`).join('・')}</small></h3><div class="who">${[...J.roles.map(r => r.id), 'system'].map(rid => { const ss = ST.filter(st => st.role === rid); return ss.length ? `<b style="color:${LANE[rid].c}">${esc(roleName(rid))}</b><ul>${ss.map(st => `<li><i class="sn">${st.n}</i><a href="#/story/story-${esc(st.id)}">${esc(st.text)}</a>${fnChip(st)}</li>`).join('')}</ul>` : ''; }).join('')}</div></div>` : ''}
-<div class="card ov"><h3 class="ovh">確認到哪<small><a class="lnk" href="#/infer">到推論管理</a></small></h3>
+<div class="card ov"><h3 class="ovh">確認到哪<small><a class="lnk" href="#/infer">到功能頁</a></small></h3>
 ${certBar()}</div>
 </section>
 `;
@@ -525,14 +533,6 @@ const dAsk = (head, h, body, text, q) => body ? `<section class="dsec"><h3>${h}<
 const EX_LABEL = { situation: '什麼情況', action: '做了什麼', result: '結果' };
 const exText = e => e && typeof e === 'object' ? Object.keys(EX_LABEL).map(k => `${EX_LABEL[k]}：${e[k] || ''}`).join('；') : '';
 const tryPages = st => storyPages(st).filter(p => p.kind !== 'widget').map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>`).join('、');
-// 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句
-const btn = (label, say, need) => `<button type="button" class="ib${need ? '' : ' pri'}" data-ans="${esc(say)}"${need ? ' data-need="1"' : ''}>${label}</button>`;
-// 每一項自己能答：AI 無法推論的照你的／先不決定／我要改（選另一個做法在對話框裡，看到內容才按）；AI 自行推論的正確／我要改；工程做法正確／換做法；你已確認的要改
-const rowBtns = r => r.num ? btn('定數字', '這個數字我定：', 1)
-  : r.state === 'ask' ? btn('照你的', '照你的。') + (r.defer ? '' : btn('先不決定', '先不決定，照你的建議先做。')) + btn('我要改', '我要改成：', 1)
-  : r.eng ? btn('正確', '正確。') + btn('換做法', '這個工程決定我要換做法：', 1)
-  : r.state === 'ai' ? btn('正確', '正確。') + btn('我要改', '我要改成：', 1)
-  : btn('要改', '這一條我要改成：', 1);
 const fnBtns = st => storyState(st)[0] === 'built' ? btn('錯誤', '錯誤：', 1) + btn('正確', '正確，整個功能走過了。') : '';
 const fnHead = st => `功能 ${st.n}：${storyText(st)}（${st.id}）`;
 const askBtn = (head, q) => `<button type="button" class="ib" data-copy="${esc(`${head}\n${q}`)}">問 AI</button>`;
@@ -541,7 +541,7 @@ const iDialog = r => { const o = r.obj, st = r.st, w = o.why && typeof o.why ===
   const whyH = r.state === 'ask' ? (r.num ? '要定什麼' : 'AI 為什麼拿不定') : r.state === 'ai' && !r.eng ? 'AI 為什麼這樣推論' : r.state === 'ok' && r.origin === 'tried' && !r.eng ? 'AI 當初為什麼這樣推論' : '';
   return `<template id="dlg-${esc(r.code)}" data-head="${esc(head)}">
 <h2 class="ds">${esc(r.text)}</h2>
-<dl class="dmeta"><dt>狀態</dt><dd><span class="qst st-${r.state}">${STATE[r.state]}</span>${r.origin ? `<small class="dim2">${ORIGIN[r.origin]}</small>` : ''}${r.defer ? '<small class="dim2">你說先不決定</small>' : ''}</dd><dt>種類</dt><dd>${r.kind}${r.name ? `：${esc(r.name)}` : ''}</dd>${st ? `<dt>功能</dt><dd><a class="lnk" href="#/infer/${esc(st.id)}">${esc(storyShort(st))}</a><small class="dim2">${esc(storyText(st))}</small></dd>` : ''}<dt>在哪</dt><dd><a class="lnk" href="${esc(r.href)}">${r.d ? esc(r.d.name) : '整套系統'}</a></dd>${r.state !== 'ok' && !r.num ? `<dt>影響</dt><dd>${r.heavy ? '大：用的時候不會自己發現，或很多別的建立在它上面' : '小：用到覺得不對再講就好'}</dd>` : ''}${r.kind === '原則' || r.kind === '工程做法' || r.kind === '誰用得到' ? `<dt>測試</dt><dd>${r.guard ? `<code>${esc(r.guard)}</code>` : '<span class="none">還沒有</span>'}</dd>` : ''}</dl>
+<dl class="dmeta"><dt>狀態</dt><dd><span class="qst st-${r.state}">${STATE[r.state]}</span>${r.origin ? `<small class="dim2">${ORIGIN[r.origin]}</small>` : ''}${r.defer ? '<small class="dim2">你說先不決定</small>' : ''}</dd><dt>種類</dt><dd>${r.kind}${r.name ? `：${esc(r.name)}` : ''}</dd>${st ? `<dt>功能</dt><dd><a class="lnk" href="#/infer/${esc(st.id)}">${esc(storyShort(st))}</a><small class="dim2">${esc(storyText(st))}</small></dd>` : ''}<dt>在哪</dt><dd><a class="lnk" href="${esc(r.href)}">${r.d ? esc(r.d.name) : '整套系統'}</a></dd>${r.state !== 'ok' && !r.num ? `<dt>影響</dt><dd>${r.heavy ? '大：用的時候不會自己發現，或很多別的建立在它上面' : '小：用到覺得不對再講就好'}</dd>` : ''}${['原則', '工程做法', '誰用得到', '按鈕'].includes(r.kind) ? `<dt>測試</dt><dd>${r.guard ? `<code>${esc(r.guard)}</code>` : '<span class="none">還沒有</span>'}</dd>` : ''}</dl>
 ${r.example ? dAsk(head, '例子', `<dl class="idl">${Object.keys(EX_LABEL).map(k => `<dt>${EX_LABEL[k]}</dt><dd>${esc(r.example[k] || '')}</dd>`).join('')}</dl>`, exText(r.example), '這個例子對嗎？還有別的情況要考慮嗎？') : ''}
 ${whyH && r.why ? dAsk(head, whyH, `<p>${esc(r.why)}</p>`, r.why, '這個理由站得住嗎？') : ''}
 ${r.alt ? dAsk(head, '另一個做法', `<p>${esc(r.alt.text || '')}</p>${r.alt.effect ? `<p class="dim">選它會怎樣：${esc(r.alt.effect)}</p>` : ''}${r.state === 'ask' && r.alt.text ? `<p>${btn('選另一個做法', `選另一個做法：${r.alt.text}`)}</p>` : ''}`, `${r.alt.text || ''}（${r.alt.effect || ''}）`, '選另一個做法會怎樣？') : ''}
@@ -552,11 +552,28 @@ ${vs.length ? dSec('演變', verTable(vs)) : ''}
 </template>
 <template id="btn-${esc(r.code)}">${rowBtns(r)}</template>`; };
 // 功能的對話框：頁面、做出來了沒、它路徑上的每一樣東西（點了開那一項）、演變。鈕：錯誤／正確（一次翻整個功能）
-const fnDialog = st => { const rows = INF.filter(r => r.st === st).sort((a, b) => Number(a.no) - Number(b.no)), vs = verOf(st.id), head = fnHead(st);
+// 功能的對話框＝這個功能的完整規格：驗收（照著在真的系統做一次、對結果）、頁面、誰能做、用到的資料和每個欄位（你講的也列）、按鈕和狀態怎麼轉、原則、數值、演變。
+// 每一列帶狀態；AI 推的那一列有鈕能答、點了開那一項。你講的那一列是你已確認，沒有鈕
+const srcChip = '<span class="qst st-ok">' + STATE.ok + '</span>';
+const fnDatas = st => { const ids = new Set(); storyPages(st).forEach(p => { ids.add(p.data); actsOf(p).forEach(a => (a.turns || []).forEach(t => { if (t.data) ids.add(t.data); })); }); return DATA_ORDER.filter(d => ids.has(d.id)); };
+const fnActs = st => storyPages(st).flatMap(p => actsOf(p).filter(a => !a.story || a.story === st.id).map(a => ({ a, p })));
+const fnRoles = st => { const rs = new Set(); storyPages(st).filter(p => p.kind !== 'widget').forEach(p => (p.roles || dataRoles(dataById(p.data))).forEach(r => rs.add(r))); return [...rs]; };
+const infRow = (r, text) => `<tr data-open="${esc(r.code)}" data-code="${esc(r.code)}"><td><span class="qst st-${r.state}">${STATE[r.state]}</span></td><td>${text}</td><td class="c-ops"><span class="qa" hidden></span>${rowBtns(r)}</td></tr>`;
+const srcRow = text => `<tr><td>${srcChip}<small class="dim2">${ORIGIN.src}</small></td><td>${text}</td><td class="c-ops"></td></tr>`;
+const specTbl = rows => `<table class="dtbl"><colgroup><col class="c-st"><col><col class="c-ans2"></colgroup><thead><tr><th>狀態</th><th>內容</th><th>回答</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+const AC_LABEL = { situation: '情況', action: '做什麼', result: '應該看到' };
+const fnDialog = st => { const vs = verOf(st.id), head = fnHead(st), ex = st.example, own = INF.find(r => r.code === st.id);
+  const acts = fnActs(st).map(({ a, p }) => { const r = a.id ? INF.find(i => i.code === a.id) : null; const who = (a.roles || p.roles || dataRoles(dataById(p.data))).map(roleName).join('、'); const txt = `${r ? esc(r.text) : esc(a.label)}<small class="dim2">${esc(p.name)}・${esc(who)}能按${a.opens ? `・開${esc((pageById(a.opens) || {}).name || a.opens)}` : ''}</small>`; return r ? infRow(r, txt) : srcRow(txt); });
+  const rules = INF.filter(r => r.st === st && ['原則', '工程做法', '誰用得到'].includes(r.kind)).map(r => infRow(r, `${esc(r.text)}${r.kind !== '原則' ? `<small class="dim2">${r.kind}</small>` : ''}`));
+  const nums = INF.filter(r => r.st === st && r.num).map(r => infRow(r, esc(r.text)));
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">${esc(storyText(st))}</h2>
-<dl class="dmeta"><dt>狀態</dt><dd>${fnChip(st)}</dd><dt>頁面</dt><dd>${storyPages(st).filter(p => p.kind !== 'widget').map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>${protoLink(p)}`).join('　') || '<span class="none">—</span>'}</dd></dl>
-${rows.length ? dSec('這個功能走到的', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-kind"><col><col class="c-ans2"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>種類</th><th>內容</th><th>回答</th></tr></thead><tbody>${rows.map(x => `<tr data-open="${esc(x.code)}" data-code="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td class="c-kind">${x.kind}</td><td>${esc(x.text)}</td><td class="c-ops"><span class="qa" hidden></span>${rowBtns(x)}</td></tr>`).join('')}</tbody></table>`) : ''}
+<dl class="dmeta"><dt>狀態</dt><dd>${fnChip(st)}${own ? `<small class="dim2">要有這個功能是 AI 推的</small>` : ''}</dd><dt>頁面</dt><dd>${storyPages(st).filter(p => p.kind !== 'widget').map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>${protoLink(p)}${objChip(p, '', p.id)}`).join('　') || '<span class="none">—</span>'}</dd><dt>誰能做</dt><dd>${fnRoles(st).map(roleName).map(esc).join('、') || '<span class="none">—</span>'}</dd></dl>
+${ex ? dAsk(head, '驗收：照這個在真的系統做一次，對結果', `<dl class="idl">${Object.keys(AC_LABEL).map(k => `<dt>${AC_LABEL[k]}</dt><dd>${esc(ex[k] || '')}</dd>`).join('')}</dl>`, Object.keys(AC_LABEL).map(k => `${AC_LABEL[k]}：${ex[k] || ''}`).join('；'), '這段驗收對嗎？還有什麼情況要試？') : dSec('驗收', '<p class="dim">AI 還沒寫這個功能的驗收。</p>')}
+${fnDatas(st).map(d => dSec(`資料：${esc(d.name)}${objChip(d, '', d.id)}`, fieldTable(d))).join('')}
+${acts.length ? dSec('按鈕', specTbl(acts)) : ''}
+${rules.length ? dSec('原則', specTbl(rules)) : ''}
+${nums.length ? dSec('數值', specTbl(nums)) : ''}
 ${vs.length ? dSec('演變', verTable(vs)) : ''}
 <div class="dft"><code>${esc(st.id)}</code>${askBtn(head, '這個功能做到哪？還有什麼要我決定的？')}</div>
 </template>
@@ -584,7 +601,7 @@ const cntOf = (st, k) => INF.filter(r => r.st === st && r.state === k).length;
 // 排法：AI 無法推論的項數多的在前，再看 AI 自行推論的項數，再照功能編號。答掉一項，順序自己往下掉
 const FN_SORTED = ST.slice().sort((a, b) => (cntOf(b, 'ask') - cntOf(a, 'ask')) || (cntOf(b, 'ai') - cntOf(a, 'ai')) || (a.n - b.n));
 const iRows = FN_SORTED.map(fnRow).join('\n') + '\n' + orphRow;
-const inferView = `<section class="view fill" data-view="infer" data-title="推論管理">
+const inferView = `<section class="view fill" data-view="infer" data-title="功能">
 <div class="card certc"><div class="cert">
 <div class="certrow"><div class="certp"><div class="pbar"><i style="width:${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%"><b>${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%</b></i></div><h3>你已確認 ${CERT.ok} 項，共 ${CERT.ok + CERT.ai + CERT.ask} 項</h3><small class="dim2">${['src', 'dec', 'tried'].map(o => `${ORIGIN[o]} ${nOrigin(o)}`).join('・')}</small></div>
 <div class="certn2"><div class="cn"><b>${STATE.ask}</b><h2 class="hot">${CERT.ask}</h2></div><div class="cn"><b>${STATE.ai}</b><h2>${CERT.ai}</h2></div><div class="cn"><b>${STATE.ok}</b><h2>${CERT.ok}</h2></div></div></div>
@@ -607,15 +624,6 @@ ${orphDialog}
 `;
 
 // ── 功能頁：一條功能一列。它同時是「走一遍流程」和「驗收」的清單 ──
-const storyView = `<section class="view fill" data-view="story" data-title="功能" data-sub="" hidden>
-${HAS_ST ? `<div class="mbar">${selBox('datasel', '資料', [['', `全部（${ST.length}）`], ...stDatas.map(d => [d.id, `${d.name}（${ST.filter(st => storyData(st) === d).length}）`])])}${selBox('rolesel', '誰', [['', `全部（${ST.length}）`], ...stRoles.map(r => [r, `${roleName(r)}（${ST.filter(st => st.role === r).length}）`])])}</div>
-<div class="card tbl"><table class="stories">
-<tr><th>誰</th><th class="c">編號</th><th>功能</th><th>做什麼</th><th>狀態</th><th>用到的頁</th><th>原則</th><th>程式名</th></tr>
-${ST.map((st, k) => { const rs = storyRules(st), m = storyData(st), firstOfMod = k === 0 || storyData(ST[k - 1]) !== m, firstOfRole = firstOfMod || ST[k - 1].role !== st.role, nRole = ST.filter(x => x.role === st.role && storyData(x) === m).length;
-  return `${firstOfMod ? `<tr class="mh" data-d="${esc(m.id)}"><td colspan="8">${esc(m.name)}<code>${esc(m.id)}</code></td></tr>\n` : ''}<tr id="story-${st.id}" class="orow" data-code="${esc(st.id)}" data-role="${esc(st.role)}" data-d="${esc(m.id)}">${firstOfRole ? `<td rowspan="${nRole}" class="key" style="color:${LANE[st.role].c}">${esc(roleName(st.role))}</td>` : ''}<td class="c">${st.n}</td><td class="nowrap"><b>${esc(st.name || '')}</b></td><td class="say ${st.mark || 'src'}">${esc(st.text)}</td><td class="nowrap">${fnChip(st)}</td><td class="nowrap">${storyPages(st).map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>`).join('<br>') || '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `${rs.length} 條` : '<span class="none">—</span>'}</td><td class="code">${esc(st.id)}</td></tr>`; }).join('\n')}
-</table></div>` : `<div class="card blk"><span class="none">還沒有功能清單。</span></div>`}
-</section>`;
-
 const releasesView = `<section class="view" data-view="releases" data-title="版本" data-sub="" hidden>
 <div class="card tbl"><table><tr><th>版本</th><th>日期</th><th>改了什麼</th><th>因為什麼</th><th>動到哪些</th><th>誰決定的</th></tr>
 ${J.releases.map(r => `<tr><td class="key">${esc(r.v)}</td><td class="nowrap">${esc(r.date)}</td><td>${esc(r.what)}</td><td>${r.why ? esc(r.why) : '<span class="none">—</span>'}</td><td class="chgs">${(r.changes || []).length ? r.changes.map(chg).join('') : '<span class="none">—</span>'}</td><td>${esc(r.who)}</td></tr>`).join('\n')}
@@ -672,7 +680,7 @@ nav a.navtop{padding:8px 12px;gap:12px}nav a.navtop svg{width:18px;height:18px;f
 .who{display:grid;grid-template-columns:auto 1fr;gap:12px 24px;font-size:14px}.who b{font-weight:600;white-space:nowrap}.who ul{margin:0;padding:0;list-style:none}.who li{margin:0 0 4px}.who a:hover{text-decoration:underline;text-underline-offset:3px}
 table.stories td.say{min-width:240px;font-weight:500}tr.orow{cursor:pointer}tr.orow:hover td{background:var(--nav-hover)}table.olist td.say{min-width:280px}
 .dtabs{flex:none}.dtabs .tab{padding:10px 0;margin-right:28px}.dtabs .tab:first-child{padding-left:0}.view [data-pane][hidden]{display:none!important}nav a .ext{margin-left:4px;font-size:11px;color:var(--muted-foreground)}.ds small.dim2{display:block;margin:2px 0 0;font-size:13px;font-weight:400}
-col.c-fld{width:150px}col.c-typ{width:70px}col.c-ck{width:48px}col.c-rng{width:110px}col.c-code2{width:170px}col.c-stn{width:110px}col.c-pg2{width:150px}col.c-who{width:120px}td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}tr.mh td{background:var(--muted);font-size:13px;font-weight:600;color:var(--foreground);padding:6px 12px}.sub{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--muted-foreground)}a.hot{display:block;margin-top:4px;font-size:12px;font-weight:400;color:var(--orange);text-decoration:underline;text-underline-offset:3px}
+col.c-fld{width:120px}col.c-typ{width:64px}col.c-ck{width:44px}col.c-rng{width:84px}col.c-code2{width:120px}col.c-stn{width:110px}col.c-pg2{width:150px}col.c-who{width:120px}td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}tr.mh td{background:var(--muted);font-size:13px;font-weight:600;color:var(--foreground);padding:6px 12px}.sub{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--muted-foreground)}a.hot{display:block;margin-top:4px;font-size:12px;font-weight:400;color:var(--orange);text-decoration:underline;text-underline-offset:3px}
 .th a:hover{text-decoration:underline;text-underline-offset:3px}.tcon{margin:-4px 0 0;padding:0 2px;font-size:13px;color:var(--muted-foreground)}
 details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color:var(--gray)}ul.rl{margin:6px 0 0;padding-left:18px;font-size:13px;white-space:normal;min-width:320px}ul.rl li{margin:2px 0}ul.rl a:hover{text-decoration:underline;text-underline-offset:3px}
 .cp{white-space:nowrap;padding:2px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:12px;color:var(--foreground);cursor:pointer}.cp:hover{background:var(--muted)}
@@ -801,7 +809,7 @@ tr.hit td{background:#fff7ed}
 .qtw{flex:1;min-height:0;overflow:auto;margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg)}
 .qtw::-webkit-scrollbar{width:6px;height:6px}.qtw::-webkit-scrollbar-thumb{background:rgb(15 23 42/.35);border-radius:99px}
 table.qtbl{table-layout:fixed;clip-path:none;min-width:1000px}tr.qi{cursor:pointer}tr.qi:hover td{background:var(--nav-hover)}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
-col.c-no{width:56px}col.c-st{width:112px}col.c-kind{width:84px}col.c-fn2{width:110px}col.c-cnt{width:150px}col.c-pg{width:160px}col.c-ops{width:160px}td.c-fn2 b{font-weight:600}td.c-cnt,td.c-pg{font-size:13px;line-height:1.6}.dtbl col.c-ans2{width:236px}.dtbl td.c-ops .ib{height:26px;min-width:56px;font-size:12.5px}.dtbl col.c-kind{width:84px}.dlist li .kd{display:inline-block;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dlgf .qansw{margin:0 0 12px}.dsec h3{display:flex;align-items:center;gap:8px}.dlist li[data-open]{cursor:pointer}.dlist li .sn{display:inline-block;min-width:28px;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dsec h3 .ib{margin-left:auto;height:22px;min-width:0;padding:0 8px;font-size:12px;font-weight:400}.certp small{display:block;margin-top:4px}.lg small{margin-left:4px}
+col.c-no{width:56px}col.c-st{width:112px}col.c-kind{width:84px}col.c-fn2{width:110px}col.c-cnt{width:150px}col.c-pg{width:160px}col.c-ops{width:160px}td.c-fn2 b{font-weight:600}td.c-cnt,td.c-pg{font-size:13px;line-height:1.6}.dtbl col.c-ans2{width:150px}.dtbl td.c-ops .ib{height:26px;min-width:56px;font-size:12.5px}.dtbl col.c-kind{width:84px}.dlist li .kd{display:inline-block;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dlgf .qansw{margin:0 0 12px}.dsec h3{display:flex;align-items:center;gap:8px}.dlist li[data-open]{cursor:pointer}.dlist li .sn{display:inline-block;min-width:28px;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dsec h3 .ib{margin-left:auto;height:22px;min-width:0;padding:0 8px;font-size:12px;font-weight:400}.certp small{display:block;margin-top:4px}.lg small{margin-left:4px}
 
 .dback{height:26px;padding:0 10px 0 6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:12.5px;color:var(--foreground);cursor:pointer}.dback:hover{background:var(--muted)}.dtbl col.c-ans{width:96px}
 td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
@@ -824,7 +832,7 @@ body.noscroll{overflow:hidden}
 .dno{font-weight:600;color:var(--foreground)}.dk{padding:1px 8px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:12px}
 .ds{display:none}
 .dmeta{margin:0 var(--spacing-card) 16px;display:grid;grid-template-columns:96px 1fr;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden;font-size:13.5px;line-height:1.6}.dmeta dt,.dmeta dd{padding:8px 12px;border-bottom:1px solid var(--border)}.dmeta dt:nth-last-of-type(1),.dmeta dd:last-of-type{border-bottom:0}.dmeta dt{background:var(--muted);color:var(--muted-foreground);border-right:1px solid var(--border)}.dmeta dd{margin:0}.dmeta code{font-size:12px}.dmeta .dim2{display:block;margin:0}
-.dsec{margin:0 var(--spacing-card) 12px;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden}.dsec h3{margin:0;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--table-head);font-size:12.5px;font-weight:600;color:var(--muted-foreground)}.dsec>p,.dsec>ol,.dsec>dl{margin:0;padding:10px 12px}.dsec p{font-size:14px;line-height:1.7}.dsec>p+p{padding-top:0}.dsec .dim{font-size:13px;color:var(--muted-foreground)}
+.dsec{margin:0 var(--spacing-card) 12px;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:auto}.dsec>table.dtbl{min-width:760px}.dsec h3{margin:0;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--table-head);font-size:12.5px;font-weight:600;color:var(--muted-foreground)}.dsec>p,.dsec>ol,.dsec>dl{margin:0;padding:10px 12px}.dsec p{font-size:14px;line-height:1.7}.dsec>p+p{padding-top:0}.dsec .dim{font-size:13px;color:var(--muted-foreground)}
 .dsec .idl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px;line-height:1.65}.dsec .idl dt{color:var(--muted-foreground);white-space:nowrap}.dsec .idl dd{margin:0}
 .dpg{display:flex;align-items:center;gap:12px;padding:10px 12px}.dpg p{flex:1;margin:0;padding:0;font-size:14px}.dact{display:flex;gap:8px}.dact .ib{min-width:72px;height:32px;padding:0 14px;font-size:14px}.dact .ib:last-child{margin-left:8px}
 .dsec>table.dtbl{margin:0;clip-path:none;table-layout:fixed;font-size:13.5px}.dtbl th,.dtbl td{border-right:0;vertical-align:middle;padding:7px 12px}.dtbl th{height:34px;font-size:12.5px}.dtbl tr:last-child td{border-bottom:0}.dtbl tbody tr[data-open]{cursor:pointer}.dtbl tbody tr[data-open]:hover td{background:var(--nav-hover)}.dtbl col.c-no{width:64px}.dtbl col.c-st{width:112px}.dtbl col.c-kind{width:84px}.dtbl col.c-gd{width:110px}.dtbl col.c-dt{width:110px}
@@ -863,7 +871,7 @@ const ICON = {
 // 推論管理在最上面（人當產品經理，先看這裡）；三組是系統架構的三件事：資料、頁面、規則；版本在最下面。
 const NAV_GROUPS = [
   ['意圖', 'overview', [['mod', '意圖'], ...(PROTO ? [['proto', '原型']] : [])]],
-  ['系統', 'data', [['data', '資料'], ['story', '功能'], ['page', '頁面'], ['perm', '權限'], ['rule', '原則']]],
+  ['系統', 'data', [['data', '資料'], ['page', '頁面'], ['perm', '權限'], ['rule', '原則']]],
 ];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
@@ -878,7 +886,7 @@ const html = `<!doctype html>
 <aside>
   <a class="brand" href="#/mod"><i>架</i><b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
   <nav>
-    <a class="navtop" href="#/infer" data-nav="infer">${ICON.todo}<span>推論管理</span>${WAITF ? `<span class="nb hot">${WAITF}</span>` : ''}</a>
+    <a class="navtop" href="#/infer" data-nav="infer">${ICON.todo}<span>功能</span>${WAITF ? `<span class="nb hot">${WAITF}</span>` : ''}</a>
 ${NAV_GROUPS.map(([g, icon, items]) => `    <div class="navg open"><button type="button" class="navh">${ICON[icon]}<span>${g}</span>${CHEV}</button><div class="navc">\n` + items.map(([id, name]) => id === 'proto' ? `      <a href="${PROTO}" target="_blank" rel="noopener" data-nav="proto">${name}<span class="ext">↗</span></a>` : `      <a href="#/${id}" data-nav="${id}">${name}</a>`).join('\n') + `\n    </div></div>`).join('\n')}
     <a class="navtop" href="#/releases" data-nav="releases">${ICON.releases}<span>版本</span></a>
   </nav>
@@ -891,7 +899,6 @@ ${NAV_GROUPS.map(([g, icon, items]) => `    <div class="navg open"><button type=
 <div class="ptitle"><h1 id="ptitle"></h1></div>
 ${modView}
 ${dataView}
-${storyView}
 ${pageView}
 ${permView}
 ${ruleView}
@@ -909,14 +916,15 @@ ${J.pages.map(pageDialog).join('\n')}
   const views=[...document.querySelectorAll('.view[data-view]')], navs=[...document.querySelectorAll('nav a')], main=document.querySelector('main');
   const ptitle=document.getElementById('ptitle');
   // 舊網址：模組頁併進意圖、關係和流程併進資料、推論管理舊的頁籤
-  const ALIAS={mods:'mod',rel:'data',flow:'data',todo:'infer',try:'infer','todo-rest':'infer','todo-done':'infer',eng:'infer'};
+  const ALIAS={mods:'mod',rel:'data',flow:'data',todo:'infer',try:'infer','todo-rest':'infer','todo-done':'infer',eng:'infer',story:'infer'};
   document.querySelectorAll('nav .navh').forEach(b=>b.addEventListener('click',()=>b.parentNode.classList.toggle('open')));
   let route=function(){
     let p=(location.hash.replace(/^#\\/?/,'')||'mod').split('/');
     const relHash=p[0]==='rel'||(p[0]==='data'&&p[1]==='rel');
     if(ALIAS[p[0]]) p[0]=ALIAS[p[0]];
     // 功能和原則沒有自己的對話框：帶程式名就到帳本那一列（功能＝篩那個功能）
-    if((p[0]==='story'||p[0]==='rule')&&p[1]){ const c=p[1].replace(/^(story|rule)-/,''); history.replaceState(null,'','#/infer/'+c); p=['infer',c]; }
+    if(p[0]==='rule'&&p[1]){ const c=p[1].replace(/^rule-/,''); history.replaceState(null,'','#/infer/'+c); p=['infer',c]; }
+    if(p[0]==='infer'&&p[1]) p[1]=p[1].replace(/^story-/,'');
     if(p[0]==='data'){ if(relHash){ setDtab('rel'); p[1]=''; } else setDtab('list'); }   // 帶程式名的網址（#/data/quote）開的是列表上那一項的對話框
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
     ptitle.textContent=v.dataset.title||'';
@@ -1034,23 +1042,6 @@ ${J.pages.map(pageDialog).join('\n')}
   const setColl=c=>{shell.classList.toggle('collapsed',c); coll.setAttribute('aria-label',c?'展開側邊欄':'收合側邊欄'); coll.title=coll.getAttribute('aria-label');};
   try{ setColl(localStorage.getItem('ovSidebar')==='0'); }catch(e){}
   coll.addEventListener('click',()=>{const c=!shell.classList.contains('collapsed'); setColl(c); try{localStorage.setItem('ovSidebar',c?'0':'1');}catch(e){}});
-  // 功能頁：先選「資料」再選「誰」，兩個一起篩。選了資料之後，「誰」只列那段裡有的人，數字跟著換。
-  (function(){var ds=document.getElementById('datasel'), rs=document.getElementById('rolesel'); if(!ds||!rs) return;
-    var rows=[].slice.call(document.querySelectorAll('table.stories tr[data-role]')), heads=[].slice.call(document.querySelectorAll('table.stories tr.mh')), cur={d:'',r:''};
-    var label=function(a){return a.textContent.replace(/（.*/,'');};
-    function apply(){
-      rows.forEach(function(tr){tr.style.display=((!cur.d||tr.dataset.d===cur.d)&&(!cur.r||tr.dataset.role===cur.r))?'':'none';});
-      heads.forEach(function(h){h.style.display=rows.some(function(tr){return tr.dataset.d===h.dataset.d&&tr.style.display!=='none';})?'':'none';});
-      [].forEach.call(rs.querySelectorAll('.menu a'),function(a){var v=a.dataset.v, n=rows.filter(function(tr){return (!cur.d||tr.dataset.d===cur.d)&&(!v||tr.dataset.role===v);}).length; a.hidden=!!v&&!n; a.textContent=label(a)+'（'+n+'）';});
-    }
-    function wire(sel,key){var m=sel.querySelector('.menu'), txt=sel.querySelector('.seltxt');
-      sel.querySelector('.selbtn').addEventListener('click',function(e){e.stopPropagation(); [ds,rs].forEach(function(o){if(o!==sel)o.querySelector('.menu').hidden=true;}); m.hidden=!m.hidden;});
-      document.addEventListener('click',function(){m.hidden=true;});
-      [].forEach.call(m.querySelectorAll('a'),function(a){a.addEventListener('click',function(){cur[key]=a.dataset.v;
-        if(key==='d'){var keep=!cur.r||rows.some(function(tr){return (!cur.d||tr.dataset.d===cur.d)&&tr.dataset.role===cur.r;}); if(!keep){cur.r=''; var all=rs.querySelector('.menu a[data-v=""]'); [].forEach.call(rs.querySelectorAll('.menu a'),function(x){x.classList.toggle('on',x===all);}); rs.querySelector('.seltxt').textContent='全部';}}
-        [].forEach.call(m.querySelectorAll('a'),function(x){x.classList.toggle('on',x===a);}); txt.textContent=label(a); apply();});});}
-    wire(ds,'d'); wire(rs,'r');
-  })();
   window.addEventListener('hashchange',route); route();
 })();
 </script>
