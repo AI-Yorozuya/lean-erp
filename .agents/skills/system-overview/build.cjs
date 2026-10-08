@@ -196,10 +196,10 @@ const markWord = x => x.mark === 'ai' ? 'AI 推論的' : x.mark === 'dec' ? '你
 const objChip = (x, story, code) => { if (!x || !x.mark || x.mark === 'src') return ''; const r = code ? INF.find(i => i.code === code) : null; let k; if (r) k = r.state; else if (x.mark === 'dec') k = 'ok'; else { const st = byId(J.stories, x.story || story || ''); k = st && st.checked ? 'ok' : 'ai'; } const chip = `<span class="qst st-${k}">${STATE[k]}</span>`; return code ? `<a class="lnk" href="#/infer/${esc(code)}">${chip}</a>` : chip; };
 // 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句
 const btn = (label, say, need) => `<button type="button" class="ib${need ? '' : ' pri'}" data-ans="${esc(say)}"${need ? ' data-need="1"' : ''}>${label}</button>`;
-// 每一項自己能答：AI 無法推論的照你的／先不決定／我要改（選另一個做法在對話框裡，看到內容才按）；AI 自行推論的正確／我要改；工程做法正確／換做法；你已確認的要改
+// 每一項自己能答：工程做法正確／換做法；AI 自主推論的業務邏輯照你的／先不決定／我要改（選另一個做法在對話框裡，看到內容才按）；AI 有據推論的正確／我要改；你已確認的要改
 const rowBtns = r => r.num ? btn('定數字', '這個數字我定：', 1)
-  : r.state === 'ask' ? btn('照你的', '照你的。') + (r.defer ? '' : btn('先不決定', '先不決定，照你的建議先做。')) + btn('我要改', '我要改成：', 1)
   : r.eng ? btn('正確', '正確。') + btn('換做法', '這個工程決定我要換做法：', 1)
+  : r.state === 'ask' ? btn('照你的', '照你的。') + (r.defer ? '' : btn('先不決定', '先不決定，照你的建議先做。')) + btn('我要改', '我要改成：', 1)
   : r.state === 'ai' ? btn('正確', '正確。') + btn('我要改', '我要改成：', 1)
   : btn('要改', '這一條我要改成：', 1);
 const aboutRule = (d, k) => J.principles.find(p => p.about === k && p.data === d.id);
@@ -309,21 +309,22 @@ let todoSecs;
   // 推論的編號跟著功能走：功能 3 的第 2 項是「3-2」。三頁連著算，一項從「請你確認」搬到「你決定的」編號不變的機會比較大
   const cnt = {}; todoSecs.forEach(sec => sec.items.forEach(r => { const k = r.num ? '數值' : r.st ? String(r.st.n) : '其他'; cnt[k] = (cnt[k] || 0) + 1; r.no = `${k}-${cnt[k]}`; })); }
 const todoMust = todoSecs[0].items.filter(r => !r.num).length;
-// ── 推論管理的三種狀態（2026-10-07 使用者定）：
-//   AI 無法推論：AI 推了一個，但拿不定（sure＝沒把握），加上它不編的數字。一律問人，影響大的先問；人說「先做」就照它的建議做
-//   AI 自行推論：AI 有把握、做了的，業務邏輯和工程做法都在。功能做出來，人走一遍
+// ── 三種狀態（2026-10-08 使用者定名）：
+//   AI 自主推論：沒有你的話可依據，AI 自己做主的。沒把握的推論（你沒提、AI 用常識補的，或兩個做法都說得通）、工程決定、它不編的數值。
+//     業務邏輯一律問人，影響大的先問；工程決定不問，人看一遍說正確或換做法；人說「先做」就照它的做
+//   AI 有據推論：從你講過的話、原型上看得到的直接推出來（sure＝有把握）。功能做出來，人照驗收做一次
 //   你已確認：人講的、人決定的、人走過那個功能之後上面 AI 推的（寫回時 ai → dec）
 //   狀態不存 json，從 mark、sure、功能的 checked 算出來。影響大小只管順序，不管要不要問 ──
-const STATE = { ask: 'AI 無法推論', ai: 'AI 自行推論', ok: '你已確認' };
+const STATE = { ask: 'AI 自主推論', ai: 'AI 有據推論', ok: '你已確認' };
 const ORIGIN = { src: '你講的', dec: '你決定的', tried: '你試過的' };
 const INF = [];
-// 狀態：數值一律 AI 無法推論；你講的、你決定的＝你已確認；AI 推的，它的功能人走過＝你已確認，沒把握＝AI 無法推論，其餘 AI 自行推論
+// 狀態：數值一律 AI 自主推論；你講的、你決定的＝你已確認；AI 推的、AI 定的，它的功能人走過＝你已確認；工程決定和沒把握的＝AI 自主推論，其餘 AI 有據推論
 // 功能、原則沒寫 sure 就當沒把握（skill 定的）；資料、欄位、頁、按鈕是跟著功能的東西，寫了「沒把握」才算
 const SENT = ['功能', '原則', '工程做法', '誰用得到'];
 // 資料、欄位、頁是功能的連帶物：有標記、看得到為什麼這樣推，但不單獨答、不算進數字；那個功能驗收正確時一起變你已確認
 const OBJ_KINDS = ['資料', '欄位', '頁'];
 const unsureOf = (x, kind) => SENT.includes(kind) ? isUnsure(x) : OBJ_KINDS.includes(kind) ? false : x.sure === '沒把握';
-const stateOf = (x, st, num, kind) => num ? 'ask' : (!x.mark || x.mark === 'src' || x.mark === 'dec') ? 'ok' : (st && st.checked) ? 'ok' : (x.mark === 'ai' && unsureOf(x, kind)) ? 'ask' : 'ai';
+const stateOf = (x, st, num, kind) => num ? 'ask' : (!x.mark || x.mark === 'src' || x.mark === 'dec') ? 'ok' : (st && st.checked) ? 'ok' : x.mark === 'eng' || (x.mark === 'ai' && unsureOf(x, kind)) ? 'ask' : 'ai';
 const originOf = x => (!x.mark || x.mark === 'src') ? 'src' : x.mark === 'dec' ? 'dec' : 'tried';
 const KIND_ORD = ['功能', '資料', '欄位', '頁', '按鈕', '誰用得到', '原則', '工程做法', '數值'];
 // 一列：kind（哪一種東西）、d（哪種資料底下）、st（哪個功能的路徑）、name（東西的名字）、text（AI 怎麼推／人怎麼講）、code、href（它在系統架構上的位置）
@@ -343,12 +344,12 @@ J.pages.forEach(p => { const d = dataById(p.data);
 J.principles.forEach(p => pushInf(p, { kind: p.about === 'roles' ? '誰用得到' : p.mark === 'eng' ? '工程做法' : '原則', d: p.data ? byId(J.data, p.data) : null, name: '', text: p.text, code: p.id, href: p.data ? `#/data/${p.data}` : '#/mod' }));
 (J.numbers || []).forEach(x => { const d = x.data ? byId(J.data, x.data) : null, st = J.stories.find(s => J.principles.some(p => p.story === s.id && p.data === x.data)) || null;
   pushInf(x, { kind: '數值', st, d, name: '', text: x.text, code: x.id, href: d ? `#/data/${d.id}` : '#/mod', num: true }); });
-// 照功能分段（功能是人的概念層），段裡 AI 無法推論的在前，再照東西的種類；沒掛功能的最後一段「整套系統」。編號「功能序-項」
+// 照功能分段（功能是人的概念層），段裡 AI 自主推論的在前，再照東西的種類；沒掛功能的最後一段「整套系統」。編號「功能序-項」
 const STATE_ORD = { ask: 0, ai: 1, ok: 2 };
 const INF_BY_ST = [...ST, null].map(st => ({ st, rows: INF.filter(r => (r.st || null) === st).sort((a, b) => (STATE_ORD[a.state] - STATE_ORD[b.state]) || (KIND_ORD.indexOf(a.kind) - KIND_ORD.indexOf(b.kind)) || ((b.heavy ? 1 : 0) - (a.heavy ? 1 : 0))) })).filter(g => g.st || g.rows.length);
 const INF_ORDER = INF_BY_ST.flatMap(g => g.rows).filter(r => r.ans); INF_ORDER.forEach((r, i) => { r.no = String(i + 1); });
 const nState = k => INF.filter(r => r.ans && r.state === k).length;
-// 真的在等人的只有 AI 無法推論：側欄和首頁的數字就是它
+// 最需要人看的是 AI 自主推論：側欄和首頁的數字就是它
 const WAITF = nState('ask');
 const CERT = { ok: nState('ok'), ai: nState('ai'), ask: nState('ask') };
 const fnBuilt = ST.filter(st => storyBuilt(st) && !st.checked);
@@ -357,7 +358,7 @@ const certBar = () => { const total = CERT.ok + CERT.ai + CERT.ask || 1;
   return `<div class="cert"><div class="certh"><b>你已確認 ${CERT.ok} 項</b><span>（${Math.round(CERT.ok / total * 100)}%）</span></div>
 <div class="bar">${[['ok', CERT.ok], ['ai', CERT.ai], ['ask', CERT.ask]].map(([k, n]) => n ? `<i class="b-${k}" style="flex:${n}" title="${STATE[k]} ${n} 項"></i>` : '').join('')}</div>
 <div class="lg">${[['ok'], ['ai'], ['ask']].map(([k]) => `<span><i class="b-${k}"></i>${STATE[k]}<b>${CERT[k]}</b>${k === 'ok' && CERT.ok ? `<small class="dim2">${['src', 'dec', 'tried'].map(o => `${ORIGIN[o]} ${nOrigin(o)}`).join('・')}</small>` : ''}</span>`).join('')}</div>
-<p class="certn">${WAITF ? `待你確認 ${WAITF} 項。` : '沒有待你確認的。'}<a class="lnk" href="#/infer">到功能頁</a></p></div>`; };
+<p class="certn">${WAITF ? `AI 自主推論 ${WAITF} 項，請你看過。` : '沒有 AI 自主推論的。'}<a class="lnk" href="#/infer">到功能頁</a></p></div>`; };
 // ── 首頁＝系統總覽：接手的人先讀這一頁。幫誰做什麼、要解決什麼事、一定不能錯；主要資料各經過哪些動作（每個動作連到它的功能）；被選來用的；過程中產生的 ──
 const coreRules = J.principles.filter(p => p.core);
 const fnLi = (st, note) => `<li><i class="sn">${st.n}</i><a class="lnk" href="#/infer/${esc(st.id)}">${esc(st.name || st.text)}</a><small class="dim2">${esc(roleName(st.role))}${note ? '・' + esc(note) : ''}</small>${fnChip(st)}</li>`;
@@ -577,7 +578,7 @@ const fnHead = st => `功能 ${st.n}：${storyText(st)}（${st.id}）`;
 const askBtn = (head, q) => `<button type="button" class="ib" data-copy="${esc(`${head}\n${q}`)}">問 AI</button>`;
 // 一項的對話框：功能、在哪、影響、測試；例子、原因、另一個做法、來龍去脈、對到的觀念、演變，各能問 AI。鈕在底下
 const iDialog = r => { const o = r.obj, st = r.st, w = o.why && typeof o.why === 'object' ? o.why : null, vs = verOf(r.code), head = iHead(r);
-  const whyH = r.state === 'ask' ? (r.num ? '要定什麼' : 'AI 為什麼拿不定') : r.state === 'ai' && !r.eng ? 'AI 為什麼這樣推論' : r.state === 'ok' && r.origin === 'tried' && !r.eng ? 'AI 當初為什麼這樣推論' : '';
+  const whyH = r.state === 'ask' && !r.eng ? (r.num ? '要定什麼' : 'AI 為什麼這樣推、又拿不定') : r.state === 'ai' && !r.eng ? 'AI 為什麼這樣推論' : r.state === 'ok' && r.origin === 'tried' && !r.eng ? 'AI 當初為什麼這樣推論' : '';
   return `<template id="dlg-${esc(r.code)}" data-head="${esc(head)}">
 <h2 class="ds">${esc(r.text)}</h2>
 <dl class="dmeta"><dt>狀態</dt><dd><span class="qst st-${r.state}">${STATE[r.state]}</span>${r.origin ? `<small class="dim2">${ORIGIN[r.origin]}</small>` : ''}${r.defer ? '<small class="dim2">你說先不決定</small>' : ''}${!r.ans && r.state !== 'ok' && st ? `<small class="dim2">不單獨確認：「${esc(storyShort(st))}」驗收正確就一起算你已確認；要改，問 AI</small>` : ''}</dd><dt>種類</dt><dd>${r.kind}${r.name ? `：${esc(r.name)}` : ''}</dd>${st ? `<dt>功能</dt><dd><a class="lnk" href="#/infer/${esc(st.id)}">${esc(storyShort(st))}</a><small class="dim2">${esc(storyText(st))}</small></dd>` : ''}<dt>在哪</dt><dd><a class="lnk" href="${esc(r.href)}">${r.d ? esc(r.d.name) : '整套系統'}</a></dd>${r.state !== 'ok' && !r.num ? `<dt>影響</dt><dd>${r.heavy ? '大：用的時候不會自己發現，或很多別的建立在它上面' : '小：用到覺得不對再講就好'}</dd>` : ''}${['原則', '工程做法', '誰用得到', '按鈕'].includes(r.kind) ? `<dt>測試</dt><dd>${r.guard ? `<code>${esc(r.guard)}</code>` : '<span class="none">還沒有</span>'}</dd>` : ''}</dl>
@@ -650,7 +651,7 @@ const orphDialog = ORPH.length ? `<template id="dlg-_sys" data-head="整套系�
 ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-kind"><col><col class="c-ans2"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>種類</th><th>內容</th><th>回答</th></tr></thead><tbody>${ORPH.slice().sort((a, b) => Number(a.no) - Number(b.no)).map(x => `<tr data-open="${esc(x.code)}" data-code="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td class="c-kind">${x.kind}</td><td>${esc(x.text)}</td><td class="c-ops"><span class="qa" hidden></span>${rowBtns(x)}</td></tr>`).join('')}</tbody></table>`)}
 </template>` : '';
 const cntOf = (st, k) => INF.filter(r => r.st === st && r.ans && r.state === k).length;
-// 排法：AI 無法推論的項數多的在前，再看 AI 自行推論的項數，再照功能編號。答掉一項，順序自己往下掉
+// 排法：AI 自主推論的項數多的在前，再看 AI 有據推論的項數，再照功能編號。答掉一項，順序自己往下掉
 const FN_SORTED = ST.slice().sort((a, b) => (cntOf(b, 'ask') - cntOf(a, 'ask')) || (cntOf(b, 'ai') - cntOf(a, 'ai')) || (a.n - b.n));
 const iRows = FN_SORTED.map(fnRow).join('\n') + '\n' + orphRow;
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
@@ -1101,6 +1102,6 @@ ${J.pages.map(pageDialog).join('\n')}
 const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);
 fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
-console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 無法推論：${CERT.ask} 項（${todoNums.length} 個數值）；AI 自行推論：${CERT.ai} 項（工程決定 ${ENG.length} 項）；你已確認：${CERT.ok} 項。做出來了、你還沒走過的功能 ${fnBuilt.length} 個`);
+console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 自主推論：${CERT.ask} 項（工程決定 ${INF.filter(r => r.eng && r.state === 'ask').length} 項、數值 ${todoNums.length} 個）；AI 有據推論：${CERT.ai} 項；你已確認：${CERT.ok} 項。做出來了、你還沒走過的功能 ${fnBuilt.length} 個`);
 // 系統總覽的上限：一套簡易後台二到五種主要資料。超過就提醒：先問是不是該切成兩套系統（功能條數不設上限）
 if (nCls('main') > 5) console.log(`提醒：主要資料 ${nCls('main')} 種，系統總覽講不完；問人是不是該切成兩套系統`);
