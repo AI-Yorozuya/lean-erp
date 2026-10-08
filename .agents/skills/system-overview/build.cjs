@@ -871,7 +871,7 @@ const ICON = {
 // 推論管理在最上面（人當產品經理，先看這裡）；三組是系統架構的三件事：資料、頁面、規則；版本在最下面。
 const NAV_GROUPS = [
   ['意圖', 'overview', [['mod', '意圖'], ...(PROTO ? [['proto', '原型']] : [])]],
-  ['系統', 'data', [['data', '資料'], ['page', '頁面'], ['perm', '權限'], ['rule', '原則']]],
+  ['系統', 'data', [['infer', '功能'], ['data', '資料'], ['page', '頁面'], ['perm', '權限'], ['rule', '原則']]],
 ];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
@@ -886,8 +886,7 @@ const html = `<!doctype html>
 <aside>
   <a class="brand" href="#/mod"><i>架</i><b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
   <nav>
-    <a class="navtop" href="#/infer" data-nav="infer">${ICON.todo}<span>功能</span>${WAITF ? `<span class="nb hot">${WAITF}</span>` : ''}</a>
-${NAV_GROUPS.map(([g, icon, items]) => `    <div class="navg open"><button type="button" class="navh">${ICON[icon]}<span>${g}</span>${CHEV}</button><div class="navc">\n` + items.map(([id, name]) => id === 'proto' ? `      <a href="${PROTO}" target="_blank" rel="noopener" data-nav="proto">${name}<span class="ext">↗</span></a>` : `      <a href="#/${id}" data-nav="${id}">${name}</a>`).join('\n') + `\n    </div></div>`).join('\n')}
+${NAV_GROUPS.map(([g, icon, items]) => `    <div class="navg open"><button type="button" class="navh">${ICON[icon]}<span>${g}</span>${CHEV}</button><div class="navc">\n` + items.map(([id, name]) => id === 'proto' ? `      <a href="${PROTO}" target="_blank" rel="noopener" data-nav="proto">${name}<span class="ext">↗</span></a>` : `      <a href="#/${id}" data-nav="${id}">${name}${id === 'infer' && WAITF ? `<span class="nb hot">${WAITF}</span>` : ''}</a>`).join('\n') + `\n    </div></div>`).join('\n')}
     <a class="navtop" href="#/releases" data-nav="releases">${ICON.releases}<span>版本</span></a>
   </nav>
   <div class="foot">系統架構${LATEST ? ' · ' + esc(LATEST.v) : ''}</div>
