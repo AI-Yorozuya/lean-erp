@@ -514,9 +514,10 @@ const btn = (label, say, need) => `<button type="button" class="ib${need ? '' : 
 const iBtns = r => { const fs = fnStateOf(r); if (r.num) return btn('定數字', '這個數字我定：', 1);
   if (r.top) return fs === 'built' ? btn('錯誤', '錯誤：', 1) + btn('正確', '正確。') : '';
   if (r.state === 'ask') return btn('照你的', '照你的。') + (r.alt && r.alt.text ? btn('選另一個做法', `選另一個做法：${r.alt.text}`) : '') + btn('我要改', '我要改成：', 1) + (r.defer ? '' : btn('先不決定', '先不決定，照你的建議先做。'));
-  if (fs === 'built') return btn('錯誤', '錯誤：', 1);
-  if (r.state === 'ok' && r.origin === 'dec') return btn('要改', '這個決定我要改成：', 1);
-  if (r.eng) return btn('換做法', '這個工程決定我要換做法：', 1);
+  // 每一項自己能答，不用等整個功能走完：AI 自行推論的說正確或要改；工程決定說正確或換做法；你已確認的要改
+  if (r.eng) return btn('正確', '正確。') + btn('換做法', '這個工程決定我要換做法：', 1);
+  if (r.state === 'ai') return btn('正確', '正確。') + btn('我要改', '我要改成：', 1);
+  if (r.state === 'ok') return btn('要改', '這一條我要改成：', 1);
   return ''; };
 const rowBtns = r => r.state === 'ask' && !r.num ? btn('照你的', '照你的。') + (r.defer ? '' : btn('先不決定', '先不決定，照你的建議先做。')) + btn('我要改', '我要改成：', 1) : iBtns(r);
 const askBtn = r => `<button type="button" class="ib" data-copy="${esc(`${iHead(r)}\n${r.num ? '這個數字我還沒定，先用什麼值做？' : r.top ? '這個功能做到哪？還有什麼要我決定的？' : r.eng ? '這個工程決定為什麼這樣做？另一種做法會怎樣？' : r.state === 'ok' ? '這一條當初為什麼這樣定？' : '這一條為什麼這樣推論？另一個做法會怎樣？'}`)}">問 AI</button>`;
