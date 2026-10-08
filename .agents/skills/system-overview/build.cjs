@@ -616,14 +616,12 @@ const fnDialog = st => { const vs = verOf(st.id), head = fnHead(st), ex = st.exa
   const nums = INF.filter(r => r.st === st && r.num).map(r => infRow(r, esc(r.text)));
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">功能 ${st.n}</h2>
-<dl class="dmeta"><dt>功能</dt><dd>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(storyText(st))}</dd><dt>頁面</dt><dd>${storyPages(st).map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>${protoLink(p)}`).join('、') || '<span class="none">—</span>'}</dd><dt>資料</dt><dd>${fnDatas(st).map(d => `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`).join('、') || '<span class="none">—</span>'}</dd><dt>誰能做</dt><dd>${fnRoles(st).map(roleName).map(esc).join('、') || '<span class="none">—</span>'}</dd></dl>
+<dl class="dmeta"><dt>功能</dt><dd>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(storyText(st))}</dd><dt>資料</dt><dd>${fnDatas(st).map(d => `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`).join('、') || '<span class="none">—</span>'}</dd><dt>誰能做</dt><dd>${fnRoles(st).map(roleName).map(esc).join('、') || '<span class="none">—</span>'}</dd></dl>
 ${acts.length ? dSec('動作', specTbl(acts)) : ''}
-${ex ? dAsk(head, '驗收：照這個在真的系統做一次，對結果', `${st.checked ? `<p class="chk">你在 ${esc(st.checked)} 做過，正確</p>` : ''}<dl class="idl">${Object.keys(AC_LABEL).map(k => `<dt>${AC_LABEL[k]}</dt><dd>${esc(ex[k] || '')}</dd>`).join('')}</dl>`, Object.keys(AC_LABEL).map(k => `${AC_LABEL[k]}：${ex[k] || ''}`).join('；'), '這段驗收對嗎？還有什麼情況要試？') : dSec('驗收', '<p class="dim">AI 還沒寫這個功能的驗收。</p>')}
 ${biz.length ? dSec('業務邏輯', specTbl(biz)) : ''}
 ${perm.length ? dSec('權限', specTbl(perm)) : ''}
 ${eng.length ? dSec('工程做法', specTbl(eng)) : ''}
 ${nums.length ? dSec('數值', specTbl(nums)) : ''}
-${vs.length ? dSec('演變', verTable(vs)) : ''}
 <div class="dft"><code>${esc(st.id)}</code>${askBtn(head, '這個功能做到哪？還有什麼要我決定的？')}</div>
 </template>
 <template id="btn-${esc(st.id)}">${fnBtns(st)}</template>`; };
