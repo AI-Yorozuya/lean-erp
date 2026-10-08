@@ -580,16 +580,16 @@ const orphRow = ORPH.length ? `<tr class="qi st-${orphState}" data-code="_sys" d
 const orphDialog = ORPH.length ? `<template id="dlg-_sys" data-head="整套系統（_sys）"><h2 class="ds">整套系統</h2>
 ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-kind"><col><col class="c-ans2"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>種類</th><th>內容</th><th>回答</th></tr></thead><tbody>${ORPH.slice().sort((a, b) => Number(a.no) - Number(b.no)).map(x => `<tr data-open="${esc(x.code)}" data-code="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td class="c-kind">${x.kind}</td><td>${esc(x.text)}</td><td class="c-ops"><span class="qa" hidden></span>${rowBtns(x)}</td></tr>`).join('')}</tbody></table>`)}
 </template>` : '';
-const iRows = ST.map(fnRow).join('\n') + '\n' + orphRow;
-const nFn = k => ST.filter(st => fnState(st) === k).length + (ORPH.length && orphState === k ? 1 : 0);
-const TABS = [['all', '全部', ST.length + (ORPH.length ? 1 : 0)], ['ask', STATE.ask, nFn('ask'), true], ['ai', STATE.ai, nFn('ai')], ['ok', STATE.ok, nFn('ok')]];
+const cntOf = (st, k) => INF.filter(r => r.st === st && r.state === k).length;
+// 排法：AI 無法推論的項數多的在前，再看 AI 自行推論的項數，再照功能編號。答掉一項，順序自己往下掉
+const FN_SORTED = ST.slice().sort((a, b) => (cntOf(b, 'ask') - cntOf(a, 'ask')) || (cntOf(b, 'ai') - cntOf(a, 'ai')) || (a.n - b.n));
+const iRows = FN_SORTED.map(fnRow).join('\n') + '\n' + orphRow;
 const inferView = `<section class="view fill" data-view="infer" data-title="推論管理">
 <div class="card certc"><div class="cert">
 <div class="certrow"><div class="certp"><div class="pbar"><i style="width:${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%"><b>${Math.round(CERT.ok / (CERT.ok + CERT.ai + CERT.ask || 1) * 100)}%</b></i></div><h3>你已確認 ${CERT.ok} 項，共 ${CERT.ok + CERT.ai + CERT.ask} 項</h3><small class="dim2">${['src', 'dec', 'tried'].map(o => `${ORIGIN[o]} ${nOrigin(o)}`).join('・')}</small></div>
 <div class="certn2"><div class="cn"><b>${STATE.ask}</b><h2 class="hot">${CERT.ask}</h2></div><div class="cn"><b>${STATE.ai}</b><h2>${CERT.ai}</h2></div><div class="cn"><b>${STATE.ok}</b><h2>${CERT.ok}</h2></div></div></div>
 </div></div>
 <div class="card qcard" data-ver="${esc(LATEST_V)}" data-sys="${esc(J.system.name)}">
-<div class="tabs" role="tablist">${TABS.map(([k, t, n, hot]) => `<button type="button" role="tab" class="tab" data-tab="${k}">${t}<span class="${hot && n ? 'pill' : 'cnt'}">${n}</span></button>`).join('')}</div>
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>
 <div class="tray" id="tray" hidden><button type="button" class="trn" id="trtoggle" aria-expanded="false"><b id="trn"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="bpri" id="trcopy">複製給 AI</button>
 <div class="trpop" id="trpop" hidden><ol id="trlist"></ol><div class="trf"><p>貼給 AI，它會寫回系統架構、加一版；重新整理這一頁，這些就會清掉。</p><button type="button" class="bout" id="trclear">全部清掉</button></div></div></div></div>
@@ -979,9 +979,9 @@ ${J.pages.map(pageDialog).join('\n')}
   (function(){
     const root=document.querySelector('.view[data-view="infer"]'); if(!root){window.inferRoute=function(){};return;}
     const qcard=root.querySelector('.qcard'), NL=String.fromCharCode(10), VER=qcard.dataset.ver, KEY='ovAnswers:'+qcard.dataset.sys;
-    const tabs=[...qcard.querySelectorAll('.tab')], rows=[...qcard.querySelectorAll('tr.qi')], search=document.getElementById('qsearch'), qempty=qcard.querySelector('tr.qempty');
+    const rows=[...qcard.querySelectorAll('tr.qi')], search=document.getElementById('qsearch'), qempty=qcard.querySelector('tr.qempty');
     const dlg=document.getElementById('dlg'), dlgc=document.getElementById('dlgc'), dlgb=document.getElementById('dlgb'), dlgt=document.getElementById('dlgt'), answ=document.getElementById('qansw'), ta=answ.querySelector('textarea');
-    let tab='all', cur=null, tray=[];
+    let cur=null, tray=[];
     try{tray=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){}
     tray=tray.filter(a=>a.v===VER);   // 版本換了（AI 寫回會加一版）就清掉
     const tray$=document.getElementById('tray'), trn=document.getElementById('trn'), trlist=document.getElementById('trlist'), trpop=document.getElementById('trpop'), trtg=document.getElementById('trtoggle');
@@ -999,22 +999,16 @@ ${J.pages.map(pageDialog).join('\n')}
     const headOf=code=>{ const t=document.getElementById('dlg-'+code); return t&&t.dataset.head?t.dataset.head:code; };
     function put(code,label,ans){ tray=tray.filter(x=>x.code!==code); tray.push({v:VER,code:code,head:headOf(code),label:label,ans:ans}); save(); }
     function unput(code){ tray=tray.filter(x=>x.code!==code); save(); }
-    // 篩：頁籤（全部、三種狀態，照功能的狀態）＋搜尋（功能和它底下的東西都搜）
-    const inTab=tr=>tab==='all'||tr.classList.contains('st-'+tab);
-    function filter(){ const q=(search.value||'').trim().toLowerCase(); let n=0;
-      qempty.firstElementChild.textContent=q?'找不到符合的。':tab==='ask'?'沒有 AI 無法推論的，都答完了。':'這裡沒有東西。';
-      rows.forEach(tr=>{ const ok=inTab(tr)&&(!q||tr.dataset.q.indexOf(q)>=0); tr.hidden=!ok; if(ok)n++; });
-      qempty.hidden=!!n; }
-    function setTab(k){ tab=k; tabs.forEach(t=>{const on=t.dataset.tab===k; t.classList.toggle('on',on); t.setAttribute('aria-selected',on);}); filter(); }
-    tabs.forEach(t=>t.addEventListener('click',()=>{history.replaceState(null,'','#/infer/'+t.dataset.tab); setTab(t.dataset.tab);}));
+    // 表上永遠是全部功能，照裡面沒確定的項數排；只有搜尋（功能和它底下的東西都搜）
+    function filter(){ const q=(search.value||'').trim().toLowerCase(); let n=0; rows.forEach(tr=>{ const ok=!q||tr.dataset.q.indexOf(q)>=0; tr.hidden=!ok; if(ok)n++; }); qempty.hidden=!!n; }
     search.addEventListener('input',filter);
     // 對話框（照 top-admin：標題固定、中間捲、底下鈕）：一項的、功能的、資料的、頁的，都用程式名開
     const onInfer=()=>!root.hidden;
     const curView=()=>{ const v=document.querySelector('.view[data-view]:not([hidden])'); return v?v.dataset.view:null; };
     function openDlg(code){ const t=document.getElementById('dlg-'+code); if(!t) return; cur=code; dlgc.innerHTML=''; dlgc.appendChild(t.content.cloneNode(true)); const h=dlgc.querySelector('h2.ds'); dlgt.textContent=h?h.textContent:''; if(h) h.remove(); answ.hidden=true; ta.value=''; ta.classList.remove('need');
       dlgb.innerHTML=''; const bt=document.getElementById('btn-'+code); if(bt) dlgb.appendChild(bt.content.cloneNode(true)); const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg; dlgb.appendChild(x);
-      mark(); dlg.hidden=false; document.body.classList.add('noscroll'); dlgc.scrollTop=0; if(onInfer()) history.replaceState(null,'','#/infer/'+tab+'/'+code); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v+'/'+code); } }
-    function closeDlg(){ dlg.hidden=true; cur=null; document.body.classList.remove('noscroll'); if(onInfer()) history.replaceState(null,'','#/infer/'+tab); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v); } }
+      mark(); dlg.hidden=false; document.body.classList.add('noscroll'); dlgc.scrollTop=0; if(onInfer()) history.replaceState(null,'','#/infer/'+code); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v+'/'+code); } }
+    function closeDlg(){ dlg.hidden=true; cur=null; document.body.classList.remove('noscroll'); if(onInfer()) history.replaceState(null,'','#/infer'); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v); } }
     document.querySelectorAll('tr.orow').forEach(tr=>tr.addEventListener('click',e=>{ if(e.target.closest('a,button')) return; openDlg(tr.dataset.code); }));
     window.openByCode=function(c){ if(!c){ if(!dlg.hidden) closeDlg(); return; } c=c.replace(/^(story|rule|page|d-row)-/,''); if(document.getElementById('dlg-'+c)) openDlg(c); else if(!dlg.hidden) closeDlg(); };
     qcard.addEventListener('click',e=>{ if(e.target.closest('button,a,input,textarea,label')) return; const tr=e.target.closest('tr.qi'); if(tr) openDlg(tr.dataset.code); });
@@ -1030,11 +1024,10 @@ ${J.pages.map(pageDialog).join('\n')}
     answ.addEventListener('click',e=>{ const ok=e.target.closest('[data-ok]'), no=e.target.closest('[data-cancel]'); if(!ok&&!no) return; if(no){answ.hidden=true; return;}
       const t=ta.value.trim(); if(!t){ta.classList.add('need'); ta.focus(); return;} put(cur,answ.dataset.label,answ.dataset.say+t); answ.hidden=true; });
     ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)) answ.querySelector('[data-ok]').click(); });
-    // 路由：#/infer、#/infer/<頁籤>、#/infer/<頁籤>/<程式名>、#/infer/<程式名>
-    window.inferRoute=function(a,b){ if(a==='wait') a='ask'; const ks=['all','ask','ai','ok']; let k=ks.includes(a)?a:null, code=k?b:a;
-      if(!k){ k=tab||'all'; const tr=code?qcard.querySelector('tr.qi[data-code="'+CSS.escape(code)+'"]'):null; if(tr&&k!=='all'&&!(tr.classList.contains('st-'+k))) k='all'; } setTab(k);
+    // 路由：#/infer、#/infer/<程式名>（舊的 #/infer/<頁籤>/<程式名> 也認）
+    window.inferRoute=function(a,b){ const ks=['all','wait','ask','ai','ok']; const code=ks.includes(a)?b:a;
       if(code&&document.getElementById('dlg-'+code)) openDlg(code); else if(!dlg.hidden) closeDlg(); };
-    renderTray(); mark(); setTab(document.querySelector('.tab[data-tab="ask"] .pill')?'ask':'all');
+    renderTray(); mark(); filter();
   })();
   // 側欄收合（照 lean-admin：記在 localStorage）
   const shell=document.querySelector('.shell'), coll=document.getElementById('coll');
