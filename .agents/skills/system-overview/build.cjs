@@ -1,21 +1,27 @@
 #!/usr/bin/env node
 // 系統架構產生器：讀 系統架構.json，出 系統架構.html（一頁式、自足、不載函式庫）。
-// 用法：node build.cjs <json 檔或專案資料夾> [輸出 html]
+// 用法：node build.cjs <json 檔或專案資料夾> [輸出 html] [--pass 功能,功能] [--gate] [--notes]
 //   node build.cjs 專案/                → 專案/系統架構.html
 //   node build.cjs 範例.json 範例.html
+//   node build.cjs intents/ --pass story_quote   人驗過那條功能：把它現在用到的東西記進 驗收紀錄.json（只能這樣寫，不手改）
+//   node build.cjs intents/ --gate               上線關卡：每條功能都驗過、還沒做或先不上才過（./ops deploy 用）
+//   node build.cjs intents/ --notes              這一版的版本說明：上線之後改到哪些功能（./ops deploy 打 tag 用）
 // 正本是 json：AI 改 json、重跑；人看 html，html 不手改。
 // 版面 token 照 lean-admin（shadcn neutral、Inter、圓角 6px、卡片 border＋shadow-sm、頁標題 18px semibold），
 // 課程語意色只留三種標記（近黑／灰／橘）和泳道的人藍、系統綠、第二個人橘。
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 
-const arg = process.argv[2];
-if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案資料夾> [輸出.html]'); process.exit(1); }
+const ARGV = process.argv.slice(2), POS = [], OPT = {};
+for (let i = 0; i < ARGV.length; i++) { const a = ARGV[i]; if (a === '--pass') OPT.pass = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a.startsWith('--')) OPT[a.slice(2)] = true; else POS.push(a); }
+const arg = POS[0];
+if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案資料夾> [輸出.html] [--pass 功能] [--gate] [--notes]'); process.exit(1); }
 const isDir = fs.existsSync(arg) && fs.statSync(arg).isDirectory();
 const src = isDir ? path.join(arg, '系統架構.json') : arg;
 if (isDir && !fs.existsSync(src) && fs.existsSync(path.join(arg, '系統總覽.json'))) { console.error('找到舊檔名 系統總覽.json：請改名成 系統架構.json 再跑'); process.exit(1); }
-const out = process.argv[3] || (isDir ? path.join(arg, '系統架構.html') : src.replace(/\.json$/, '.html'));
-const J = JSON.parse(fs.readFileSync(src, 'utf8'));
+const out = POS[1] || (isDir ? path.join(arg, '系統架構.html') : src.replace(/\.json$/, '.html'));
+const RAW = fs.readFileSync(src, 'utf8');
+const J = JSON.parse(RAW);
 // 測試：從資料檔所在的資料夾往上找專案根（有 apps/ 的那一層），掃 apps 底下的測試檔，收集 test_ 開頭的函式名
 // 找不到程式（示範資料夾、還沒有專案）就是 null
 const TEST_NAMES = (() => { let dir = path.resolve(path.dirname(src)), root = null;
@@ -51,6 +57,115 @@ const APP = (() => { let dir = path.resolve(path.dirname(src)), root = null;
 })();
 // 「打開」連到哪一台：預設本機開發（lean-admin 的 vite port）；要連別台，跑產生器時設 APP_URL
 const APP_URL = (process.env.APP_URL || 'http://localhost:5174').replace(/\/$/, '');
+
+// ── 版本與驗收：一條功能「改了什麼」照內容算，不記 commit（rebase 會換 commit 的編號，驗過的紀錄就對不回去）──
+//   一條功能用到的東西：它那一句話；它的頁（按鈕、誰能用、看得到哪幾筆）；那些頁的資料和欄位；這些資料上的規則；它的數值；它的程式。
+//   每一樣算一個指紋。人驗過時存進 驗收紀錄.json（--pass），之後有一樣不同就是要重驗。
+//   上線的版本是 git tag（v1、v2…，./ops deploy 打的），拿那時候的檔案用同一套算法比，就是「上線之後改了什麼」。
+//   程式對到功能靠標記：前端的頁看檔頭的「系統架構・頁面 id」；後端和 api/index.js 分區段，標「系統架構・功能 id」或「系統架構・資料 id」，
+//   一個標記管到下一個標記為止。沒歸到任何功能的是共用的程式：不自動要重驗，首頁列出來給人看。
+const ROOT = (() => { let dir = path.resolve(path.dirname(src)); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(dir, 'apps'))) return dir; dir = path.dirname(dir); } return null; })();
+const REL_JSON = ROOT ? path.relative(ROOT, path.resolve(src)).split(path.sep).join('/') : null;
+const REC_FILE = path.join(path.dirname(src), '驗收紀錄.json');
+const git = args => { if (!ROOT) return null; try { return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (e) { return null; } };
+const CODE_ROOTS = ['apps/lean-admin/src', 'apps/lean-backend'];
+// 算進來的程式：前端 .vue／.js、後端 .py。測試不算（測試改了，行為沒變）；migration 不算（跟著 model 改，model 有標記）
+const codeFile = f => /\.(vue|js|py)$/.test(f) && !/(^|\/)(node_modules|\.venv|__pycache__|migrations|dist|tests)\//.test(f) && !/(^|\/)(tests?(_[^/]*)?\.py|test_[^/]*\.py|[^/]*_test\.py|[^/]*\.(test|spec)\.js)$/.test(f);
+const snapNow = () => { const files = {}; if (!ROOT) return { json: JSON.parse(RAW), files };
+  const walk = d => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name.startsWith('.') || e.name === 'node_modules' || e.name === '__pycache__') continue; const f = path.join(d, e.name), rel = path.relative(ROOT, f).split(path.sep).join('/');
+    if (e.isDirectory()) walk(f); else if (codeFile(rel)) files[rel] = fs.readFileSync(f, 'utf8'); } };
+  CODE_ROOTS.forEach(r => walk(path.join(ROOT, r))); return { json: JSON.parse(RAW), files }; };
+// 某個 tag 那時候的檔案：一次用 cat-file --batch 讀完
+const snapAt = ref => { const ls = git(['ls-tree', '-r', '-z', '--name-only', ref, '--', ...CODE_ROOTS]); if (ls == null) return null;
+  const names = [REL_JSON, ...ls.split('\0').filter(codeFile)];
+  let buf; try { buf = execFileSync('git', ['cat-file', '--batch'], { cwd: ROOT, input: names.map(n => `${ref}:${n}`).join('\n') + '\n', maxBuffer: 512 << 20, stdio: ['pipe', 'pipe', 'ignore'] }); } catch (e) { return null; }
+  const got = {}; let pos = 0;
+  for (const n of names) { const nl = buf.indexOf(10, pos); if (nl < 0) break; const head = buf.slice(pos, nl).toString(); pos = nl + 1; if (/ missing$/.test(head)) continue; const size = +head.split(' ')[2]; got[n] = buf.slice(pos, pos + size).toString('utf8'); pos += size + 1; }
+  let json = null; try { json = got[REL_JSON] ? JSON.parse(got[REL_JSON]) : null; } catch (e) {}
+  delete got[REL_JSON]; return { json, files: got }; };
+const hsh = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 10);
+// 只比會影響行為的內容：標記、根據、理由、決定、例子這些說明改了，程式的行為沒變
+const NOISE = new Set(['mark', 'basis', 'reason', 'decided', 'kp', 'example', 'story', 'tag', 'sure', 'weight', 'alt', 'why', 'said', 'built', 'check']);
+const stable = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).filter(kk => !NOISE.has(kk)).sort().reduce((o, kk) => { o[kk] = v[kk]; return o; }, {}) : v);
+// 區段標記是單獨一行的註解（# 或 //）；寫在說明裡提到的「系統架構・功能 x」只是說明，不分區段（但 id 一樣要存在）
+const MARK_RE = /^\s*(?:#|\/\/)\s*系統架構・(功能|資料) ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/;
+const MENTION_RE = /系統架構・(功能|資料|頁面) ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/g;
+const PAGE_RE = /系統架構・頁面 ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/g;
+const idList = s => s.split(/[、,，]\s*/);
+// 分區段的檔：後端（管理指令除外，那是假資料）和前端的 api/index.js。第一個標記之前是共用的（import、共用的小工具）
+const regionFile = f => (/^apps\/lean-backend\/apps\//.test(f) && !/\/management\//.test(f)) || f === 'apps/lean-admin/src/api/index.js';
+const regionsOf = text => { const regions = [], head = []; let cur = null;
+  text.split('\n').forEach((l, i) => { const m = l.match(MARK_RE); if (m) { cur = { kind: m[1], ids: idList(m[2]), lines: [], from: i }; regions.push(cur); } (cur ? cur.lines : head).push(l); });
+  return { head: head.join('\n'), regions: regions.map(r => ({ ...r, text: r.lines.join('\n') })) }; };
+// 前端共用的程式：元件庫、版面、工具、路由、api 的檔頭。被每一頁用，改了不自動要重驗
+const SHARED_FE = /^apps\/lean-admin\/src\/(components\/(ui|base|layout)\/|lib\/|composables\/|router\/|api\/|assets\/|main\.js$|App\.vue$|session\.js$)/;
+// 一個檔 import 了哪些自己專案的檔。從 index.js 一次 export 很多個的（components/base），照 import 的名字對到那幾個檔
+const resolveSpec = (dir, p, files) => { if (p.startsWith('@/')) p = 'apps/lean-admin/src/' + p.slice(2); else if (p.startsWith('.')) p = path.posix.normalize(dir + '/' + p); else return null;
+  return [p, p + '.vue', p + '.js', p + '/index.js'].find(x => files[x] !== undefined) || null; };
+const importsOf = (rel, text, files) => { const dir = path.posix.dirname(rel), outs = [], add = c => { if (c && !outs.includes(c)) outs.push(c); };
+  for (const m of String(text).matchAll(/import\s+(?:([\w*\s{},$]+?)\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    const c = resolveSpec(dir, m[2] || m[3], files); if (!c) continue;
+    const names = m[1] ? [...m[1].matchAll(/\{([^}]*)\}/g)].flatMap(x => x[1].split(',').map(s => s.trim().split(/\s+as\s+/)[0]).filter(Boolean)) : [];
+    const barrel = names.length ? names.map(n => { const e = String(files[c]).match(new RegExp('export\\s*\\{\\s*default\\s+as\\s+' + n + '\\s*\\}\\s*from\\s*[\'"]([^\'"]+)[\'"]')); return e ? resolveSpec(path.posix.dirname(c), e[1], files) : null; }) : [];
+    if (barrel.length && barrel.every(Boolean)) barrel.forEach(add); else add(c); }
+  return outs; };
+const shortCode = f => f.replace(/^apps\/lean-backend\/apps\//, '').replace(/^apps\/lean-backend\//, '').replace(/^apps\/lean-admin\/src\//, '');
+const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap.files) || {}, S = {}, shared = {}, usedBy = {};
+  const pages = {}, datas = {}; (R.pages || []).forEach(p => { pages[p.id] = p; }); (R.data || []).forEach(d => { datas[d.id] = d; });
+  const stName = st => { const ps = (st.pages || []).map(id => pages[id]).filter(Boolean), pg = ps.find(x => x.kind !== 'widget') || ps[0], d = datas[st.data] || (pg && datas[pg.data]); return st.name && d ? `${d.name}：${st.name}` : (st.name || st.text || st.id); };
+  // 前端：頁的檔（檔頭寫頁 id）、頁引用但自己沒標頁 id 的元件；其餘是共用的
+  const pageFiles = {}, owned = new Set();
+  Object.entries(F).forEach(([f, t]) => { if (!f.startsWith('apps/lean-admin/')) return; for (const m of t.matchAll(PAGE_RE)) idList(m[1]).forEach(id => { (pageFiles[id] = pageFiles[id] || new Set()).add(f); owned.add(f); }); });
+  // 共用的檔被哪些頁用：順著共用的檔再往下找（頁 import components/base，base 再 import BaseTable.vue）
+  const useShared = (c, id, seen) => { if (seen.has(c)) return; seen.add(c); (usedBy[c] = usedBy[c] || new Set()).add(id); importsOf(c, F[c], F).forEach(x => { if (SHARED_FE.test(x)) useShared(x, id, seen); }); };
+  const pageKids = {}; Object.entries(pageFiles).forEach(([id, set]) => { pageKids[id] = new Set(); const seen = new Set(); set.forEach(f => importsOf(f, F[f], F).forEach(c => { if (owned.has(c)) return; if (SHARED_FE.test(c)) useShared(c, id, seen); else pageKids[id].add(c); })); });
+  const regs = {}; Object.entries(F).forEach(([f, t]) => { if (regionFile(f)) regs[f] = regionsOf(t); });
+  (R.stories || []).forEach(st => { const P = {}, put = (k, v, label) => { P[k] = [hsh(stable(v)), label]; };
+    put('功能', { text: st.text, role: st.role, pages: (st.pages || []).slice().sort() }, stName(st));
+    const dids = new Set(st.data ? [st.data] : []);
+    (st.pages || []).forEach(id => { const p = pages[id]; if (!p) return; put('頁:' + id, { actions: p.actions || [], roles: p.roles || null, scope: p.scope || null }, p.name); if (p.data) dids.add(p.data);
+      (p.actions || []).forEach(a => { if (typeof a !== 'object' || (a.story && a.story !== st.id)) return; (a.turns || []).forEach(t => { if (t.data) dids.add(t.data); }); (a.makes || []).forEach(x => dids.add(x)); }); });
+    (R.principles || []).forEach(p => { if (p.story === st.id && p.data) dids.add(p.data); });
+    dids.forEach(did => { const d = datas[did]; if (!d) return; put('資料:' + did, { auto: d.auto || [], refs: (d.refs || []).map(r => ({ to: r.to, part: !!r.part })) }, d.name);
+      (d.fields || []).forEach(f => { if (f && typeof f === 'object' && f.id) put(`欄位:${did}.${f.id}`, f, `${d.name}|${f.text}`); }); });
+    (R.principles || []).forEach(p => { if (p.story === st.id || dids.has(p.data)) put('規則:' + p.id, { text: p.text, about: p.about || null }, p.text); });
+    (R.numbers || []).forEach(x => { if (x.story === st.id || dids.has(x.data)) put('數值:' + x.id, { text: x.text }, x.text); });
+    (st.pages || []).forEach(id => { const nm = (pages[id] || {}).name || id;
+      [...(pageFiles[id] || [])].forEach(f => { P['畫面:' + f] = [hsh(F[f]), `〈${nm}〉的畫面程式`]; });
+      [...(pageKids[id] || [])].forEach(f => { P['畫面:' + f] = [hsh(F[f]), `〈${nm}〉用的 ${path.posix.basename(f)}`]; }); });
+    Object.entries(regs).forEach(([f, r]) => { const by = {};
+      r.regions.forEach(g => { if (!(g.kind === '功能' ? g.ids.includes(st.id) : g.ids.some(x => dids.has(x)))) return; const k = `程式:${f}:${g.kind}:${g.ids.join(',')}`; (by[k] = by[k] || { g, t: [] }).t.push(g.text); });
+      // 標籤：哪個檔｜這條功能自己的程式，或哪種資料的程式（同一個檔的合成一句）
+      Object.entries(by).forEach(([k, { g, t }]) => { P[k] = [hsh(t.join('\n')), `${shortCode(f)}|${g.kind === '功能' ? '這條功能' : g.ids.filter(x => dids.has(x)).map(x => (datas[x] || {}).name || x).join('、')}`]; }); });
+    S[st.id] = P; });
+  // 共用的：沒歸到任何一頁的前端檔、分區段檔的檔頭、沒有標記的後端檔
+  const kids = new Set(Object.values(pageKids).flatMap(s => [...s]));
+  Object.entries(F).forEach(([f, t]) => { if (owned.has(f) || kids.has(f)) return; const body = regs[f] ? regs[f].head : t; if (!String(body).trim()) return; shared[f] = hsh(body); });
+  return { S, shared, usedBy: Object.fromEntries(Object.entries(usedBy).map(([k, v]) => [k, [...v]])), names: Object.fromEntries((R.stories || []).map(st => [st.id, stName(st)])) }; };
+// 兩份指紋比出來，照種類寫成人話
+const PART_ORD = ['功能', '頁', '資料', '欄位', '規則', '數值', '畫面', '程式'];
+const diffParts = (a, b) => { a = a || {}; b = b || {}; if (!a['功能']) return ['新功能'];
+  const out = [], code = {}, keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort((x, y) => PART_ORD.indexOf(x.split(':')[0]) - PART_ORD.indexOf(y.split(':')[0]));
+  keys.forEach(k => { const A = a[k], B = b[k]; if (A && B && A[0] === B[0]) return; const pre = k.split(':')[0], L = (B || A)[1];
+    if (pre === '功能') out.push('這條功能的說法改了');
+    else if (pre === '頁') out.push(!A ? `多了〈${L}〉` : !B ? `少了〈${L}〉` : `〈${L}〉的按鈕或誰能用改了`);
+    else if (pre === '資料') out.push(!A ? `多用到〈${L}〉` : !B ? `不再用到〈${L}〉` : `〈${L}〉的狀態轉換或關係改了`);
+    else if (pre === '欄位') { const [dn, fn] = String(L).split('|'); out.push(!A ? `${dn}多了欄位〈${fn}〉` : !B ? `${dn}少了欄位〈${fn}〉` : `${dn}的欄位〈${fn}〉改了`); }
+    else if (pre === '規則') out.push(!A ? `新規則：${L}` : !B ? `拿掉規則：${L}` : `規則改了：${L}`);
+    else if (pre === '數值') out.push(!A ? `新的數值要定：${L}` : !B ? `數值定了：${L}` : `數值改了：${L}`);
+    else if (pre === '程式') { const [file, who] = String(L).split('|'); (code[file] = code[file] || new Set()).add(who); }
+    else out.push(`${L}改了`); });
+  const files = Object.entries(code); if (files.length) out.push(`程式改了：${files.map(([file, ws]) => `${file}（${[...ws].join('、')}）`).join('、')}`);
+  return [...new Set(out)]; };
+const NOWS = snapNow(), NOWP = partsOf(NOWS);
+// 上線的版本：tag 叫 v 加數字；第一行是版本名，「功能：」那一行是這一版上線的功能，用 --force 上線的有「跳過關卡：」
+const TAGS = (() => { const t = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)%09%(contents)%00', 'refs/tags']); if (!t) return [];
+  return t.split('\0').map(x => x.replace(/^\n+/, '')).filter(Boolean).map(x => { const [name, date, ...rest] = x.split('\t'), lines = rest.join('\t').split('\n'), line = re => (lines.find(l => re.test(l)) || '').replace(re, '').trim();
+    return { name, date, title: (lines[0] || '').trim(), stories: line(/^功能[:：]\s*/).split(/\s+/).filter(Boolean), force: line(/^跳過關卡[:：]\s*/) }; })
+    .filter(x => /^v\d+$/.test(x.name)).sort((a, b) => +a.name.slice(1) - +b.name.slice(1)); })();
+const LIVE = TAGS[TAGS.length - 1] || null;
+const BASEP = LIVE ? partsOf(snapAt(LIVE.name) || { json: {}, files: {} }) : null;
+const REC = (() => { if (!fs.existsSync(REC_FILE)) return {}; try { return JSON.parse(fs.readFileSync(REC_FILE, 'utf8')); } catch (e) { console.error(`驗收紀錄.json 讀不了：${e.message}`); process.exit(1); } })();
 J.principles = (J.principles || []).map((p, i) => ({ id: p.id || `rule_${p.module}_${i + 1}`, ...p }));
 J.stories = J.stories || [];
 // 舊版的規格（specs）、驗收（tests）不再使用：算法寫在欄位的 calc，條件和限制寫成原則，測試跟原則同名
@@ -191,22 +306,41 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
       const nOut = count('先不做的'), nOpen = count('還沒回答的');
       if (nOut !== (SYS.out || []).length) dup.push(`意圖清單「先不做的」有 ${nOut} 項，system.out 有 ${(SYS.out || []).length} 項：每一項都要進 out（text、why）`);
       if (nOpen !== (SYS.open || []).length) dup.push(`意圖清單「還沒回答的」有 ${nOpen} 項，system.open 有 ${(SYS.open || []).length} 項：每一題都要進 open（text、for、ask）`); } }
-  // 驗收案例：跟著每次修改（from 是哪一版）；去哪一頁、先準備、做什麼、應該看到、驗的是哪幾條都要有；狀態只有待驗、通過、不對
-  { const ids = new Set([...(J.stories || []).map(x => x.id), ...(J.principles || []).map(x => x.id), ...(J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id).map(a => a.id))]), vs = new Set((J.releases || []).map(x => x.v)), seenC = new Set();
+  // 驗收案例：每則屬於一條功能（story），是那條功能可以重複用的劇本：去哪一頁、先準備、做什麼、應該看到、驗的是哪幾條。
+  //   驗過記在 驗收紀錄.json（--pass），不記在案例上；功能改了，AI 改劇本
+  { const ids = new Set([...(J.stories || []).map(x => x.id), ...(J.principles || []).map(x => x.id), ...(J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id).map(a => a.id))]), seenC = new Set();
     (J.cases || []).forEach((c, i) => { const n = c.id || `第 ${i + 1} 則`;
       if (!c.id) dup.push(`cases 第 ${i + 1} 則沒有 id`); else if (seenC.has(c.id)) dup.push(`案例 ${c.id} 重複`); else seenC.add(c.id);
-      if (!vs.has(c.from)) dup.push(`案例 ${n} 的 from 寫 ${c.from}，沒有這一版`);
+      if (!(J.stories || []).some(st => st.id === c.story)) dup.push(`案例 ${n} 要寫 story（驗哪一條功能），${c.story || '沒寫'} 不是功能`);
+      ['from', 'status', 'checked', 'note'].forEach(k => { if (c[k] !== undefined) dup.push(`案例 ${n} 的 ${k} 不再使用：案例是功能的劇本；驗過記在 驗收紀錄.json（node build.cjs intents/ --pass ${c.story || '功能'}）`); });
       if (!(J.pages || []).some(p => p.id === c.page)) dup.push(`案例 ${n} 的 page 寫 ${c.page}，沒有這一頁`);
       ['title', 'given', 'expect'].forEach(k => { if (!String(c[k] || '').trim()) dup.push(`案例 ${n} 沒寫 ${k}`); });
       if (!(Array.isArray(c.steps) ? c.steps.length : String(c.steps || '').trim())) dup.push(`案例 ${n} 沒寫 steps（做什麼）`);
       if (!(c.verifies || []).length) dup.push(`案例 ${n} 沒寫 verifies（驗的是哪幾條）`);
-      (c.verifies || []).forEach(id => { if (!ids.has(id)) dup.push(`案例 ${n} 驗的 ${id} 不存在`); });
-      if (!['todo', 'pass', 'fail'].includes(c.status)) dup.push(`案例 ${n} 的 status 只能是 todo（待驗）、pass（通過）、fail（不對）`);
-      if (c.status !== 'todo' && !String(c.checked || '').trim()) dup.push(`案例 ${n} 通過或不對要寫 checked（哪天）`);
-      if (c.status === 'fail' && !String(c.note || '').trim()) dup.push(`案例 ${n} 不對要寫 note（哪裡不對）`); });
+      (c.verifies || []).forEach(id => { if (!ids.has(id)) dup.push(`案例 ${n} 驗的 ${id} 不存在`); }); });
     // 孤兒測試：程式裡有 test_rule_x／test_act_x，系統架構卻沒有 rule_x／act_x，規則拿掉了測試要一起刪
     if (TEST_NAMES) [...TEST_NAMES].filter(t => /^test_(rule|act)_/.test(t)).map(t => t.slice(5)).filter(x => !ids.has(x)).forEach(x => dup.push(`程式裡有 test_${x}，系統架構沒有 ${x}：規則拿掉了，測試要一起刪`)); }
-  (J.releases || []).forEach(x => { if (x.kind && !['新功能', '改規格', '修錯', '工程'].includes(x.kind)) dup.push(`版本 ${x.v} 的 kind 只能是新功能、改規格、修錯、工程`); });
+  // 版本是上線時打的 git tag，改了什麼由產生器算；驗過記在 驗收紀錄.json。這兩樣不寫在系統架構裡
+  if (J.releases) dup.push('releases 不再使用：版本是 ./ops deploy 上線時打的 git tag，改了什麼由產生器算；誰決定、為什麼寫在每一項的 decided');
+  (J.stories || []).forEach(st => { if (st.checked !== undefined) dup.push(`功能 ${st.id} 的 checked 不再使用：人驗過就跑 node build.cjs intents/ --pass ${st.id}`);
+    if (st.hold !== undefined && !String(st.hold || '').trim()) dup.push(`功能 ${st.id} 的 hold 要寫一句原因（這一版為什麼先不上）`); });
+  Object.keys(REC).forEach(id => { if (!(J.stories || []).some(st => st.id === id)) console.log(`提醒：驗收紀錄.json 裡的 ${id} 已經不是功能，可以刪掉那一筆`); });
+  // 程式的標記：後端每個端點、每個對到資料的 model 都要在標記的區段裡（改了才知道是哪條功能要重驗）；標記寫的 id 要存在
+  if (ROOT) { const sids = new Set((J.stories || []).map(x => x.id)), dset = new Set((J.data || []).map(x => x.id)), pascal = id => id.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join('');
+    const models = {}; (J.data || []).forEach(d => { models[pascal(d.id)] = d.id; });
+    const bizApps = new Set(Object.entries(NOWS.files).filter(([f, t]) => /^apps\/lean-backend\/apps\/[^/]+\/models\.py$/.test(f) && [...t.matchAll(/^class (\w+)\(/gm)].some(m => models[m[1]])).map(([f]) => f.split('/')[3]));
+    const pset = new Set((J.pages || []).map(x => x.id));
+    Object.entries(NOWS.files).forEach(([f, t]) => { if (/\/management\//.test(f)) return; t.split('\n').forEach((l, i) => { for (const m of l.matchAll(MENTION_RE)) idList(m[2]).forEach(id => { if (!(m[1] === '功能' ? sids : m[1] === '資料' ? dset : pset).has(id)) dup.push(`${shortCode(f)} 第 ${i + 1} 行寫的${m[1]} ${id} 不存在`); }); }); });
+    Object.entries(NOWS.files).forEach(([f, t]) => { if (!regionFile(f)) return; const r = regionsOf(t), lines = t.split('\n'), regionAt = i => r.regions.filter(g => g.from <= i).pop();
+      if (!f.startsWith('apps/lean-backend/apps/') || !bizApps.has(f.split('/')[3])) return;
+      lines.forEach((l, i) => { if (/^@\w*router\.(get|post|put|patch|delete)\(/.test(l) && !regionAt(i)) dup.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
+        const m = l.match(/^class (\w+)\(/); if (m && models[m[1]] && /models\.py$/.test(f)) { const g = regionAt(i); if (!g || g.kind !== '資料' || !g.ids.includes(models[m[1]])) dup.push(`${shortCode(f)} 第 ${i + 1} 行的 ${m[1]} 沒在「系統架構・資料 ${models[m[1]]}」的區段裡`); } }); }); }
+  // 先不上的功能：只有它用的列表頁、詳細頁、報表頁不能在側欄（人點得到，就等於上線了）。跟別的功能共用的頁，AI 把那顆鈕藏起來
+  if (APP) { const shell = path.join(ROOT || '', 'apps', 'lean-admin', 'src', 'components', 'layout', 'AppShell.vue'), navT = fs.existsSync(shell) ? fs.readFileSync(shell, 'utf8') : '';
+    const navTo = new Set([...navT.matchAll(/\bto:\s*['"]([^'"]+)['"]/g)].map(m => m[1]));
+    (J.stories || []).filter(st => st.hold).forEach(st => (st.pages || []).forEach(pid => { const p = (J.pages || []).find(x => x.id === pid); if (!p || p.kind === 'widget') return;
+      if ((J.stories || []).some(o => !o.hold && (o.pages || []).includes(pid))) return;
+      (APP.files[pid] || []).forEach(f => { const r = APP.routes[f]; if (r && navTo.has(r)) dup.push(`功能 ${st.id} 先不上，但它的「${p.name}」（${r}）還在側欄：從 AppShell.vue 拿掉`); }); })); }
   // 一條功能一個動作：資料的新增、修改、刪除一條；改狀態（停用也算）、產生別的資料的動作各自一條。同一條功能不能同時有建立的鈕和動作的鈕
   { const by = {}; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.story) return; const ts = a.turns || [], k = by[a.story] = by[a.story] || { make: [], act: [] };
       if (ts.some(t => !t.from)) k.make.push(a.label); if (ts.some(t => t.from && t.from !== t.to) || (a.makes || []).length) k.act.push(a.label); }));
@@ -277,7 +411,7 @@ const objChip = (x, story, code) => { if (!x || !x.mark || x.mark === 'src') ret
 // 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句
 const aboutRule = (d, k) => J.principles.find(p => p.about === k && p.data === d.id);
 const aboutChip = (d, k) => { const p = aboutRule(d, k); return p ? `<a class="lnk" href="#/infer/${esc(p.id)}">${ruleChip(p.id)}</a>` : ''; };
-const dataDialog = d => { const pg = pagesOfData(d), par = parentOf(d), kids = J.data.filter(x => parentOf(x) === d), rs = prinOfData(d), ss = dataStories(d), outs = refsOf(d), ins = refdBy(d), vs = verOf(d.id), first = pg.find(p => p.kind !== 'widget');
+const dataDialog = d => { const pg = pagesOfData(d), par = parentOf(d), kids = J.data.filter(x => parentOf(x) === d), rs = prinOfData(d), ss = dataStories(d), outs = refsOf(d), ins = refdBy(d), first = pg.find(p => p.kind !== 'widget');
   return `<template id="dlg-${esc(d.id)}" data-head="資料：${esc(d.name)}（${esc(d.id)}）">
 <h2 class="ds">${esc(d.name)}</h2>
 <dl class="dmeta">${isMarked(d) ? `<dt>狀態</dt><dd>${objChip(d, '', d.id)}</dd>` : ''}${par ? `<dt>從屬於</dt><dd><a class="lnk" href="#/data/${esc(par.id)}">${esc(par.name)}</a></dd>` : ''}<dt>誰用</dt><dd>${dataRoles(d).map(roleName).map(esc).join('、')}</dd>${d.mark && d.mark !== 'src' && d.tag ? `<dt>為什麼有它</dt><dd>${esc(whyOf(d))}</dd>` : ''}${kids.length ? `<dt>含</dt><dd>${kids.map(k => `<a class="lnk" href="#/data/${esc(k.id)}">${esc(k.name)}</a>`).join('、')}</dd>` : ''}</dl>
@@ -287,7 +421,6 @@ ${outs.length || ins.length ? dSec('關係', `<ul class="dlist">${outs.map(r => 
 ${pg.length ? dSec('頁面', `<ul class="dlist">${pg.map(p => `<li><a class="lnk" href="#/page/${esc(p.id)}">${esc(p.name)}</a><span class="dim2">${KIND[p.kind]}${p.kind === 'widget' && (p.used_by || []).length ? `，${p.used_by.map(u => esc((pageById(u) || {}).name || u)).join('、')}用` : ''}</span></li>`).join('')}</ul>`) : ''}
 ${ss.length ? dSec('功能', `<ul class="dlist">${ss.map(st => `<li><a class="lnk" href="#/infer/${esc(st.id)}">${esc(storyShort(st))}</a><span class="dim2">${esc(storyText(st))}</span>${fnChip(st)}</li>`).join('')}</ul>`) : ''}
 ${rs.length ? dSec('規則', `<ul class="dlist">${rs.map(p => `<li>${ruleChip(p.id)}<a class="lnk" href="#/infer/${esc(p.id)}">${esc(p.text)}</a><small class="dim2">${kindLabel(p)}</small></li>`).join('')}</ul>`) : ''}
-${vs.length ? dSec('演變', verTable(vs)) : ''}
 <div class="dft"><code>${esc(d.id)}</code></div>
 </template>`; };
 // ── 頁面：系統架構的每一頁對到真的系統和程式。網址從 router 讀、程式從檔頭的頁 id 註解找；對話框連到打開它的那一頁 ──
@@ -301,7 +434,7 @@ const shortFile = f => f.replace(/^apps\/lean-admin\/src\//, '');
 const stageCell = p => { const k = pageStage(p); return `<span class="pst ps-${k}">${STAGE[k]}</span>`; };
 const pageRow = p => { const host = p.kind === 'widget' && (p.used_by || []).length ? pageById(p.used_by[0]) : null, fs2 = pageFiles(p);
   return `<tr class="orow" id="page-${esc(p.id)}" data-code="${esc(p.id)}"><td class="key">${esc(p.name)}${objChip(p, '', p.id)}</td><td class="nowrap">${stageCell(p)}</td><td class="nowrap">${openLink(p) ? `${openLink(p)}${host ? `（${esc(host.name)}）` : ''}` : '<span class="none">—</span>'}</td><td>${fs2.length ? fs2.map(f => `<code>${esc(shortFile(f))}</code>`).join('<br>') : '<span class="none">—</span>'}</td></tr>`; };
-const pageDialog = p => { const d = dataById(p.data), acts = actsOf(p), ws = widgetsOf(p), ss = pageStories(p), vs = verOf(p.id), roles = p.roles || dataRoles(d);
+const pageDialog = p => { const d = dataById(p.data), acts = actsOf(p), ws = widgetsOf(p), ss = pageStories(p), roles = p.roles || dataRoles(d);
   const stName = (did, id) => { const x = dataById(did); const o = x && (x.states || []).find(o => o.id === id); return o ? o.text : id; };
   return `<template id="dlg-${esc(p.id)}" data-head="頁面：${esc(p.name)}（${esc(p.id)}）">
 <h2 class="ds">${esc(p.name)}</h2>
@@ -309,7 +442,6 @@ const pageDialog = p => { const d = dataById(p.data), acts = actsOf(p), ws = wid
 ${acts.length ? dSec('按鈕', `<table class="dtbl"><colgroup><col><col class="c-who"><col class="c-pg2"><col><col></colgroup><thead><tr><th>按什麼</th><th>誰能按</th><th>開什麼</th><th>狀態變成</th><th>進了之後</th></tr></thead><tbody>${acts.map(a => `<tr><td>${a.id && (a.turns || []).length ? objChip(a, a.story, a.id) : ''}${esc(a.label)}</td><td>${(a.roles || roles).map(roleName).map(esc).join('、')}</td><td>${a.opens ? `<a class="lnk" href="#/page/${esc(a.opens)}">${esc((pageById(a.opens) || {}).name || a.opens)}</a>` : ''}</td><td>${(a.turns || []).map(t => `${t.data && t.data !== p.data ? esc(dataById(t.data).name) + '：' : ''}${t.from ? esc(stName(t.data || p.data, t.from)) + ' → ' : ''}<b>${esc(stName(t.data || p.data, t.to))}</b>`).join('<br>')}</td><td>${(a.turns || []).map(t => t.lock ? esc(t.lock) : '').filter(Boolean).join('<br>')}</td></tr>`).join('')}</tbody></table>`) : ''}
 ${ws.length ? dSec('對話框', `<ul class="dlist">${ws.map(w => `<li><a class="lnk" href="#/page/${esc(w.id)}">${esc(w.name)}</a><small class="dim2">${STAGE[pageStage(w)]}</small></li>`).join('')}</ul>`) : ''}
 ${ss.length ? dSec('功能', `<ul class="dlist">${ss.map(st => `<li><a class="lnk" href="#/infer/${esc(st.id)}">${esc(storyShort(st))}</a><span class="dim2">${esc(storyText(st))}</span>${fnChip(st)}</li>`).join('')}</ul>`) : ''}
-${vs.length ? dSec('演變', verTable(vs)) : ''}
 <div class="dft"><code>${esc(p.id)}</code>${pageFiles(p).map(f => `<code>${esc(shortFile(f))}</code>`).join('')}${openLink(p, '打開')}</div>
 </template>`; };
 // ── 模組頁：系統的目的＋有哪幾個模組、誰用、各管哪些資料和頁（全是從別的地方帶來的，不另寫）──
@@ -354,14 +486,31 @@ const storyData = st => dataById(st.data) || (() => { const ps = storyPages(st),
 const isActStory = st => bizActs().some(({ a }) => a.story === st.id && ((a.turns || []).some(t => t.from && t.from !== t.to) || ((a.makes || []).length && !(a.turns || []).some(t => !t.from))));
 const ST = J.stories.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(storyData(a.st)) - DATA_ORDER.indexOf(storyData(b.st))) || ((isActStory(a.st) ? 1 : 0) - (isActStory(b.st) ? 1 : 0)) || (roleIdx(a.st.role) - roleIdx(b.st.role)) || (a.i - b.i)).map(x => x.st);
 ST.forEach((st, i) => { st.n = i + 1; });
-// 驗收跟著每一次修改：cases[] 每則是那一版要人去驗的（from 寫哪一版）。一條功能算驗收過＝驗過它的最新那則案例通過；
-// 案例驗的可以是功能本身、它的規則、它的按鈕。還沒有案例的功能照舊的 checked（之前手寫的）
+// ── 一條功能做到哪（六種）：還沒做、只有畫面、要驗、要重驗、驗過、先不上 ──
+//   頁都做好了：驗收紀錄裡沒有它＝要驗；有，但它用到的東西跟驗過那時不一樣＝要重驗；一樣＝驗過。
+//   先不上（hold）是人決定的：這一版先藏起來，上線關卡不擋它
 const CASES = J.cases || [];
-const vnumOf = v => parseInt(String(v || '').replace(/\D/g, '')) || 0;
-const caseStories = c => { const s = new Set(); (c.verifies || []).forEach(id => { if (byId(J.stories, id)) s.add(id); const p = byId(J.principles, id); if (p && p.story) s.add(p.story);
-  J.pages.forEach(pg => (pg.actions || []).forEach(a => { if (typeof a === 'object' && a.id === id && a.story) s.add(a.story); })); }); return s; };
-const latestCase = st => CASES.filter(c => caseStories(c).has(st.id)).sort((a, b) => (vnumOf(b.from) - vnumOf(a.from)) || (CASES.indexOf(b) - CASES.indexOf(a)))[0] || null;
-ST.forEach(st => { const c = latestCase(st); if (c) st.checked = c.status === 'pass' ? (c.checked || true) : undefined; });
+const casesOf = st => CASES.filter(c => c.story === st.id);
+const today = () => new Date().toLocaleDateString('sv-SE');
+const CHK = { todo: '還沒做', ui: '只有畫面', need: '要驗', redo: '要重驗', ok: '驗過', hold: '先不上' };
+const chkOf = st => { if (st._chk) return st._chk; const rec = REC[st.id];
+  let k = storyBuilt(st) ? (!rec ? 'need' : diffParts(rec.parts, NOWP.S[st.id]).length ? 'redo' : 'ok') : storyPages(st).some(p => pageStage(p) !== 'todo') ? 'ui' : 'todo';
+  return (st._chk = { k, real: k, show: st.hold ? 'hold' : k, date: rec ? rec.date : null, since: rec && k === 'redo' ? diffParts(rec.parts, NOWP.S[st.id]) : [] }); };
+// 上線之後改了什麼：跟上一版 tag 那時候比；還沒上線過，全部都是新功能
+const sinceLive = st => !BASEP ? ['新功能'] : diffParts(BASEP.S[st.id], NOWP.S[st.id]);
+// 下一版的範圍：上線之後改到的功能，加上還沒驗過、只有畫面、先不上的
+const inNext = st => sinceLive(st).length > 0 || ['need', 'redo', 'ui'].includes(chkOf(st).k) || !!st.hold;
+// --pass：人驗過了，把這條功能現在用到的東西記進 驗收紀錄.json。頁都做好、有驗收案例才能記
+if (OPT.pass) { const bad = [];
+  OPT.pass.forEach(id => { const st = byId(J.stories, id); if (!st) return bad.push(`${id} 不是功能`); if (!storyBuilt(st)) return bad.push(`${id} 的頁還沒都做好（built: true），不能記驗過`); if (!casesOf(st).length) return bad.push(`${id} 還沒有驗收案例：先寫案例，請人照著驗`);
+    REC[id] = { date: today(), parts: NOWP.S[id] }; });
+  if (bad.length) { console.error('不能記驗過：\n  ' + bad.join('\n  ')); process.exit(1); }
+  const sorted = Object.fromEntries(Object.keys(REC).sort().map(k => [k, REC[k]]));
+  fs.writeFileSync(REC_FILE, JSON.stringify(sorted, null, 2).replace(/\[\n\s+("(?:[^"\\]|\\.)*"),\n\s+("(?:[^"\\]|\\.)*")\n\s+\]/g, '[$1, $2]') + '\n');
+  console.log(`記下驗過（${today()}）：${OPT.pass.join('、')}`); }
+// 驗過的功能：底下 AI 推論的項目算已確認（人走過那條功能，等於看過它們）
+ST.forEach(st => { const c = chkOf(st); st.checked = c.k === 'ok' ? c.date : undefined; });
+const liveIn = st => TAGS.filter(t => t.stories.includes(st.id)).map(t => t.name);
 
 // ── AI 推論的：人讀的每一張卡都是一句話（一條功能或一條原則）。
 //    功能帶出來的資料、欄位、頁面不各自成卡，掛在那條功能底下（cons）。沒有功能清單的舊資料，照舊每項一張卡 ──
@@ -450,59 +599,96 @@ const nState = k => INF.filter(r => r.ans && r.state === k).length;
 // 最需要人看的是 AI 自主推論：側欄和首頁的數字就是它
 const WAITF = INF.filter(r => r.ans && r.state === 'ask' && !r.eng && !r.num).length;
 const CERT = { ok: nState('ok'), ai: nState('ai'), ask: nState('ask') };
-const fnBuilt = ST.filter(st => storyBuilt(st) && !st.checked);
-// ── 首頁＝系統總覽：人要記得的就是這一頁，其他的都問 AI。第一排這套系統、誰在用、做到哪；主要資料一種一張卡；其他資料小卡；不做的和還不知道的。
-//    網頁上不出現 AI 用的分類（資料輕重、種類、頁型、影響大小），不放說明小字。
-//    交接的人讀十分鐘要答得出：誰做什麼、這個決定為什麼這樣定、新需求動到哪種資料撞到哪個決定、系統不做什麼、問題該問誰、下一步 ──
-// 一條功能做到哪：還沒做、只有畫面、做好了、驗收過
+// 網頁上不出現 AI 用的分類（資料輕重、種類、頁型、影響大小），不放說明小字。
 // 功能名是平常的動詞（新增、修改、刪除），單獨講不出是哪個；指一條功能時前面帶資料名
 const fnLabel = st => st.name ? `${storyData(st).name}：${st.name}` : storyText(st);
-const fnStage = st => st.checked ? `驗收過${st.checked === true ? '' : ' ' + st.checked}` : storyBuilt(st) ? '做好了' : storyPages(st).some(p => pageStage(p) !== 'todo') ? '只有畫面' : '還沒做';
-const fnStageKey = st => st.checked ? 'ok' : storyBuilt(st) ? 'built' : storyPages(st).some(p => pageStage(p) !== 'todo') ? 'ui' : 'todo';
+// 一條功能做到哪：功能頁那一欄、首頁、功能對話框都用這一個
+const fnStage = st => { const c = chkOf(st); return c.show === 'ok' && c.date ? `驗過 ${c.date.slice(5)}` : CHK[c.show]; };
+const fnStageKey = st => chkOf(st).show;
+const stageTag = st => `<span class="ovst ovst-${fnStageKey(st)}"${st.hold ? ` title="${esc(st.hold)}"` : ''}>${esc(fnStage(st))}</span>`;
 const kidsOf = d => J.data.filter(x => parentOf(x) === d);
 // 總覽上點的東西在總覽上開對話框（#/mod/<程式名>），關掉還在總覽，不跳到功能頁
 const ovLink = (code, text) => code ? `<a class="ovlk" href="#/mod/${esc(code)}">${esc(text)}</a>` : esc(text);
 const fnLink = st => `<a class="ovlk" href="#/mod/${esc(st.id)}">功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`;
 // life 裡的狀態名標出來：不另外列一排狀態，讀這一句就看得到它會停在哪些階段（資料頁上面那排卡）
 const lifeHtml = d => { let t = esc(d.life || ''); (d.states || []).slice().sort((a, b) => b.text.length - a.text.length).forEach(o => { t = t.split(esc(o.text)).join(`<b class="ovstate">${esc(o.text)}</b>`); }); return t; };
-// ── 首頁＝更新紀錄：每次修改一張卡（新的在上）。改了什麼、修了哪些重大問題、要你驗收的案例、AI 驗過的、下一步。
-//    最新那張的下一步另外附現在的狀況：AI 要問你的、要你去問別人的、還沒有測試的規則（產生器算，不靠 AI 記）──
+// ── 首頁＝版本：線上的版本（哪一版、上線了哪些功能）；下一版（改到哪些功能、做到哪、上線之後改了什麼、還差什麼才能上線）；
+//    要回答的；還沒補的；以前的版本。數字、提示、改了什麼都是產生器算的，不靠 AI 記 ──
 const SYSX = J.system || {};
-const ASKS = [...ST, null].map(st => ({ st, n: INF.filter(r => (r.st || null) === st && r.ans && r.state === 'ask' && !r.eng && !r.num).length })).filter(x => x.n);
+const NEXT = ST.filter(inNext);
+const NEXT_ORD = { redo: 0, need: 1, ui: 2, todo: 3, hold: 4, ok: 5 };
+const NEXT_SORTED = NEXT.slice().sort((a, b) => (NEXT_ORD[chkOf(a).show] - NEXT_ORD[chkOf(b).show]) || (a.n - b.n));
+const TO_VERIFY = NEXT.filter(st => !st.hold && ['need', 'redo'].includes(chkOf(st).k));
+const UI_LEFT = NEXT.filter(st => !st.hold && chkOf(st).k === 'ui');
+// 提示照事實寫：只有畫面的不能上線（人點得到假的畫面）；還沒做的不擋（程式裡沒有它）
+const HINT = !NEXT.length ? ['none', '上線之後還沒改過'] : UI_LEFT.length ? ['ui', `還有 ${UI_LEFT.length} 條只有畫面：做好它，或標成先不上，才能上線`] : TO_VERIFY.length ? ['need', `可以定版本：還要驗 ${TO_VERIFY.length} 條`] : ['ok', '都驗過了，可以上線'];
+// 要回答的、還沒補的：只列下一版範圍裡的功能；沒掛在功能上的每次都列
+const inScope = st => !st || NEXT.includes(st);
+const ASKS = [...ST, null].filter(inScope).map(st => ({ st, n: INF.filter(r => (r.st || null) === st && r.ans && r.state === 'ask' && !r.eng && !r.num).length })).filter(x => x.n);
 const OPEN = [...(SYSX.open || []).map(x => ({ who: x.ask, text: x.text, note: x.for ? '答了會決定：' + x.for : '', code: null })),
-  ...(J.numbers || []).map(x => ({ who: x.ask || (DECIDER[0] || {}).id || 'pm', text: x.text, note: '', code: x.id }))];
+  ...(J.numbers || []).filter(x => inScope(x.story ? byId(J.stories, x.story) : null)).map(x => ({ who: x.ask || (DECIDER[0] || {}).id || 'pm', text: x.text, note: '', code: x.id }))];
 const openGroups = [...new Set(OPEN.map(o => o.who))].map(w => ({ w, items: OPEN.filter(o => o.who === w) }));
 const SKELETON_VIEWS = ['views/LoginView.vue', 'views/BackgroundTaskView.vue'];
 const hasTest = id => !!(TEST_NAMES && TEST_NAMES.has(`test_${id}`));
-const noTestR = J.principles.filter(p => !hasTest(p.id));
+const noTestR = J.principles.filter(p => !hasTest(p.id) && inScope(storyOf(p)));
+const NO_CASE = TO_VERIFY.filter(st => !casesOf(st).length);
 const ovList = items => items.length ? `<ul class="ovlist">${items.join('')}</ul>` : '<p class="none">沒有</p>';
 // 案例驗的那一條，寫成人看得懂的一句：功能寫「資料：功能名」、規則寫那一句、按鈕寫「頁：按「…」」
 const itemLabel = id => { const st = byId(J.stories, id); if (st) return `功能 ${st.n}〈${fnLabel(st)}〉`; const p = byId(J.principles, id); if (p) return p.text;
   for (const pg of J.pages) for (const a of (pg.actions || [])) if (typeof a === 'object' && a.id === id) return `${pg.name}：按「${a.label}」`; return id; };
-const CST = { todo: '待驗', pass: '通過', fail: '不對' };
-const caseHtml = (c, k) => { const pg = pageById(c.page), steps = Array.isArray(c.steps) ? c.steps : [c.steps];
-  return `<li class="case"><div class="caseh"><span class="caseno">${k + 1}</span><b>${esc(c.title)}</b><span class="cst cst-${c.status}">${CST[c.status]}${c.checked ? ' ' + esc(c.checked) : ''}</span></div>
-<dl class="idl"><dt>去哪一頁</dt><dd>${esc(pg.name)}${openLink(pg) ? `　${openLink(pg, '打開')}` : ''}</dd><dt>先準備</dt><dd>${esc(c.given)}</dd><dt>做什麼</dt><dd>${steps.length > 1 ? `<ol class="steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : esc(steps[0])}</dd><dt>應該看到</dt><dd>${esc(c.expect)}</dd><dt>驗的是</dt><dd>${(c.verifies || []).map(id => ovLink(id, itemLabel(id))).join('<br>')}</dd>${c.status === 'fail' ? `<dt>哪裡不對</dt><dd>${esc(c.note)}</dd>` : ''}</dl></li>`; };
-// 複製這次驗收：編號排好，人照著做完在每一行後面寫對或不對，貼回對話
-const caseCopy = (x, cs) => `${x.v} 驗收結果（每一則後面寫「對」或「不對：哪裡不對」）：\n${cs.map((c, k) => `${k + 1}. ${c.title}：`).join('\n')}`;
-const relCard = (x, latest) => { const cs = CASES.filter(c => c.from === x.v);
-  const body = `<p class="relwhat">${esc(x.what || '')}</p>${x.why ? `<p class="relwhy">因為${esc(x.why.replace(/^因為/, ''))}</p>` : ''}
-${(x.fixed || []).length ? `<h5>修了什麼</h5><ul class="ovlist">${x.fixed.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-${cs.length ? `<h5>要你驗收的<span>${cs.length}</span><button type="button" class="ib" data-copy="${esc(caseCopy(x, cs))}">複製這次驗收</button></h5><ol class="cases">${cs.map(caseHtml).join('')}</ol>` : ''}
-${x.verified ? `<h5>AI 驗過的</h5><p>${esc(x.verified)}</p>` : ''}
-${x.next || latest ? `<h5>下一步</h5>${x.next ? `<p>${esc(x.next)}</p>` : ''}` : ''}
-${latest ? `<div class="ovcols ovcols3 relnow">
-<div class="ovcol"><h5>AI 要問你的<span>${ASKS.reduce((n, a) => n + a.n, 0)}</span></h5>${ovList(ASKS.map(a => `<li>${a.st ? `<a class="ovlk" href="#/mod/${esc(a.st.id)}">功能 ${a.st.n}〈${esc(fnLabel(a.st))}〉</a>` : '<a class="ovlk" href="#/mod/_sys">整套系統</a>'}<span class="ovask">${a.n} 件</span></li>`))}</div>
-<div class="ovcol"><h5>要你去問別人的<span>${OPEN.length}</span></h5>${openGroups.map(g => `<p class="ovwho">問${esc(whoName(g.w))}</p><ul class="ovlist">${g.items.map(o => `<li>${o.code ? ovLink(o.code, o.text) : `<b>${esc(o.text)}</b>`}${o.note ? `<small>${esc(o.note)}</small>` : ''}</li>`).join('')}</ul>`).join('') || '<p class="none">沒有</p>'}</div>
-<div class="ovcol"><h5>還沒有測試的規則<span>${TEST_NAMES ? noTestR.length : '—'}</span></h5>${!TEST_NAMES ? '<p class="none">找不到程式</p>' : ovList(noTestR.map(p => `<li>${ovLink(p.id, p.text)}</li>`))}</div>
-</div>` : ''}`;
-  const head = `<b>${esc(x.v)}</b><span>${esc(x.date || '')}</span>${x.kind ? `<span class="ovtag">${esc(x.kind)}</span>` : ''}<span class="relwho">${esc(x.who || '')}</span>`;
-  return latest ? `<article class="card ovbox relcard"><h3>${head}</h3><div class="ovbody">${body}</div></article>`
-    : `<details class="card ovbox relcard"><summary><span class="relsum">${head}<span class="relshort">${esc(x.what || '')}</span></span></summary><div class="ovbody">${body}</div></details>`; };
-const RELS = J.releases.slice().sort((a, b) => vnumOf(b.v) - vnumOf(a.v));
-const modView = `<section class="view" data-view="mod" data-title="更新紀錄">
+// 用誰的帳號驗：功能的角色；系統自己做的，用看得到那一頁的人。請誰來驗也看這個
+const verifier = st => { if (!st) return ''; if (st.role && st.role !== 'system') return roleName(st.role); const rs = [...new Set(storyPages(st).filter(p => p.kind !== 'widget').flatMap(p => p.roles || dataRoles(dataById(p.data))))]; return roleName(rs[0] || ''); };
+const pageUrl = pg => { const r = pg ? pagePath(pg) : null; return r ? APP_URL + r : ''; };
+const verLink = id => INF.some(r => r.code === id && r.kind !== '功能') ? `<a class="lnk" href="#" data-open="${esc(id)}">${esc(itemLabel(id))}</a>` : esc(itemLabel(id));
+const caseSteps = c => Array.isArray(c.steps) ? c.steps : [c.steps];
+const caseHtml = (c, k) => { const pg = pageById(c.page), steps = caseSteps(c);
+  return `<li class="case"><div class="caseh"><span class="caseno">${k + 1}</span><b>${esc(c.title)}</b></div>
+<dl class="idl"><dt>用誰的帳號</dt><dd>${esc(verifier(byId(J.stories, c.story)))}</dd><dt>去哪一頁</dt><dd>${esc(pg.name)}${openLink(pg) ? `　${openLink(pg, '打開')}` : ''}</dd><dt>先準備</dt><dd>${esc(c.given)}</dd><dt>做什麼</dt><dd>${steps.length > 1 ? `<ol class="steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : esc(steps[0])}</dd><dt>應該看到</dt><dd>${esc(c.expect)}</dd><dt>驗的是</dt><dd>${(c.verifies || []).map(verLink).join('<br>')}</dd></dl></li>`; };
+// 複製出去的驗收案例：人照著做、每一則寫結果，貼回對話；也可以直接傳給要驗的那個人
+const caseText = (c, k) => { const pg = pageById(c.page), url = pageUrl(pg), steps = caseSteps(c);
+  return [`${k + 1}. ${c.title}`, `   用誰的帳號：${verifier(byId(J.stories, c.story))}`, `   去哪一頁：${pg.name}${url ? ' ' + url : ''}`, `   先準備：${c.given}`, `   做什麼：${steps.map((x, i) => (steps.length > 1 ? `(${i + 1}) ` : '') + x).join(' ')}`, `   應該看到：${c.expect}`, '   結果：'].join('\n'); };
+const fnCasesText = st => `功能 ${st.n}〈${fnLabel(st)}〉\n${casesOf(st).map(caseText).join('\n')}`;
+const VERIFY_TEXT = `驗收（每一則的結果寫「對」，或「不對：哪裡不對」）：\n\n${TO_VERIFY.filter(st => casesOf(st).length).map(fnCasesText).join('\n\n')}`;
+const fnsList = ids => `<ul class="ovlist">${ids.map(id => { const st = byId(J.stories, id); return `<li>${st ? fnLink(st) : esc(id)}</li>`; }).join('')}</ul>`;
+const liveCard = `<article class="card ovbox"><h3>線上的版本</h3><div class="ovbody">${LIVE ? `<p class="vline"><b>${esc(LIVE.name)}</b>${LIVE.title && LIVE.title !== LIVE.name ? `<span>${esc(LIVE.title)}</span>` : ''}<small>${esc(LIVE.date)} 上線</small></p>
+${LIVE.force ? `<p class="vforce">跳過關卡上線：${esc(LIVE.force)}</p>` : ''}${LIVE.stories.length ? `<details class="vfns"><summary>這一版上線的功能 ${LIVE.stories.length} 條</summary>${fnsList(LIVE.stories)}</details>` : ''}` : '<p class="vline"><b>還沒上線過</b></p>'}</div></article>`;
+const nextRow = st => { const ch = sinceLive(st), more = ch.length > 3 ? `<small class="dim2">還有 ${ch.length - 3} 項</small>` : '';
+  return `<tr class="orow" data-code="${esc(st.id)}" data-tab="check"><td class="c-no">${st.n}</td><td><b>${esc(fnLabel(st))}</b></td><td class="nowrap">${stageTag(st)}</td><td>${ch.length ? ch.slice(0, 3).map(esc).join('<br>') + more : '<span class="none">—</span>'}</td></tr>`; };
+const cntLine = ['redo', 'need', 'ui', 'todo', 'hold', 'ok'].map(k => [k, NEXT.filter(st => chkOf(st).show === k).length]).filter(([, n]) => n).map(([k, n]) => `<span class="vcnt vcnt-${k}">${CHK[k]} <b>${n}</b></span>`).join('');
+// 共用的程式：上線之後改過的，寫出哪些功能的頁用到它（不自動要重驗，人看了決定要不要驗）
+const SHARED_CHG = BASEP ? [...new Set([...Object.keys(BASEP.shared), ...Object.keys(NOWP.shared)])].filter(f => BASEP.shared[f] !== NOWP.shared[f]).sort() : [];
+const sharedUsers = f => ST.filter(st => (st.pages || []).some(p => (NOWP.usedBy[f] || []).includes(p))).map(st => st.n);
+const nextCard = `<article class="card ovbox"><h3>下一版${cntLine ? `<span class="vcnts">${cntLine}</span>` : ''}</h3><div class="ovbody">
+<p class="vhint vhint-${HINT[0]}">${esc(HINT[1])}</p>
+${NEXT.length ? `<div class="vtw"><table class="dtbl vtbl"><colgroup><col class="c-no"><col class="c-vfn"><col class="c-vst"><col></colgroup><thead><tr><th>編號</th><th>功能</th><th>做到哪</th><th>上線之後改了什麼</th></tr></thead><tbody>${NEXT_SORTED.map(nextRow).join('')}</tbody></table></div>` : ''}
+${TO_VERIFY.some(st => casesOf(st).length) ? `<div class="vact"><button type="button" class="ib" data-copy="${esc(VERIFY_TEXT)}">複製要驗的驗收案例</button></div>` : ''}
+${SHARED_CHG.length ? `<h5>共用的程式改了</h5><ul class="ovlist">${SHARED_CHG.map(f => { const us = sharedUsers(f); return `<li><code>${esc(shortCode(f))}</code>${us.length ? `<small>功能 ${us.join('、')} 的頁用到</small>` : ''}</li>`; }).join('')}</ul>` : ''}
+</div></article>`;
+// 一張卡兩欄；哪一欄沒有東西就不出那一欄
+const colsCard = (title, cols) => { cols = cols.filter(c => c); return cols.length ? `<article class="card ovbox"><h3>${title}</h3><div class="ovcols ovcols${cols.length}">${cols.join('')}</div></article>` : ''; };
+const askCard = colsCard('要回答的', [
+  ASKS.length && `<div class="ovcol"><h5>功能上 AI 自主推論的<span>${ASKS.reduce((n, a) => n + a.n, 0)}</span></h5>${ovList(ASKS.map(a => `<li>${a.st ? fnLink(a.st) : '<a class="ovlk" href="#/mod/_sys">整套系統</a>'}<span class="ovask">${a.n} 件</span></li>`))}</div>`,
+  OPEN.length && `<div class="ovcol"><h5>要去問別人的<span>${OPEN.length}</span></h5>${openGroups.map(g => `<p class="ovwho">問${esc(whoName(g.w))}</p><ul class="ovlist">${g.items.map(o => `<li>${o.code ? ovLink(o.code, o.text) : `<b>${esc(o.text)}</b>`}${o.note ? `<small>${esc(o.note)}</small>` : ''}</li>`).join('')}</ul>`).join('')}</div>`]);
+const todoCard = colsCard('還沒補的', [
+  NO_CASE.length && `<div class="ovcol"><h5>還沒有驗收案例的功能<span>${NO_CASE.length}</span></h5>${ovList(NO_CASE.map(st => `<li>${fnLink(st)}</li>`))}</div>`,
+  TEST_NAMES && noTestR.length && `<div class="ovcol"><h5>還沒有測試的規則<span>${noTestR.length}</span></h5>${ovList(noTestR.map(p => `<li>${ovLink(p.id, p.text)}</li>`))}</div>`]);
+const pastCard = TAGS.length > 1 ? `<article class="card ovbox"><h3>以前的版本</h3><div class="ovbody">${TAGS.slice(0, -1).reverse().map(t => `<details class="vpast"><summary><b>${esc(t.name)}</b>${t.title && t.title !== t.name ? `<span>${esc(t.title)}</span>` : ''}<small>${esc(t.date)}</small></summary>${t.force ? `<p class="vforce">跳過關卡上線：${esc(t.force)}</p>` : ''}${t.stories.length ? fnsList(t.stories) : '<p class="none">沒有改到功能</p>'}</details>`).join('')}</div></article>` : '';
+// --gate：上線關卡。每條功能都要驗過、還沒做或先不上；只有畫面、要驗、要重驗的擋下來。不出頁
+// --notes：這一版的版本說明（./ops deploy 寫進 tag）：上線之後改到、這一版真的上線的功能（先不上、還沒做、只有畫面的不算）。不出頁
+const SHIP = NEXT.filter(st => sinceLive(st).length && !st.hold && !['todo', 'ui'].includes(chkOf(st).k));
+if (OPT.gate) { const block = NEXT.filter(st => !st.hold && ['ui', 'need', 'redo'].includes(chkOf(st).k)).sort((a, b) => a.n - b.n);
+  if (block.length) { console.log('上線關卡沒過：'); block.forEach(st => { const c = chkOf(st); console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉${CHK[c.k]}${c.k === 'redo' ? '：' + c.since.join('；') : c.k === 'ui' ? '：做好它，或標成先不上' : !casesOf(st).length ? '：還沒有驗收案例' : ''}`); }); process.exit(1); }
+  console.log(`上線關卡過了：這一版上線 ${SHIP.length} 條功能${NEXT.filter(st => st.hold).length ? `，先不上 ${NEXT.filter(st => st.hold).length} 條` : ''}`); process.exit(0); }
+if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉：${sinceLive(st).join('；')}`).join('\n')}` : '沒有改到功能');
+  if (SHARED_CHG.length) console.log(`共用的程式改了：${SHARED_CHG.map(shortCode).join('、')}`);
+  console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }
+const modView = `<section class="view" data-view="mod" data-title="版本">
 <div class="ovwrap">
-${RELS.map((x, k) => relCard(x, k === 0)).join('\n')}
+${liveCard}
+${nextCard}
+${askCard}
+${todoCard}
+${pastCard}
 </div>
 </section>
 `;
@@ -664,29 +850,10 @@ ${(() => { const cntP = {}; permRows.forEach(r => { cntP[r.p.id] = (cntP[r.p.id]
 </table></div>
 </section>`;
 
-// 版本動到的東西：程式名 → 中文名＋連到哪一頁
-const resolveRef = id => {
-  if (id.includes('.')) { const [di, fi] = id.split('.'); const d = byId(J.data, di); const f = d && d.fields.map(cell).find(c => c.id === fi); return d && f ? { label: `${d.name}・${f.text}`, href: `#/data/d-row-${di}` } : null; }
-  let x;
-  if ((x = byId(J.data, id))) return { label: x.name, href: `#/data/d-row-${id}` };
-  if ((x = byId(J.principles, id))) return { label: x.text, href: `#/rule/rule-${id}` };
-  if ((x = byId(J.pages, id))) return x.kind === 'widget' ? { label: x.name, href: `#/page/page-${(x.used_by || [])[0] || ''}` } : { label: x.name, href: `#/page/page-${id}` };
-  if ((x = byId(J.stories, id))) return { label: `功能：${storyText(x)}`, href: `#/story/story-${id}` };
-  if ((x = byId(J.roles, id))) return { label: `角色：${x.name}`, href: '#/perm' };
-  for (const p of J.pages) for (const act of (p.actions || [])) if (typeof act === 'object' && act.id === id) return { label: `按鈕：${act.label}`, href: `#/infer/${id}` };
-  return null;
-};
-J.releases.forEach(r => { r.changes = (r.changes || []).filter(id => !OLD_IDS.has(id)); });
-const badRefs = J.releases.flatMap(r => (r.changes || []).filter(id => !resolveRef(id)).map(id => `${r.v} 動到的 ${id} 不存在`));
-if (badRefs.length) { console.error('版本紀錄有問題，不出頁：\n  ' + badRefs.join('\n  ')); process.exit(1); }
-const chg = id => { const x = resolveRef(id); return `<a class="act" href="${x.href}">${esc(x.label)}</a>`; };
-const LATEST_V = (J.releases.slice().sort((a, b) => (parseInt(String(b.v).replace(/\D/g, '')) || 0) - (parseInt(String(a.v).replace(/\D/g, '')) || 0))[0] || {}).v || '';
 // ── 推論管理：照功能分段的一張表。推論是東西身上的標記：一列一樣東西（功能、資料、欄位、頁、動作、權限、業務邏輯、工程做法、數值），
 //    功能那一列是段落頭（句子、頁面、做出來了沒、錯誤／正確一次翻整個功能）。表上只有概念：編號、狀態、種類、一句話、在哪、回答鈕；細節在對話框。
 //    網頁是靜態的，回答不改 json：先收進「你的回答」，一次複製給 AI ──
 const iHead = r => `${r.kind}${r.no ? ' ' + r.no : ''}：${r.text}（${r.code}）`;
-const verOf = code => J.releases.filter(x => (x.changes || []).includes(code)).slice().sort((a, b) => (parseInt(String(b.v).replace(/\D/g, '')) || 0) - (parseInt(String(a.v).replace(/\D/g, '')) || 0));
-const verTable = vs => `<table class="dtbl"><colgroup><col class="c-no"><col class="c-dt"><col><col></colgroup><thead><tr><th>版本</th><th>日期</th><th>改了什麼</th><th>因為什麼</th></tr></thead><tbody>${vs.map(x => `<tr><td class="c-no">${esc(x.v)}</td><td class="nowrap">${esc(x.date)}</td><td>${esc(x.what)}</td><td>${x.why ? esc(x.why) : '<span class="none">—</span>'}</td></tr>`).join('')}</tbody></table>`;
 const dSec = (h, body) => body ? `<section class="dsec"><h3>${h}</h3>${body}</section>` : '';
 // 細節隨時問：一項的對話框底下一顆問 AI（段落不再各有一顆）
 const dAsk = (head, h, body) => dSec(h, body);
@@ -699,7 +866,7 @@ const askOf = r => `關於${r.kind}：${r.text}（${r.code}）`;
 const askRow = r => `<button type="button" class="ib" data-copy="${esc(askOf(r))}">問 AI</button>`;
 const askBtn = (head, q) => `<button type="button" class="ib" data-copy="${esc(`${head}\n${q}`)}">問 AI</button>`;
 // 一項的對話框：功能、在哪、影響、測試；例子、原因、另一個做法、來龍去脈、對到的觀念、演變，各能問 AI。鈕在底下
-const iDialog = r => { const o = r.obj, st = r.st, vs = verOf(r.code), head = iHead(r), basis = Array.isArray(o.basis) ? o.basis : o.basis ? [o.basis] : [], dec = o.mark === 'dec' && o.decided ? o.decided : null;
+const iDialog = r => { const o = r.obj, st = r.st, head = iHead(r), basis = Array.isArray(o.basis) ? o.basis : o.basis ? [o.basis] : [], dec = o.mark === 'dec' && o.decided ? o.decided : null;
   return `<template id="dlg-${esc(r.code)}" data-head="${esc(head)}">
 <h2 class="ds">${esc(r.text)}</h2>
 <dl class="dmeta"><dt>狀態</dt><dd><span class="qst st-${r.state}">${STATE[r.state]}</span>${r.origin ? `<small class="dim2">${r.origin === 'dec' && o.decided && o.decided.who ? esc(whoName(o.decided.who)) + '決定的' : ORIGIN[r.origin]}</small>` : ''}${r.defer ? '<small class="dim2">先不決定</small>' : ''}</dd><dt>種類</dt><dd>${r.kind}${r.name ? `：${esc(r.name)}` : ''}</dd>${st ? `<dt>功能</dt><dd><a class="lnk" href="#/infer/${esc(st.id)}">${esc(storyShort(st))}</a><small class="dim2">${esc(storyText(st))}</small></dd>` : ''}${['業務邏輯', '工程做法', '權限', '頁面動作'].includes(r.kind) ? `<dt>測試</dt><dd>${r.guard ? `<code>${esc(r.guard)}</code>` : '<span class="none">還沒有</span>'}</dd>` : ''}</dl>
@@ -709,7 +876,6 @@ ${dec ? dSec('決定', `<dl class="idl"><dt>誰定的</dt><dd>${esc(whoName(dec.
 ${r.num ? dSec('要定什麼', `<p>${esc(r.text)}</p>`) : !basis.length && !dec && o.reason ? dSec('AI 的理由', `<p>${esc(o.reason)}</p>`) : ''}
 ${r.alt && (r.alt.text || r.alt.effect) ? dSec(dec ? '沒選的做法' : '另一個做法', `<p>${esc(r.alt.text || '')}</p>${r.alt.effect ? `<p class="dim">選它會怎樣：${esc(r.alt.effect)}</p>` : ''}`) : ''}
 ${o.kp ? dSec('對到的觀念', `<p>${esc(o.kp)}</p>`) : ''}
-${vs.length ? dSec('演變', verTable(vs)) : ''}
 </template>
 <template id="btn-${esc(r.code)}">${askRow(r)}</template>`; };
 // 功能的對話框：頁面、做出來了沒、它路徑上的每一樣東西（點了開那一項）、演變。鈕：錯誤／正確（一次翻整個功能）
@@ -731,14 +897,21 @@ const askWho = (st, t) => { const doers = st.role && st.role !== 'system' ? [rol
   if (t === '業務邏輯') return u([...doers, ...dec]);
   if (t === '數值') { const w = INF.filter(r => r.st === st && r.num && r.obj.ask).map(r => whoName(r.obj.ask)); return u(w.length ? w : dec.length ? dec : doers); }
   return u(dec.length ? dec : doers); };
+// 頁籤的英文代號：網址帶它就開那一頁（首頁點一列，開那條功能的「驗收」）
+const TAB_KEY = { '頁面動作': 'acts', '業務邏輯': 'biz', '權限': 'perm', '工程做法': 'eng', '數值': 'num', '驗收': 'check' };
+// 驗收頁籤：做到哪、上次驗過、驗過之後改了什麼、上線過，和這條功能的驗收案例（可以重複用的劇本）
+const checkPane = st => { const c = chkOf(st), cs = casesOf(st), lv = liveIn(st);
+  return `<div class="fcheck"><dl class="idl"><dt>做到哪</dt><dd>${stageTag(st)}</dd>${st.hold ? `<dt>先不上</dt><dd>${esc(st.hold)}</dd>` : ''}<dt>上次驗過</dt><dd>${c.date ? esc(c.date) : '<span class="none">還沒驗過</span>'}</dd>${c.since.length ? `<dt>驗過之後改了什麼</dt><dd>${c.since.map(esc).join('<br>')}</dd>` : ''}<dt>上線過</dt><dd>${lv.length ? lv.map(esc).join('、') : '<span class="none">還沒上線過</span>'}</dd></dl>
+${cs.length ? `<ol class="cases">${cs.map(caseHtml).join('')}</ol>` : '<p class="none">還沒有驗收案例</p>'}</div>`; };
 const fnTabs = (st, own, secs) => { const items = fnTabItems(st, own), list = secs.filter(([, rows]) => rows.length).map(([t, rows]) => [t, rows, (items[t] || []).filter(r => r.state === 'ask' && !r.eng && !r.num).length]);
-  if (!list.length) return '';
-  const def = Math.max(0, list.findIndex(([, , n]) => n > 0));
-  return `<div class="fcard" data-fn="功能 ${st.n}〈${esc(fnLabel(st))}〉"><div class="tabs ftabs" role="tablist">${list.map(([t, , n], i) => `<button type="button" role="tab" class="tab${i === def ? ' on' : ''}" data-ftab="${i}">${t}${n ? `<span class="pill">${n}</span>` : ''}</button>`).join('')}<div class="fseg" role="group" aria-label="顯示哪些"><button type="button" data-fshow="all" class="on">全部</button><button type="button" data-fshow="open">未確認</button></div></div>
-${list.map(([t], i) => `<div class="fask" data-fask="${i}"${i === def ? '' : ' hidden'}><span>這一頁的事問：${esc(askWho(st, t))}</span><button type="button" class="ib" data-copytab="${i}" data-tab="${esc(t)}">複製這一頁</button></div>`).join('')}
-${list.map(([, rows], i) => `<div class="fpane" data-fpane="${i}"${i === def ? '' : ' hidden'}>${specTbl(rows)}<p class="fdone" hidden>這一頁都確認過了。</p></div>`).join('')}</div>`; };
+  const def = Math.max(0, list.findIndex(([, , n]) => n > 0)), ck = list.length;
+  const fask = (t, i) => t === '驗收' ? `<div class="fask" data-fask="${i}"${i === def ? '' : ' hidden'}><span>誰來驗：${esc(verifier(st))}</span>${casesOf(st).length ? `<button type="button" class="ib" data-copy="${esc(fnCasesText(st))}">複製這一頁</button>` : ''}</div>`
+    : `<div class="fask" data-fask="${i}"${i === def ? '' : ' hidden'}><span>這一頁的事問：${esc(askWho(st, t))}</span><button type="button" class="ib" data-copytab="${i}" data-tab="${esc(t)}">複製這一頁</button></div>`;
+  return `<div class="fcard" data-fn="功能 ${st.n}〈${esc(fnLabel(st))}〉"><div class="tabs ftabs" role="tablist">${[...list, ['驗收', null, 0]].map(([t, , n], i) => `<button type="button" role="tab" class="tab${i === def ? ' on' : ''}" data-ftab="${i}" data-tabkey="${TAB_KEY[t]}">${t}${n ? `<span class="pill">${n}</span>` : ''}</button>`).join('')}<div class="fseg" role="group" aria-label="顯示哪些"${def === ck ? ' hidden' : ''}><button type="button" data-fshow="all" class="on">全部</button><button type="button" data-fshow="open">未確認</button></div></div>
+${[...list, ['驗收']].map(([t], i) => fask(t, i)).join('')}
+${list.map(([, rows], i) => `<div class="fpane" data-fpane="${i}"${i === def ? '' : ' hidden'}>${specTbl(rows)}<p class="fdone" hidden>這一頁都確認過了。</p></div>`).join('')}<div class="fpane" data-fpane="${ck}"${ck === def ? '' : ' hidden'}>${checkPane(st)}</div></div>`; };
 const AC_LABEL = { situation: '情況', action: '做什麼', result: '應該看到' };
-const fnDialog = st => { const vs = verOf(st.id), head = fnHead(st), ex = st.example, own = INF.find(r => r.code === st.id);
+const fnDialog = st => { const head = fnHead(st), ex = st.example, own = INF.find(r => r.code === st.id);
   // 每個頁籤照狀態排：AI 自主推論在上，再 AI 有據推論，你已確認在下；同一種照原本的順序
   const byState = (x, y) => STATE_ORD[x.state] - STATE_ORD[y.state];
   const acts = fnActs(st).filter(({ a }) => a.id && a.story === st.id).map(({ a, p }) => ({ a, p, state: ((a.id && INF.find(i => i.code === a.id)) || { state: 'ok' }).state })).sort(byState).map(({ a, p }) => { const r = a.id ? INF.find(i => i.code === a.id) : null; const who = (a.roles || p.roles || dataRoles(dataById(p.data))).map(roleName).join('、'); const txt = `${r ? esc(r.text) : esc(a.label)}<small class="dim2">${esc(p.name)}・${esc(who)}能按${a.opens ? `・開${esc((pageById(a.opens) || {}).name || a.opens)}` : ''}</small>`; return r ? infRow(r, txt) : srcRow(txt, a.label); });
@@ -764,7 +937,7 @@ const iRow = r => `<tr class="qi st-${r.state}" data-code="${esc(r.code)}" data-
 // 功能那一列：編號、狀態（它路徑上東西裡最差的）、功能、做什麼、底下各幾項、頁面、回答（做出來了的有錯誤／正確）
 const fnRow = (st, span) => { const rs = INF.filter(r => r.st === st && r.ans), k = fnState(st), d = storyData(st);
   return `<tr class="qi st-${k}${span ? ' gfirst' : ''}" data-d="${esc(d.id)}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', storyText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
-<td class="c-no">${st.n}</td><td class="c-dat"><span>${esc(d.name)}</span></td><td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-say"><span class="qt" title="${esc(storyText(st))}">${esc(storyText(st))}</span></td><td class="c-stage"><span class="ovst ovst-${fnStageKey(st)}">${esc(fnStage(st))}</span></td>${['ask', 'ai', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
+<td class="c-no">${st.n}</td><td class="c-dat"><span>${esc(d.name)}</span></td><td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-say"><span class="qt" title="${esc(storyText(st))}">${esc(storyText(st))}</span></td><td class="c-stage">${stageTag(st)}</td>${['ask', 'ai', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
 const ORPH = INF.filter(r => !r.st);
 const orphState = ORPH.some(r => r.state === 'ask') ? 'ask' : ORPH.some(r => r.state === 'ai') ? 'ai' : 'ok';
 const orphRow = ORPH.length ? `<tr class="qi gfirst st-${orphState}" data-d="_sys" data-code="_sys" data-head="整套系統（_sys）" data-q="${esc(['整套系統', ...ORPH.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}"><td class="c-no">—</td><td class="c-dat"><span class="none">—</span></td><td class="c-fn2"><b>整套系統</b></td><td class="c-say"><span class="qt">不屬於哪一個功能的原則和工程決定</span></td>${['ask', 'ai', 'ok'].map(k => { const n = ORPH.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>` : '';
@@ -775,7 +948,7 @@ const cntOf = (st, k) => INF.filter(r => r.st === st && r.ans && r.state === k).
 // 排法跟系統總覽一樣（ST 的順序）：同一種資料連在一起，第一列的資料格合併整組
 const iRows = ST.map((st, i) => { const d = storyData(st); if (i && storyData(ST[i - 1]) === d) return fnRow(st, 0); let n = 0; while (ST[i + n] && storyData(ST[i + n]) === d) n++; return fnRow(st, n); }).join('\n') + '\n' + orphRow;
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
-<div class="card qcard" data-ver="${esc(LATEST_V)}" data-sys="${esc(J.system.name)}">
+<div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div></div>
 <div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-dat"><col class="c-fn2"><col class="c-say"><col class="c-stage"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
 <thead><tr><th>編號</th><th>資料</th><th>功能</th><th>做什麼</th><th>做到哪</th><th class="c">${STATE.ask}</th><th class="c">${STATE.ai}</th><th class="c">${STATE.ok}</th></tr></thead>
@@ -804,7 +977,6 @@ J.pages.forEach(p => { if (p.mark && p.mark !== 'src') marked.push({ mark: p.mar
 const firstOf = mk => { const x = marked.find(y => y.mark === mk); return x ? x.href : '#/data'; };
 const nAi = marked.filter(x => x.mark === 'ai').length, nDec = marked.filter(x => x.mark === 'dec').length;
 const nPages = PAGES.length;
-const LATEST = J.releases.slice().sort((a, b) => (parseInt(String(b.v).replace(/\D/g, '')) || 0) - (parseInt(String(a.v).replace(/\D/g, '')) || 0))[0];
 
 // ── 版面：照 lean-admin 的 AppShell（側欄 w-44 白底、品牌列 h-14、選單 p-2 rounded-md text-sm、頂 bar h-14、內容 p-5）與設計 token ──
 const CSS = `
@@ -888,6 +1060,18 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .relcard .ovbody{font-size:14px;line-height:1.75}.relcard .ovbody>p{margin:0}.relwhat{font-weight:500}.relwhy{margin-top:6px!important;color:var(--muted-foreground);font-size:13px}.relcard h5{margin:18px 0 8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}.relcard h5>span{font-weight:400;color:var(--muted-foreground)}.relcard h5 .ib{margin-left:auto}
 .cases{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.case{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.caseh{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--table-head);border-bottom:1px solid var(--border)}.caseno{min-width:20px;font-size:12px;color:var(--muted-foreground)}.cst{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);white-space:nowrap}.cst-pass{background:#e6f2ec;color:var(--green)}.cst-fail{background:#f6e7e5;color:var(--destructive)}.case .idl{margin:0;padding:10px 12px;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:13px}.case .idl dt{color:var(--muted-foreground)}.case .idl dd{margin:0}.steps{margin:0;padding-left:18px}
 .relnow{margin-top:10px;border:1px solid var(--border);border-radius:var(--r-lg)}
+.ovbody h5{margin:18px 0 8px;font-size:13px;font-weight:600}
+.vline{margin:0;display:flex;align-items:baseline;gap:12px;font-size:15px}.vline b{font-size:20px;font-weight:700}.vline span{font-weight:600}.vline small{font-size:13px;color:var(--muted-foreground)}
+.vforce{margin:8px 0 0;font-size:13px;color:var(--destructive)}
+details.vfns,details.vpast{margin-top:10px;font-size:13px}details.vfns>summary,details.vpast>summary{color:var(--muted-foreground)}details.vfns .ovlist,details.vpast .ovlist{margin:8px 0 0 16px}
+details.vpast+details.vpast{padding-top:10px;border-top:1px solid var(--border)}details.vpast>summary{display:flex;align-items:baseline;gap:10px;color:var(--foreground)}details.vpast>summary small{color:var(--muted-foreground)}details.vpast>summary{list-style:none;cursor:pointer}details.vpast>summary::-webkit-details-marker{display:none}details.vpast>summary::before{content:"▸";color:var(--muted-foreground)}details.vpast[open]>summary::before{content:"▾"}details.vpast:first-child{margin-top:0}
+.vcnts{margin-left:auto;display:flex;gap:14px;font-size:13px;font-weight:400;color:var(--muted-foreground)}.vcnt b{margin-left:2px;font-weight:600;color:var(--foreground)}.vcnt-redo b,.vcnt-need b,.vcnt-ui b{color:var(--destructive)}
+.vhint{margin:0 0 14px;padding:10px 14px;border-radius:var(--r-md);font-size:14px;font-weight:600}.vhint-need{background:#f7f1e3;color:var(--orange)}.vhint-ui{background:#f6e7e5;color:var(--destructive)}.vhint-ok{background:#e6f2ec;color:var(--green)}.vhint-none{background:var(--muted);color:var(--muted-foreground)}
+.vtw{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.vtbl{border:0;min-width:0}.vtbl tr:last-child td{border-bottom:0}.vtbl td,.vtbl th{font-size:13.5px}.vtbl td:last-child,.vtbl th:last-child{border-right:0}col.c-vfn{width:260px}col.c-vst{width:110px}.vtbl tr.orow td b{font-weight:600}
+.vact{display:flex;justify-content:flex-end;margin-top:12px}
+.ovcols1{grid-template-columns:1fr}.ovcols2{grid-template-columns:repeat(2,minmax(0,1fr))}.fseg[hidden]{display:none}
+.ovst{font-size:13px}.ovst-need,.ovst-redo{color:var(--destructive);font-weight:600}.ovst-hold,.ovst-todo{color:var(--muted-foreground)}
+.fcheck{padding:14px 16px}.fcheck>.idl{margin:0 0 14px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px;line-height:1.65}.fcheck>.idl dt{color:var(--muted-foreground);white-space:nowrap}.fcheck>.idl dd{margin:0}
 .lifegrid{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 16px}.lifegrid .ovlife{border-bottom:0}
 .ovgrid .ovcols{grid-template-columns:1fr}.ovgrid .ovcol+.ovcol{border-left:0;border-top:1px solid var(--border)}
 .ovlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.6}.ovlist b{font-weight:600}.ovlist small{display:block;font-size:12px;color:var(--muted-foreground)}
@@ -1075,8 +1259,8 @@ const ICON = {
 };
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
 // 推論管理在最上面（人當產品經理，先看這裡）；三組是系統架構的三件事：資料、頁面、規則；版本在最下面。
-// 選單六項，一層：更新紀錄看每次改了什麼、要驗什麼、下一步；功能看規格；資料看結構；頁面、權限、規則各管各的（2026-10-12 使用者定）
-const NAV = [['mod', '更新紀錄', 'releases'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['rule', '規則', 'rule']];
+// 選單六項，一層：版本看線上是哪一版、下一版還差什麼；功能看規格；資料看結構；頁面、權限、規則各管各的（2026-10-12 使用者定）
+const NAV = [['mod', '版本', 'releases'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['rule', '規則', 'rule']];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
 const html = `<!doctype html>
@@ -1092,11 +1276,11 @@ const html = `<!doctype html>
   <nav>
 ${NAV.map(([id, name, icon]) => `    <a class="navtop" href="#/${id}" data-nav="${id}">${ICON[icon]}<span>${name}</span>${id === 'infer' && WAITF ? `<span class="nb hot">${WAITF}</span>` : ''}</a>`).join('\n')}
   </nav>
-  <div class="foot">系統架構${LATEST ? ' · ' + esc(LATEST.v) : ''}</div>
+  <div class="foot">系統架構</div>
 </aside>
 <div class="right">
   <header><button type="button" class="coll" id="coll" aria-label="收合側邊欄" title="收合側邊欄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
-  <div class="hr">${LATEST ? `<span>${esc(LATEST.v)} · ${esc(LATEST.date)}</span>` : ''}</div></header>
+  <div class="hr"><span>${LIVE ? `線上 ${esc(LIVE.name)} · ${esc(LIVE.date.slice(5))}` : '還沒上線過'}</span></div></header>
   <main>
 <div class="ptitle"><h1 id="ptitle"></h1></div>
 ${modView}
@@ -1130,7 +1314,7 @@ ${J.pages.map(pageDialog).join('\n')}
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
     ptitle.textContent=v.dataset.title||'';
     views.forEach(x=>x.hidden=x!==v);
-    if(v.dataset.view==='infer'){ if(window.inferRoute) window.inferRoute(p[1],p[2]); } else if(window.openByCode) window.openByCode(p[1]);
+    if(v.dataset.view==='infer'){ if(window.inferRoute) window.inferRoute(p[1],p[2]); } else if(window.openByCode) window.openByCode(p[1],p[2]);
     navs.forEach(a=>a.classList.toggle('on',a.dataset.nav===v.dataset.view));
     document.querySelectorAll('nav .navg').forEach(g=>{const on=!!g.querySelector('a.on'); g.classList.toggle('has-on',on); if(on) g.classList.add('open');});
     document.querySelectorAll('.hit').forEach(t=>t.classList.remove('hit'));
@@ -1209,12 +1393,12 @@ ${J.pages.map(pageDialog).join('\n')}
     // 對話框（照 top-admin：標題固定、中間捲、底下鈕）：一項的、功能的、資料的、頁的，都用程式名開
     const onInfer=()=>!root.hidden;
     const curView=()=>{ const v=document.querySelector('.view[data-view]:not([hidden])'); return v?v.dataset.view:null; };
-    function openDlg(code){ const t=document.getElementById('dlg-'+code); if(!t) return; document.getElementById('dlg2').hidden=true; cur=code; dlgc.innerHTML=''; dlgc.appendChild(t.content.cloneNode(true)); const h=dlgc.querySelector('h2.ds'); dlgt.textContent=h?h.textContent:''; if(h) h.remove();
+    function openDlg(code,tab){ const t=document.getElementById('dlg-'+code); if(!t) return; document.getElementById('dlg2').hidden=true; cur=code; dlgc.innerHTML=''; dlgc.appendChild(t.content.cloneNode(true)); const h=dlgc.querySelector('h2.ds'); dlgt.textContent=h?h.textContent:''; if(h) h.remove();
       dlgb.innerHTML=''; const bt=document.getElementById('btn-'+code); if(bt) dlgb.appendChild(bt.content.cloneNode(true)); const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg; dlgb.appendChild(x);
-      mark(); applyShow(); dlgc.classList.toggle('fflex',!!dlgc.querySelector('.fcard')); dlg.hidden=false; dlgc.querySelectorAll('.fpane:not([hidden])').forEach(p=>window.ovSplit&&window.ovSplit(p)); document.body.classList.add('noscroll'); dlgc.scrollTop=0; if(onInfer()) history.replaceState(null,'','#/infer/'+code); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v+'/'+code); } }
+      mark(); applyShow(); dlgc.classList.toggle('fflex',!!dlgc.querySelector('.fcard')); dlg.hidden=false; dlgc.querySelectorAll('.fpane:not([hidden])').forEach(p=>window.ovSplit&&window.ovSplit(p)); document.body.classList.add('noscroll'); dlgc.scrollTop=0; if(tab){ const b=dlgc.querySelector('[data-tabkey="'+tab+'"]'); if(b) b.click(); } if(onInfer()) history.replaceState(null,'','#/infer/'+code); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v+'/'+code); } }
     function closeDlg(){ dlg.hidden=true; document.getElementById('dlg2').hidden=true; cur=null; document.body.classList.remove('noscroll'); if(onInfer()) history.replaceState(null,'','#/infer'); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v); } }
-    document.querySelectorAll('tr.orow').forEach(tr=>tr.addEventListener('click',e=>{ if(e.target.closest('a,button')) return; openDlg(tr.dataset.code); }));
-    window.openByCode=function(c){ if(!c){ if(!dlg.hidden) closeDlg(); return; } c=c.replace(/^(story|rule|page|d-row)-/,''); if(document.getElementById('dlg-'+c)) openDlg(c); else if(!dlg.hidden) closeDlg(); };
+    document.querySelectorAll('tr.orow').forEach(tr=>tr.addEventListener('click',e=>{ if(e.target.closest('a,button')) return; openDlg(tr.dataset.code,tr.dataset.tab); }));
+    window.openByCode=function(c,tab){ if(!c){ if(!dlg.hidden) closeDlg(); return; } c=c.replace(/^(story|rule|page|d-row)-/,''); if(document.getElementById('dlg-'+c)) openDlg(c,tab); else if(!dlg.hidden) closeDlg(); };
     qcard.addEventListener('click',e=>{ if(e.target.closest('button,a,input,textarea,label')) return; const tr=e.target.closest('tr.qi'); if(tr) openDlg(tr.dataset.code); });
     document.getElementById('dlgx').onclick=closeDlg; dlg.addEventListener('click',e=>{if(e.target===dlg) closeDlg();});
     // 第二層對話框：功能對話框裡點一列、一項裡點連到另一項，都在上面彈；關掉回到底下那一層
@@ -1231,7 +1415,7 @@ ${J.pages.map(pageDialog).join('\n')}
     function applyShow(){ dlgc.querySelectorAll('[data-fshow]').forEach(b=>b.classList.toggle('on',(b.dataset.fshow==='open')===onlyOpen)); dlgc.querySelectorAll('.fpane').forEach(p=>{ let n=0; p.querySelectorAll('tbody tr').forEach(tr=>{ const ok=!!tr.querySelector('.qst.st-ok'); tr.hidden=onlyOpen&&ok; if(!tr.hidden) n++; }); p.querySelectorAll('table').forEach(t=>{ t.hidden=!n; }); const d=p.querySelector('.fdone'); if(d) d.hidden=!!n; }); }
     dlgc.addEventListener('click',e=>{ const b=e.target.closest('[data-fshow]'); if(!b) return; onlyOpen=b.dataset.fshow==='open'; try{ localStorage.setItem('ovOnlyOpen',onlyOpen?'1':'0'); }catch(err){} applyShow(); });
     // 功能對話框的頁籤（問誰那一行跟著換）
-    dlgc.addEventListener('click',e=>{ const t=e.target.closest('[data-ftab]'); if(!t) return; dlgc.querySelectorAll('[data-ftab]').forEach(x=>x.classList.toggle('on',x===t)); dlgc.querySelectorAll('[data-fask]').forEach(x=>{ x.hidden=x.dataset.fask!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fpane]').forEach(p=>{ p.hidden=p.dataset.fpane!==t.dataset.ftab; if(!p.hidden&&window.ovSplit) window.ovSplit(p); }); });
+    dlgc.addEventListener('click',e=>{ const t=e.target.closest('[data-ftab]'); if(!t) return; dlgc.querySelectorAll('[data-ftab]').forEach(x=>x.classList.toggle('on',x===t)); const sg=dlgc.querySelector('.fseg'); if(sg) sg.hidden=t.dataset.tabkey==='check'; dlgc.querySelectorAll('[data-fask]').forEach(x=>{ x.hidden=x.dataset.fask!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fpane]').forEach(p=>{ p.hidden=p.dataset.fpane!==t.dataset.ftab; if(!p.hidden&&window.ovSplit) window.ovSplit(p); }); });
     dlgc.addEventListener('click',e=>{ if(e.target.closest('button[data-copy],textarea,[data-ftab],[data-fshow]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); return; }
       const a=e.target.closest('a[href^="#/"]'); if(a) closeDlg(); });
     // 複製這一頁：看得到的列編號排好，一次貼給 AI，或傳給這一頁要問的人
@@ -1256,7 +1440,8 @@ ${J.pages.map(pageDialog).join('\n')}
 const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);
 fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
-console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 自主推論：${CERT.ask} 項（工程決定 ${INF.filter(r => r.eng && r.state === 'ask').length} 項、數值 ${todoNums.length} 個）；AI 有據推論：${CERT.ai} 項；已確認：${CERT.ok} 項。做出來了、還沒驗收的功能 ${fnBuilt.length} 個`);
+console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 自主推論：${CERT.ask} 項（工程決定 ${INF.filter(r => r.eng && r.state === 'ask').length} 項、數值 ${todoNums.length} 個）；AI 有據推論：${CERT.ai} 項；已確認：${CERT.ok} 項`);
+console.log(`線上：${LIVE ? LIVE.name + ' ' + LIVE.date : '還沒上線過'}；下一版 ${NEXT.length} 條功能：${['redo', 'need', 'ui', 'todo', 'hold', 'ok'].map(k => [k, NEXT.filter(st => chkOf(st).show === k).length]).filter(([, n]) => n).map(([k, n]) => CHK[k] + ' ' + n).join('、') || '沒有'}。${HINT[1]}`);
 // 頁對到程式：lean-admin 的 views 裡沒寫頁 id 的檔（骨架的登入、背景任務不用寫，跳過）
 if (APP) { const miss = APP.views.filter(v => !v.ids.length).map(v => shortFile(v.rel)).filter(f => !SKELETON_VIEWS.includes(f)); if (miss.length) console.log(`提醒：這些頁的程式開頭沒寫頁的 id：${miss.join('、')}`); }
 // 狀態名是階段：兩到四個字、不帶「了」。超過或帶了就提醒（不擋，名字要人定）
