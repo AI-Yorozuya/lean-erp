@@ -898,8 +898,8 @@ const tryPages = st => storyPages(st).filter(p => p.kind !== 'widget').map(p => 
 const fnHead = st => `功能 ${st.n}：${storyText(st)}（${st.id}）`;
 // 問 AI：複製這一項，人貼到對話裡、接著寫想問或想改的（AI 判斷是問題還是決定）
 const askOf = r => `關於${r.kind}：${r.text}（${r.code}）`;
-const askRow = r => `<button type="button" class="ib" data-copy="${esc(askOf(r))}">複製</button>`;
-const askBtn = (head, q) => `<button type="button" class="ib" data-copy="${esc(`${head}\n${q}`)}">複製</button>`;
+const askRow = r => `<button type="button" class="ib" data-copy="${esc(askOf(r))}">複製問 AI</button>`;
+const askBtn = (head, q) => `<button type="button" class="ib" data-copy="${esc(`${head}\n${q}`)}">複製問 AI</button>`;
 // 一項的對話框：功能、在哪、影響、測試；例子、原因、另一個做法、來龍去脈、對到的觀念、演變，各能問 AI。鈕在底下
 const iDialog = r => { const o = r.obj, st = r.st, head = iHead(r), basis = Array.isArray(o.basis) ? o.basis : o.basis ? [o.basis] : [], dec = o.mark === 'dec' && o.decided ? o.decided : null;
   return `<template id="dlg-${esc(r.code)}" data-head="${esc(head)}">
@@ -941,7 +941,7 @@ ${cs.length ? `<ol class="cases">${cs.map(caseHtml).join('')}</ol>` : '<p class=
 const fnTabs = (st, own, secs) => { const items = fnTabItems(st, own), list = secs.filter(([, rows]) => rows.length).map(([t, rows]) => [t, rows, (items[t] || []).filter(r => r.state === 'ask' && !r.eng && !r.num).length]);
   const def = Math.max(0, list.findIndex(([, , n]) => n > 0)), ck = list.length;
   const fask = (t, i) => `<div class="fask" data-fask="${i}"${i === def ? '' : ' hidden'}><span>${t === '驗收' ? `誰來驗：${esc(verifier(st))}` : `這一頁的事問：${esc(askWho(st, t))}`}</span></div>`;
-  const fcopy = (t, i) => t === '驗收' ? (casesOf(st).length ? `<button type="button" class="ib fcopy" data-fcopy="${i}" data-copy="${esc(fnCasesText(st))}"${i === def ? '' : ' hidden'}>複製這一頁</button>` : '') : `<button type="button" class="ib fcopy" data-fcopy="${i}" data-copytab="${i}" data-tab="${esc(t)}"${i === def ? '' : ' hidden'}>複製這一頁</button>`;
+  const fcopy = (t, i) => t === '驗收' ? (casesOf(st).length ? `<button type="button" class="ib fcopy" data-fcopy="${i}" data-copy="${esc(fnCasesText(st))}"${i === def ? '' : ' hidden'}>複製問 AI</button>` : '') : `<button type="button" class="ib fcopy" data-fcopy="${i}" data-copytab="${i}" data-tab="${esc(t)}"${i === def ? '' : ' hidden'}>複製問 AI</button>`;
   return `<div class="fcard" data-fn="功能 ${st.n}〈${esc(fnLabel(st))}〉"><div class="tabs ftabs" role="tablist">${[...list, ['驗收', null, 0]].map(([t, , n], i) => `<button type="button" role="tab" class="tab${i === def ? ' on' : ''}" data-ftab="${i}" data-tabkey="${TAB_KEY[t]}">${t}${n ? `<span class="pill">${n}</span>` : ''}</button>`).join('')}<div class="fright"><div class="fseg" role="group" aria-label="顯示哪些"${def === ck ? ' hidden' : ''}><button type="button" data-fshow="all" class="on">全部狀態</button><button type="button" data-fshow="open">未確認狀態</button></div>${[...list, ['驗收']].map(([t], i) => fcopy(t, i)).join('')}</div></div>
 ${[...list, ['驗收']].map(([t], i) => fask(t, i)).join('')}
 ${list.map(([, rows], i) => `<div class="fpane" data-fpane="${i}"${i === def ? '' : ' hidden'}>${specTbl(rows)}<p class="fdone" hidden>這一頁都確認過了。</p></div>`).join('')}<div class="fpane" data-fpane="${ck}"${ck === def ? '' : ' hidden'}>${checkPane(st)}</div></div>`; };
@@ -959,7 +959,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
 <dl class="dmeta"><dt>功能</dt><dd>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(storyText(st))}</dd><dt>資料</dt><dd>${fnDatas(st).map(d => `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`).join('、') || '<span class="none">—</span>'}</dd><dt>誰做</dt><dd>${esc(roleName(st.role))}</dd></dl>
 ${fnTabs(st, own, [['頁面動作', acts], ['業務邏輯', biz], ['權限', perm], ['工程做法', eng], ['數值', nums]])}
 </template>
-<template id="btn-${esc(st.id)}"><button type="button" class="ib" data-copyfn="1">複製整個功能</button></template>`; };
+<template id="btn-${esc(st.id)}"><button type="button" class="ib" data-copyfn="1">複製問 AI</button></template>`; };
 const iQ = r => esc([r.no, r.kind, r.name, r.text, r.code, r.d ? r.d.name : '', r.st ? (r.st.name || '') + ' ' + storyText(r.st) : ''].join(' ').toLowerCase());
 const iRow = r => `<tr class="qi st-${r.state}" data-code="${esc(r.code)}" data-st="${r.st ? esc(r.st.id) : ''}" data-d="${r.d ? esc(r.d.id) : ''}" data-head="${esc(iHead(r))}" data-q="${iQ(r)}">
 <td class="c-no">${esc(r.no)}</td><td class="c-st"><span class="qst st-${r.state}">${STATE[r.state]}</span></td>
