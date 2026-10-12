@@ -336,6 +336,8 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
       if (!f.startsWith('apps/lean-backend/apps/') || !bizApps.has(f.split('/')[3])) return;
       lines.forEach((l, i) => { if (/^@\w*router\.(get|post|put|patch|delete)\(/.test(l) && !regionAt(i)) dup.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
         const m = l.match(/^class (\w+)\(/); if (m && models[m[1]] && /models\.py$/.test(f)) { const g = regionAt(i); if (!g || g.kind !== '資料' || !g.ids.includes(models[m[1]])) dup.push(`${shortCode(f)} 第 ${i + 1} 行的 ${m[1]} 沒在「系統架構・資料 ${models[m[1]]}」的區段裡`); } }); }); }
+  // 先不上只給新功能：上一版已經上線的功能被改壞了，要修好或把改壞它的改動撤回，不能藏起來（藏起來等於這一版功能變少）
+  if (BASEP && BASEP.json) (J.stories || []).forEach(st => { const old = (BASEP.json.stories || []).find(x => x.id === st.id); if (st.hold && old && !old.hold) dup.push(`功能 ${st.id} 在 ${LIVE.name} 已經上線，不能標先不上：被改壞了就修好，或把改壞它的改動撤回`); });
   // 先不上的功能：只有它用的列表頁、詳細頁、報表頁不能在側欄（人點得到，就等於上線了）。跟別的功能共用的頁，AI 把那顆鈕藏起來
   if (APP) { const shell = path.join(ROOT || '', 'apps', 'lean-admin', 'src', 'components', 'layout', 'AppShell.vue'), navT = fs.existsSync(shell) ? fs.readFileSync(shell, 'utf8') : '';
     const navTo = new Set([...navT.matchAll(/\bto:\s*['"]([^'"]+)['"]/g)].map(m => m[1]));
@@ -494,15 +496,26 @@ const CASES = J.cases || [];
 const casesOf = st => CASES.filter(c => c.story === st.id);
 const today = () => new Date().toLocaleDateString('sv-SE');
 const CHK = { ok: '驗過', no: '沒驗過', hold: '先不上' };
-const chkOf = st => { if (st._chk) return st._chk; const rec = REC[st.id], built = storyBuilt(st), since = rec ? diffParts(rec.parts, NOWP.S[st.id]) : [];
+// 案例改了也算：人上次走的是舊劇本。多了一則、或預期結果改了，就要再走
+const caseDiff = (st, rec) => !rec || !rec.cases ? [] : casesOf(st).flatMap(c => !rec.cases[c.id] ? [{ c, s: `多了驗收案例〈${c.title}〉` }] : rec.cases[c.id] !== expectSig(c) ? [{ c, s: `驗收案例〈${c.title}〉的預期結果改了` }] : []);
+const chkOf = st => { if (st._chk) return st._chk; const rec = REC[st.id], built = storyBuilt(st), since = rec ? [...diffParts(rec.parts, NOWP.S[st.id]), ...caseDiff(st, rec).map(x => x.s)] : [];
   const k = built && rec && !since.length ? 'ok' : 'no';
   return (st._chk = { k, show: st.hold ? 'hold' : k, built, date: rec ? rec.date : null, since: k === 'no' ? since : [] }); };
 // 上線之後改了什麼：跟上一版 tag 那時候比；還沒上線過，全部都是新功能
 const sinceLive = st => !BASEP ? ['新功能'] : diffParts(BASEP.S[st.id], NOWP.S[st.id]);
-// --pass：人驗過了，把這條功能現在用到的東西記進 驗收紀錄.json。頁都做好、有驗收案例才能記
+// 案例的預期結果是人決定過的事：要改它，系統架構裡它驗的那幾條（功能、規則、按鈕）一定要先有改動。
+//   不然就是把壞掉的東西改案例改到「過了」。--pass 時記下每則案例的預期結果，下次 --pass 拿來比
+const expectSig = c => hsh(String(c.expect || '').replace(/[\s，,。.、；;：:（）()「」〈〉]/g, ''));
+const MAP_PART = /^(功能|頁|資料|欄位|規則|數值)(:|$)/;
+const mapChanged = (old, now, st, id) => { const keys = id === st.id ? Object.keys({ ...old, ...now }).filter(k => MAP_PART.test(k)) : byId(J.principles, id) ? ['規則:' + id]
+    : (() => { const pg = J.pages.find(p => (p.actions || []).some(a => typeof a === 'object' && a.id === id)); return pg ? ['頁:' + pg.id] : []; })();
+  return keys.some(k => (old[k] || [])[0] !== (now[k] || [])[0]); };
+const bentCases = (st, rec) => !rec || !rec.cases ? [] : casesOf(st).filter(c => rec.cases[c.id] && rec.cases[c.id] !== expectSig(c) && !(c.verifies || []).some(id => mapChanged(rec.parts || {}, NOWP.S[st.id] || {}, st, id)));
+// --pass：人驗過了，把這條功能現在用到的東西和每則案例的預期結果記進 驗收紀錄.json。頁都做好、有驗收案例、案例沒有被改到「過了」才能記
 if (OPT.pass) { const bad = [];
   OPT.pass.forEach(id => { const st = byId(J.stories, id); if (!st) return bad.push(`${id} 不是功能`); if (!storyBuilt(st)) return bad.push(`${id} 的頁還沒都做好（built: true），不能記驗過`); if (!casesOf(st).length) return bad.push(`${id} 還沒有驗收案例：先寫案例，請人照著驗`);
-    REC[id] = { date: today(), parts: NOWP.S[id] }; });
+    const bent = bentCases(st, REC[id]); if (bent.length) return bad.push(`${id} 的案例〈${bent.map(c => c.title).join('〉〈')}〉預期結果改了，但它驗的功能、規則、按鈕在系統架構裡都沒變：新版本來就要這樣，就先改系統架構（寫決定）；不是的話，把案例改回來、修程式`);
+    REC[id] = { date: today(), parts: NOWP.S[id], cases: Object.fromEntries(casesOf(st).map(c => [c.id, expectSig(c)])) }; });
   if (bad.length) { console.error('不能記驗過：\n  ' + bad.join('\n  ')); process.exit(1); }
   const sorted = Object.fromEntries(Object.keys(REC).sort().map(k => [k, REC[k]]));
   fs.writeFileSync(REC_FILE, JSON.stringify(sorted, null, 2).replace(/\[\n\s+("(?:[^"\\]|\\.)*"),\n\s+("(?:[^"\\]|\\.)*")\n\s+\]/g, '[$1, $2]') + '\n');
@@ -633,12 +646,14 @@ const caseText = (c, k) => { const pg = pageById(c.page), url = pageUrl(pg), ste
 const fnCasesText = st => `功能 ${st.n}〈${fnLabel(st)}〉\n${casesOf(st).map(caseText).join('\n')}`;
 const VERIFY_TEXT = `驗收（每一則的結果寫「對」，或「不對：哪裡不對」）：\n\n${UNVER.filter(st => casesOf(st).length).map(fnCasesText).join('\n\n')}`;
 // 改了什麼分兩張表（使用者 2026-10-12 定）：
-//   功能上的改動：照改動列，同一句只寫一次，後面條列影響的功能和頁面（點了開那條功能的驗收頁籤、那一頁）
-//   畫面上的改動：照頁列，告訴人這次哪些畫面要去重看一下（頁的程式改了、頁用的共用元件改了），附「打開」真的系統那一頁
-//   兩種都照樣讓功能變回沒驗過（共用的程式除外）：前端程式裡也有邏輯，產生器分不出改的是長相還是邏輯
-//   功能上的頁面怎麼算：改的是某一頁的按鈕、誰能用就是那一頁；某種資料的欄位、規則、數值就是受影響功能裡顯示那種資料的頁；其他的是受影響功能的列表頁、詳細頁、報表頁
-const CHG_ORD = ['新功能', '功能的說法改了', '多了', '少了', '不再', '新規則', '拿掉規則', '規則改了', '數值', '後端改了', '共用'];
-const chgRank = s => { const i = CHG_ORD.findIndex(p => s.startsWith(p)); return i < 0 ? 2.5 : i; };
+//   功能上的改動：驗過、又被改到的功能（原本會過、現在可能不會過）。照改動列，同一句只寫一次，後面條列要重走的驗收案例和影響的頁面。
+//     比的起點是人驗過那時（驗收紀錄），不是上一版。只動到沒驗過的功能的不列：它們本來就在「還要驗 N 條」裡。
+//     要重走哪幾則：改的是某條規則，就是有驗那條規則的案例；某一頁的按鈕、誰能用，就是在那一頁或驗那一頁按鈕的案例；都沒有，就是那條功能的全部案例
+//   畫面上的改動：照頁列，告訴人哪些畫面要去重看一下（頁的程式改了、頁用的共用元件改了），附「打開」真的系統那一頁。上線之後的、驗過又改到的都算
+//   畫面的改動照樣讓功能變回沒驗過（共用元件除外）：前端程式裡也有邏輯，產生器分不出改的是長相還是邏輯
+//   頁面怎麼算：改的是某一頁的按鈕、誰能用就是那一頁；某種資料的欄位、規則、數值就是受影響功能裡顯示那種資料的頁；其他的是受影響功能的列表頁、詳細頁、報表頁
+const CHG_ORD = ['功能的說法改了', '多了', '少了', '不再', '新規則', '拿掉規則', '規則改了', '數值', '後端改了'];
+const chgRank = s => { const i = CHG_ORD.findIndex(p => s.startsWith(p)); return i < 0 ? 0.5 : i; };
 const stPgs = st => storyPages(st), stMain = st => storyPages(st).filter(p => p.kind !== 'widget');
 const pgsOfData = (st, did) => { const ps = stPgs(st).filter(p => p.data === did); return ps.length ? ps : stMain(st); };
 const dataOfItem = it => { const from = R => it.pre === '規則' ? ((R.principles || []).find(p => p.id === it.id) || {}).data : ((R.numbers || []).find(x => x.id === it.id) || {}).data; return from(J) || (BASEP ? from(BASEP.json) : null); };
@@ -646,24 +661,30 @@ const pagesOfItem = (it, st) => { if (it.pre === '頁') return [pageById(it.id)]
   if (it.pre === '欄位' || it.pre === '資料') return pgsOfData(st, it.id.split('.')[0]);
   if (it.pre === '規則' || it.pre === '數值') { const d = dataOfItem(it); return d ? pgsOfData(st, d) : stMain(st); }
   return stMain(st); };
+const casesFor = (it, st) => { const cs = casesOf(st), pg = it.pre === '頁' ? pageById(it.id) : null;
+  const hit = it.pre === '規則' ? cs.filter(c => (c.verifies || []).includes(it.id)) : pg ? cs.filter(c => c.page === pg.id || (c.verifies || []).some(v => (pg.actions || []).some(a => typeof a === 'object' && a.id === v))) : [];
+  return hit.length ? hit : cs; };
+// 驗過、又被改到的（先不上的這一版不上，不用現在重走）
+const REDO = ST.filter(st => !st.hold && REC[st.id] && chkOf(st).since.length);
+const CHG = (() => { const m = new Map(), add = (s, cs, pgs) => { if (!m.has(s)) m.set(s, { cs: new Set(), pgs: new Set() }); const x = m.get(s); cs.forEach(c => x.cs.add(c)); pgs.forEach(p => x.pgs.add(p)); };
+  REDO.forEach(st => { diffItems(REC[st.id].parts, NOWP.S[st.id]).forEach(it => { if (it.pre !== '畫面') add(it.s, casesFor(it, st), pagesOfItem(it, st)); });
+    caseDiff(st, REC[st.id]).forEach(x => add(x.s, [x.c], [pageById(x.c.page)].filter(Boolean))); });
+  return [...m.entries()].map(([s, x]) => ({ s, cs: CASES.filter(c => x.cs.has(c)), pgs: J.pages.filter(p => x.pgs.has(p)) })).sort((a, b) => chgRank(a.s) - chgRank(b.s)); })();
 const SHARED_CHG = BASEP ? [...new Set([...Object.keys(BASEP.shared), ...Object.keys(NOWP.shared)])].filter(f => BASEP.shared[f] !== NOWP.shared[f]) : [];
-const CHG = (() => { const m = new Map(), add = (s, st, pgs) => { if (!m.has(s)) m.set(s, { sts: new Set(), pgs: new Set() }); const x = m.get(s); if (st) x.sts.add(st); (pgs || []).forEach(p => x.pgs.add(p)); };
-  CHANGED.forEach(st => diffItems(BASEP.S[st.id], NOWP.S[st.id]).forEach(it => { if (it.pre !== '畫面') add(it.s, st, pagesOfItem(it, st)); }));
-  SHARED_CHG.filter(f => !f.startsWith('apps/lean-admin/') || regionFile(f)).forEach(f => { const users = regionFile(f) ? ST.filter(st => Object.keys(NOWP.S[st.id] || {}).some(k => k.startsWith(`程式:${f}:`))) : ST;
-    if (!users.length) add('共用的後端程式改了', null, []); users.forEach(st => add('共用的後端程式改了', st, stMain(st))); });
-  return [...m.entries()].map(([s, x]) => ({ s, sts: [...x.sts].sort((a, b) => a.n - b.n), pgs: J.pages.filter(p => x.pgs.has(p)) })).sort((a, b) => chgRank(a.s) - chgRank(b.s)); })();
 const SCREENS = (() => { const m = new Map(), add = (pid, why) => { const p = pageById(pid); if (!p) return; if (!m.has(p)) m.set(p, new Set()); m.get(p).add(why); };
-  CHANGED.forEach(st => diffItems(BASEP.S[st.id], NOWP.S[st.id]).forEach(it => { if (it.pre === '畫面') [...new Set([...(NOWP.filePages[it.id] || []), ...((BASEP && BASEP.filePages[it.id]) || [])])].forEach(pid => add(pid, '這一頁的畫面改了')); }));
+  const fromItems = (P0, P1, from) => diffItems(P0, P1).forEach(it => { if (it.pre === '畫面') [...new Set([...(NOWP.filePages[it.id] || []), ...((from && from.filePages[it.id]) || [])])].forEach(pid => add(pid, '這一頁的畫面改了')); });
+  CHANGED.forEach(st => fromItems(BASEP.S[st.id], NOWP.S[st.id], BASEP));
+  REDO.forEach(st => fromItems(REC[st.id].parts, NOWP.S[st.id], null));
   SHARED_CHG.filter(f => f.startsWith('apps/lean-admin/') && !regionFile(f)).forEach(f => (NOWP.usedBy[f] || []).forEach(pid => add(pid, `共用元件〈${path.posix.basename(f).replace(/\.(vue|js)$/, '')}〉改了`)));
   return J.pages.filter(p => m.has(p)).map(p => ({ p, why: [...m.get(p)] })); })();
 const ulOf = items => items.length ? `<ul class="vul">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="none">—</span>';
-const chgFns = sts => sts.length === ST.length ? ulOf(['全部功能']) : ulOf(sts.map(st => `<a class="ovlk" href="#/mod/${esc(st.id)}/check">功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`));
+const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.stories, c.story); return `<a class="ovlk" href="#/mod/${esc(c.story)}/check">${esc(c.title)}</a><span class="dim2">功能 ${st ? st.n : ''}</span>`; }));
 const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/mod/${esc(p.id)}">${esc(p.name)}</a>`));
 const liveCard = `<article class="card ovbox"><div class="ovbody"><p class="vline">${LIVE ? `線上：<b>${esc(LIVE.name)}</b>${LIVE.title && LIVE.title !== LIVE.name ? `<span>${esc(LIVE.title)}</span>` : ''}<small>${esc(LIVE.date)} 上線</small>` : '<b>還沒上線過</b>'}</p></div></article>`;
 const nextCard = `<article class="card ovbox"><h3>下一版</h3><div class="ovbody">
 ${LIVE ? `<p class="vstat">${CHANGED.length ? `上線之後改了 <b>${CHANGED.length}</b> 條功能` : '上線之後還沒改過'}</p>` : ''}
 <div class="vgo"><p class="vhint vhint-${UNVER.length ? 'need' : 'ok'}">${UNVER.length ? `要上線，還要驗 ${UNVER.length} 條` : '都驗過了，可以上線'}${HOLDS.length ? `<small>先不上 ${HOLDS.length} 條</small>` : ''}</p>${UNVER.some(st => casesOf(st).length) ? `<button type="button" class="ib" data-copy="${esc(VERIFY_TEXT)}">複製要驗的驗收案例</button>` : ''}</div>
-${CHG.length ? `<h5>功能上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vfn"><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>影響的功能</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgFns(x.sts)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+${CHG.length ? `<h5>功能上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vfn"><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div>` : ''}
 ${SCREENS.length ? `<h5>畫面上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col class="c-vsc"><col></colgroup><thead><tr><th>要重看的頁面</th><th>改了什麼</th></tr></thead><tbody>${SCREENS.map(x => `<tr><td><a class="ovlk" href="#/mod/${esc(x.p.id)}">${esc(x.p.name)}</a>${openLink(x.p, '打開') ? `　${openLink(x.p, '打開')}` : ''}</td><td>${ulOf(x.why.map(esc))}</td></tr>`).join('')}</tbody></table></div>` : ''}
 </div></article>`;
 // --gate：上線關卡。每條功能都驗過，或標了先不上；沒驗過的擋下來。不出頁
@@ -673,7 +694,7 @@ if (OPT.gate) {
   if (UNVER.length) { console.log('上線關卡沒過：'); UNVER.forEach(st => { const c = chkOf(st); console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉沒驗過：${!c.built ? '頁還沒做好，做好再驗，或標成先不上' : !casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗過之後改了：' + c.since.join('；') : '還沒驗過'}`); }); process.exit(1); }
   console.log(`上線關卡過了：這一版上線 ${SHIP.length} 條功能${HOLDS.length ? `，先不上 ${HOLDS.length} 條` : ''}`); process.exit(0); }
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
-  const shared = [...CHG.filter(x => x.s.startsWith('共用')).map(x => x.s), ...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
+  const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
   console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }
 const modView = `<section class="view" data-view="mod" data-title="版本">
 <div class="ovwrap">
