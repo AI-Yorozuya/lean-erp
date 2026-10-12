@@ -60,10 +60,10 @@ const APP_URL = (process.env.APP_URL || 'http://localhost:5174').replace(/\/$/, 
 
 // ── 版本與驗收：一條功能「改了什麼」照內容算，不記 commit（rebase 會換 commit 的編號，驗過的紀錄就對不回去）──
 //   一條功能用到的東西：它那一句話；它的頁（按鈕、誰能用、看得到哪幾筆）；那些頁的資料和欄位；這些資料上的規則；它的數值；它的程式。
-//   每一樣算一個指紋。人驗過時存進 驗收紀錄.json（--pass），之後有一樣不同就變回沒驗過。
+//   每一樣算一個指紋。人驗過時存進 驗收紀錄.json（--pass），之後有一樣不同就變回待驗。
 //   上線的版本是 git tag（v1、v2…，./ops deploy 打的），拿那時候的檔案用同一套算法比，就是「上線之後改了什麼」。
 //   程式對到功能靠標記：前端的頁看檔頭的「系統架構・頁面 id」；後端和 api/index.js 分區段，標「系統架構・功能 id」或「系統架構・資料 id」，
-//   一個標記管到下一個標記為止。沒歸到任何功能的是共用的程式：不自動變回沒驗過，首頁「改了什麼」列出來給人看。
+//   一個標記管到下一個標記為止。沒歸到任何功能的是共用的程式：不自動變回待驗，首頁「改了什麼」列出來給人看。
 const ROOT = (() => { let dir = path.resolve(path.dirname(src)); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(dir, 'apps'))) return dir; dir = path.dirname(dir); } return null; })();
 const REL_JSON = ROOT ? path.relative(ROOT, path.resolve(src)).split(path.sep).join('/') : null;
 const REC_FILE = path.join(path.dirname(src), '驗收紀錄.json');
@@ -499,13 +499,13 @@ const storyData = st => dataById(st.data) || (() => { const ps = storyPages(st),
 const isActStory = st => !bizActs().some(({ a }) => a.story === st.id && (a.turns || []).some(t => !t.from)) && bizActs().some(({ a }) => a.story === st.id && ((a.turns || []).some(t => t.from && t.from !== t.to) || (a.makes || []).length));
 const ST = J.stories.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(storyData(a.st)) - DATA_ORDER.indexOf(storyData(b.st))) || ((isActStory(a.st) ? 1 : 0) - (isActStory(b.st) ? 1 : 0)) || (roleIdx(a.st.role) - roleIdx(b.st.role)) || (a.i - b.i)).map(x => x.st);
 ST.forEach((st, i) => { st.n = i + 1; });
-// ── 驗收：一條功能只有驗過、沒驗過；人決定這一版先不給人用的，寫先不上（hold）──
-//   驗過＝驗收紀錄裡有它，而且它用到的東西跟驗過那時一樣；驗過之後有改，就變回沒驗過（驗收頁籤寫改了什麼）。
+// ── 驗收：一條功能只有驗過、待驗；人決定這一版先不給人用的，寫先不上（hold）──
+//   驗過＝驗收紀錄裡有它，而且它用到的東西跟驗過那時一樣；驗過之後有改，就變回待驗（驗收頁籤寫改了什麼）。
 //   做到哪（還沒做、只有畫面、做好了）是 AI 的進度，不給人看。頁還沒做好的功能記不了驗過，要上線就標先不上
 const CASES = J.cases || [];
 const casesOf = st => CASES.filter(c => c.story === st.id);
 const today = () => new Date().toLocaleDateString('sv-SE');
-const CHK = { ok: '驗過', no: '沒驗過', hold: '先不上' };
+const CHK = { ok: '驗過', no: '待驗', hold: '先不上' };
 // 案例改了也算：人上次走的是舊劇本。多了一則、或預期結果改了，就要再走
 const caseDiff = (st, rec) => !rec || !rec.cases ? [] : casesOf(st).flatMap(c => { const old = rec.cases[c.id], now = caseSig(c); if (!old) return [{ c, s: `多了驗收案例〈${c.title}〉` }];
   if (!Array.isArray(old) || old.length !== now.length) return [{ c, s: `驗收案例〈${c.title}〉${Array.isArray(old) && now.length < old.length ? '少了' : '多了'}一步` }];
@@ -627,7 +627,7 @@ const CERT = { ok: nState('ok'), ai: nState('ai'), ask: nState('ask') };
 // 網頁上不出現 AI 用的分類（資料輕重、種類、頁型、影響大小），不放說明小字。
 // 功能名是平常的動詞（新增、修改、刪除），單獨講不出是哪個；指一條功能時前面帶資料名
 const fnLabel = st => st.name ? `${storyData(st).name}：${st.name}` : storyText(st);
-// 驗收（驗過、沒驗過、先不上）：功能頁那一欄、功能對話框都用這一個
+// 驗收（驗過、待驗、先不上）：功能頁那一欄、功能對話框都用這一個
 // 驗過寫成「10/12 驗過」：月/日在前，看得出是日期
 const mdOf = d => { const [, m, dd] = String(d).split('-'); return `${+m}/${+dd}`; };
 const fnStage = st => { const c = chkOf(st); return c.show === 'ok' ? `${mdOf(c.date)} 驗過` : CHK[c.show]; };
@@ -676,10 +676,10 @@ const fnCasesText = st => `功能 ${st.n}〈${fnLabel(st)}〉\n${casesOf(st).map
 const VERIFY_TEXT = `驗收（每一步的結果寫「對」，或「不對：哪裡不對」；驗完一條功能、驗下一條前請 AI 重建 seed）：\n\n${UNVER.filter(st => casesOf(st).length).map(fnCasesText).join('\n\n')}`;
 // 改了什麼分兩張表（使用者 2026-10-12 定）：
 //   功能上的改動：驗過、又被改到的功能（原本會過、現在可能不會過）。照改動列，同一句只寫一次，後面條列要重走的驗收案例和影響的頁面。
-//     比的起點是人驗過那時（驗收紀錄），不是上一版。只動到沒驗過的功能的不列：它們本來就在「還要驗 N 條」裡。
+//     比的起點是人驗過那時（驗收紀錄），不是上一版。只動到待驗的功能的不列：它們本來就在「還要驗 N 條」裡。
 //     要重走哪幾則：改的是某條規則，就是有驗那條規則的案例；某一頁的按鈕、誰能用，就是在那一頁或驗那一頁按鈕的案例；都沒有，就是那條功能的全部案例
 //   畫面上的改動：照頁列，告訴人哪些畫面要去重看一下（頁的程式改了、頁用的共用元件改了），附「打開」真的系統那一頁。上線之後的、驗過又改到的都算
-//   畫面的改動照樣讓功能變回沒驗過（共用元件除外）：前端程式裡也有邏輯，產生器分不出改的是長相還是邏輯
+//   畫面的改動照樣讓功能變回待驗（共用元件除外）：前端程式裡也有邏輯，產生器分不出改的是長相還是邏輯
 //   頁面怎麼算：改的是某一頁的按鈕、誰能用就是那一頁；某種資料的欄位、規則、數值就是受影響功能裡顯示那種資料的頁；其他的是受影響功能的列表頁、詳細頁、報表頁
 const CHG_ORD = ['功能的說法改了', '多了', '少了', '不再', '新規則', '拿掉規則', '規則改了', '數值', '後端改了'];
 const chgRank = s => { const i = CHG_ORD.findIndex(p => s.startsWith(p)); return i < 0 ? 0.5 : i; };
@@ -718,11 +718,11 @@ ${LIVE ? `<p class="vstat">${CHANGED.length ? `上線之後改了 <b>${CHANGED.l
 ${CHG.length ? `<h5>功能上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vfn"><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div>` : ''}
 ${SCR_WHY.length ? `<h5>畫面上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vsc"></colgroup><thead><tr><th>改了什麼</th><th>要重看的頁面</th></tr></thead><tbody>${SCR_WHY.map(x => `<tr><td>${esc(x.why)}</td><td>${ulOf(x.pgs.map(p => `<a class="ovlk" href="#/mod/${esc(p.id)}">${esc(p.name)}</a>${openLink(p, '打開') ? `　${openLink(p, '打開')}` : ''}`))}</td></tr>`).join('')}</tbody></table></div>` : ''}
 </div></article>`;
-// --gate：上線關卡。每條功能都驗過，或標了先不上；沒驗過的擋下來。不出頁
+// --gate：上線關卡。每條功能都驗過，或標了先不上；待驗的擋下來。不出頁
 // --notes：這一版的版本說明（./ops deploy 寫進 tag）：上線之後改到、這一版真的上線的功能（先不上的不算）。不出頁
 const SHIP = ST.filter(st => !st.hold && (!LIVE || sinceLive(st).length));
 if (OPT.gate) {
-  if (UNVER.length) { console.log('上線關卡沒過：'); UNVER.forEach(st => { const c = chkOf(st); console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉沒驗過：${!c.built ? '頁還沒做好，做好再驗，或標成先不上' : !casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗過之後改了：' + c.since.join('；') : '還沒驗過'}`); }); process.exit(1); }
+  if (UNVER.length) { console.log('上線關卡沒過：'); UNVER.forEach(st => { const c = chkOf(st); console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉待驗：${!c.built ? '頁還沒做好，做好再驗，或標成先不上' : !casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗過之後改了：' + c.since.join('；') : '還沒驗過'}`); }); process.exit(1); }
   console.log(`上線關卡過了：這一版上線 ${SHIP.length} 條功能${HOLDS.length ? `，先不上 ${HOLDS.length} 條` : ''}`); process.exit(0); }
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
   const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
@@ -1127,7 +1127,7 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 @media (max-width:1180px){.ovgrid3{grid-template-columns:repeat(2,minmax(0,1fr))}.ovgrid3>:first-child{grid-column:1/-1}.ovgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ovcols{grid-template-columns:1fr}.ovcol+.ovcol{border-left:0;border-top:1px solid var(--border)}}
 /* 方法：給人讀的一頁。卡片一欄，圖用 svg，字少 */
 .hp{display:flex;flex-direction:column;gap:16px}.hpcard{padding:18px 22px 20px}.hpcard h3{display:block;margin:0 0 12px;font-size:16px;font-weight:700}
-.hp-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.hp-lead h4{margin:0 0 8px;font-size:12.5px;font-weight:600;letter-spacing:.06em;color:var(--muted-foreground)}.hp-lead p{margin:0 0 4px;font-size:15.5px;line-height:1.7}.hp-lead small{display:block;margin-top:8px;font-size:13px;line-height:1.6;color:var(--muted-foreground)}
+.hp-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.hp-lead h4{margin:0 0 8px;font-size:12.5px;font-weight:600;letter-spacing:.06em;color:var(--muted-foreground)}.hp-lead ul{margin:0;padding:0;list-style:none}.hp-lead li{margin:0 0 6px;font-size:14.5px;line-height:1.7}.hp-lead li b{display:inline-block;min-width:4.5em;margin-right:6px;color:var(--blue)}.hp-states{display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr;align-items:center;gap:10px;margin:4px 0 14px}.hp-states>div{padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg)}.hp-states .qst{font-size:13px}.hp-states p{margin:8px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}.hp-arr{display:block;height:2px;background:var(--gray);position:relative}.hp-arr::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid var(--gray)}.hp-note1{margin:0;font-size:14px;line-height:1.75}.hp-intro h2{margin:0 0 14px;font-size:19px;font-weight:700;line-height:1.5}.hp-intro .hp-three{margin:0}.hp-judge{max-width:600px;margin-bottom:14px}.hp-say th{font-weight:500;color:var(--muted-foreground);background:var(--table-head)}
 .hpsvg{display:block;width:100%;max-width:1100px;height:auto;margin:4px auto 10px;font-family:inherit}.hpn rect{fill:var(--muted);stroke:var(--border)}.hpn.hp-c rect{fill:#e8eef6;stroke:#c6d4e6}.hpn.hp-g rect{fill:#e6f2ec;stroke:#bcdccb}.hpt{font-size:15px;font-weight:700;fill:var(--foreground)}.hps{font-size:12.5px;fill:var(--muted-foreground)}.hpl{stroke:var(--gray);stroke-width:1.5}.hpl.hpd{stroke-dasharray:4 4}.hpl.hpw{stroke-width:2.5}.hpdot{fill:var(--blue)}.hpdot.hp-g{fill:var(--green)}.hpdot2{fill:var(--card);stroke:var(--orange);stroke-width:2.5}
 .hp-note p,.hp-ex{margin:0 0 6px;font-size:14px;line-height:1.75}.hp-two>.hpcard{min-width:0}.hp-ex{color:var(--muted-foreground)}.hp-ex .ovlk{color:var(--foreground);font-weight:600}.hp-ex b{color:var(--foreground)}
 .hp-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 14px}.hp-three>div,.hp-gate>div{padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}.hp-three b,.hp-gate b{font-size:15px}.hp-three p,.hp-gate p{margin:4px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}
@@ -1137,7 +1137,7 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .hp-rule{margin:0;padding:10px 14px;border-left:3px solid var(--destructive);background:var(--muted);border-radius:0 var(--r-lg) var(--r-lg) 0;font-size:14px;line-height:1.7}
 .hp-lines{margin:0;padding-left:20px;font-size:14.5px;line-height:1.9}
 .csteps{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin-top:10px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}.csteps th{text-align:left;font-weight:500;color:var(--muted-foreground);background:var(--table-head);padding:6px 10px;border-bottom:1px solid var(--border)}.csteps td{padding:7px 10px;border-bottom:1px solid var(--border)}.csteps tr:last-child td{border-bottom:0}.csteps td{vertical-align:top;font-size:13px;line-height:1.6}.csteps th{position:static!important;font-size:12px}.csteps td:last-child{font-size:12.5px;color:var(--muted-foreground)}col.c-sno{width:34px}col.c-sdo{width:31%}col.c-ssee{width:33%}.exl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.exl li{margin:0}.exl small{display:block;margin-top:4px}
-@media (max-width:767px){.hp-two,.hp-three,.hp-steps{grid-template-columns:1fr}}
+@media (max-width:767px){.hp-two,.hp-three,.hp-steps{grid-template-columns:1fr}.hp-states{grid-template-columns:1fr}.hp-arr{display:none}}
 
 @media (max-width:767px){.ovgrid3,.ovgrid2,.ovgrid,.ovcols3,.lifegrid{grid-template-columns:1fr}.ovcols3 .ovcol+.ovcol{border-left:0;border-top:1px solid var(--border)}}.ptitle h1{margin:0;font-size:24px;line-height:36px;font-weight:700;letter-spacing:-.01em}
 .kp{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted-foreground);font-size:12px;font-weight:400;white-space:nowrap;vertical-align:1px}
@@ -1321,74 +1321,96 @@ const hpBox = (x, y, w, h, t, sub, cls = '') => `<g class="hpn ${cls}"><rect x="
 const hpArrow = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hpl" marker-end="url(#hpa)"/>`;
 const HP_DEFS = `<defs><marker id="hpa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="var(--gray)"/></marker></defs>`;
 // 圖一：功能是唯一的單位。中間一條功能，六樣東西掛在它的名字上
-const hpHub = `<svg class="hpsvg" viewBox="0 0 900 290" role="img" aria-label="一條功能綁著頁面、資料、規則、程式、案例、驗收">${HP_DEFS}
+const hpHub = `<svg class="hpsvg" viewBox="0 0 900 290" role="img" aria-label="一條功能綁著頁面、資料、規則、程式、驗收案例、驗收">${HP_DEFS}
 <line x1="340" y1="145" x2="190" y2="60" class="hpl"/><line x1="340" y1="145" x2="190" y2="230" class="hpl"/><line x1="560" y1="145" x2="710" y2="60" class="hpl"/><line x1="560" y1="145" x2="710" y2="230" class="hpl"/><line x1="450" y1="110" x2="450" y2="52" class="hpl"/><line x1="450" y1="180" x2="450" y2="238" class="hpl"/>
 ${hpBox(340, 110, 220, 70, '一條功能', '誰、對哪種資料、做什麼', 'hp-c')}
-${hpBox(40, 30, 150, 60, '頁面', '檔頭標頁的名字')}${hpBox(40, 200, 150, 60, '資料', '欄位、狀態')}
-${hpBox(710, 30, 150, 60, '規則', '一條一個同名測試')}${hpBox(710, 200, 150, 60, '程式', '照功能分區段')}
-${hpBox(370, 0, 160, 52, '驗收案例', '人照著走')}${hpBox(370, 238, 160, 52, '驗過沒有', '改了就變回沒驗過')}
+${hpBox(40, 30, 150, 60, '頁面', '列表、對話框')}${hpBox(40, 200, 150, 60, '資料', '欄位、狀態')}
+${hpBox(710, 30, 150, 60, '規則', '每條一個同名測試')}${hpBox(710, 200, 150, 60, '程式', 'AI 照系統架構寫')}
+${hpBox(370, 0, 160, 52, '驗收案例', '人照著走')}${hpBox(370, 238, 160, 52, '驗收', '驗過、待驗、先不上')}
 </svg>`;
-// 圖二：三個動作一個迴圈，驗收全過之後上線
+// 圖二：三種狀態。AI 推論的每一項都是這三種之一，人決定了就變已確認
+const hpStates = `<div class="hp-states">
+<div><span class="qst st-ask">${STATE.ask}</span><p>人沒講過，AI 自己做主。做那條功能前，AI 會拿來問</p></div><i class="hp-arr"></i>
+<div><span class="qst st-ai">${STATE.ai}</span><p>照人講過的話推出來的。先照做，用了覺得不對再講</p></div><i class="hp-arr"></i>
+<div><span class="qst st-ok">${STATE.ok}</span><p>人決定過的，記著誰、哪天、為什麼</p></div>
+</div>`;
+// 圖三：三個動作一個迴圈，驗收全過之後上線
 const hpLoop = `<svg class="hpsvg" viewBox="0 0 1000 200" role="img" aria-label="改地圖、改程式、驗收，驗收全過就上線">${HP_DEFS}
 ${hpBox(40, 50, 200, 70, '改地圖', '人說，AI 改系統架構', 'hp-c')}${hpArrow(240, 85, 300, 85)}
 ${hpBox(300, 50, 200, 70, '改程式', 'AI 寫，每條規則一個測試')}${hpArrow(500, 85, 560, 85)}
-${hpBox(560, 50, 200, 70, '驗收', '人在本機走案例，AI 記')}${hpArrow(760, 85, 820, 85)}
+${hpBox(560, 50, 200, 70, '驗收', '人走案例，AI 記')}${hpArrow(760, 85, 820, 85)}
 ${hpBox(820, 50, 150, 70, '上線', '都驗過了才過關卡', 'hp-g')}
-<path d="M660 120 L660 165 L140 165 L140 126" fill="none" class="hpl" marker-end="url(#hpa)"/><text x="400" y="158" text-anchor="middle" class="hps">新需求、回饋、改壞了，都回到改地圖</text>
-<path d="M895 120 L895 165 L660 165" fill="none" class="hpl hpd"/><text x="800" y="186" text-anchor="middle" class="hps">上線之後繼續改，一樣回到改地圖</text>
+<path d="M660 120 L660 165 L140 165 L140 126" fill="none" class="hpl" marker-end="url(#hpa)"/><text x="400" y="158" text-anchor="middle" class="hps">新需求和回饋都從改地圖開始</text>
+<path d="M895 120 L895 165 L660 165" fill="none" class="hpl hpd"/><text x="800" y="186" text-anchor="middle" class="hps">上線後的修改走同一個迴圈</text>
 </svg>`;
-// 圖三：改和驗平行，一次上線就是一個版本
+// 圖四：改和驗平行，一次上線就是一個版本
 const hpLine = `<svg class="hpsvg" viewBox="0 0 900 130" role="img" aria-label="上線之後想改就改、想驗就驗，都驗過了再上線一次就是下一版">
 <line x1="60" y1="70" x2="840" y2="70" class="hpl hpw"/>
 <circle cx="90" cy="70" r="9" class="hpdot"/><text x="90" y="104" text-anchor="middle" class="hpt">線上 v2</text>
 ${[230, 310, 390, 470].map(x => `<line x1="${x}" y1="58" x2="${x}" y2="82" class="hpl hpw"/><text x="${x}" y="46" text-anchor="middle" class="hps">改</text>`).join('')}
 ${[270, 430, 560, 640].map(x => `<circle cx="${x}" cy="70" r="5" class="hpdot2"/><text x="${x}" y="104" text-anchor="middle" class="hps">驗</text>`).join('')}
 <circle cx="800" cy="70" r="9" class="hpdot hp-g"/><text x="800" y="104" text-anchor="middle" class="hpt">上線 v3</text>
-<text x="450" y="20" text-anchor="middle" class="hps">改和驗平行；首頁一直在算改了多少、還有幾條待驗；commit 不是版本</text>
+<text x="450" y="20" text-anchor="middle" class="hps">上線之後，修改和驗收各自進行。每一次上線，就是一個新版本</text>
+</svg>`;
+// 圖五：驗收沒過怎麼判。一個問題分三條路
+const hpJudge = `<svg class="hpsvg hp-judge" viewBox="0 0 560 196" role="img" aria-label="驗收沒過：系統架構沒改是程式壞了；這次改的就是這件事是案例過時；人覺得新做法不對就改地圖">${HP_DEFS}
+${hpBox(170, 10, 220, 46, '走案例，結果不對', '', 'hp-c')}
+<path d="M280 56 L280 80 L95 80 L95 122" fill="none" class="hpl" marker-end="url(#hpa)"/><path d="M280 56 L280 122" fill="none" class="hpl" marker-end="url(#hpa)"/><path d="M280 56 L280 80 L465 80 L465 122" fill="none" class="hpl" marker-end="url(#hpa)"/>
+<text x="95" y="108" text-anchor="middle" class="hps">系統架構沒改</text><text x="280" y="108" text-anchor="middle" class="hps">這次改的就是這件事</text><text x="465" y="108" text-anchor="middle" class="hps">人覺得新做法不對</text>
+${hpBox(10, 124, 170, 62, '程式壞了', 'AI 修程式、補測試，案例補一步')}${hpBox(195, 124, 170, 62, '案例過時', 'AI 漏改，改了再走一次')}${hpBox(380, 124, 170, 62, '改地圖', '寫決定，再改程式和案例', 'hp-c')}
 </svg>`;
 const hpCard = (title, body) => `<article class="card hpcard"><h3>${title}</h3>${body}</article>`;
 const helpView = `<section class="view" data-view="help" data-title="方法" hidden>
 <div class="hp">
+<article class="card hpcard hp-intro"><h2>不用看程式。看這份系統架構、問 AI，就能掌握狀況、管理這套系統。</h2><div class="hp-three">
+<div><b>看</b><p>側欄六頁。版本：線上哪一版、還有幾條待驗、改了什麼。功能：每一條的全部。資料、頁面、權限、規則各管各的。</p></div>
+<div><b>問</b><p>每一列都有「複製問 AI」。貼到對話裡，後面接想問或想改的，AI 讀系統架構答，答案指回網頁上那一點。</p></div>
+<div><b>說</b><p>「做功能 N」「驗功能 N」「定版本」「上線」。四句話走完一個版本。</p></div>
+</div></article>
 <div class="hp-two">
-<article class="card hpcard hp-lead"><h4>人只做兩種事</h4><p><b>決定</b>：要哪些功能、關鍵規則怎麼定、什麼時候上線。</p><p><b>驗收</b>：照案例在本機走一遍，說對或不對。</p><small>不寫程式、不記細節、不自己改測試和案例。人記的只有地圖：資料頁和功能頁。</small></article>
-<article class="card hpcard hp-lead"><h4>系統替你守住</h4><p>每條功能一個名字，綁著它的頁、資料、規則、程式、案例。</p><p>每條規則一個同名測試；改了什麼照內容自動算。</p><small>名字對不上、標記缺了、案例被動手腳，產生器就不出頁、不讓記驗過。</small></article>
+<article class="card hpcard hp-lead"><h4>人做的事</h4><ul>
+<li><b>決定</b>要哪些功能、關鍵規則怎麼定、哪天上線。</li>
+<li><b>驗收</b>照案例在本機走一遍，一步一回「對」或「不對：哪裡不對」。</li>
+<li><b>記地圖</b>資料頁和功能頁。細節問 AI。</li></ul></article>
+<article class="card hpcard hp-lead"><h4>AI 做的事</h4><ul>
+<li><b>改系統架構</b>人講的照寫。人沒講的先推論、標出來，重要的拿來問。</li>
+<li><b>寫程式</b>每條規則一個同名測試，每次改完全部跑一遍。</li>
+<li><b>寫案例</b>一條功能幾則案例，人照著走。</li>
+<li><b>守住</b>算改了什麼。名字對不上、案例被改過，就不出頁、不讓記驗過。</li></ul></article>
 </div>
-${hpCard('功能是唯一的單位', `${hpHub}<div class="hp-note"><p>規則的守衛是<b>測試</b>（AI 跑，每次改完）；功能的守衛是<b>案例</b>（人走，上線前）。兩個都掛在名字上，所以都知道自己該不該重跑。</p>${hpEx}</div>`)}
+${hpCard('功能是唯一的單位', `${hpHub}<div class="hp-note"><p>規則由<b>測試</b>守住，AI 每次改完就跑。功能由<b>案例</b>守住，人在上線前走。兩個都掛在功能的名字上，所以改了什麼，就知道該重跑哪些。</p>${hpEx}</div>`)}
+${hpCard('三種狀態', `${hpStates}<p class="hp-note1">每一項推論都掛在它的功能底下，功能表的三欄就是各有幾項。做那條功能前，AI 把它底下的 ${STATE.ask} 拿來問，三題一批。人回「照你的」或「改成…」，那一項就變成${STATE.ok}。人確定的越多，系統越穩。</p>`)}
 ${hpCard('三個動作、一個迴圈', `${hpLoop}<div class="hp-three">
-<div><b>改地圖</b><p>新需求、決定、發現寫錯，全是這一種。AI 先改系統架構、寫誰決定，再動程式。上面沒有的不進程式。</p></div>
-<div><b>改程式</b><p>AI 照地圖寫，新程式放對區段，改完跑全部測試。被改到的功能自動變回沒驗過。</p></div>
-<div><b>驗收</b><p>說「驗功能 N」，AI 貼案例，你照著走，每一步回「對」或「不對：…」。都對，AI 記下驗過。</p></div>
+<div><b>改地圖</b><p>地圖就是這份系統架構。新需求、決定、發現寫錯，都從這裡開始。AI 先改系統架構、記下誰決定的，再動程式。</p></div>
+<div><b>改程式</b><p>AI 照系統架構寫，改完跑全部測試。被改到的功能變回待驗。</p></div>
+<div><b>驗收</b><p>人說「驗功能 N」，AI 貼出案例。人照著走，一步一回「對」或「不對：…」。都對，AI 記下驗過。</p></div>
 </div>
-<table class="dtbl hp-say"><colgroup><col class="c-say"><col></colgroup><tbody>
-<tr><td>實作這個功能，動手前先把需要我決定的問我</td><td>AI 三題一批問關鍵決定，再出計畫，你同意才寫</td></tr>
-<tr><td>照你的／先做</td><td>照 AI 的推論做，記成你決定的</td></tr>
+<table class="dtbl hp-say"><colgroup><col class="c-say"><col></colgroup><thead><tr><th>人說</th><th>AI 做</th></tr></thead><tbody>
+<tr><td>做功能 N</td><td>先問需要人決定的事，三題一批。再出計畫，人同意才動手</td></tr>
+<tr><td>照你的／先做</td><td>照 AI 的推論做，記成${STATE.ok}</td></tr>
 <tr><td>驗功能 N</td><td>貼出那條功能的案例</td></tr>
-<tr><td>〔功能〕我用到〔什麼〕覺得不對</td><td>先判是程式錯還是地圖錯，再改</td></tr>
-<tr><td>定版本</td><td>貼出所有待驗的案例、問還沒回答的題目、提版本名；之後只修驗收的問題</td></tr>
+<tr><td>功能 N 我用到〔什麼〕覺得不對</td><td>先判是程式錯還是系統架構錯，再改</td></tr>
+<tr><td>定版本</td><td>貼出所有待驗的案例，提一個版本名。從這時起只修驗收找到的問題</td></tr>
 <tr><td>上線</td><td>過了關卡才部署，成功打版本號</td></tr>
 </tbody></table>`)}
 ${hpCard('上線：一次上線就是一個版本', `${hpLine}<div class="hp-two hp-gate">
-<div><b>功能上的改動</b><span class="hp-tag hp-stop">擋上線</span><p>驗過、又被改到的功能，列要重走哪幾則案例。這是你的回歸測試，重走過才算驗過。</p></div>
-<div><b>畫面上的改動</b><span class="hp-tag">不擋</span><p>這一頁的程式或它用的共用元件改了。按「打開」去看一眼，看不看自己決定。</p></div>
+<div><b>功能上的改動</b><span class="hp-tag hp-stop">擋上線</span><p>驗過、又被改到的功能，列要重走哪幾則案例。重走過才算驗過。</p></div>
+<div><b>畫面上的改動</b><span class="hp-tag">不擋</span><p>畫面或共用元件改了，按「打開」看一眼。</p></div>
 </div>
 <ol class="hp-steps">
-<li><b>收尾</b>說「定版本」：停收新需求，把沒驗的驗完。</li>
+<li><b>收尾</b>說「定版本」。停收新需求，把待驗的驗完。</li>
 <li><b>先不上</b>還沒好的新功能可以先不上，入口藏起來。上線過的功能被改壞不能藏，要修好或撤回。</li>
-<li><b>上線</b>關卡：每條功能都驗過或先不上，後端測試全過。沒過就停下來等人。</li>
-<li><b>出錯</b>正式環境出錯走同一條路：修好、驗那幾條、上線。跳過關卡只有人能做，原因寫進那一版。</li>
+<li><b>上線</b>每條功能都驗過或先不上，後端測試全過，才部署。沒過就停下來等人。</li>
+<li><b>出錯</b>正式環境出錯，走同一條路：修好、驗那幾條、上線。跳過關卡只有人能做。</li>
 </ol>`)}
-<div class="hp-two">${hpCard('驗收沒過，只有三種', `<div class="hp-three">
-<div><b>程式壞了</b><p>地圖沒變，結果不對。修程式、補強測試、案例補一步重現。</p></div>
-<div><b>案例過時</b><p>這次改的就是這件事，案例還寫舊的。AI 漏改，照新的改了再走。</p></div>
-<div><b>你要的不一樣</b><p>改地圖、寫決定，再改程式和案例。</p></div>
-</div><p class="hp-rule">案例的預期結果是你決定過的事：要改它，地圖裡它驗的那幾條一定先有改動。為了讓它過去改案例，產生器擋。</p>`)}
+<div class="hp-two">${hpCard('驗收沒過，只有三種', `${hpJudge}<p class="hp-rule">案例的預期結果是人決定過的事：要改它，系統架構裡它驗的那幾條一定先有改動。為了讓它過去改案例，產生器擋。</p>`)}
 ${hpCard('紅線', `<ul class="hp-lines">
-<li>地圖先改，程式後改；程式是對的、地圖寫錯了也一樣。</li>
+<li>系統架構先改，程式後改。程式是對的也一樣。</li>
 <li>不准為了讓案例過去改案例。</li>
 <li>先不上只給新功能。</li>
-<li>沒驗過的上不去；跳過只有人能跑。</li>
-<li>改雲端、還原只有人能跑；工具停下來等人，AI 不繞過。</li>
-<li>零真實資料；機密不進對話。</li>
+<li>待驗的功能不能上線。跳過關卡只有人能做。</li>
+<li>部署和還原只有人能跑。工具停下來等人時，AI 不繞過。</li>
+<li>不用真實資料。機密不進對話。</li>
 </ul>`)}
 </div>
 </div>
