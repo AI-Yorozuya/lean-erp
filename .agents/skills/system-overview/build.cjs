@@ -643,13 +643,16 @@ const lifeHtml = d => { let t = esc(d.life || ''); (d.states || []).slice().sort
 //   線上：哪一版、哪天上線。下一版：上線之後改了幾條功能、要上線還要驗幾條、改了什麼（照改動列，一句後面寫影響到哪幾條功能）
 const UNVER = ST.filter(st => !st.hold && chkOf(st).k !== 'ok');
 const HOLDS = ST.filter(st => st.hold);
-// 進度（2026-10-12 使用者定）：功能幾條、驗過、要驗（頁還沒做好的另外算）、先不上，加一條進度條。首頁和功能頁上面各一張，同一張
-const progOf = withInfer => { const n = ST.length, ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => !chkOf(st).built).length, need = UNVER.length - ui, hold = HOLDS.length;
-  const seg = (k, v, l) => v ? `<i class="pseg pseg-${k}" style="width:${(v / n * 100).toFixed(1)}%" title="${l} ${v}"></i>` : '';
-  const m = CERT.ask + CERT.ai + CERT.ok, segI = (k, v, l) => v ? `<i class="pseg pseg-${k}" style="width:${(v / m * 100).toFixed(1)}%" title="${l} ${v}"></i>` : '';
-  const infer = withInfer ? `<div class="pnums pnums2"><span>推論 <b>${m}</b> 項</span><span class="p-ask">${STATE.ask} <b>${CERT.ask}</b></span><span class="p-ai">${STATE.ai} <b>${CERT.ai}</b></span><span class="p-okc">${STATE.ok} <b>${CERT.ok}</b></span><span class="ppct">已確認 ${m ? Math.round(CERT.ok / m * 100) : 0}%</span></div><div class="pbar">${segI('okc', CERT.ok, STATE.ok)}${segI('ai', CERT.ai, STATE.ai)}${segI('ask', CERT.ask, STATE.ask)}</div>` : '';
-  return `<article class="card ovbox prog"><div class="ovbody"><div class="pnums"><span>功能 <b>${n}</b> 條</span><span class="p-ok">驗過 <b>${ok}</b></span><span class="p-need">要驗 <b>${need}</b></span>${ui ? `<span class="p-ui">還沒做好 <b>${ui}</b></span>` : ''}${hold ? `<span class="p-hold">先不上 <b>${hold}</b></span>` : ''}<span class="ppct">驗過 ${n ? Math.round(ok / n * 100) : 0}%</span></div><div class="pbar">${seg('ok', ok, '驗過')}${seg('need', need, '要驗')}${seg('ui', ui, '還沒做好')}${seg('hold', hold, '先不上')}</div>${infer}</div></article>`; };
-const PROG = progOf(false), PROG_FN = progOf(true);
+// 進度面板（2026-10-12 使用者定）：一個面板＝標題、幾／幾的大數字、進度條、圖例。
+//   驗收：功能幾條驗過（要驗、頁還沒做好、先不上各幾條）。推論：幾項已確認（三種狀態各幾項）。功能頁一張卡兩個面板並排；首頁只有驗收，放在「下一版」最上面
+const pgPanel = (title, big, total, unit, parts) => { const sum = parts.reduce((s, p) => s + p.n, 0) || 1;
+  return `<div class="pg"><div class="pgh"><span class="pgt">${title}</span><span class="pgn"><b>${big}</b><span class="pgs">/ ${total} ${unit}</span></span><span class="pgp">${Math.round(big / (total || 1) * 100)}%</span></div>
+<div class="pbar">${parts.filter(p => p.n).map(p => `<i class="pseg pseg-${p.k}" style="width:${(p.n / sum * 100).toFixed(1)}%" title="${p.l} ${p.n}"></i>`).join('')}</div>
+<div class="pgleg">${parts.filter(p => p.n || p.keep).map(p => `<span class="pgi${p.n ? '' : ' dim'}"><i class="pdot pseg-${p.k}"></i>${p.l}<b>${p.n}</b></span>`).join('')}</div></div>`; };
+const PG_CHECK = (() => { const ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => !chkOf(st).built).length;
+  return pgPanel('驗收', ok, ST.length, '條功能驗過', [{ k: 'ok', l: '驗過', n: ok, keep: true }, { k: 'need', l: '要驗', n: UNVER.length - ui, keep: true }, { k: 'ui', l: '頁還沒做好', n: ui }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
+const PG_INFER = pgPanel('推論', CERT.ok, CERT.ask + CERT.ai + CERT.ok, '項已確認', [{ k: 'okc', l: STATE.ok, n: CERT.ok, keep: true }, { k: 'ai', l: STATE.ai, n: CERT.ai, keep: true }, { k: 'ask', l: STATE.ask, n: CERT.ask, keep: true }]);
+const PROG_FN = `<article class="card ovbox pgcard"><div class="pg2">${PG_CHECK}${PG_INFER}</div></article>`;
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好驗過或拿掉
 const STALE_HOLD = BASEP ? HOLDS.filter(st => ((BASEP.json.stories || []).find(x => x.id === st.id) || {}).hold) : [];
 const CHANGED = BASEP ? ST.filter(st => sinceLive(st).length) : [];
@@ -709,6 +712,7 @@ const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.stories, c.story); r
 const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/mod/${esc(p.id)}">${esc(p.name)}</a>`));
 const liveCard = `<article class="card ovbox"><div class="ovbody"><p class="vline">${LIVE ? `線上：<b>${esc(LIVE.name)}</b>${LIVE.title && LIVE.title !== LIVE.name ? `<span>${esc(LIVE.title.startsWith(LIVE.name + ' ') ? LIVE.title.slice(LIVE.name.length).trim() : LIVE.title)}</span>` : ''}<small>${esc(LIVE.date)} 上線</small>` : '<b>還沒上線過</b>'}</p></div></article>`;
 const nextCard = `<article class="card ovbox"><h3>下一版</h3><div class="ovbody">
+<div class="pg1">${PG_CHECK}</div>
 ${LIVE ? `<p class="vstat">${CHANGED.length ? `上線之後改了 <b>${CHANGED.length}</b> 條功能` : '上線之後還沒改過'}</p>` : ''}
 <div class="vgo"><p class="vhint vhint-${UNVER.length ? 'need' : 'ok'}">${UNVER.length ? `要上線，還要驗 ${UNVER.length} 條` : '都驗過了，可以上線'}${HOLDS.length ? `<small>先不上 ${HOLDS.length} 條</small>` : ''}</p>${UNVER.some(st => casesOf(st).length) ? `<button type="button" class="ib" data-copy="${esc(VERIFY_TEXT)}">複製要驗的驗收案例</button>` : ''}</div>
 ${CHG.length ? `<h5>功能上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vfn"><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -726,7 +730,6 @@ if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st =>
 const modView = `<section class="view" data-view="mod" data-title="版本">
 <div class="ovwrap">
 ${liveCard}
-${PROG}
 ${nextCard}
 </div>
 </section>
@@ -1175,10 +1178,14 @@ main{flex:1;min-width:0;overflow:auto;padding:28px;background:var(--background);
 .tbl th{position:sticky;top:0;z-index:3;background:var(--table-head)}
 .tbl td .stk{position:sticky;top:calc(var(--thh, 40px) + 9px)}
 .view.fill>.relwrap{height:auto}.view.fill>.relwrap:not(.dim){flex:1;min-height:0}
-.view.fill>.card.blk{flex:none}.view.fill>.card.prog{flex:none;margin-bottom:16px}
-.prog .pnums{display:flex;align-items:baseline;gap:20px;margin:0 0 10px;font-size:14px}.pnums b{font-size:18px;font-weight:700}.p-ok b{color:var(--green)}.p-need b,.p-ui b{color:var(--orange)}.p-hold b{color:var(--muted-foreground)}.p-ask b{color:var(--destructive)}.p-ai b{color:var(--muted-foreground)}.p-okc b{color:var(--green)}.pnums2{margin-top:14px}.pseg-okc{background:var(--green)}.pseg-ai{background:var(--muted-foreground);opacity:.45}.pseg-ask{background:var(--destructive)}.ppct{margin-left:auto;font-size:13px;color:var(--muted-foreground)}
-.pbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--table-head)}.pseg{display:block;height:100%}.pseg-ok{background:var(--green)}.pseg-need{background:var(--orange)}.pseg-ui{background:var(--orange);opacity:.45}.pseg-hold{background:var(--muted-foreground);opacity:.4}
-
+.view.fill>.card.blk{flex:none}.view.fill>.card.pgcard{flex:none;margin-bottom:16px}
+.pg2{display:grid;grid-template-columns:1fr 1fr}.pg2>.pg{padding:18px 24px}.pg2>.pg+.pg{border-left:1px solid var(--border)}
+.pg1{margin:0 0 16px;padding:0 0 16px;border-bottom:1px solid var(--border)}
+.pgh{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}.pgt{font-size:13px;font-weight:600;color:var(--muted-foreground)}.pgn b{font-size:26px;font-weight:700;line-height:1}.pgs{margin-left:6px;font-size:13px;color:var(--muted-foreground)}.pgp{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted-foreground)}
+.pbar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--muted)}.pseg{display:block;height:100%}.pseg+.pseg{box-shadow:-1px 0 0 var(--card)}
+.pseg-ok,.pseg-okc{background:var(--green)}.pseg-need{background:var(--orange)}.pseg-ui{background:#c9b27a}.pseg-hold{background:#b9bec7}.pseg-ai{background:#a9aeb7}.pseg-ask{background:var(--destructive)}
+.pgleg{display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 0 0;font-size:13px}.pgi{display:inline-flex;align-items:center;gap:7px}.pgi b{font-weight:700}.pgi.dim{color:var(--muted-foreground)}.pdot{width:10px;height:10px;border-radius:50%;flex:none}
+@media (max-width:900px){.pg2{grid-template-columns:1fr}.pg2>.pg+.pg{border-left:0;border-top:1px solid var(--border)}}
 .view{width:100%}
 .h{font-size:12px;color:var(--muted-foreground);font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin:24px 0 6px}.view>.h:first-child{margin-top:0}
 .card{border:1px solid var(--card-border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow-sm)}
