@@ -621,11 +621,14 @@ const fnTabs = (st, own, secs) => { const items = fnTabItems(st, own), list = se
 ${list.map(([, rows], i) => `<div class="fpane" data-fpane="${i}"${i === def ? '' : ' hidden'}>${specTbl(rows)}<p class="fdone" hidden>這一頁都確認過了。</p></div>`).join('')}</div>`; };
 const AC_LABEL = { situation: '情況', action: '做什麼', result: '應該看到' };
 const fnDialog = st => { const vs = verOf(st.id), head = fnHead(st), ex = st.example, own = INF.find(r => r.code === st.id);
-  const acts = fnActs(st).filter(({ a }) => a.id && a.story === st.id).map(({ a, p }) => { const r = a.id ? INF.find(i => i.code === a.id) : null; const who = (a.roles || p.roles || dataRoles(dataById(p.data))).map(roleName).join('、'); const txt = `${r ? esc(r.text) : esc(a.label)}<small class="dim2">${esc(p.name)}・${esc(who)}能按${a.opens ? `・開${esc((pageById(a.opens) || {}).name || a.opens)}` : ''}</small>`; return r ? infRow(r, txt) : srcRow(txt); });
-  const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).map(r => infRow(r, `${esc(r.text)}${r.obj && r.obj.core ? '<span class="chip">一定不能錯</span>' : ''}`));
+  // 每個頁籤照狀態排：AI 自主推論在上，再 AI 有據推論，你已確認在下；同一種照原本的順序
+  const byState = (x, y) => STATE_ORD[x.state] - STATE_ORD[y.state];
+  const acts = fnActs(st).filter(({ a }) => a.id && a.story === st.id).map(({ a, p }) => ({ a, p, state: ((a.id && INF.find(i => i.code === a.id)) || { state: 'ok' }).state })).sort(byState).map(({ a, p }) => { const r = a.id ? INF.find(i => i.code === a.id) : null; const who = (a.roles || p.roles || dataRoles(dataById(p.data))).map(roleName).join('、'); const txt = `${r ? esc(r.text) : esc(a.label)}<small class="dim2">${esc(p.name)}・${esc(who)}能按${a.opens ? `・開${esc((pageById(a.opens) || {}).name || a.opens)}` : ''}</small>`; return r ? infRow(r, txt) : srcRow(txt); });
+  const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}${r.obj && r.obj.core ? '<span class="chip">一定不能錯</span>' : ''}`));
   const ownRow = own ? `<tr data-code="${esc(own.code)}"><td><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能<small class="dim2">${own.why ? esc(own.why) : ''}</small></td><td class="c-ops"><span class="qa" hidden></span>${rowBtns(own)}</td></tr>` : '';
-  const biz = [ownRow, ...ruleRows('業務邏輯')].filter(Boolean), perm = ruleRows('權限'), eng = ruleRows('工程做法');
-  const nums = INF.filter(r => r.st === st && r.num).map(r => infRow(r, esc(r.text)));
+  const bizItems = [own, ...INF.filter(r => r.st === st && r.kind === '業務邏輯')].filter(Boolean).sort(byState);
+  const biz = bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}${r.obj && r.obj.core ? '<span class="chip">一定不能錯</span>' : ''}`)), perm = ruleRows('權限'), eng = ruleRows('工程做法');
+  const nums = INF.filter(r => r.st === st && r.num).sort(byState).map(r => infRow(r, esc(r.text)));
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">功能 ${st.n}</h2>
 <dl class="dmeta"><dt>功能</dt><dd>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(storyText(st))}</dd><dt>資料</dt><dd>${fnDatas(st).map(d => `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`).join('、') || '<span class="none">—</span>'}</dd><dt>誰能做</dt><dd>${fnRoles(st).map(roleName).map(esc).join('、') || '<span class="none">—</span>'}</dd></dl>
