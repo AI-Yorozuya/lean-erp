@@ -269,9 +269,13 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
     if (noWhy(st)) dup.push(`功能 ${st.id} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); });
   { const sid = new Set((J.stories || []).map(x => x.id)), chk = (c, x) => { if (x && typeof x === 'object' && x.story && !sid.has(x.story)) dup.push(`${c} 的 story 寫 ${x.story}，沒有這個功能`); };
     (J.principles || []).forEach(x => chk(x.id, x)); (J.pages || []).forEach(x => chk(x.id, x)); (J.data || []).forEach(d => { chk(d.id, d); (d.fields || []).forEach(f => chk(`${d.id}.${f && f.id}`, f)); }); }
-  // 功能名不能跟狀態同名：狀態是資料停在哪個階段，功能是人做了什麼（「客戶說好」當功能名就是這樣來的）
-  { const stNames = new Set((J.data || []).flatMap(d => (d.states || []).map(o => o.text)));
-    (J.stories || []).forEach(st => { if (st.name && stNames.has(st.name)) dup.push(`功能 ${st.id} 的名稱「${st.name}」跟一個狀態同名：寫成角色做的動作（例「確認成交」），狀態名是階段`); }); }
+  // 一件事一個詞（2026-10-12 使用者定）：按鈕名就是動詞（停售、離職、成交、核銷），不寫「改成 X」「標成 X」、不帶括號說明（條件寫在規則或 lock）。
+  //   轉到某個狀態的按鈕，名字就用那個狀態的詞（去掉「已」：已核銷 → 核銷）；轉回第一個狀態的（復職、改了成交過的單再儲存）自己取詞
+  { const BAD = /改成|標成|變成|[（()]/, verb = s => String(s || '').replace(/^已/, '');
+    (J.stories || []).forEach(st => { if (BAD.test(st.name || '')) dup.push(`功能 ${st.id} 的名稱「${st.name}」：動作就寫動詞（停售、離職、成交），不寫「改成」「標成」、不帶括號`); });
+    (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object') return; if (BAD.test(a.label || '')) { dup.push(`頁 ${p.id} 的按鈕「${a.label}」：按鈕名只寫動詞加受詞，不寫「改成」「標成」、不帶括號（條件寫在規則或 lock）`); return; }
+      (a.turns || []).forEach(t => { const did = t.data || p.data; if (did !== p.data || !t.from || t.from === t.to) return; const sts = ((J.data || []).find(x => x.id === did) || {}).states || []; if (!sts.length || sts[0].id === t.to) return;
+        const o = sts.find(o => o.id === t.to); if (!o) return; const v = verb(o.text); if (!String(a.label).startsWith(v)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」轉到「${o.text}」：按鈕名用那個狀態的詞，「${v}」開頭`); }); })); }
   // 系統總覽：每種資料歸得到；被選來用的要有功能維護它；主要資料要有 life（一句白話：從開始到結束經過什麼）
   (J.data || []).forEach(d => { const k = DCLASS[d.id], pgs = (J.pages || []).filter(p => p.data === d.id).map(p => p.id), used = (J.stories || []).some(st => (st.pages || []).some(id => pgs.includes(id)));
     if (k === 'main' && !String(d.life || '').trim()) dup.push(`資料 ${d.id} 是主要資料，要寫 life：一句白話講它從開始到結束經過哪些動作`);
@@ -351,7 +355,7 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
       (APP.files[pid] || []).forEach(f => { const r = APP.routes[f]; if (r && navTo.has(r)) dup.push(`功能 ${st.id} 先不上，但它的「${p.name}」（${r}）還在側欄：從 AppShell.vue 拿掉`); }); })); }
   // 一條功能一個動作：資料的新增、修改、刪除一條；改狀態（停用也算）、產生別的資料的動作各自一條。同一條功能不能同時有建立的鈕和動作的鈕
   { const by = {}; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.story) return; const ts = a.turns || [], k = by[a.story] = by[a.story] || { make: [], act: [] };
-      if (ts.some(t => !t.from)) k.make.push(a.label); if (ts.some(t => t.from && t.from !== t.to) || (a.makes || []).length) k.act.push(a.label); }));
+      if (ts.some(t => !t.from)) k.make.push(a.label); else if (ts.some(t => t.from && t.from !== t.to) || (a.makes || []).length) k.act.push(a.label); }));
     Object.entries(by).forEach(([id, k]) => { if (k.make.length && k.act.length) dup.push(`功能 ${id} 同時有建立的鈕（${k.make.join('、')}）和動作的鈕（${k.act.join('、')}）：改狀態、產生別的資料的動作各自一條功能`); }); }
   (J.numbers || []).forEach(x => { if (x.story && !(J.stories || []).some(st => st.id === x.story)) dup.push(`numbers 的 ${x.id} 的 story 寫 ${x.story}，沒有這個功能`); });
   // 頁面對到程式：做好了或只有畫面的頁，lean-admin 裡要找得到寫了它 id 的檔
@@ -491,7 +495,8 @@ const roleIdx = id => { const i = J.roles.findIndex(r => r.id === id); return i 
 // 功能屬於哪種資料：自己寫了 data 就照寫的；沒寫就看它用到的第一個列表頁或詳細頁管哪種資料
 const storyData = st => dataById(st.data) || (() => { const ps = storyPages(st), p = ps.find(x => x.kind !== 'widget') || ps[0]; return (p && dataById(p.data)) || J.data[0]; })();
 // 功能的順序（也是編號）：照系統總覽，資料照輕重排；同一種資料先建立和修改，再動作（會改狀態或只產生紀錄的）
-const isActStory = st => bizActs().some(({ a }) => a.story === st.id && ((a.turns || []).some(t => t.from && t.from !== t.to) || ((a.makes || []).length && !(a.turns || []).some(t => !t.from))));
+// 有建立鈕的（turns 沒有 from）就是建立那條，它順便轉的狀態不算
+const isActStory = st => !bizActs().some(({ a }) => a.story === st.id && (a.turns || []).some(t => !t.from)) && bizActs().some(({ a }) => a.story === st.id && ((a.turns || []).some(t => t.from && t.from !== t.to) || (a.makes || []).length));
 const ST = J.stories.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(storyData(a.st)) - DATA_ORDER.indexOf(storyData(b.st))) || ((isActStory(a.st) ? 1 : 0) - (isActStory(b.st) ? 1 : 0)) || (roleIdx(a.st.role) - roleIdx(b.st.role)) || (a.i - b.i)).map(x => x.st);
 ST.forEach((st, i) => { st.n = i + 1; });
 // ── 驗收：一條功能只有驗過、沒驗過；人決定這一版先不給人用的，寫先不上（hold）──
@@ -638,6 +643,10 @@ const lifeHtml = d => { let t = esc(d.life || ''); (d.states || []).slice().sort
 //   線上：哪一版、哪天上線。下一版：上線之後改了幾條功能、要上線還要驗幾條、改了什麼（照改動列，一句後面寫影響到哪幾條功能）
 const UNVER = ST.filter(st => !st.hold && chkOf(st).k !== 'ok');
 const HOLDS = ST.filter(st => st.hold);
+// 進度（2026-10-12 使用者定）：功能幾條、驗過、要驗（頁還沒做好的另外算）、先不上，加一條進度條。首頁和功能頁上面各一張，同一張
+const PROG = (() => { const n = ST.length, ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => !chkOf(st).built).length, need = UNVER.length - ui, hold = HOLDS.length;
+  const seg = (k, v, l) => v ? `<i class="pseg pseg-${k}" style="width:${(v / n * 100).toFixed(1)}%" title="${l} ${v}"></i>` : '';
+  return `<article class="card ovbox prog"><div class="ovbody"><div class="pnums"><span>功能 <b>${n}</b> 條</span><span class="p-ok">驗過 <b>${ok}</b></span><span class="p-need">要驗 <b>${need}</b></span>${ui ? `<span class="p-ui">還沒做好 <b>${ui}</b></span>` : ''}${hold ? `<span class="p-hold">先不上 <b>${hold}</b></span>` : ''}<span class="ppct">驗過 ${n ? Math.round(ok / n * 100) : 0}%</span></div><div class="pbar">${seg('ok', ok, '驗過')}${seg('need', need, '要驗')}${seg('ui', ui, '還沒做好')}${seg('hold', hold, '先不上')}</div></div></article>`; })();
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好驗過或拿掉
 const STALE_HOLD = BASEP ? HOLDS.filter(st => ((BASEP.json.stories || []).find(x => x.id === st.id) || {}).hold) : [];
 const CHANGED = BASEP ? ST.filter(st => sinceLive(st).length) : [];
@@ -714,6 +723,7 @@ if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st =>
 const modView = `<section class="view" data-view="mod" data-title="版本">
 <div class="ovwrap">
 ${liveCard}
+${PROG}
 ${nextCard}
 </div>
 </section>
@@ -983,6 +993,7 @@ const cntOf = (st, k) => INF.filter(r => r.st === st && r.ans && r.state === k).
 // 排法跟系統總覽一樣（ST 的順序）：同一種資料連在一起，第一列的資料格合併整組
 const iRows = ST.map((st, i) => { const d = storyData(st); if (i && storyData(ST[i - 1]) === d) return fnRow(st, 0); let n = 0; while (ST[i + n] && storyData(ST[i + n]) === d) n++; return fnRow(st, n); }).join('\n') + '\n' + orphRow;
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
+${PROG}
 <div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div></div>
 <div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-dat"><col class="c-fn2"><col class="c-say"><col class="c-stage"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
@@ -1161,7 +1172,9 @@ main{flex:1;min-width:0;overflow:auto;padding:28px;background:var(--background);
 .tbl th{position:sticky;top:0;z-index:3;background:var(--table-head)}
 .tbl td .stk{position:sticky;top:calc(var(--thh, 40px) + 9px)}
 .view.fill>.relwrap{height:auto}.view.fill>.relwrap:not(.dim){flex:1;min-height:0}
-.view.fill>.card.blk{flex:none}
+.view.fill>.card.blk{flex:none}.view.fill>.card.prog{flex:none;margin-bottom:16px}
+.prog .pnums{display:flex;align-items:baseline;gap:20px;margin:0 0 10px;font-size:14px}.pnums b{font-size:18px;font-weight:700}.p-ok b{color:var(--green)}.p-need b,.p-ui b{color:var(--orange)}.p-hold b{color:var(--muted-foreground)}.ppct{margin-left:auto;font-size:13px;color:var(--muted-foreground)}
+.pbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--table-head)}.pseg{display:block;height:100%}.pseg-ok{background:var(--green)}.pseg-need{background:var(--orange)}.pseg-ui{background:var(--orange);opacity:.45}.pseg-hold{background:var(--muted-foreground);opacity:.4}
 
 .view{width:100%}
 .h{font-size:12px;color:var(--muted-foreground);font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin:24px 0 6px}.view>.h:first-child{margin-top:0}
@@ -1231,7 +1244,6 @@ tr.hit td{background:#fff7ed}
 .card.certc{flex:none;padding:18px var(--spacing-card);margin:0 0 12px}
 .certrow{display:flex;align-items:center;gap:32px;flex-wrap:wrap}
 .certp{flex:1;min-width:280px}.certp h3{margin:10px 0 2px;font-size:16px;font-weight:600}.certp small{font-size:13px;color:var(--muted-foreground)}
-.pbar{height:20px;border-radius:999px;background:var(--muted);overflow:hidden}.pbar i{display:flex;align-items:center;justify-content:flex-end;height:100%;min-width:44px;padding-right:8px;border-radius:999px;background:var(--green)}.pbar b{font-size:12px;font-weight:600;color:#fff;font-style:normal}
 .certn2{display:flex}.cn{display:flex;flex-direction:column;align-items:flex-end;padding:0 28px;border-left:1px solid var(--border)}.cn:last-child{padding-right:4px}.cn b{font-size:13px;font-weight:600;color:var(--muted-foreground)}.cn h2{margin:2px 0 0;font-size:28px;line-height:1.1;font-weight:700}.cn h2.hot{color:var(--destructive)}.cn small{font-size:12px;color:var(--muted-foreground);white-space:nowrap}
 .card.qcard{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}.qcard>.tabs{flex:none;margin:0;gap:0;overflow-x:auto;scrollbar-width:none}
 .tab .pill{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:rgb(160 58 46/.1);color:var(--destructive);font-size:11px;font-weight:600;line-height:1}.tab.on .pill{background:var(--destructive);color:#fff}
