@@ -135,8 +135,8 @@ const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap
       [...(pageKids[id] || [])].forEach(f => { P['畫面:' + f] = [hsh(F[f]), `〈${nm}〉的畫面`]; }); });
     Object.entries(regs).forEach(([f, r]) => { const by = {};
       r.regions.forEach(g => { if (!(g.kind === '功能' ? g.ids.includes(st.id) : g.ids.some(x => dids.has(x)))) return; const k = `程式:${f}:${g.kind}:${g.ids.join(',')}`; (by[k] = by[k] || { g, t: [] }).t.push(g.text); });
-      // 標籤只寫畫面或後端：人看「後端改了」就夠，哪個檔問 AI
-      Object.entries(by).forEach(([k, { t }]) => { P[k] = [hsh(t.join('\n')), f.startsWith('apps/lean-backend/') ? '後端' : '畫面']; }); });
+      // 分區段的檔（後端、api/index.js 這段畫面跟後端接的地方）都算後端：人看「後端改了」就夠，哪個檔問 AI
+      Object.entries(by).forEach(([k, { t }]) => { P[k] = [hsh(t.join('\n')), '後端']; }); });
     S[st.id] = P; });
   // 共用的：沒歸到任何一頁的前端檔、分區段檔的檔頭、沒有標記的後端檔
   const kids = new Set(Object.values(pageKids).flatMap(s => [...s]));
@@ -632,26 +632,30 @@ const caseText = (c, k) => { const pg = pageById(c.page), url = pageUrl(pg), ste
   return [`${k + 1}. ${c.title}`, `   用誰的帳號：${verifier(byId(J.stories, c.story))}`, `   去哪一頁：${pg.name}${url ? ' ' + url : ''}`, `   先準備：${c.given}`, `   做什麼：${steps.map((x, i) => (steps.length > 1 ? `(${i + 1}) ` : '') + x).join(' ')}`, `   應該看到：${c.expect}`, '   結果：'].join('\n'); };
 const fnCasesText = st => `功能 ${st.n}〈${fnLabel(st)}〉\n${casesOf(st).map(caseText).join('\n')}`;
 const VERIFY_TEXT = `驗收（每一則的結果寫「對」，或「不對：哪裡不對」）：\n\n${UNVER.filter(st => casesOf(st).length).map(fnCasesText).join('\n\n')}`;
-// 改了什麼：照改動列，同一句只寫一次，後面條列影響到的功能和頁面（點了開那條功能的驗收頁籤、那一頁）。共用的程式也列（不自動變回沒驗過，人看了決定要不要驗）
-//   頁面怎麼算：改的是某一頁（按鈕、畫面）就是那一頁；改的是某種資料的欄位、規則、數值，就是受影響的功能裡顯示那種資料的頁；其他的（後端、說法）是受影響功能的頁
-const CHG_ORD = ['新功能', '功能的說法改了', '多了', '少了', '不再', '新規則', '拿掉規則', '規則改了', '數值', '後端改了', '畫面改了', '共用'];
-const chgRank = s => { const i = CHG_ORD.findIndex(p => s.startsWith(p)); return i < 0 ? (/的畫面改了$/.test(s) ? CHG_ORD.indexOf('畫面改了') : 2.5) : i; };
+// 改了什麼分兩張表（使用者 2026-10-12 定）：
+//   功能上的改動：照改動列，同一句只寫一次，後面條列影響的功能和頁面（點了開那條功能的驗收頁籤、那一頁）
+//   畫面上的改動：照頁列，告訴人這次哪些畫面要去重看一下（頁的程式改了、頁用的共用元件改了），附「打開」真的系統那一頁
+//   兩種都照樣讓功能變回沒驗過（共用的程式除外）：前端程式裡也有邏輯，產生器分不出改的是長相還是邏輯
+//   功能上的頁面怎麼算：改的是某一頁的按鈕、誰能用就是那一頁；某種資料的欄位、規則、數值就是受影響功能裡顯示那種資料的頁；其他的是受影響功能的列表頁、詳細頁、報表頁
+const CHG_ORD = ['新功能', '功能的說法改了', '多了', '少了', '不再', '新規則', '拿掉規則', '規則改了', '數值', '後端改了', '共用'];
+const chgRank = s => { const i = CHG_ORD.findIndex(p => s.startsWith(p)); return i < 0 ? 2.5 : i; };
 const stPgs = st => storyPages(st), stMain = st => storyPages(st).filter(p => p.kind !== 'widget');
 const pgsOfData = (st, did) => { const ps = stPgs(st).filter(p => p.data === did); return ps.length ? ps : stMain(st); };
 const dataOfItem = it => { const from = R => it.pre === '規則' ? ((R.principles || []).find(p => p.id === it.id) || {}).data : ((R.numbers || []).find(x => x.id === it.id) || {}).data; return from(J) || (BASEP ? from(BASEP.json) : null); };
 const pagesOfItem = (it, st) => { if (it.pre === '頁') return [pageById(it.id)].filter(Boolean);
-  if (it.pre === '畫面') { const ids = NOWP.filePages[it.id] || (BASEP && BASEP.filePages[it.id]) || []; const ps = stPgs(st).filter(p => ids.includes(p.id)); return ps.length ? ps : stMain(st); }
   if (it.pre === '欄位' || it.pre === '資料') return pgsOfData(st, it.id.split('.')[0]);
   if (it.pre === '規則' || it.pre === '數值') { const d = dataOfItem(it); return d ? pgsOfData(st, d) : stMain(st); }
   return stMain(st); };
+const SHARED_CHG = BASEP ? [...new Set([...Object.keys(BASEP.shared), ...Object.keys(NOWP.shared)])].filter(f => BASEP.shared[f] !== NOWP.shared[f]) : [];
 const CHG = (() => { const m = new Map(), add = (s, st, pgs) => { if (!m.has(s)) m.set(s, { sts: new Set(), pgs: new Set() }); const x = m.get(s); if (st) x.sts.add(st); (pgs || []).forEach(p => x.pgs.add(p)); };
-  CHANGED.forEach(st => diffItems(BASEP.S[st.id], NOWP.S[st.id]).forEach(it => add(it.s, st, pagesOfItem(it, st))));
-  if (BASEP) [...new Set([...Object.keys(BASEP.shared), ...Object.keys(NOWP.shared)])].filter(f => BASEP.shared[f] !== NOWP.shared[f]).forEach(f => {
-    const fe = f.startsWith('apps/lean-admin/'), s = fe ? `共用的畫面程式改了（${path.posix.basename(f).replace(/\.(vue|js)$/, '')}）` : '共用的後端程式改了';
-    const users = fe ? ST.filter(st => (st.pages || []).some(p => (NOWP.usedBy[f] || []).includes(p))) : regionFile(f) ? ST.filter(st => Object.keys(NOWP.S[st.id] || {}).some(k => k.startsWith(`程式:${f}:`))) : ST;
-    if (!users.length) add(s, null, []);
-    users.forEach(st => add(s, st, fe ? stPgs(st).filter(p => (NOWP.usedBy[f] || []).includes(p.id)) : stMain(st))); });
+  CHANGED.forEach(st => diffItems(BASEP.S[st.id], NOWP.S[st.id]).forEach(it => { if (it.pre !== '畫面') add(it.s, st, pagesOfItem(it, st)); }));
+  SHARED_CHG.filter(f => !f.startsWith('apps/lean-admin/') || regionFile(f)).forEach(f => { const users = regionFile(f) ? ST.filter(st => Object.keys(NOWP.S[st.id] || {}).some(k => k.startsWith(`程式:${f}:`))) : ST;
+    if (!users.length) add('共用的後端程式改了', null, []); users.forEach(st => add('共用的後端程式改了', st, stMain(st))); });
   return [...m.entries()].map(([s, x]) => ({ s, sts: [...x.sts].sort((a, b) => a.n - b.n), pgs: J.pages.filter(p => x.pgs.has(p)) })).sort((a, b) => chgRank(a.s) - chgRank(b.s)); })();
+const SCREENS = (() => { const m = new Map(), add = (pid, why) => { const p = pageById(pid); if (!p) return; if (!m.has(p)) m.set(p, new Set()); m.get(p).add(why); };
+  CHANGED.forEach(st => diffItems(BASEP.S[st.id], NOWP.S[st.id]).forEach(it => { if (it.pre === '畫面') [...new Set([...(NOWP.filePages[it.id] || []), ...((BASEP && BASEP.filePages[it.id]) || [])])].forEach(pid => add(pid, '這一頁的畫面改了')); }));
+  SHARED_CHG.filter(f => f.startsWith('apps/lean-admin/') && !regionFile(f)).forEach(f => (NOWP.usedBy[f] || []).forEach(pid => add(pid, `共用元件〈${path.posix.basename(f).replace(/\.(vue|js)$/, '')}〉改了`)));
+  return J.pages.filter(p => m.has(p)).map(p => ({ p, why: [...m.get(p)] })); })();
 const ulOf = items => items.length ? `<ul class="vul">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="none">—</span>';
 const chgFns = sts => sts.length === ST.length ? ulOf(['全部功能']) : ulOf(sts.map(st => `<a class="ovlk" href="#/mod/${esc(st.id)}/check">功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`));
 const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/mod/${esc(p.id)}">${esc(p.name)}</a>`));
@@ -659,7 +663,8 @@ const liveCard = `<article class="card ovbox"><div class="ovbody"><p class="vlin
 const nextCard = `<article class="card ovbox"><h3>下一版</h3><div class="ovbody">
 ${LIVE ? `<p class="vstat">${CHANGED.length ? `上線之後改了 <b>${CHANGED.length}</b> 條功能` : '上線之後還沒改過'}</p>` : ''}
 <div class="vgo"><p class="vhint vhint-${UNVER.length ? 'need' : 'ok'}">${UNVER.length ? `要上線，還要驗 ${UNVER.length} 條` : '都驗過了，可以上線'}${HOLDS.length ? `<small>先不上 ${HOLDS.length} 條</small>` : ''}</p>${UNVER.some(st => casesOf(st).length) ? `<button type="button" class="ib" data-copy="${esc(VERIFY_TEXT)}">複製要驗的驗收案例</button>` : ''}</div>
-${CHG.length ? `<h5>改了什麼</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vfn"><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>影響的功能</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgFns(x.sts)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+${CHG.length ? `<h5>功能上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vfn"><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>影響的功能</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgFns(x.sts)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+${SCREENS.length ? `<h5>畫面上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col class="c-vsc"><col></colgroup><thead><tr><th>要重看的頁面</th><th>改了什麼</th></tr></thead><tbody>${SCREENS.map(x => `<tr><td><a class="ovlk" href="#/mod/${esc(x.p.id)}">${esc(x.p.name)}</a>${openLink(x.p, '打開') ? `　${openLink(x.p, '打開')}` : ''}</td><td>${ulOf(x.why.map(esc))}</td></tr>`).join('')}</tbody></table></div>` : ''}
 </div></article>`;
 // --gate：上線關卡。每條功能都驗過，或標了先不上；沒驗過的擋下來。不出頁
 // --notes：這一版的版本說明（./ops deploy 寫進 tag）：上線之後改到、這一版真的上線的功能（先不上的不算）。不出頁
@@ -668,7 +673,7 @@ if (OPT.gate) {
   if (UNVER.length) { console.log('上線關卡沒過：'); UNVER.forEach(st => { const c = chkOf(st); console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉沒驗過：${!c.built ? '頁還沒做好，做好再驗，或標成先不上' : !casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗過之後改了：' + c.since.join('；') : '還沒驗過'}`); }); process.exit(1); }
   console.log(`上線關卡過了：這一版上線 ${SHIP.length} 條功能${HOLDS.length ? `，先不上 ${HOLDS.length} 條` : ''}`); process.exit(0); }
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
-  const shared = CHG.filter(x => x.s.startsWith('共用')).map(x => x.s); if (shared.length) console.log(shared.join('\n'));
+  const shared = [...CHG.filter(x => x.s.startsWith('共用')).map(x => x.s), ...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
   console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }
 const modView = `<section class="view" data-view="mod" data-title="版本">
 <div class="ovwrap">
@@ -1050,7 +1055,7 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .vstat{margin:0 0 12px;font-size:14px}.vstat b{font-size:16px}
 .vgo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.vgo .ib{margin-left:auto}
 .vhint{margin:0;padding:8px 14px;border-radius:var(--r-md);font-size:14px;font-weight:600}.vhint small{margin-left:10px;font-size:13px;font-weight:400;color:var(--muted-foreground)}.vhint-need{background:#f7f1e3;color:var(--orange)}.vhint-ok{background:#e6f2ec;color:var(--green)}
-.vtw{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.vchg{border:0;min-width:0}.vchg tr:last-child td{border-bottom:0}.vchg td{font-size:13.5px}.vchg td:last-child{border-right:0;color:var(--muted-foreground)}col.c-vfn{width:280px}col.c-vpg{width:200px}.vul{margin:0;padding-left:16px}.vul li{margin:0 0 2px}.vchg td{color:var(--foreground)!important;vertical-align:top}
+.vtw{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.vchg{border:0;min-width:0}.vchg tr:last-child td{border-bottom:0}.vchg td{font-size:13.5px}.vchg td:last-child{border-right:0;color:var(--muted-foreground)}col.c-vfn{width:280px}col.c-vpg{width:200px}col.c-vsc{width:260px}.vul{margin:0;padding-left:16px}.vul li{margin:0 0 2px}.vchg td{color:var(--foreground)!important;vertical-align:top}
 .ovst{font-size:13px}.ovst-no{color:var(--orange);font-weight:600}.ovst-hold{color:var(--muted-foreground)}
 .fseg[hidden]{display:none!important}.fcheck{padding:14px 16px}.fcheck>.idl{margin:0 0 14px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px;line-height:1.65}.fcheck>.idl dt{color:var(--muted-foreground);white-space:nowrap}.fcheck>.idl dd{margin:0}
 .lifegrid{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 16px}.lifegrid .ovlife{border-bottom:0}
