@@ -481,7 +481,7 @@ const storyState = st => st.checked ? ['done', '驗收過' + (st.checked === tru
 // 功能的狀態 chip：全站只有推論管理那三種（在推論管理的模型算好後才用得到）
 const ruleChip = id => { const r = INF.find(x => x.code === id); return r ? `<span class="qst st-${r.state}">${STATE[r.state]}</span>` : ''; };
 const fnState = st => { if (st.checked) return 'ok'; const ks = INF.filter(r => r.st === st && r.ans).map(r => r.state); return ks.includes('ask') ? 'ask' : ks.includes('ai') ? 'ai' : 'ok'; };
-// 功能沒有自己的狀態：它旁邊只寫還有幾項 AI 自主推論（底下的項目各自有狀態）
+// 功能沒有自己的狀態：它旁邊只寫還有幾項 AI 模糊推論（底下的項目各自有狀態）
 const askN = st => INF.filter(r => r.st === st && r.ans && r.state === 'ask' && !r.eng && !r.num).length;
 const fnChip = st => { const n = askN(st); return n ? `<small class="fnask">要問你 ${n} 件</small>` : ''; };
 const storyRules = st => J.principles.filter(p => p.story === st.id);
@@ -577,15 +577,15 @@ let todoSecs;
   const cnt = {}; todoSecs.forEach(sec => sec.items.forEach(r => { const k = r.num ? '數值' : r.st ? String(r.st.n) : '其他'; cnt[k] = (cnt[k] || 0) + 1; r.no = `${k}-${cnt[k]}`; })); }
 const todoMust = todoSecs[0].items.filter(r => !r.num).length;
 // ── 三種狀態（2026-10-08 使用者定名）：
-//   AI 自主推論：沒有你的話可依據，AI 自己做主的。沒把握的推論（你沒提、AI 用常識補的，或兩個做法都說得通）、工程決定、它不編的數值。
+//   AI 模糊推論：沒有你的話可依據，AI 自己做主的。沒把握的推論（你沒提、AI 用常識補的，或兩個做法都說得通）、工程決定、它不編的數值。
 //     業務邏輯一律問人，影響大的先問；工程決定不問，人看一遍說正確或換做法；人說「先做」就照它的做
 //   AI 有據推論：從你講過的話、原型上看得到的直接推出來（sure＝有把握）。功能做出來，人照驗收做一次
 //   你已確認：人講的、人決定的、人走過那個功能之後上面 AI 推的（寫回時 ai → dec）
 //   狀態不存 json，從 mark、sure、功能的 checked 算出來。影響大小只管順序，不管要不要問 ──
-const STATE = { ask: 'AI 自主推論', ai: 'AI 有據推論', ok: '已確認' };
+const STATE = { ask: 'AI 模糊推論', ai: 'AI 有據推論', ok: '已確認' };
 const ORIGIN = { src: '人講的', dec: '人決定的', tried: '驗收過的' };
 const INF = [];
-// 狀態：數值一律 AI 自主推論；你講的、你決定的＝你已確認；AI 推的、AI 定的，它的功能人走過＝你已確認；工程決定和沒把握的＝AI 自主推論，其餘 AI 有據推論
+// 狀態：數值一律 AI 模糊推論；你講的、你決定的＝你已確認；AI 推的、AI 定的，它的功能人走過＝你已確認；工程決定和沒把握的＝AI 模糊推論，其餘 AI 有據推論
 // 功能、原則沒寫 sure 就當沒把握（skill 定的）；資料、欄位、頁、按鈕是跟著功能的東西，寫了「沒把握」才算
 const SENT = ['功能', '業務邏輯', '工程做法', '權限'];
 // 資料、欄位、頁是功能的連帶物：有標記、看得到為什麼這樣推，但不單獨答、不算進數字；那個功能驗收正確時一起變你已確認
@@ -611,12 +611,12 @@ J.pages.forEach(p => { const d = dataById(p.data);
 J.principles.forEach(p => pushInf(p, { kind: ruleKind(p), d: p.data ? byId(J.data, p.data) : null, name: '', text: p.text, code: p.id, href: p.data ? `#/data/${p.data}` : '#/mod' }));
 (J.numbers || []).forEach(x => { const d = x.data ? byId(J.data, x.data) : null, st = (x.story && byId(J.stories, x.story)) || J.stories.find(s => J.principles.some(p => p.story === s.id && p.data === x.data)) || null;
   pushInf(x, { kind: '數值', st, d, name: '', text: x.text, code: x.id, href: d ? `#/data/${d.id}` : '#/mod', num: true }); });
-// 照功能分段（功能是人的概念層），段裡 AI 自主推論的在前，再照東西的種類；沒掛功能的最後一段「整套系統」。編號「功能序-項」
+// 照功能分段（功能是人的概念層），段裡 AI 模糊推論的在前，再照東西的種類；沒掛功能的最後一段「整套系統」。編號「功能序-項」
 const STATE_ORD = { ask: 0, ai: 1, ok: 2 };
 const INF_BY_ST = [...ST, null].map(st => ({ st, rows: INF.filter(r => (r.st || null) === st).sort((a, b) => (STATE_ORD[a.state] - STATE_ORD[b.state]) || (KIND_ORD.indexOf(a.kind) - KIND_ORD.indexOf(b.kind)) || ((b.heavy ? 1 : 0) - (a.heavy ? 1 : 0))) })).filter(g => g.st || g.rows.length);
 const INF_ORDER = INF_BY_ST.flatMap(g => g.rows).filter(r => r.ans); INF_ORDER.forEach((r, i) => { r.no = String(i + 1); });
 const nState = k => INF.filter(r => r.ans && r.state === k).length;
-// 最需要人看的是 AI 自主推論：側欄和首頁的數字就是它
+// 最需要人看的是 AI 模糊推論：側欄和首頁的數字就是它
 const WAITF = INF.filter(r => r.ans && r.state === 'ask' && !r.eng && !r.num).length;
 const CERT = { ok: nState('ok'), ai: nState('ai'), ask: nState('ask') };
 // 網頁上不出現 AI 用的分類（資料輕重、種類、頁型、影響大小），不放說明小字。
@@ -914,7 +914,7 @@ const fnRoles = st => { const rs = new Set(); storyPages(st).filter(p => p.kind 
 const infRow = (r, text) => `<tr data-open="${esc(r.code)}" data-code="${esc(r.code)}" data-say="${esc(r.text)}"><td><span class="qst st-${r.state}">${STATE[r.state]}</span></td><td>${text}</td><td class="c-ops">${askRow(r)}</td></tr>`;
 const srcRow = (text, say) => `<tr data-say="${esc(say || '')}"><td>${srcChip}<small class="dim2">${ORIGIN.src}</small></td><td>${text}</td><td class="c-ops"></td></tr>`;
 const specTbl = rows => `<table class="dtbl"><colgroup><col class="c-st"><col><col class="c-ans2"></colgroup><thead><tr><th>狀態</th><th>內容</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
-// 功能對話框的頁籤：每個頁籤是一種項目；數字是那一頁還有幾項 AI 自主推論
+// 功能對話框的頁籤：每個頁籤是一種項目；數字是那一頁還有幾項 AI 模糊推論
 const fnTabItems = (st, own) => ({ '頁面動作': INF.filter(r => r.st === st && r.kind === '頁面動作'), '業務邏輯': [own, ...INF.filter(r => r.st === st && r.kind === '業務邏輯')].filter(Boolean), '權限': INF.filter(r => r.st === st && r.kind === '權限'), '工程做法': INF.filter(r => r.st === st && r.kind === '工程做法'), '數值': INF.filter(r => r.st === st && r.num) });
 // 這一頁的事問誰：頁面動作問做這個功能的人（功能的 role）；業務邏輯問做這件事的人，最後拍板的人定；權限問拍板的人；數值問寫了 ask 的人；工程做法是 AI 定的
 const askWho = (st, t) => { const doers = st.role && st.role !== 'system' ? [roleName(st.role)] : fnRoles(st).map(roleName), dec = DECIDER.map(r => r.name), u = a => [...new Set(a)].join('、');
@@ -937,7 +937,7 @@ const fnTabs = (st, own, secs) => { const items = fnTabItems(st, own), list = se
 ${[...list, ['驗收']].map(([t], i) => fask(t, i)).join('')}
 ${list.map(([, rows], i) => `<div class="fpane" data-fpane="${i}"${i === def ? '' : ' hidden'}>${specTbl(rows)}<p class="fdone" hidden>這一頁都確認過了。</p></div>`).join('')}<div class="fpane" data-fpane="${ck}"${ck === def ? '' : ' hidden'}>${checkPane(st)}</div></div>`; };
 const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code === st.id);
-  // 每個頁籤照狀態排：AI 自主推論在上，再 AI 有據推論，你已確認在下；同一種照原本的順序
+  // 每個頁籤照狀態排：AI 模糊推論在上，再 AI 有據推論，你已確認在下；同一種照原本的順序
   const byState = (x, y) => STATE_ORD[x.state] - STATE_ORD[y.state];
   const acts = fnActs(st).filter(({ a }) => a.id && a.story === st.id).map(({ a, p }) => ({ a, p, state: ((a.id && INF.find(i => i.code === a.id)) || { state: 'ok' }).state })).sort(byState).map(({ a, p }) => { const r = a.id ? INF.find(i => i.code === a.id) : null; const who = (a.roles || p.roles || dataRoles(dataById(p.data))).map(roleName).join('、'); const txt = `${r ? esc(r.text) : esc(a.label)}<small class="dim2">${esc(p.name)}・${esc(who)}能按${a.opens ? `・開${esc((pageById(a.opens) || {}).name || a.opens)}` : ''}</small>`; return r ? infRow(r, txt) : srcRow(txt, a.label); });
   const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`));
@@ -1560,7 +1560,7 @@ ${J.pages.map(pageDialog).join('\n')}
 const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);
 fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
-console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 自主推論：${CERT.ask} 項（工程決定 ${INF.filter(r => r.eng && r.state === 'ask').length} 項、數值 ${todoNums.length} 個）；AI 有據推論：${CERT.ai} 項；已確認：${CERT.ok} 項`);
+console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 模糊推論：${CERT.ask} 項（工程決定 ${INF.filter(r => r.eng && r.state === 'ask').length} 項、數值 ${todoNums.length} 個）；AI 有據推論：${CERT.ai} 項；已確認：${CERT.ok} 項`);
 console.log(`線上：${LIVE ? LIVE.name + ' ' + LIVE.date : '還沒上線過'}${LIVE ? `；上線之後改了 ${CHANGED.length} 條功能` : ''}；${UNVER.length ? `要上線，還要驗 ${UNVER.length} 條` : '都驗過了，可以上線'}${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好驗過，或拿掉`));
 // 頁對到程式：lean-admin 的 views 裡沒寫頁 id 的檔（骨架的登入、背景任務不用寫，跳過）
