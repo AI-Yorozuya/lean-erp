@@ -191,6 +191,22 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
       const nOut = count('先不做的'), nOpen = count('還沒回答的');
       if (nOut !== (SYS.out || []).length) dup.push(`意圖清單「先不做的」有 ${nOut} 項，system.out 有 ${(SYS.out || []).length} 項：每一項都要進 out（text、why）`);
       if (nOpen !== (SYS.open || []).length) dup.push(`意圖清單「還沒回答的」有 ${nOpen} 項，system.open 有 ${(SYS.open || []).length} 項：每一題都要進 open（text、for、ask）`); } }
+  // 驗收案例：跟著每次修改（from 是哪一版）；去哪一頁、先準備、做什麼、應該看到、驗的是哪幾條都要有；狀態只有待驗、通過、不對
+  { const ids = new Set([...(J.stories || []).map(x => x.id), ...(J.principles || []).map(x => x.id), ...(J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id).map(a => a.id))]), vs = new Set((J.releases || []).map(x => x.v)), seenC = new Set();
+    (J.cases || []).forEach((c, i) => { const n = c.id || `第 ${i + 1} 則`;
+      if (!c.id) dup.push(`cases 第 ${i + 1} 則沒有 id`); else if (seenC.has(c.id)) dup.push(`案例 ${c.id} 重複`); else seenC.add(c.id);
+      if (!vs.has(c.from)) dup.push(`案例 ${n} 的 from 寫 ${c.from}，沒有這一版`);
+      if (!(J.pages || []).some(p => p.id === c.page)) dup.push(`案例 ${n} 的 page 寫 ${c.page}，沒有這一頁`);
+      ['title', 'given', 'expect'].forEach(k => { if (!String(c[k] || '').trim()) dup.push(`案例 ${n} 沒寫 ${k}`); });
+      if (!(Array.isArray(c.steps) ? c.steps.length : String(c.steps || '').trim())) dup.push(`案例 ${n} 沒寫 steps（做什麼）`);
+      if (!(c.verifies || []).length) dup.push(`案例 ${n} 沒寫 verifies（驗的是哪幾條）`);
+      (c.verifies || []).forEach(id => { if (!ids.has(id)) dup.push(`案例 ${n} 驗的 ${id} 不存在`); });
+      if (!['todo', 'pass', 'fail'].includes(c.status)) dup.push(`案例 ${n} 的 status 只能是 todo（待驗）、pass（通過）、fail（不對）`);
+      if (c.status !== 'todo' && !String(c.checked || '').trim()) dup.push(`案例 ${n} 通過或不對要寫 checked（哪天）`);
+      if (c.status === 'fail' && !String(c.note || '').trim()) dup.push(`案例 ${n} 不對要寫 note（哪裡不對）`); });
+    // 孤兒測試：程式裡有 test_rule_x／test_act_x，系統架構卻沒有 rule_x／act_x，規則拿掉了測試要一起刪
+    if (TEST_NAMES) [...TEST_NAMES].filter(t => /^test_(rule|act)_/.test(t)).map(t => t.slice(5)).filter(x => !ids.has(x)).forEach(x => dup.push(`程式裡有 test_${x}，系統架構沒有 ${x}：規則拿掉了，測試要一起刪`)); }
+  (J.releases || []).forEach(x => { if (x.kind && !['新功能', '改規格', '修錯', '工程'].includes(x.kind)) dup.push(`版本 ${x.v} 的 kind 只能是新功能、改規格、修錯、工程`); });
   // 一條功能一個動作：資料的新增、修改、刪除一條；改狀態（停用也算）、產生別的資料的動作各自一條。同一條功能不能同時有建立的鈕和動作的鈕
   { const by = {}; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.story) return; const ts = a.turns || [], k = by[a.story] = by[a.story] || { make: [], act: [] };
       if (ts.some(t => !t.from)) k.make.push(a.label); if (ts.some(t => t.from && t.from !== t.to) || (a.makes || []).length) k.act.push(a.label); }));
@@ -338,6 +354,14 @@ const storyData = st => dataById(st.data) || (() => { const ps = storyPages(st),
 const isActStory = st => bizActs().some(({ a }) => a.story === st.id && ((a.turns || []).some(t => t.from && t.from !== t.to) || ((a.makes || []).length && !(a.turns || []).some(t => !t.from))));
 const ST = J.stories.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(storyData(a.st)) - DATA_ORDER.indexOf(storyData(b.st))) || ((isActStory(a.st) ? 1 : 0) - (isActStory(b.st) ? 1 : 0)) || (roleIdx(a.st.role) - roleIdx(b.st.role)) || (a.i - b.i)).map(x => x.st);
 ST.forEach((st, i) => { st.n = i + 1; });
+// 驗收跟著每一次修改：cases[] 每則是那一版要人去驗的（from 寫哪一版）。一條功能算驗收過＝驗過它的最新那則案例通過；
+// 案例驗的可以是功能本身、它的規則、它的按鈕。還沒有案例的功能照舊的 checked（之前手寫的）
+const CASES = J.cases || [];
+const vnumOf = v => parseInt(String(v || '').replace(/\D/g, '')) || 0;
+const caseStories = c => { const s = new Set(); (c.verifies || []).forEach(id => { if (byId(J.stories, id)) s.add(id); const p = byId(J.principles, id); if (p && p.story) s.add(p.story);
+  J.pages.forEach(pg => (pg.actions || []).forEach(a => { if (typeof a === 'object' && a.id === id && a.story) s.add(a.story); })); }); return s; };
+const latestCase = st => CASES.filter(c => caseStories(c).has(st.id)).sort((a, b) => (vnumOf(b.from) - vnumOf(a.from)) || (CASES.indexOf(b) - CASES.indexOf(a)))[0] || null;
+ST.forEach(st => { const c = latestCase(st); if (c) st.checked = c.status === 'pass' ? (c.checked || true) : undefined; });
 
 // ── AI 推論的：人讀的每一張卡都是一句話（一條功能或一條原則）。
 //    功能帶出來的資料、欄位、頁面不各自成卡，掛在那條功能底下（cons）。沒有功能清單的舊資料，照舊每項一張卡 ──
@@ -436,47 +460,49 @@ const fnLabel = st => st.name ? `${storyData(st).name}：${st.name}` : storyText
 const fnStage = st => st.checked ? `驗收過${st.checked === true ? '' : ' ' + st.checked}` : storyBuilt(st) ? '做好了' : storyPages(st).some(p => pageStage(p) !== 'todo') ? '只有畫面' : '還沒做';
 const fnStageKey = st => st.checked ? 'ok' : storyBuilt(st) ? 'built' : storyPages(st).some(p => pageStage(p) !== 'todo') ? 'ui' : 'todo';
 const kidsOf = d => J.data.filter(x => parentOf(x) === d);
-const ovLink = (code, text) => code ? `<a class="ovlk" href="#/infer/${esc(code)}">${esc(text)}</a>` : esc(text);
-const fnLink = st => `<a class="ovlk" href="#/infer/${esc(st.id)}">功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`;
+// 總覽上點的東西在總覽上開對話框（#/mod/<程式名>），關掉還在總覽，不跳到功能頁
+const ovLink = (code, text) => code ? `<a class="ovlk" href="#/mod/${esc(code)}">${esc(text)}</a>` : esc(text);
+const fnLink = st => `<a class="ovlk" href="#/mod/${esc(st.id)}">功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`;
 // life 裡的狀態名標出來：不另外列一排狀態，讀這一句就看得到它會停在哪些階段（資料頁上面那排卡）
 const lifeHtml = d => { let t = esc(d.life || ''); (d.states || []).slice().sort((a, b) => b.text.length - a.text.length).forEach(o => { t = t.split(esc(o.text)).join(`<b class="ovstate">${esc(o.text)}</b>`); }); return t; };
-// ── 總覽＝專案狀況：做到哪、AI 的活、等你的、最近改了什麼。人要記得的地圖在資料頁（主要資料的一生）和功能頁（誰做什麼）──
-const NEXT = ST.find(st => !storyBuilt(st)) || ST.find(st => !st.checked);
+// ── 首頁＝更新紀錄：每次修改一張卡（新的在上）。改了什麼、修了哪些重大問題、要你驗收的案例、AI 驗過的、下一步。
+//    最新那張的下一步另外附現在的狀況：AI 要問你的、要你去問別人的、還沒有測試的規則（產生器算，不靠 AI 記）──
 const SYSX = J.system || {};
-const STAGE_KEYS = [['todo', '還沒做'], ['ui', '只有畫面'], ['built', '做好了'], ['ok', '驗收過']];
-const progressHtml = () => { const n = NEXT ? askN(NEXT) : 0;
-  return `<div class="ovnums">${STAGE_KEYS.map(([k, t]) => `<div><b>${ST.filter(st => fnStageKey(st) === k).length}</b><span>${t}</span></div>`).join('')}</div>
-<p class="ovnext"><span>下一步</span>${NEXT ? `${storyBuilt(NEXT) ? '驗收' : '做'}${fnLink(NEXT)}${n ? `<em>AI 會先問你 ${n} 件事</em>` : ''}` : '全部驗收過了'}</p>`; };
-// 等你的：AI 要問你的（照功能）、要你去問別人的（照去問誰；數值沒寫問誰的，問拍板的人）、要你驗收的
 const ASKS = [...ST, null].map(st => ({ st, n: INF.filter(r => (r.st || null) === st && r.ans && r.state === 'ask' && !r.eng && !r.num).length })).filter(x => x.n);
 const OPEN = [...(SYSX.open || []).map(x => ({ who: x.ask, text: x.text, note: x.for ? '答了會決定：' + x.for : '', code: null })),
   ...(J.numbers || []).map(x => ({ who: x.ask || (DECIDER[0] || {}).id || 'pm', text: x.text, note: '', code: x.id }))];
 const openGroups = [...new Set(OPEN.map(o => o.who))].map(w => ({ w, items: OPEN.filter(o => o.who === w) }));
-const TO_CHECK = ST.filter(st => storyBuilt(st) && !st.checked);
-// AI 的活：每條規則有沒有同名測試（AGENTS 規定規則要有，頁面動作不用）；lean-admin 的頁開頭有沒有寫頁 id（骨架的登入、背景任務不用寫）
 const SKELETON_VIEWS = ['views/LoginView.vue', 'views/BackgroundTaskView.vue'];
 const hasTest = id => !!(TEST_NAMES && TEST_NAMES.has(`test_${id}`));
 const noTestR = J.principles.filter(p => !hasTest(p.id));
-const appViews = APP ? APP.views.filter(v => !SKELETON_VIEWS.includes(shortFile(v.rel))) : [], noIdViews = appViews.filter(v => !v.ids.length);
-const workRow = (label, total, miss) => `<div class="ovwork"><div class="ovworkh"><b>${label}</b><span>${total - miss.length} / ${total}</span></div>${miss.length ? `<ul class="ovlist">${miss.join('')}</ul>` : ''}</div>`;
-const workHtml = () => !TEST_NAMES ? '<p class="none">找不到程式</p>' : [
-  workRow('規則有同名測試', J.principles.length, noTestR.map(p => `<li>${ovLink(p.id, p.text)}<small>還沒有 test_${esc(p.id)}</small></li>`)),
-  APP ? workRow('頁的程式寫了頁 id', appViews.length, noIdViews.map(v => `<li><code>${esc(shortFile(v.rel))}</code></li>`)) : ''].join('');
-const vnum = r => parseInt(String(r.v).replace(/\D/g, '')) || 0;
-const RECENT = J.releases.slice().sort((a, b) => vnum(b) - vnum(a)).slice(0, 5);
 const ovList = items => items.length ? `<ul class="ovlist">${items.join('')}</ul>` : '<p class="none">沒有</p>';
-const modView = `<section class="view" data-view="mod" data-title="總覽">
-<div class="ovwrap">
-<div class="ovgrid2">
-<section class="card ovbox"><h3>做到哪</h3><div class="ovbody">${progressHtml()}</div></section>
-<section class="card ovbox"><h3>AI 的活</h3><div class="ovbody">${workHtml()}</div></section>
-</div>
-<section class="card ovbox"><h3>等你的</h3><div class="ovcols ovcols3">
-<div class="ovcol"><h5>AI 要問你的<span>${ASKS.reduce((n, x) => n + x.n, 0)}</span></h5>${ovList(ASKS.map(x => `<li>${x.st ? fnLink(x.st) : '<a class="ovlk" href="#/infer/_sys">整套系統</a>'}<span class="ovask">${x.n} 件</span></li>`))}</div>
+// 案例驗的那一條，寫成人看得懂的一句：功能寫「資料：功能名」、規則寫那一句、按鈕寫「頁：按「…」」
+const itemLabel = id => { const st = byId(J.stories, id); if (st) return `功能 ${st.n}〈${fnLabel(st)}〉`; const p = byId(J.principles, id); if (p) return p.text;
+  for (const pg of J.pages) for (const a of (pg.actions || [])) if (typeof a === 'object' && a.id === id) return `${pg.name}：按「${a.label}」`; return id; };
+const CST = { todo: '待驗', pass: '通過', fail: '不對' };
+const caseHtml = (c, k) => { const pg = pageById(c.page), steps = Array.isArray(c.steps) ? c.steps : [c.steps];
+  return `<li class="case"><div class="caseh"><span class="caseno">${k + 1}</span><b>${esc(c.title)}</b><span class="cst cst-${c.status}">${CST[c.status]}${c.checked ? ' ' + esc(c.checked) : ''}</span></div>
+<dl class="idl"><dt>去哪一頁</dt><dd>${esc(pg.name)}${openLink(pg) ? `　${openLink(pg, '打開')}` : ''}</dd><dt>先準備</dt><dd>${esc(c.given)}</dd><dt>做什麼</dt><dd>${steps.length > 1 ? `<ol class="steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : esc(steps[0])}</dd><dt>應該看到</dt><dd>${esc(c.expect)}</dd><dt>驗的是</dt><dd>${(c.verifies || []).map(id => ovLink(id, itemLabel(id))).join('<br>')}</dd>${c.status === 'fail' ? `<dt>哪裡不對</dt><dd>${esc(c.note)}</dd>` : ''}</dl></li>`; };
+// 複製這次驗收：編號排好，人照著做完在每一行後面寫對或不對，貼回對話
+const caseCopy = (x, cs) => `${x.v} 驗收結果（每一則後面寫「對」或「不對：哪裡不對」）：\n${cs.map((c, k) => `${k + 1}. ${c.title}：`).join('\n')}`;
+const relCard = (x, latest) => { const cs = CASES.filter(c => c.from === x.v);
+  const body = `<p class="relwhat">${esc(x.what || '')}</p>${x.why ? `<p class="relwhy">因為${esc(x.why.replace(/^因為/, ''))}</p>` : ''}
+${(x.fixed || []).length ? `<h5>修了什麼</h5><ul class="ovlist">${x.fixed.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+${cs.length ? `<h5>要你驗收的<span>${cs.length}</span><button type="button" class="ib" data-copy="${esc(caseCopy(x, cs))}">複製這次驗收</button></h5><ol class="cases">${cs.map(caseHtml).join('')}</ol>` : ''}
+${x.verified ? `<h5>AI 驗過的</h5><p>${esc(x.verified)}</p>` : ''}
+${x.next || latest ? `<h5>下一步</h5>${x.next ? `<p>${esc(x.next)}</p>` : ''}` : ''}
+${latest ? `<div class="ovcols ovcols3 relnow">
+<div class="ovcol"><h5>AI 要問你的<span>${ASKS.reduce((n, a) => n + a.n, 0)}</span></h5>${ovList(ASKS.map(a => `<li>${a.st ? `<a class="ovlk" href="#/mod/${esc(a.st.id)}">功能 ${a.st.n}〈${esc(fnLabel(a.st))}〉</a>` : '<a class="ovlk" href="#/mod/_sys">整套系統</a>'}<span class="ovask">${a.n} 件</span></li>`))}</div>
 <div class="ovcol"><h5>要你去問別人的<span>${OPEN.length}</span></h5>${openGroups.map(g => `<p class="ovwho">問${esc(whoName(g.w))}</p><ul class="ovlist">${g.items.map(o => `<li>${o.code ? ovLink(o.code, o.text) : `<b>${esc(o.text)}</b>`}${o.note ? `<small>${esc(o.note)}</small>` : ''}</li>`).join('')}</ul>`).join('') || '<p class="none">沒有</p>'}</div>
-<div class="ovcol"><h5>要你驗收的<span>${TO_CHECK.length}</span></h5>${ovList(TO_CHECK.map(st => `<li>${fnLink(st)}</li>`))}</div>
-</div></section>
-<section class="card ovbox"><h3>最近改了什麼</h3><div class="ovbody"><ul class="ovrels">${RECENT.map(x => `<li><div class="ovrelh"><b>${esc(x.v)}</b><span>${esc(x.date || '')}</span><span>${esc(x.who || '')}</span></div><p>${esc(x.what || '')}</p>${x.why ? `<small>${esc(x.why)}</small>` : ''}</li>`).join('')}</ul></div></section>
+<div class="ovcol"><h5>還沒有測試的規則<span>${TEST_NAMES ? noTestR.length : '—'}</span></h5>${!TEST_NAMES ? '<p class="none">找不到程式</p>' : ovList(noTestR.map(p => `<li>${ovLink(p.id, p.text)}</li>`))}</div>
+</div>` : ''}`;
+  const head = `<b>${esc(x.v)}</b><span>${esc(x.date || '')}</span>${x.kind ? `<span class="ovtag">${esc(x.kind)}</span>` : ''}<span class="relwho">${esc(x.who || '')}</span>`;
+  return latest ? `<article class="card ovbox relcard"><h3>${head}</h3><div class="ovbody">${body}</div></article>`
+    : `<details class="card ovbox relcard"><summary><span class="relsum">${head}<span class="relshort">${esc(x.what || '')}</span></span></summary><div class="ovbody">${body}</div></details>`; };
+const RELS = J.releases.slice().sort((a, b) => vnumOf(b.v) - vnumOf(a.v));
+const modView = `<section class="view" data-view="mod" data-title="更新紀錄">
+<div class="ovwrap">
+${RELS.map((x, k) => relCard(x, k === 0)).join('\n')}
 </div>
 </section>
 `;
@@ -738,7 +764,7 @@ const iRow = r => `<tr class="qi st-${r.state}" data-code="${esc(r.code)}" data-
 // 功能那一列：編號、狀態（它路徑上東西裡最差的）、功能、做什麼、底下各幾項、頁面、回答（做出來了的有錯誤／正確）
 const fnRow = (st, span) => { const rs = INF.filter(r => r.st === st && r.ans), k = fnState(st), d = storyData(st);
   return `<tr class="qi st-${k}${span ? ' gfirst' : ''}" data-d="${esc(d.id)}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', storyText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
-<td class="c-no">${st.n}</td><td class="c-dat"><span>${esc(d.name)}</span></td><td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-say"><span class="qt" title="${esc(storyText(st))}">${esc(storyText(st))}</span></td>${['ask', 'ai', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
+<td class="c-no">${st.n}</td><td class="c-dat"><span>${esc(d.name)}</span></td><td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-say"><span class="qt" title="${esc(storyText(st))}">${esc(storyText(st))}</span></td><td class="c-stage"><span class="ovst ovst-${fnStageKey(st)}">${esc(fnStage(st))}</span></td>${['ask', 'ai', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
 const ORPH = INF.filter(r => !r.st);
 const orphState = ORPH.some(r => r.state === 'ask') ? 'ask' : ORPH.some(r => r.state === 'ai') ? 'ai' : 'ok';
 const orphRow = ORPH.length ? `<tr class="qi gfirst st-${orphState}" data-d="_sys" data-code="_sys" data-head="整套系統（_sys）" data-q="${esc(['整套系統', ...ORPH.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}"><td class="c-no">—</td><td class="c-dat"><span class="none">—</span></td><td class="c-fn2"><b>整套系統</b></td><td class="c-say"><span class="qt">不屬於哪一個功能的原則和工程決定</span></td>${['ask', 'ai', 'ok'].map(k => { const n = ORPH.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>` : '';
@@ -751,10 +777,10 @@ const iRows = ST.map((st, i) => { const d = storyData(st); if (i && storyData(ST
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
 <div class="card qcard" data-ver="${esc(LATEST_V)}" data-sys="${esc(J.system.name)}">
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div></div>
-<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-dat"><col class="c-fn2"><col class="c-say"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
-<thead><tr><th>編號</th><th>資料</th><th>功能</th><th>做什麼</th><th class="c">${STATE.ask}</th><th class="c">${STATE.ai}</th><th class="c">${STATE.ok}</th></tr></thead>
+<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-dat"><col class="c-fn2"><col class="c-say"><col class="c-stage"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
+<thead><tr><th>編號</th><th>資料</th><th>功能</th><th>做什麼</th><th>做到哪</th><th class="c">${STATE.ask}</th><th class="c">${STATE.ai}</th><th class="c">${STATE.ok}</th></tr></thead>
 <tbody>${iRows}
-<tr class="qempty" hidden><td colspan="7">找不到符合的。</td></tr></tbody></table></div>
+<tr class="qempty" hidden><td colspan="8">找不到符合的。</td></tr></tbody></table></div>
 </div>
 </section>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgh"><h2 id="dlgt"></h2><button type="button" class="dlgx" id="dlgx" aria-label="關閉">✕</button></div><div class="dlgc" id="dlgc"></div>
@@ -858,6 +884,10 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .ovwork+.ovwork{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}.ovworkh{display:flex;align-items:baseline;gap:8px;font-size:13px}.ovworkh span{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}.ovwork .ovlist{margin-top:8px}
 .ovnums{grid-template-columns:repeat(4,1fr)!important}
 .ovrels{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.7}.ovrels li+li{padding-top:14px;border-top:1px solid var(--border)}.ovrelh{display:flex;gap:10px;align-items:baseline;font-size:12px;color:var(--muted-foreground)}.ovrelh b{color:var(--foreground);font-size:13px}.ovrels p{margin:2px 0 0}.ovrels small{display:block;color:var(--muted-foreground)}
+.relcard>h3,.relcard>summary{display:flex;align-items:baseline;gap:10px}.relcard>summary{list-style:none;cursor:pointer;padding:10px 16px;font-size:14px}.relcard>summary::-webkit-details-marker{display:none}.relcard[open]>summary{border-bottom:1px solid var(--border);background:var(--table-head)}.relsum{display:flex;align-items:baseline;gap:10px;min-width:0;width:100%}.relsum span,.relcard>h3 span{font-size:12px;font-weight:400;color:var(--muted-foreground)}.relcard .ovtag{align-self:center}.relwho{margin-left:auto;white-space:nowrap}.relshort{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px!important;color:var(--foreground)!important;order:3}.relsum .relwho{order:4}
+.relcard .ovbody{font-size:14px;line-height:1.75}.relcard .ovbody>p{margin:0}.relwhat{font-weight:500}.relwhy{margin-top:6px!important;color:var(--muted-foreground);font-size:13px}.relcard h5{margin:18px 0 8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}.relcard h5>span{font-weight:400;color:var(--muted-foreground)}.relcard h5 .ib{margin-left:auto}
+.cases{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.case{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.caseh{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--table-head);border-bottom:1px solid var(--border)}.caseno{min-width:20px;font-size:12px;color:var(--muted-foreground)}.cst{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);white-space:nowrap}.cst-pass{background:#e6f2ec;color:var(--green)}.cst-fail{background:#f6e7e5;color:var(--destructive)}.case .idl{margin:0;padding:10px 12px;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:13px}.case .idl dt{color:var(--muted-foreground)}.case .idl dd{margin:0}.steps{margin:0;padding-left:18px}
+.relnow{margin-top:10px;border:1px solid var(--border);border-radius:var(--r-lg)}
 .lifegrid{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 16px}.lifegrid .ovlife{border-bottom:0}
 .ovgrid .ovcols{grid-template-columns:1fr}.ovgrid .ovcol+.ovcol{border-left:0;border-top:1px solid var(--border)}
 .ovlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.6}.ovlist b{font-weight:600}.ovlist small{display:block;font-size:12px;color:var(--muted-foreground)}
@@ -984,8 +1014,8 @@ tr.hit td{background:#fff7ed}
 .bpri{height:36px;padding:0 16px;border:1px solid var(--primary);border-radius:var(--r-md);background:var(--primary);color:var(--primary-foreground);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}.bpri:hover{opacity:.9}.bpri:disabled{opacity:.4;cursor:default}
 .qtw{flex:1;min-height:0;overflow:auto;margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg)}
 .qtw.split,.view.fill>.tbl.split,.fpane.split{display:flex;flex-direction:column;overflow:hidden}.split>.thw{flex:none;overflow-x:hidden;overflow-y:scroll;background:var(--table-head);box-shadow:inset 0 -1px 0 var(--border)}.split>.tbw{flex:1;min-height:0;overflow:auto;overflow-y:scroll}:root{--sb-thumb:rgb(100 116 139/.28);--sb-thumb-hover:rgb(100 116 139/.5);--sb-thumb-active:rgb(71 85 105/.62)}*::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}*::-webkit-scrollbar-thumb{min-height:32px;min-width:32px;border:3px solid transparent;border-radius:99px;background:var(--sb-thumb) padding-box}*::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover) padding-box}*::-webkit-scrollbar-thumb:active{background:var(--sb-thumb-active) padding-box}@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent}}.split>.thw::-webkit-scrollbar-thumb,.split>.thw::-webkit-scrollbar-thumb:hover{background:transparent}.split>.thw table{border-bottom:0}
-table.qtbl{table-layout:fixed;clip-path:none;min-width:1070px}col.c-dat{width:110px}table.qtbl td.c-dat{font-size:13px;color:var(--muted-foreground)}table.qtbl td.c-dat span{visibility:hidden}table.qtbl tr.gfirst td.c-dat span{visibility:visible}tr.qi{cursor:pointer}tr.qi:hover td{background:var(--nav-hover)}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
-col.c-no{width:56px}col.c-st{width:112px}col.c-kind{width:84px}col.c-fn2{width:170px}col.c-say{width:400px}col.c-num{width:110px}col.c-ans2{width:96px}.dlgc.fflex{display:flex;flex-direction:column;overflow:hidden}.dlgc.fflex>*{flex:none}.dlgc.fflex>.fcard{flex:1 1 auto;min-height:120px}.fcard{display:flex;flex-direction:column;margin:0 var(--spacing-card) 8px;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden;background:var(--card)}.fcard>.ftabs{flex:none;margin:0;padding:0 12px 0 4px}.fpane{flex:1 1 auto;min-height:0;overflow:auto}.fpane[hidden]{display:none!important}.fpane table.dtbl{min-width:0;border:0}.fpane p.fdone{margin:16px}.ftabs{align-items:center}.fseg{margin-left:auto;display:inline-flex;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;flex:none}.fseg button{border:0;background:var(--card);font:inherit;font-size:13px;padding:5px 12px;color:var(--muted-foreground);cursor:pointer}.fseg button+button{border-left:1px solid var(--border)}.fseg button.on{background:var(--nav-hover);color:var(--foreground);font-weight:600}p.fdone{margin:12px 0;font-size:14px;color:var(--muted-foreground)}.fpane>table.dtbl{border-top:0}.fpane{margin-bottom:8px}p.chk{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--green)}small.fnask{font-size:12px;color:var(--destructive);margin-left:6px;white-space:nowrap}td.c-fn2 .chip{margin-left:6px}td.c-fn2{white-space:nowrap}td.c-fn2 b{font-weight:600}table.qtbl td.c-say .qt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td.c-num{text-align:center;font-size:15px}td.c-num b{font-weight:600}td.c-num .n-ask{color:var(--destructive)}td.c-num .n-ai{color:var(--foreground)}td.c-num .n-ok{color:var(--green)}table.qtbl th.c{text-align:center}.dtbl col.c-ans2{width:150px}.dtbl td.c-ops .ib{height:26px;min-width:56px;font-size:12.5px}.dtbl col.c-kind{width:84px}.dlist li .kd{display:inline-block;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dlgf .qansw{margin:0 0 12px}.dsec h3{display:flex;align-items:center;gap:8px}.dlist li[data-open]{cursor:pointer}.dlist li .sn{display:inline-block;min-width:28px;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dsec h3 .ib{margin-left:auto;height:22px;min-width:0;padding:0 8px;font-size:12px;font-weight:400}.certp small{display:block;margin-top:4px}.lg small{margin-left:4px}
+table.qtbl{table-layout:fixed;clip-path:none;min-width:1100px}col.c-stage{width:130px}td.c-stage{white-space:nowrap}col.c-dat{width:110px}table.qtbl td.c-dat{font-size:13px;color:var(--muted-foreground)}table.qtbl td.c-dat span{visibility:hidden}table.qtbl tr.gfirst td.c-dat span{visibility:visible}tr.qi{cursor:pointer}tr.qi:hover td{background:var(--nav-hover)}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
+col.c-no{width:56px}col.c-st{width:112px}col.c-kind{width:84px}col.c-fn2{width:170px}col.c-say{width:340px}col.c-num{width:96px}col.c-ans2{width:96px}.dlgc.fflex{display:flex;flex-direction:column;overflow:hidden}.dlgc.fflex>*{flex:none}.dlgc.fflex>.fcard{flex:1 1 auto;min-height:120px}.fcard{display:flex;flex-direction:column;margin:0 var(--spacing-card) 8px;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden;background:var(--card)}.fcard>.ftabs{flex:none;margin:0;padding:0 12px 0 4px}.fpane{flex:1 1 auto;min-height:0;overflow:auto}.fpane[hidden]{display:none!important}.fpane table.dtbl{min-width:0;border:0}.fpane p.fdone{margin:16px}.ftabs{align-items:center}.fseg{margin-left:auto;display:inline-flex;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;flex:none}.fseg button{border:0;background:var(--card);font:inherit;font-size:13px;padding:5px 12px;color:var(--muted-foreground);cursor:pointer}.fseg button+button{border-left:1px solid var(--border)}.fseg button.on{background:var(--nav-hover);color:var(--foreground);font-weight:600}p.fdone{margin:12px 0;font-size:14px;color:var(--muted-foreground)}.fpane>table.dtbl{border-top:0}.fpane{margin-bottom:8px}p.chk{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--green)}small.fnask{font-size:12px;color:var(--destructive);margin-left:6px;white-space:nowrap}td.c-fn2 .chip{margin-left:6px}td.c-fn2{white-space:nowrap}td.c-fn2 b{font-weight:600}table.qtbl td.c-say .qt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td.c-num{text-align:center;font-size:15px}td.c-num b{font-weight:600}td.c-num .n-ask{color:var(--destructive)}td.c-num .n-ai{color:var(--foreground)}td.c-num .n-ok{color:var(--green)}table.qtbl th.c{text-align:center}.dtbl col.c-ans2{width:150px}.dtbl td.c-ops .ib{height:26px;min-width:56px;font-size:12.5px}.dtbl col.c-kind{width:84px}.dlist li .kd{display:inline-block;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dlgf .qansw{margin:0 0 12px}.dsec h3{display:flex;align-items:center;gap:8px}.dlist li[data-open]{cursor:pointer}.dlist li .sn{display:inline-block;min-width:28px;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dsec h3 .ib{margin-left:auto;height:22px;min-width:0;padding:0 8px;font-size:12px;font-weight:400}.certp small{display:block;margin-top:4px}.lg small{margin-left:4px}
 
 .dback{height:26px;padding:0 10px 0 6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:12.5px;color:var(--foreground);cursor:pointer}.dback:hover{background:var(--muted)}.dtbl col.c-ans{width:96px}
 td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
@@ -1045,8 +1075,8 @@ const ICON = {
 };
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
 // 推論管理在最上面（人當產品經理，先看這裡）；三組是系統架構的三件事：資料、頁面、規則；版本在最下面。
-// 選單六項，一層：總覽看狀況，功能看規格，資料看結構，頁面、權限、規則各管各的（2026-10-12 使用者定）
-const NAV = [['mod', '總覽', 'overview'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['rule', '規則', 'rule']];
+// 選單六項，一層：更新紀錄看每次改了什麼、要驗什麼、下一步；功能看規格；資料看結構；頁面、權限、規則各管各的（2026-10-12 使用者定）
+const NAV = [['mod', '更新紀錄', 'releases'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['rule', '規則', 'rule']];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
 const html = `<!doctype html>
