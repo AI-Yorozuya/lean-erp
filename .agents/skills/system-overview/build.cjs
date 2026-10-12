@@ -665,6 +665,7 @@ const inferView = `<section class="view fill" data-view="infer" data-title="功�
 </section>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgh"><h2 id="dlgt"></h2><button type="button" class="dlgx" id="dlgx" aria-label="關閉">✕</button></div><div class="dlgc" id="dlgc"></div>
 <div class="dlgf"><div class="dlgb" id="dlgb"></div></div></div></div>
+<div class="dlg dlg2" id="dlg2" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt2"><div class="dlgh"><h2 id="dlgt2"></h2><button type="button" class="dlgx" id="dlgx2" aria-label="關閉">✕</button></div><div class="dlgc" id="dlgc2"></div><div class="dlgf"><div class="dlgb" id="dlgb2"></div></div></div></div>
 ${INF.filter(r => r.kind !== '功能').map(iDialog).join('\n')}
 ${ST.map(fnDialog).join('\n')}
 ${orphDialog}
@@ -872,7 +873,7 @@ td.c-ops{white-space:normal;line-height:1}td.c-ops .ib{min-width:64px;height:28p
 .ib.on,.ib.pri.on{border-color:var(--green);background:#e9f2ed;color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}.ib.on::before{content:"✓ "}
 tr.qempty td{padding:40px 12px;text-align:center;color:var(--muted-foreground)}
 body.noscroll{overflow:hidden}
-.dlg{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px;background:rgb(23 25 31/.45);overflow:auto}.dlg[hidden]{display:none}
+.dlg{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px;background:rgb(23 25 31/.45);overflow:auto}.dlg[hidden]{display:none}.dlg2{z-index:80;background:rgb(23 25 31/.28);padding-top:88px}.dlg2 .dlgbox{width:min(960px,100%);max-height:calc(100vh - 144px)}
 .dlgbox{position:relative;width:min(1320px,100%);max-height:calc(100vh - 112px);display:flex;flex-direction:column;border-radius:10px;background:var(--card);box-shadow:0 24px 64px -12px rgb(16 24 40/.4);overflow:hidden}
 .dlgh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:0 16px 0 var(--spacing-card);border-bottom:1px solid var(--border)}.dlgh h2{margin:0;font-size:16px;font-weight:600;line-height:1.5}.dlgx{flex:none;width:30px;height:30px;border:0;border-radius:6px;background:none;color:var(--muted-foreground);cursor:pointer;font-size:14px}.dlgx:hover{background:var(--muted);color:var(--foreground)}.dlgx:hover{background:var(--muted);color:var(--foreground)}
 .dlgc{flex:1;min-height:0;overflow:auto;padding:20px 0 8px}
@@ -1058,23 +1059,30 @@ ${J.pages.map(pageDialog).join('\n')}
     // 對話框（照 top-admin：標題固定、中間捲、底下鈕）：一項的、功能的、資料的、頁的，都用程式名開
     const onInfer=()=>!root.hidden;
     const curView=()=>{ const v=document.querySelector('.view[data-view]:not([hidden])'); return v?v.dataset.view:null; };
-    function openDlg(code){ const t=document.getElementById('dlg-'+code); if(!t) return; cur=code; dlgc.innerHTML=''; dlgc.appendChild(t.content.cloneNode(true)); const h=dlgc.querySelector('h2.ds'); dlgt.textContent=h?h.textContent:''; if(h) h.remove();
+    function openDlg(code){ const t=document.getElementById('dlg-'+code); if(!t) return; document.getElementById('dlg2').hidden=true; cur=code; dlgc.innerHTML=''; dlgc.appendChild(t.content.cloneNode(true)); const h=dlgc.querySelector('h2.ds'); dlgt.textContent=h?h.textContent:''; if(h) h.remove();
       dlgb.innerHTML=''; const bt=document.getElementById('btn-'+code); if(bt) dlgb.appendChild(bt.content.cloneNode(true)); const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg; dlgb.appendChild(x);
       mark(); applyShow(); dlgc.classList.toggle('fflex',!!dlgc.querySelector('.fcard')); dlg.hidden=false; dlgc.querySelectorAll('.fpane:not([hidden])').forEach(p=>window.ovSplit&&window.ovSplit(p)); document.body.classList.add('noscroll'); dlgc.scrollTop=0; if(onInfer()) history.replaceState(null,'','#/infer/'+code); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v+'/'+code); } }
-    function closeDlg(){ dlg.hidden=true; cur=null; document.body.classList.remove('noscroll'); if(onInfer()) history.replaceState(null,'','#/infer'); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v); } }
+    function closeDlg(){ dlg.hidden=true; document.getElementById('dlg2').hidden=true; cur=null; document.body.classList.remove('noscroll'); if(onInfer()) history.replaceState(null,'','#/infer'); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v); } }
     document.querySelectorAll('tr.orow').forEach(tr=>tr.addEventListener('click',e=>{ if(e.target.closest('a,button')) return; openDlg(tr.dataset.code); }));
     window.openByCode=function(c){ if(!c){ if(!dlg.hidden) closeDlg(); return; } c=c.replace(/^(story|rule|page|d-row)-/,''); if(document.getElementById('dlg-'+c)) openDlg(c); else if(!dlg.hidden) closeDlg(); };
     qcard.addEventListener('click',e=>{ if(e.target.closest('button,a,input,textarea,label')) return; const tr=e.target.closest('tr.qi'); if(tr) openDlg(tr.dataset.code); });
     document.getElementById('dlgx').onclick=closeDlg; dlg.addEventListener('click',e=>{if(e.target===dlg) closeDlg();});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.hidden) closeDlg();});
-    // 對話框裡：點功能底下那一項→換一個對話框；其他 #/ 連結→關掉再跳
+    // 第二層對話框：功能對話框裡點一列、一項裡點連到另一項，都在上面彈；關掉回到底下那一層
+    const dlg2=document.getElementById('dlg2'), dlgc2=document.getElementById('dlgc2'), dlgb2=document.getElementById('dlgb2'), dlgt2=document.getElementById('dlgt2');
+    function openDlg2(code){ const t=document.getElementById('dlg-'+code); if(!t) return; dlgc2.innerHTML=''; dlgc2.appendChild(t.content.cloneNode(true)); const h=dlgc2.querySelector('h2.ds'); dlgt2.textContent=h?h.textContent:''; if(h) h.remove();
+      dlgb2.innerHTML=''; const bt=document.getElementById('btn-'+code); if(bt) dlgb2.appendChild(bt.content.cloneNode(true)); const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg2; dlgb2.appendChild(x); dlg2.hidden=false; dlgc2.scrollTop=0; }
+    function closeDlg2(){ dlg2.hidden=true; }
+    document.getElementById('dlgx2').onclick=closeDlg2; dlg2.addEventListener('click',e=>{ if(e.target===dlg2) closeDlg2(); });
+    dlgc2.addEventListener('click',e=>{ if(e.target.closest('button[data-copy]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); return; } const a=e.target.closest('a[href^="#/"]'); if(a) closeDlg(); });
+    document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(!dlg2.hidden) closeDlg2(); else if(!dlg.hidden) closeDlg(); });
+    // 對話框裡：點一列→在上面彈第二層；其他 #/ 連結→關掉再跳
     // 功能對話框：全部／未確認（藏起你已確認的列；一頁都確認過就寫一句）。選了記在這個瀏覽器
     let onlyOpen=false; try{ onlyOpen=localStorage.getItem('ovOnlyOpen')==='1'; }catch(e){}
     function applyShow(){ dlgc.querySelectorAll('[data-fshow]').forEach(b=>b.classList.toggle('on',(b.dataset.fshow==='open')===onlyOpen)); dlgc.querySelectorAll('.fpane').forEach(p=>{ let n=0; p.querySelectorAll('tbody tr').forEach(tr=>{ const ok=!!tr.querySelector('.qst.st-ok'); tr.hidden=onlyOpen&&ok; if(!tr.hidden) n++; }); p.querySelectorAll('table').forEach(t=>{ t.hidden=!n; }); const d=p.querySelector('.fdone'); if(d) d.hidden=!!n; }); }
     dlgc.addEventListener('click',e=>{ const b=e.target.closest('[data-fshow]'); if(!b) return; onlyOpen=b.dataset.fshow==='open'; try{ localStorage.setItem('ovOnlyOpen',onlyOpen?'1':'0'); }catch(err){} applyShow(); });
     // 功能對話框的頁籤
     dlgc.addEventListener('click',e=>{ const t=e.target.closest('[data-ftab]'); if(!t) return; dlgc.querySelectorAll('[data-ftab]').forEach(x=>x.classList.toggle('on',x===t)); dlgc.querySelectorAll('[data-fpane]').forEach(p=>{ p.hidden=p.dataset.fpane!==t.dataset.ftab; if(!p.hidden&&window.ovSplit) window.ovSplit(p); }); });
-    dlgc.addEventListener('click',e=>{ if(e.target.closest('button[data-copy],textarea,[data-ftab],[data-fshow]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg(o.dataset.open); return; }
+    dlgc.addEventListener('click',e=>{ if(e.target.closest('button[data-copy],textarea,[data-ftab],[data-fshow]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); return; }
       const a=e.target.closest('a[href^="#/"]'); if(a) closeDlg(); });
     // 路由：#/infer、#/infer/<程式名>（舊的 #/infer/<頁籤>/<程式名> 也認）
     window.inferRoute=function(a,b){ const ks=['all','wait','ask','ai','ok']; const code=ks.includes(a)?b:a;
