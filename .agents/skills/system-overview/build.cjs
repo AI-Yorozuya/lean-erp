@@ -441,7 +441,7 @@ const openLink = (p, label) => { const r = pagePath(p); return r && pageStage(p)
 const shortFile = f => f.replace(/^apps\/lean-admin\/src\//, '');
 const stageCell = p => { const k = pageStage(p); return `<span class="pst ps-${k}">${STAGE[k]}</span>`; };
 const pageRow = p => { const host = p.kind === 'widget' && (p.used_by || []).length ? pageById(p.used_by[0]) : null, fs2 = pageFiles(p);
-  return `<tr class="orow" id="page-${esc(p.id)}" data-code="${esc(p.id)}"><td class="key">${esc(p.name)}${objChip(p, '', p.id)}</td><td class="nowrap">${stageCell(p)}</td><td class="nowrap">${openLink(p) ? `${openLink(p)}${host ? `（${esc(host.name)}）` : ''}` : '<span class="none">—</span>'}</td><td>${fs2.length ? fs2.map(f => `<code>${esc(shortFile(f))}</code>`).join('<br>') : '<span class="none">—</span>'}</td></tr>`; };
+  return `<tr class="orow" id="page-${esc(p.id)}" data-code="${esc(p.id)}"><td class="nowrap">${objChip(p, '', p.id)}</td><td class="key">${esc(p.name)}</td><td class="nowrap">${stageCell(p)}</td><td class="nowrap">${openLink(p) ? `${openLink(p)}${host ? `（${esc(host.name)}）` : ''}` : '<span class="none">—</span>'}</td><td>${fs2.length ? fs2.map(f => `<code>${esc(shortFile(f))}</code>`).join('<br>') : '<span class="none">—</span>'}</td></tr>`; };
 const pageDialog = p => { const d = dataById(p.data), acts = actsOf(p), ws = widgetsOf(p), ss = pageStories(p), roles = p.roles || dataRoles(d);
   const stName = (did, id) => { const x = dataById(did); const o = x && (x.states || []).find(o => o.id === id); return o ? o.text : id; };
   return `<template id="dlg-${esc(p.id)}" data-head="頁面：${esc(p.name)}（${esc(p.id)}）">
@@ -861,13 +861,13 @@ ${listCard('<th>資料</th><th>生命週期</th><th>功能</th><th>頁面</th><t
 ${relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-pane="rel" hidden>')}
 </section>`;
 const pageView = `<section class="view" data-view="page" data-title="頁面" hidden>
-${listCard('<th>頁面</th><th>狀態</th><th>打開</th><th>程式</th>', byData(J.pages, p => dataById(p.data), pageRow, 4), 4)}
+${listCard('<th>狀態</th><th>頁面</th><th>做到哪</th><th>打開</th><th>程式</th>', byData(J.pages, p => dataById(p.data), pageRow, 5), 5)}
 </section>`;
 // ── 規則：json 的原則，一列一條；種類是業務邏輯、權限或工程做法；對話框是功能頁那一個 ──
 const ruleRow = p => { const r = INF.find(x => x.code === p.id) || {}, st = storyOf(p);
-  return `<tr class="orow" id="rule-${esc(p.id)}" data-code="${esc(p.id)}"><td class="c-no">${esc(r.no || '')}</td><td class="nowrap">${ruleChip(p.id)}</td><td class="say">${esc(p.text)}</td><td class="nowrap">${kindLabel(p)}</td><td class="nowrap">${st ? `<a class="lnk" href="#/story/${esc(st.id)}">${esc(st.name || storyShort(st))}</a>` : '<span class="none">—</span>'}</td><td class="nowrap">${guardOf(p) ? `<code>${esc(guardOf(p))}</code>` : '<span class="none">還沒有</span>'}</td></tr>`; };
+  return `<tr class="orow" id="rule-${esc(p.id)}" data-code="${esc(p.id)}"><td class="nowrap">${ruleChip(p.id)}</td><td class="say">${esc(p.text)}</td><td class="nowrap">${kindLabel(p)}</td><td class="nowrap">${st ? `<a class="lnk" href="#/story/${esc(st.id)}">${esc(st.name || storyShort(st))}</a>` : '<span class="none">—</span>'}</td><td class="nowrap">${guardOf(p) ? `<code>${esc(guardOf(p))}</code>` : '<span class="none">還沒有</span>'}</td></tr>`; };
 const ruleView = `<section class="view" data-view="rule" data-title="規則" hidden>
-${listCard('<th>編號</th><th>狀態</th><th>規則</th><th>種類</th><th>功能</th><th>測試</th>', byData(J.principles.slice().sort((a, b) => { const na = (INF.find(x => x.code === a.id) || {}).no || '', nb = (INF.find(x => x.code === b.id) || {}).no || ''; const k = n => n.split('-').map(Number); const [a1, a2] = k(na), [b1, b2] = k(nb); return (a1 - b1) || (a2 - b2); }), p => p.data ? dataById(p.data) : null, ruleRow, 6), 6)}
+${listCard('<th>狀態</th><th>規則</th><th>種類</th><th>功能</th><th>測試</th>', byData(J.principles.slice().sort((a, b) => { const na = (INF.find(x => x.code === a.id) || {}).no || '', nb = (INF.find(x => x.code === b.id) || {}).no || ''; const k = n => n.split('-').map(Number); const [a1, a2] = k(na), [b1, b2] = k(nb); return (a1 - b1) || (a2 - b2); }), p => p.data ? dataById(p.data) : null, ruleRow, 5), 5)}
 </section>`;
 
 // ── 權限：一個動作一列，每個角色一欄；照資料分段 ──
