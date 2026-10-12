@@ -644,9 +644,12 @@ const lifeHtml = d => { let t = esc(d.life || ''); (d.states || []).slice().sort
 const UNVER = ST.filter(st => !st.hold && chkOf(st).k !== 'ok');
 const HOLDS = ST.filter(st => st.hold);
 // 進度（2026-10-12 使用者定）：功能幾條、驗過、要驗（頁還沒做好的另外算）、先不上，加一條進度條。首頁和功能頁上面各一張，同一張
-const PROG = (() => { const n = ST.length, ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => !chkOf(st).built).length, need = UNVER.length - ui, hold = HOLDS.length;
+const progOf = withInfer => { const n = ST.length, ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => !chkOf(st).built).length, need = UNVER.length - ui, hold = HOLDS.length;
   const seg = (k, v, l) => v ? `<i class="pseg pseg-${k}" style="width:${(v / n * 100).toFixed(1)}%" title="${l} ${v}"></i>` : '';
-  return `<article class="card ovbox prog"><div class="ovbody"><div class="pnums"><span>功能 <b>${n}</b> 條</span><span class="p-ok">驗過 <b>${ok}</b></span><span class="p-need">要驗 <b>${need}</b></span>${ui ? `<span class="p-ui">還沒做好 <b>${ui}</b></span>` : ''}${hold ? `<span class="p-hold">先不上 <b>${hold}</b></span>` : ''}<span class="ppct">驗過 ${n ? Math.round(ok / n * 100) : 0}%</span></div><div class="pbar">${seg('ok', ok, '驗過')}${seg('need', need, '要驗')}${seg('ui', ui, '還沒做好')}${seg('hold', hold, '先不上')}</div></div></article>`; })();
+  const m = CERT.ask + CERT.ai + CERT.ok, segI = (k, v, l) => v ? `<i class="pseg pseg-${k}" style="width:${(v / m * 100).toFixed(1)}%" title="${l} ${v}"></i>` : '';
+  const infer = withInfer ? `<div class="pnums pnums2"><span>推論 <b>${m}</b> 項</span><span class="p-ask">${STATE.ask} <b>${CERT.ask}</b></span><span class="p-ai">${STATE.ai} <b>${CERT.ai}</b></span><span class="p-okc">${STATE.ok} <b>${CERT.ok}</b></span><span class="ppct">已確認 ${m ? Math.round(CERT.ok / m * 100) : 0}%</span></div><div class="pbar">${segI('okc', CERT.ok, STATE.ok)}${segI('ai', CERT.ai, STATE.ai)}${segI('ask', CERT.ask, STATE.ask)}</div>` : '';
+  return `<article class="card ovbox prog"><div class="ovbody"><div class="pnums"><span>功能 <b>${n}</b> 條</span><span class="p-ok">驗過 <b>${ok}</b></span><span class="p-need">要驗 <b>${need}</b></span>${ui ? `<span class="p-ui">還沒做好 <b>${ui}</b></span>` : ''}${hold ? `<span class="p-hold">先不上 <b>${hold}</b></span>` : ''}<span class="ppct">驗過 ${n ? Math.round(ok / n * 100) : 0}%</span></div><div class="pbar">${seg('ok', ok, '驗過')}${seg('need', need, '要驗')}${seg('ui', ui, '還沒做好')}${seg('hold', hold, '先不上')}</div>${infer}</div></article>`; };
+const PROG = progOf(false), PROG_FN = progOf(true);
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好驗過或拿掉
 const STALE_HOLD = BASEP ? HOLDS.filter(st => ((BASEP.json.stories || []).find(x => x.id === st.id) || {}).hold) : [];
 const CHANGED = BASEP ? ST.filter(st => sinceLive(st).length) : [];
@@ -993,7 +996,7 @@ const cntOf = (st, k) => INF.filter(r => r.st === st && r.ans && r.state === k).
 // 排法跟系統總覽一樣（ST 的順序）：同一種資料連在一起，第一列的資料格合併整組
 const iRows = ST.map((st, i) => { const d = storyData(st); if (i && storyData(ST[i - 1]) === d) return fnRow(st, 0); let n = 0; while (ST[i + n] && storyData(ST[i + n]) === d) n++; return fnRow(st, n); }).join('\n') + '\n' + orphRow;
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
-${PROG}
+${PROG_FN}
 <div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div></div>
 <div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-dat"><col class="c-fn2"><col class="c-say"><col class="c-stage"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
@@ -1173,7 +1176,7 @@ main{flex:1;min-width:0;overflow:auto;padding:28px;background:var(--background);
 .tbl td .stk{position:sticky;top:calc(var(--thh, 40px) + 9px)}
 .view.fill>.relwrap{height:auto}.view.fill>.relwrap:not(.dim){flex:1;min-height:0}
 .view.fill>.card.blk{flex:none}.view.fill>.card.prog{flex:none;margin-bottom:16px}
-.prog .pnums{display:flex;align-items:baseline;gap:20px;margin:0 0 10px;font-size:14px}.pnums b{font-size:18px;font-weight:700}.p-ok b{color:var(--green)}.p-need b,.p-ui b{color:var(--orange)}.p-hold b{color:var(--muted-foreground)}.ppct{margin-left:auto;font-size:13px;color:var(--muted-foreground)}
+.prog .pnums{display:flex;align-items:baseline;gap:20px;margin:0 0 10px;font-size:14px}.pnums b{font-size:18px;font-weight:700}.p-ok b{color:var(--green)}.p-need b,.p-ui b{color:var(--orange)}.p-hold b{color:var(--muted-foreground)}.p-ask b{color:var(--destructive)}.p-ai b{color:var(--muted-foreground)}.p-okc b{color:var(--green)}.pnums2{margin-top:14px}.pseg-okc{background:var(--green)}.pseg-ai{background:var(--muted-foreground);opacity:.45}.pseg-ask{background:var(--destructive)}.ppct{margin-left:auto;font-size:13px;color:var(--muted-foreground)}
 .pbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--table-head)}.pseg{display:block;height:100%}.pseg-ok{background:var(--green)}.pseg-need{background:var(--orange)}.pseg-ui{background:var(--orange);opacity:.45}.pseg-hold{background:var(--muted-foreground);opacity:.4}
 
 .view{width:100%}
