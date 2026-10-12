@@ -1329,7 +1329,7 @@ ${hpBox(710, 30, 150, 60, '規則', '每條一個同名測試')}${hpBox(710, 200
 ${hpBox(370, 0, 160, 52, '驗收案例', '人照著走')}${hpBox(370, 238, 160, 52, '驗收', '驗過、待驗、先不上')}
 </svg>`;
 // 圖二：三種狀態。AI 推論的每一項都是這三種之一，人決定了就變已確認
-// 總圖：分層。最上面是讀它的人和 AI 助理；中間是系統架構（功能、頁面、資料、規則、案例，三種狀態）；下面是寫程式的 AI；最底層是程式（畫面、後端、測試、版本）。①②③④ 標出每一次修改走的迴圈
+// 總圖：分層。最上層是使用者（人和 AI 助理）；中間是系統架構（功能、頁面、資料、規則、案例，三種狀態）；下面是寫程式的 AI；最底層是程式（畫面、後端、測試、版本）。①②③④ 標出每一次修改走的迴圈
 const HP_ICON = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.3" fill="currentColor" stroke="none"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/>',
@@ -1347,13 +1347,13 @@ const HP_ICON = {
 const hpIco = (k, x, y, s = 1.2, cls = '') => `<g class="hpi ${cls}" transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${HP_ICON[k]}</g>`;
 const hpNum = (n, x, y) => `<circle cx="${x}" cy="${y}" r="11" class="hpnum"/><text x="${x}" y="${y + 4}" text-anchor="middle" class="hpnumt">${n}</text>`;
 const hpTile = (x, y, w, h, ico, title, sub, cls = 'hp-w') => `<g class="hpn ${cls}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/></g>${hpIco(ico, x + 16, y + (h - 29) / 2, 1.2, cls === 'hp-w' ? 'hpi-b' : cls === 'hp-n' ? 'hpi-f' : 'hpi-g')}<text x="${x + 54}" y="${y + h / 2 - (sub ? 4 : -5)}" class="hpt">${title}</text>${sub ? `<text x="${x + 54}" y="${y + h / 2 + 15}" class="hps">${sub}</text>` : ''}`;
-const hpAll = `<svg class="hpsvg hp-all" viewBox="0 0 1200 520" role="img" aria-label="最上面是人和 AI 助理，中間是系統架構，底層是程式">${HP_DEFS}
-<g class="hpn hp-top"><rect x="40" y="10" width="1120" height="110" rx="12"/></g><text x="60" y="36" class="hplayer">讀它的</text>
+const hpAll = `<svg class="hpsvg hp-all" viewBox="0 0 1200 520" role="img" aria-label="最上層是使用者：人和 AI 助理；中間是系統架構；底層是程式">${HP_DEFS}
+<g class="hpn hp-top"><rect x="40" y="10" width="1120" height="110" rx="12"/></g><text x="60" y="36" class="hplayer">使用者</text>
 ${hpTile(330, 46, 250, 56, 'user', '人', '決定、驗收', 'hp-n')}${hpTile(620, 46, 250, 56, 'bot', 'AI 助理', '照線上版本回答員工', 'hp-n')}
-${hpArrow(400, 120, 400, 168)}<text x="412" y="148" class="hps">寫進去</text>${hpArrow(520, 168, 520, 120)}<text x="532" y="148" class="hps">看、問</text>${hpArrow(745, 168, 745, 120)}<text x="757" y="148" class="hps">讀它答</text>
+${hpArrow(400, 120, 400, 168)}<text x="412" y="148" class="hps">決定</text>${hpArrow(520, 168, 520, 120)}<text x="532" y="148" class="hps">看、問</text>${hpArrow(745, 168, 745, 120)}<text x="757" y="148" class="hps">回答</text>
 <g class="hpn hp-c"><rect x="40" y="170" width="1120" height="128" rx="12"/></g><text x="60" y="196" class="hplayer">系統架構</text>
 ${hpTile(60, 212, 204, 64, 'list', '功能', '誰、做什麼')}${hpTile(278, 212, 204, 64, 'window', '頁面', '列表、對話框')}${hpTile(496, 212, 204, 64, 'db', '資料', '欄位、狀態')}${hpTile(714, 212, 204, 64, 'shield', '規則', '每條一個測試')}${hpTile(932, 212, 208, 64, 'clip', '驗收案例', '人照著走')}
-${hpArrow(380, 298, 380, 356)}<text x="392" y="332" class="hps">照它寫</text>${hpArrow(820, 356, 820, 298)}<text x="832" y="332" class="hps">算改了什麼</text>
+${hpArrow(380, 298, 380, 356)}<text x="392" y="332" class="hps">照著寫</text>${hpArrow(820, 356, 820, 298)}<text x="832" y="332" class="hps">改了什麼</text>
 <g class="hpn hp-ai"><rect x="470" y="304" width="260" height="46" rx="23"/></g>${hpIco('spark', 492, 313, 1.2, 'hpi-f')}<text x="528" y="333" class="hpt">Claude Code／Codex</text>
 <g class="hpn hp-code"><rect x="40" y="358" width="1120" height="128" rx="12"/></g><text x="60" y="384" class="hplayer">程式</text>
 ${hpTile(60, 400, 250, 64, 'code', '畫面', '一頁一個檔', 'hp-g2')}${hpTile(330, 400, 250, 64, 'server', '後端', '照功能分段', 'hp-g2')}${hpTile(600, 400, 250, 64, 'test', '測試', '每條規則一個', 'hp-g2')}${hpTile(870, 400, 270, 64, 'tag', '版本', '一次上線一個', 'hp-g2')}
@@ -1396,7 +1396,7 @@ ${hpBox(10, 124, 170, 62, '程式壞了', 'AI 修程式、補測試，案例補�
 const hpCard = (title, body) => `<article class="card hpcard"><h3>${title}</h3>${body}</article>`;
 const helpView = `<section class="view" data-view="help" data-title="方法" hidden>
 <div class="hp">
-<article class="card hpcard hp-intro"><h2>一套系統留下來的不只是程式，還有這份系統架構。人看它管理系統，AI 照它寫程式，公司的 AI 助理讀它回答員工。整套方法只做一件事：讓它一直是對的。</h2>${hpAll}</article>
+<article class="card hpcard hp-intro"><h2>一套系統留下來的不只是程式，還有這份系統架構。人用它管理系統，Claude Code 照它寫程式，公司的 AI 助理靠它回答員工。整套方法只做一件事：讓它一直是對的。</h2>${hpAll}</article>
 <div class="hp-two">
 <article class="card hpcard hp-lead"><h4>人做的事</h4><ul>
 <li><b>決定</b>要哪些功能、關鍵規則怎麼定、哪天上線。</li>
