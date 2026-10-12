@@ -536,7 +536,7 @@ ${listCard('<th>頁面</th><th>種類</th><th>資料</th><th>按鈕</th><th>互�
 </section>`;
 // ── 規則：json 的原則，一列一條；種類是業務邏輯、權限或工程做法；對話框是功能頁那一個 ──
 const ruleRow = p => { const r = INF.find(x => x.code === p.id) || {}, st = storyOf(p);
-  return `<tr class="orow" id="rule-${esc(p.id)}" data-code="${esc(p.id)}"><td class="c-no">${esc(r.no || '')}</td><td class="nowrap">${ruleChip(p.id)}</td><td class="say">${esc(p.text)}${p.core ? '<span class="chip">一定不能錯</span>' : ''}</td><td class="nowrap">${kindLabel(p)}</td><td class="nowrap">${st ? `<a class="lnk" href="#/story/${esc(st.id)}">${esc(st.name || storyShort(st))}</a>` : '<span class="none">—</span>'}</td><td class="nowrap">${guardOf(p) ? '<span class="gd">有</span>' : '<span class="none">還沒有</span>'}</td><td class="code">${esc(p.id)}</td></tr>`; };
+  return `<tr class="orow" id="rule-${esc(p.id)}" data-code="${esc(p.id)}"><td class="c-no">${esc(r.no || '')}</td><td class="nowrap">${ruleChip(p.id)}</td><td class="say">${esc(p.text)}</td><td class="nowrap">${kindLabel(p)}</td><td class="nowrap">${st ? `<a class="lnk" href="#/story/${esc(st.id)}">${esc(st.name || storyShort(st))}</a>` : '<span class="none">—</span>'}</td><td class="nowrap">${guardOf(p) ? '<span class="gd">有</span>' : '<span class="none">還沒有</span>'}</td><td class="code">${esc(p.id)}</td></tr>`; };
 const ruleView = `<section class="view" data-view="rule" data-title="規則" hidden>
 ${listCard('<th>編號</th><th>狀態</th><th>規則</th><th>種類</th><th>功能</th><th>測試</th><th>程式名</th>', byData(J.principles.slice().sort((a, b) => { const na = (INF.find(x => x.code === a.id) || {}).no || '', nb = (INF.find(x => x.code === b.id) || {}).no || ''; const k = n => n.split('-').map(Number); const [a1, a2] = k(na), [b1, b2] = k(nb); return (a1 - b1) || (a2 - b2); }), p => p.data ? dataById(p.data) : null, ruleRow, 7), 7)}
 </section>`;
@@ -623,10 +623,10 @@ const fnDialog = st => { const vs = verOf(st.id), head = fnHead(st), ex = st.exa
   // 每個頁籤照狀態排：AI 自主推論在上，再 AI 有據推論，你已確認在下；同一種照原本的順序
   const byState = (x, y) => STATE_ORD[x.state] - STATE_ORD[y.state];
   const acts = fnActs(st).filter(({ a }) => a.id && a.story === st.id).map(({ a, p }) => ({ a, p, state: ((a.id && INF.find(i => i.code === a.id)) || { state: 'ok' }).state })).sort(byState).map(({ a, p }) => { const r = a.id ? INF.find(i => i.code === a.id) : null; const who = (a.roles || p.roles || dataRoles(dataById(p.data))).map(roleName).join('、'); const txt = `${r ? esc(r.text) : esc(a.label)}<small class="dim2">${esc(p.name)}・${esc(who)}能按${a.opens ? `・開${esc((pageById(a.opens) || {}).name || a.opens)}` : ''}</small>`; return r ? infRow(r, txt) : srcRow(txt); });
-  const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}${r.obj && r.obj.core ? '<span class="chip">一定不能錯</span>' : ''}`));
+  const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`));
   const ownRow = own ? `<tr data-code="${esc(own.code)}"><td><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能<small class="dim2">${own.why ? esc(own.why) : ''}</small></td><td class="c-ops"><span class="qa" hidden></span>${rowBtns(own)}</td></tr>` : '';
   const bizItems = [own, ...INF.filter(r => r.st === st && r.kind === '業務邏輯')].filter(Boolean).sort(byState);
-  const biz = bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}${r.obj && r.obj.core ? '<span class="chip">一定不能錯</span>' : ''}`)), perm = ruleRows('權限'), eng = ruleRows('工程做法');
+  const biz = bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}`)), perm = ruleRows('權限'), eng = ruleRows('工程做法');
   const nums = INF.filter(r => r.st === st && r.num).sort(byState).map(r => infRow(r, esc(r.text)));
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">功能 ${st.n}</h2>
