@@ -584,7 +584,6 @@ const dAsk = (head, h, body, text, q) => body ? `<section class="dsec"><h3>${h}<
 const EX_LABEL = { situation: '什麼情況', action: '做了什麼', result: '結果' };
 const exText = e => e && typeof e === 'object' ? Object.keys(EX_LABEL).map(k => `${EX_LABEL[k]}：${e[k] || ''}`).join('；') : '';
 const tryPages = st => storyPages(st).filter(p => p.kind !== 'widget').map(p => `<a class="lnk" href="${pgHref(p)}">${esc(p.name)}</a>`).join('、');
-const fnBtns = st => storyState(st)[0] === 'built' ? btn('錯誤', '錯誤：', 1) + btn('正確', '正確，整個功能走過了。') : '';
 const fnHead = st => `功能 ${st.n}：${storyText(st)}（${st.id}）`;
 const askBtn = (head, q) => `<button type="button" class="ib" data-copy="${esc(`${head}\n${q}`)}">問 AI</button>`;
 // 一項的對話框：功能、在哪、影響、測試；例子、原因、另一個做法、來龍去脈、對到的觀念、演變，各能問 AI。鈕在底下
@@ -634,7 +633,7 @@ const fnDialog = st => { const vs = verOf(st.id), head = fnHead(st), ex = st.exa
 <dl class="dmeta"><dt>功能</dt><dd>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(storyText(st))}</dd><dt>資料</dt><dd>${fnDatas(st).map(d => `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`).join('、') || '<span class="none">—</span>'}</dd><dt>誰能做</dt><dd>${fnRoles(st).map(roleName).map(esc).join('、') || '<span class="none">—</span>'}</dd></dl>
 ${fnTabs(st, own, [['頁面動作', acts], ['業務邏輯', biz], ['權限', perm], ['工程做法', eng], ['數值', nums]])}
 </template>
-<template id="btn-${esc(st.id)}">${fnBtns(st)}</template>`; };
+<template id="btn-${esc(st.id)}"></template>`; };
 const iQ = r => esc([r.no, r.kind, r.name, r.text, r.code, r.d ? r.d.name : '', r.st ? (r.st.name || '') + ' ' + storyText(r.st) : ''].join(' ').toLowerCase());
 const iRow = r => `<tr class="qi st-${r.state}" data-code="${esc(r.code)}" data-st="${r.st ? esc(r.st.id) : ''}" data-d="${r.d ? esc(r.d.id) : ''}" data-head="${esc(iHead(r))}" data-q="${iQ(r)}">
 <td class="c-no">${esc(r.no)}</td><td class="c-st"><span class="qst st-${r.state}">${STATE[r.state]}</span></td>
