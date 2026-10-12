@@ -640,17 +640,17 @@ const fnLink = st => `<a class="ovlk" href="#/mod/${esc(st.id)}">功能 ${st.n}�
 // life 裡的狀態名標出來：不另外列一排狀態，讀這一句就看得到它會停在哪些階段（資料頁上面那排卡）
 const lifeHtml = d => { let t = esc(d.life || ''); (d.states || []).slice().sort((a, b) => b.text.length - a.text.length).forEach(o => { t = t.split(esc(o.text)).join(`<b class="ovstate">${esc(o.text)}</b>`); }); return t; };
 // ── 首頁＝版本：只放人要看了才能做決定的（要不要定版本、能不能上線）。歷史、細節都問 AI（git tag、驗收紀錄都查得到）──
-//   線上：哪一版、哪天上線。下一版：上線之後改了幾條功能、要上線還要驗幾條、改了什麼（照改動列，一句後面寫影響到哪幾條功能）
+//   線上：哪一版、哪天上線。下一版：上線之後改了幾條功能、要上線還有幾條待驗、改了什麼（照改動列，一句後面寫影響到哪幾條功能）
 const UNVER = ST.filter(st => !st.hold && chkOf(st).k !== 'ok');
 const HOLDS = ST.filter(st => st.hold);
 // 進度面板（2026-10-12 使用者定）：一個面板＝標題、幾／幾的大數字、進度條、圖例。
-//   驗收：功能幾條驗過（要驗、頁還沒做好、先不上各幾條）。推論：幾項已確認（三種狀態各幾項）。功能頁一張卡兩個面板並排；首頁只有驗收，放在「下一版」最上面
+//   驗收：功能幾條驗過（待驗、頁還沒做好、先不上各幾條）。推論：幾項已確認（三種狀態各幾項）。功能頁一張卡兩個面板並排；首頁只有驗收，放在「下一版」最上面
 const pgPanel = (title, big, total, unit, parts) => { const sum = parts.reduce((s, p) => s + p.n, 0) || 1;
   return `<div class="pg"><div class="pgh"><span class="pgt">${title}</span><span class="pgn"><b>${big}</b><span class="pgs">/ ${total} ${unit}</span></span><span class="pgp">${Math.round(big / (total || 1) * 100)}%</span></div>
 <div class="pbar">${parts.filter(p => p.n).map(p => `<i class="pseg pseg-${p.k}" style="width:${(p.n / sum * 100).toFixed(1)}%" title="${p.l} ${p.n}"></i>`).join('')}</div>
 <div class="pgleg">${parts.filter(p => p.n || p.keep).map(p => `<span class="pgi${p.n ? '' : ' dim'}"><i class="pdot pseg-${p.k}"></i>${p.l}<b>${p.n}</b></span>`).join('')}</div></div>`; };
 const PG_CHECK = (() => { const ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => !chkOf(st).built).length;
-  return pgPanel('驗收', ok, ST.length, '條功能驗過', [{ k: 'ok', l: '驗過', n: ok, keep: true }, { k: 'need', l: '要驗', n: UNVER.length - ui, keep: true }, { k: 'ui', l: '頁還沒做好', n: ui }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
+  return pgPanel('驗收', ok, ST.length, '條功能驗過', [{ k: 'ok', l: '驗過', n: ok, keep: true }, { k: 'need', l: '待驗', n: UNVER.length - ui, keep: true }, { k: 'ui', l: '頁還沒做好', n: ui }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
 const PG_INFER = pgPanel('推論', CERT.ok, CERT.ask + CERT.ai + CERT.ok, '項已確認', [{ k: 'okc', l: STATE.ok, n: CERT.ok, keep: true }, { k: 'ai', l: STATE.ai, n: CERT.ai, keep: true }, { k: 'ask', l: STATE.ask, n: CERT.ask, keep: true }]);
 const PROG_FN = `<article class="card ovbox pgcard"><div class="pg2">${PG_CHECK}${PG_INFER}</div></article>`;
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好驗過或拿掉
@@ -714,7 +714,7 @@ const liveCard = `<article class="card ovbox"><div class="ovbody"><p class="vlin
 const nextCard = `<article class="card ovbox"><h3>下一版</h3><div class="ovbody">
 <div class="pg1">${PG_CHECK}</div>
 ${LIVE ? `<p class="vstat">${CHANGED.length ? `上線之後改了 <b>${CHANGED.length}</b> 條功能` : '上線之後還沒改過'}</p>` : ''}
-<div class="vgo"><p class="vhint vhint-${UNVER.length ? 'need' : 'ok'}">${UNVER.length ? `要上線，還要驗 ${UNVER.length} 條` : '都驗過了，可以上線'}${HOLDS.length ? `<small>先不上 ${HOLDS.length} 條</small>` : ''}</p>${UNVER.some(st => casesOf(st).length) ? `<button type="button" class="ib" data-copy="${esc(VERIFY_TEXT)}">複製要驗的驗收案例</button>` : ''}</div>
+<div class="vgo"><p class="vhint vhint-${UNVER.length ? 'need' : 'ok'}">${UNVER.length ? `要上線，還有 ${UNVER.length} 條待驗` : '都驗過了，可以上線'}${HOLDS.length ? `<small>先不上 ${HOLDS.length} 條</small>` : ''}</p>${UNVER.some(st => casesOf(st).length) ? `<button type="button" class="ib" data-copy="${esc(VERIFY_TEXT)}">複製待驗的驗收案例</button>` : ''}</div>
 ${CHG.length ? `<h5>功能上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vfn"><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div>` : ''}
 ${SCR_WHY.length ? `<h5>畫面上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vsc"></colgroup><thead><tr><th>改了什麼</th><th>要重看的頁面</th></tr></thead><tbody>${SCR_WHY.map(x => `<tr><td>${esc(x.why)}</td><td>${ulOf(x.pgs.map(p => `<a class="ovlk" href="#/mod/${esc(p.id)}">${esc(p.name)}</a>${openLink(p, '打開') ? `　${openLink(p, '打開')}` : ''}`))}</td></tr>`).join('')}</tbody></table></div>` : ''}
 </div></article>`;
@@ -1344,7 +1344,7 @@ const hpLine = `<svg class="hpsvg" viewBox="0 0 900 130" role="img" aria-label="
 ${[230, 310, 390, 470].map(x => `<line x1="${x}" y1="58" x2="${x}" y2="82" class="hpl hpw"/><text x="${x}" y="46" text-anchor="middle" class="hps">改</text>`).join('')}
 ${[270, 430, 560, 640].map(x => `<circle cx="${x}" cy="70" r="5" class="hpdot2"/><text x="${x}" y="104" text-anchor="middle" class="hps">驗</text>`).join('')}
 <circle cx="800" cy="70" r="9" class="hpdot hp-g"/><text x="800" y="104" text-anchor="middle" class="hpt">上線 v3</text>
-<text x="450" y="20" text-anchor="middle" class="hps">改和驗平行；首頁一直在算改了多少、還要驗幾條；commit 不是版本</text>
+<text x="450" y="20" text-anchor="middle" class="hps">改和驗平行；首頁一直在算改了多少、還有幾條待驗；commit 不是版本</text>
 </svg>`;
 const hpCard = (title, body) => `<article class="card hpcard"><h3>${title}</h3>${body}</article>`;
 const helpView = `<section class="view" data-view="help" data-title="方法" hidden>
@@ -1364,7 +1364,7 @@ ${hpCard('三個動作、一個迴圈', `${hpLoop}<div class="hp-three">
 <tr><td>照你的／先做</td><td>照 AI 的推論做，記成你決定的</td></tr>
 <tr><td>驗功能 N</td><td>貼出那條功能的案例</td></tr>
 <tr><td>〔功能〕我用到〔什麼〕覺得不對</td><td>先判是程式錯還是地圖錯，再改</td></tr>
-<tr><td>定版本</td><td>貼出所有要驗的案例、問還沒回答的題目、提版本名；之後只修驗收的問題</td></tr>
+<tr><td>定版本</td><td>貼出所有待驗的案例、問還沒回答的題目、提版本名；之後只修驗收的問題</td></tr>
 <tr><td>上線</td><td>過了關卡才部署，成功打版本號</td></tr>
 </tbody></table>`)}
 ${hpCard('上線：一次上線就是一個版本', `${hpLine}<div class="hp-two hp-gate">
@@ -1601,7 +1601,7 @@ const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0
 fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
 console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.stories.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 模糊推論：${CERT.ask} 項（工程決定 ${INF.filter(r => r.eng && r.state === 'ask').length} 項、數值 ${todoNums.length} 個）；AI 有據推論：${CERT.ai} 項；已確認：${CERT.ok} 項`);
-console.log(`線上：${LIVE ? LIVE.name + ' ' + LIVE.date : '還沒上線過'}${LIVE ? `；上線之後改了 ${CHANGED.length} 條功能` : ''}；${UNVER.length ? `要上線，還要驗 ${UNVER.length} 條` : '都驗過了，可以上線'}${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
+console.log(`線上：${LIVE ? LIVE.name + ' ' + LIVE.date : '還沒上線過'}${LIVE ? `；上線之後改了 ${CHANGED.length} 條功能` : ''}；${UNVER.length ? `要上線，還有 ${UNVER.length} 條待驗` : '都驗過了，可以上線'}${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好驗過，或拿掉`));
 // 頁對到程式：lean-admin 的 views 裡沒寫頁 id 的檔（骨架的登入、背景任務不用寫，跳過）
 if (APP) { const miss = APP.views.filter(v => !v.ids.length).map(v => shortFile(v.rel)).filter(f => !SKELETON_VIEWS.includes(f)); if (miss.length) console.log(`提醒：這些頁的程式開頭沒寫頁的 id：${miss.join('、')}`); }
