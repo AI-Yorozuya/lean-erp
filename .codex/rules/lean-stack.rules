@@ -18,6 +18,14 @@ prefix_rule(
 )
 
 prefix_rule(
+    pattern = [["./ops", "ops"], ["deploy", "launch"], "--force"],
+    decision = "forbidden",
+    justification = "跳過上線關卡是人的決定：請使用者在自己的終端機跑。",
+    match = ["./ops deploy --force 原因", "./ops launch --force 原因"],
+    not_match = ["./ops deploy", "./ops deploy --name 報價單加備註"],
+)
+
+prefix_rule(
     pattern = ["terraform", ["apply", "destroy"]],
     decision = "forbidden",
     justification = "改雲端只能由人跑 ./ops apply。",

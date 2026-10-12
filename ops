@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # lean-stack 維運唯一入口。人和 AI 都只用這支，不要臨場拼 ssh + docker。
 #
-#   ./ops launch            上線（可重跑，從斷點接）                 AI
+#   ./ops launch            第一次上線（可重跑，從斷點接）           AI
 #   ./ops apply             改雲端：plan → 打專案名確認 → apply        人
 #   ./ops domain <網域>     綁網域、開 HTTPS                          AI
-#   ./ops deploy            部署 GitHub 上最新的 code                 AI
+#   ./ops deploy [--name 版本名]  上線：過了關卡才部署，成功打版本號 vN  AI
+#   ./ops deploy --force 原因     跳過上線關卡（原因寫進版本）          人
 #   ./ops status            看正式環境狀態                            AI
 #   ./ops backup            立刻備份                                  AI
 #   ./ops restore [時間點]  不帶參數＝列出備份；帶時間點＝覆蓋正式 DB  人
@@ -218,6 +219,77 @@ repo_urls() { # 印出 "https網址 ssh網址"
   echo "https://github.com/$path.git git@github.com:$path.git"
 }
 
+# ── 上線關卡：一次上線就是一個版本（見 AGENTS.md「上線」）──────────────
+# 過了關卡才部署：每條功能都驗過、還沒做或先不上（系統架構產生器 --gate），後端測試全過。
+# 部署成功打 tag vN：第一行是版本名，後面是這一版上線的功能（產生器 --notes 算的）。同一個 commit 再部署不算新版本。
+# 跳過關卡：./ops deploy --force "原因"，只有人能跑，原因寫進 tag。
+OVERVIEW="$ROOT/.agents/skills/system-overview/build.cjs"
+INTENTS="$ROOT/intents"
+REL_NAME=""
+REL_FORCE=""
+parse_release_args() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --name) REL_NAME="${2:-}"; [ -n "$REL_NAME" ] || die "--name 要寫版本名：./ops deploy --name \"報價單加備註\""; shift 2 ;;
+      --force) REL_FORCE="${2:-}"; [ -n "$REL_FORCE" ] || die "--force 要寫原因：./ops deploy --force \"原因\""; shift 2 ;;
+      *) die "不認得的參數：$1" ;;
+    esac
+  done
+}
+has_overview() { [ -f "$INTENTS/系統架構.json" ] && [ -f "$OVERVIEW" ]; }
+release_gate() {
+  # 伺服器部署的是 GitHub 上預設 branch 的最新版：關卡要檢查的就是那一版
+  local cur def behind
+  cur="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
+  def="$(git -C "$ROOT" rev-parse --abbrev-ref origin/HEAD 2>/dev/null | sed s#^origin/##)"
+  [ -z "$def" ] || [ "$cur" = "$def" ] || die "伺服器部署的是 $def，你現在在 $cur：切到 $def 再上線"
+  behind="$(git -C "$ROOT" rev-list --count HEAD..@{u})"
+  [ "$behind" = "0" ] || die "GitHub 上有 $behind 個你這裡沒有的 commit：先 git pull，關卡才檢查得到要上線的那一版"
+  if [ -n "$REL_FORCE" ]; then
+    confirm_by_human "要跳過上線關卡嗎？沒驗過的改動會直接上正式環境。原因：$REL_FORCE"
+    warn "跳過上線關卡：$REL_FORCE"
+    return
+  fi
+  if has_overview; then
+    need_tools node
+    say "上線關卡：每條功能都驗過、還沒做或先不上"
+    local rc=0
+    node "$OVERVIEW" "$INTENTS" --gate || rc=$?
+    [ "$rc" = "0" ] || pause_for_human "上線關卡沒過。照上面列的去驗（AI 會給驗收案例），或把還沒好的標成先不上；真的要跳過，請在你自己的終端機跑：./ops deploy --force \"原因\""
+  fi
+  say "上線關卡：後端測試（約 1 分鐘）"
+  need_tools docker
+  docker info >/dev/null 2>&1 || die "docker 沒開：打開 Docker Desktop 再跑一次"
+  local log
+  log="$(mktemp)"
+  if ! docker compose -f "$ROOT/infra/docker-compose.local.yml" run --rm -T backend uv run python manage.py test >"$log" 2>&1; then
+    tail -40 "$log"; rm -f "$log"
+    die "後端測試沒全過（上面是最後幾行）。修好、push，再 ./ops deploy"
+  fi
+  rm -f "$log"
+}
+release_tag() {
+  # 部署成功才打版本號。這個 commit 已經是某一版就不再打（重跑 launch、同一版再部署一次）
+  [ -z "$(git -C "$ROOT" tag --points-at HEAD -l v[0-9]*)" ] || return 0
+  git -C "$ROOT" fetch -q origin --tags 2>/dev/null || true
+  local last n name notes msg
+  last="$(git -C "$ROOT" tag -l v[0-9]* | sed s/^v// | sort -n | tail -1)"
+  n=$(( ${last:-0} + 1 ))
+  name="${REL_NAME:-v$n}"
+  notes=""
+  if has_overview; then notes="$(node "$OVERVIEW" "$INTENTS" --notes 2>/dev/null || true)"; fi
+  msg="$name"
+  [ -z "$notes" ] || msg="$msg"$
+
+"$notes"
+  [ -z "$REL_FORCE" ] || msg="$msg"$
+"跳過關卡：$REL_FORCE"
+  git -C "$ROOT" tag -a "v$n" -m "$msg" HEAD
+  git -C "$ROOT" push -q origin "v$n" || warn "版本號 v$n 推不上 GitHub：之後跑 git push origin v$n"
+  say "這一版是 v$n（$name）"
+  if has_overview; then say "下一步：重出系統架構網頁並 commit：node .agents/skills/system-overview/build.cjs intents/"; fi
+}
+
 # ── 指令 ────────────────────────────────────────────────────────────
 
 cmd_apply() {
@@ -232,9 +304,11 @@ cmd_apply() {
 }
 
 cmd_launch() {
+  parse_release_args "$@"
   check_guards
   need_tools git ssh ssh-keygen curl terraform
   need_pushed
+  release_gate
 
   # 1. 還沒有機器 → plan 給人看，人確認後 apply
   if [ -z "$(tf_out public_ip)" ]; then
@@ -285,6 +359,7 @@ cmd_launch() {
   # 4. 機器上產生機密 → 部署 → 每日備份
   remote env-init "$IP" "$(tf_out backup_bucket_name)" "$(tf_out aws_region)"
   remote deploy
+  release_tag
   remote install-timer
 
   echo
@@ -328,7 +403,7 @@ cmd_domain() {
   say "上線了：https://$d"
 }
 
-cmd_deploy() { check_guards; need_pushed; target; need_ssh; remote deploy; }
+cmd_deploy() { parse_release_args "$@"; check_guards; need_pushed; release_gate; target; need_ssh; remote deploy; release_tag; }
 cmd_status() { target; need_ssh; remote status; }
 cmd_backup() { target; need_ssh; remote backup; }
 cmd_restore() {
@@ -339,15 +414,15 @@ cmd_restore() {
   remote restore "$1"
 }
 
-usage() { sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 cmd="${1:-help}"
 shift || true
 case "$cmd" in
-  launch)  cmd_launch ;;
+  launch)  cmd_launch "$@" ;;
   apply)   cmd_apply ;;
   domain)  cmd_domain "$@" ;;
-  deploy)  cmd_deploy ;;
+  deploy)  cmd_deploy "$@" ;;
   status)  cmd_status ;;
   backup)  cmd_backup ;;
   restore) cmd_restore "$@" ;;
