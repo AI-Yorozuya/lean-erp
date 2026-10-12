@@ -44,7 +44,7 @@ private repo 會多一步：`./ops launch` 印出一把 deploy key，貼到 GitH
 - 要上線：`git push` → `./ops deploy --name "這一版叫什麼"`。migrate 失敗會自動退回上一版，正在跑的服務不受影響。
 - **一次上線就是一個版本。** `./ops deploy`（和 `./ops launch` 第一次部署）先過上線關卡，過了才部署：
   1. 要在伺服器部署的那個 branch 上，GitHub 上沒有你這裡沒有的 commit。
-  2. 每條功能都驗過、還沒做或先不上（`intents/系統架構.json` 存在才檢查；沒驗過的停下來，exit 10，請人驗）。
+  2. 每條功能都驗過，或標了先不上（`intents/系統架構.json` 存在才檢查；沒驗過的停下來，exit 10，請人驗）。
   3. 後端測試全過（用本機 docker 跑，約 1 分鐘；docker 要開著）。
   部署成功打 git tag `vN`：第一行是版本名，後面是這一版上線的功能。同一個 commit 再部署一次不算新版本。系統架構網頁首頁「版本」讀這些 tag。
 - 正式環境出錯要搶修，也走同一條：修好、驗那幾條、`./ops deploy`。真的要跳過關卡，人在自己的終端機跑 `./ops deploy --force "原因"`（要打專案名確認），原因寫進那一版。
