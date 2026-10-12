@@ -845,11 +845,20 @@ const listCard = (head, rows, ncol) => `<div class="card tbl"><table class="olis
 // 資料頁分兩個頁籤（2026-10-08 使用者定）：列表（預設）／關係圖。兩個都填滿畫面：
 // 列表在表格裡捲、表頭固定；關係圖整塊撐滿。網址 #/data＝列表、#/data/rel＝關係圖（舊的 #/rel 也進關係圖）。
 // 頁籤和兩個 pane 都是 .view 的直接子元素——.view.fill>.tbl／.view.fill>.relwrap 的填滿規則才吃得到。
-// 資料頁上面：每種主要資料一張卡，資料名和它的一生（講這套系統給別人聽，就開這一頁）
-const lifeCards = () => { const ds = MAIN.filter(d => d.life); return ds.length ? `<div class="lifegrid">${ds.map(d => `<article class="card ovdc"><header><a class="ovlk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>${kidsOf(d).length ? `<small>含${kidsOf(d).map(k => esc(k.name)).join('、')}</small>` : ''}</header><p class="ovlife">${lifeHtml(d)}</p></article>`).join('')}</div>` : ''; };
+// 資料頁（使用者 2026-10-12 定）：兩個頁籤，資料（表，預設，#/data）／關係（圖，#/data/rel）。
+//   表跟功能頁同一個形狀、視角換成資料：一列一種資料，看它怎麼走完一生、哪些功能動它、在哪幾頁、幾條規則守它。從屬的資料寫在主資料那列的小字，不另列。
+//   主要資料在上、其他資料在下。點一列開那種資料的對話框（欄位、引用、規則）。資料多了也就是列多，表會捲、表頭固定
+const statesOf = d => (d.states && d.states.length) ? d.states : (((d.fields || []).find(f => f && f.state) || {}).options || []);
+const lifeChain = d => { const ss = statesOf(d); return ss.length ? ss.map(o => `<b class="ovstate${o.off ? ' off' : ''}">${esc(o.text)}</b>`).join('<span class="dim2 arr">→</span>') : '<span class="none">—</span>'; };
+const touchesData = (st, d) => storyData(st) === d || storyPages(st).some(p => dataById(p.data) === d) || storyPages(st).some(p => (p.actions || []).some(a => typeof a === 'object' && (!a.story || a.story === st.id) && ((a.turns || []).some(x => (x.data || p.data) === d.id) || (a.makes || []).includes(d.id))));
+const dataRow = d => { const kids = kidsOf(d), ss = ST.filter(st => touchesData(st, d)), pgs = pagesOfData(d).filter(p => p.kind !== 'widget'), ws = pagesOfData(d).filter(p => p.kind === 'widget'), rs = prinOfData(d), tested = rs.filter(guardOf).length, nf = (d.fields || []).length + kids.reduce((s, k) => s + (k.fields || []).length, 0);
+  return `<tr class="orow" id="data-${esc(d.id)}" data-code="${esc(d.id)}"><td class="key">${esc(d.name)}${kids.length ? `<span class="sub">含${kids.map(k => esc(k.name)).join('、')}</span>` : ''}</td><td>${lifeChain(d)}</td><td>${ss.length ? ss.map(st => `<a class="lnk" href="#/infer/${esc(st.id)}">${st.n}</a>`).join('、') : '<span class="none">—</span>'}</td><td>${[...pgs, ...ws].length ? [...pgs, ...ws].map(p => `<a class="lnk" href="#/data/${esc(p.id)}">${esc(p.name)}</a>`).join('、') : '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `${rs.length}${tested ? `<span class="dim2">${tested} 有測試</span>` : ''}` : '<span class="none">—</span>'}</td><td class="nowrap">${nf}</td></tr>`; };
+const dataRows = () => { const main = MAIN.filter(d => DCLASS[d.id] === 'main'), other = MAIN.filter(d => DCLASS[d.id] !== 'main');
+  return [main.length ? secRow('主要資料', '', 6) + '\n' + main.map(dataRow).join('\n') : '', other.length ? secRow('其他資料', '', 6) + '\n' + other.map(dataRow).join('\n') : ''].filter(Boolean).join('\n'); };
 const dataView = `<section class="view fill" data-view="data" data-title="資料" hidden>
-${lifeCards()}
-${relMapAll()}
+<div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-dtab="list">資料</button><button type="button" role="tab" class="tab" data-dtab="rel">關係</button></div>
+${listCard('<th>資料</th><th>一生</th><th>功能</th><th>頁面</th><th>規則</th><th>欄位</th>', dataRows(), 6).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}
+${relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-pane="rel" hidden>')}
 </section>`;
 const pageView = `<section class="view" data-view="page" data-title="頁面" hidden>
 ${listCard('<th>頁面</th><th>狀態</th><th>打開</th><th>程式</th>', byData(J.pages, p => dataById(p.data), pageRow, 4), 4)}
@@ -1069,7 +1078,7 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .ovnext{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:13px;line-height:1.8}.ovnext>span{margin-right:8px;font-weight:600}.ovnext a{font-weight:600}.ovnext em{display:block;font-style:normal;font-size:12px;color:var(--destructive)}
 .ovdc>header .ovlk{font-size:15px}.ovdc>header .ovtag{margin-left:auto;align-self:center}
 .ovlife{margin:0;padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px;line-height:1.8}
-.ovstate{font-weight:600;padding:1px 5px;border-radius:4px;background:var(--nav-active);color:var(--nav-active-foreground)}
+.ovstate{font-weight:600;padding:1px 5px;border-radius:4px;background:var(--nav-active);color:var(--nav-active-foreground)}.ovstate.off{background:var(--muted);color:var(--muted-foreground);font-weight:500}.arr{display:inline;margin:0 4px}.olist td .sub{white-space:normal}
 .ovcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.25fr)}
 .ovcol{padding:12px 16px;min-width:0}.ovcol+.ovcol{border-left:1px solid var(--border)}
 .ovcol h5{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--muted-foreground);display:flex;gap:6px}.ovcol h5 span{font-weight:400}
@@ -1430,10 +1439,11 @@ ${J.pages.map(pageDialog).join('\n')}
     // 功能和原則沒有自己的對話框：帶程式名就到帳本那一列（功能＝篩那個功能）
     if(p[0]==='rule'&&p[1]){ const c=p[1].replace(/^rule-/,''); history.replaceState(null,'','#/infer/'+c); p=['infer',c]; }
     if(p[0]==='infer'&&p[1]) p[1]=p[1].replace(/^story-/,'');
-    if(p[0]==='data'&&relHash) p[1]='';   // 資料頁只有關係圖；帶程式名的網址（#/data/quote）開那種資料的對話框
+    if(p[0]==='data'&&relHash) p[1]='';   // #/data 表、#/data/rel 圖；帶程式名的網址（#/data/quote）開那種資料的對話框
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
     ptitle.textContent=v.dataset.title||'';
     views.forEach(x=>x.hidden=x!==v);
+    if(v.dataset.view==='data'){ const k=relHash?'rel':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-dtab]').forEach(b=>b.classList.toggle('on',b.dataset.dtab===k)); }
     if(v.dataset.view==='infer'){ if(window.inferRoute) window.inferRoute(p[1],p[2]); } else if(window.openByCode) window.openByCode(p[1],p[2]);
     navs.forEach(a=>a.classList.toggle('on',a.dataset.nav===v.dataset.view));
     document.querySelectorAll('nav .navg').forEach(g=>{const on=!!g.querySelector('a.on'); g.classList.toggle('has-on',on); if(on) g.classList.add('open');});
@@ -1468,7 +1478,8 @@ ${J.pages.map(pageDialog).join('\n')}
     relInits.push(()=>{ if(!wrap.classList.contains('dim') && !vb) requestAnimationFrame(fit); });
   });
   window.relFit=()=>relInits.forEach(f=>f());
-  { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); if(v.dataset.view==='data') window.relFit();}; }
+  { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); if(v.dataset.view==='data'&&!v.querySelector('[data-pane="rel"]').hidden) window.relFit();}; }
+  document.querySelectorAll('[data-dtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.dtab==='rel'?'#/data/rel':'#/data'; }));
   const setThh=()=>document.querySelectorAll('.view:not([hidden]) .tbl').forEach(t=>{const th=t.querySelector('th'); if(th&&th.offsetHeight)t.style.setProperty('--thh',th.offsetHeight+'px');});
   { const r2=route; route=function(){r2(); requestAnimationFrame(setThh);}; }
   // 框裡自己捲的表：表頭、表身拆成兩張表，共用欄寬；捲軸只在表身，表頭留一樣寬的空位，橫向跟著表身捲（照 top-admin 的表格）
