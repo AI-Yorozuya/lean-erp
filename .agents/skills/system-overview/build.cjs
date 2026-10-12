@@ -614,7 +614,9 @@ const CERT = { ok: nState('ok'), ai: nState('ai'), ask: nState('ask') };
 // 功能名是平常的動詞（新增、修改、刪除），單獨講不出是哪個；指一條功能時前面帶資料名
 const fnLabel = st => st.name ? `${storyData(st).name}：${st.name}` : storyText(st);
 // 驗收（驗過、沒驗過、先不上）：功能頁那一欄、功能對話框都用這一個
-const fnStage = st => { const c = chkOf(st); return c.show === 'ok' ? `驗過 ${c.date.slice(5)}` : CHK[c.show]; };
+// 驗過寫成「10/12 驗過」：月/日在前，看得出是日期
+const mdOf = d => { const [, m, dd] = String(d).split('-'); return `${+m}/${+dd}`; };
+const fnStage = st => { const c = chkOf(st); return c.show === 'ok' ? `${mdOf(c.date)} 驗過` : CHK[c.show]; };
 const fnStageKey = st => chkOf(st).show;
 const stageTag = st => `<span class="ovst ovst-${fnStageKey(st)}"${st.hold ? ` title="${esc(st.hold)}"` : ''}>${esc(fnStage(st))}</span>`;
 const kidsOf = d => J.data.filter(x => parentOf(x) === d);
