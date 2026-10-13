@@ -1356,7 +1356,7 @@ ${hpTile(60, 212, 204, 64, 'list', '功能', '誰、做什麼')}${hpTile(278, 21
 ${hpArrow(380, 298, 380, 356)}<text x="392" y="332" class="hps">照著寫</text>${hpArrow(820, 356, 820, 298)}<text x="832" y="332" class="hps">改了什麼</text>
 <g class="hpn hp-ai"><rect x="470" y="304" width="260" height="46" rx="23"/></g>${hpIco('spark', 492, 313, 1.2, 'hpi-f')}<text x="528" y="333" class="hpt">Claude Code／Codex</text>
 <g class="hpn hp-code"><rect x="40" y="358" width="1120" height="128" rx="12"/></g><text x="60" y="384" class="hplayer">程式</text>
-${hpTile(60, 400, 250, 64, 'code', '畫面', '一頁一個檔', 'hp-g2')}${hpTile(330, 400, 250, 64, 'server', '後端', '照功能分段', 'hp-g2')}${hpTile(600, 400, 250, 64, 'test', '測試', '每條規則一個', 'hp-g2')}${hpTile(870, 400, 270, 64, 'tag', '版本', '一次上線一個', 'hp-g2')}
+${hpTile(60, 400, 250, 64, 'code', '前端', '一頁一個檔', 'hp-g2')}${hpTile(330, 400, 250, 64, 'server', '後端', '照功能分段', 'hp-g2')}${hpTile(600, 400, 250, 64, 'test', '測試', '每條規則一個', 'hp-g2')}${hpTile(870, 400, 270, 64, 'tag', '版本', '一次上線一個', 'hp-g2')}
 </svg>`;
 // 一件事一個詞：同一句話在規則、畫面、助理三處
 const hpWord = `<div class="hp-word">
