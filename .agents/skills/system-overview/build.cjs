@@ -153,7 +153,7 @@ const diffItems = (a, b) => { a = a || {}; b = b || {}; if (!a['功能']) return
     else if (pre === '頁') push(!A ? `多了〈${L}〉` : !B ? `少了〈${L}〉` : `〈${L}〉的按鈕或誰能用改了`);
     else if (pre === '資料') push(!A ? `多用到〈${L}〉` : !B ? `不再用到〈${L}〉` : `〈${L}〉的狀態轉換或關係改了`);
     else if (pre === '欄位') { const [dn, fn] = String(L).split('|'); push(!A ? `${dn}多了欄位〈${fn}〉` : !B ? `${dn}少了欄位〈${fn}〉` : `${dn}的欄位〈${fn}〉改了`); }
-    else if (pre === '規則') push(!A ? `新規則：${L}` : !B ? `拿掉規則：${L}` : `規則改了：${L}`);
+    else if (pre === '規則') { const p = (J.principles || []).find(x => x.id === id), k = p ? ruleKind(p) : '業務邏輯'; push(!A ? `新的${k}：${L}` : !B ? `拿掉${k}：${L}` : `${k}改了：${L}`); }
     else if (pre === '數值') push(!A ? `新的數值要定：${L}` : !B ? `數值定了：${L}` : `數值改了：${L}`);
     else push(`${L}改了`); });   // 畫面：〈報價單詳細〉的畫面改了；程式：後端改了、畫面改了
   return out; };
@@ -434,7 +434,7 @@ ${(d.states || []).length ? dSec('狀態怎麼轉', transTable(d) || `<p class="
 ${outs.length || ins.length ? dSec('關係', `<ul class="dlist">${outs.map(r => `<li>${r.part ? '從屬於' : '引用'} <a class="lnk" href="#/data/${esc(r.to)}">${esc(dataById(r.to).name)}</a>：${esc(r.text || '')}</li>`).join('')}${ins.map(({ x, r }) => `<li><a class="lnk" href="#/data/${esc(x.id)}">${esc(x.name)}</a> ${r.part ? '從屬於它' : '引用它'}：${esc(r.text || '')}</li>`).join('')}</ul>`) : ''}
 ${pg.length ? dSec('頁面', `<ul class="dlist">${pg.map(p => `<li><a class="lnk" href="#/page/${esc(p.id)}">${esc(p.name)}</a><span class="dim2">${KIND[p.kind]}${p.kind === 'widget' && (p.used_by || []).length ? `，${p.used_by.map(u => esc((pageById(u) || {}).name || u)).join('、')}用` : ''}</span></li>`).join('')}</ul>`) : ''}
 ${ss.length ? dSec('功能', `<ul class="dlist">${ss.map(st => `<li><a class="lnk" href="#/infer/${esc(st.id)}">${esc(featureShort(st))}</a><span class="dim2">${esc(featureText(st))}</span>${fnChip(st)}</li>`).join('')}</ul>`) : ''}
-${rs.length ? dSec('規則', `<ul class="dlist">${rs.map(p => `<li>${ruleChip(p.id)}<a class="lnk" href="#/infer/${esc(p.id)}">${esc(p.text)}</a><small class="dim2">${kindLabel(p)}</small></li>`).join('')}</ul>`) : ''}
+${['業務邏輯', '權限', '工程做法'].map(k => { const ks = rs.filter(p => ruleKind(p) === k); return ks.length ? dSec(k, `<ul class="dlist">${ks.map(p => `<li>${ruleChip(p.id)}<a class="lnk" href="#/infer/${esc(p.id)}">${esc(p.text)}</a>${guardOf(p) ? `<small class="dim2">${esc(guardOf(p))}</small>` : ''}</li>`).join('')}</ul>`) : ''; }).join('\n')}
 <div class="dft"><code>${esc(d.id)}</code></div>
 </template>`; };
 // ── 頁面：系統架構的每一頁對到真的系統和程式。網址從 router 讀、程式從檔頭的頁 id 註解找；對話框連到打開它的那一頁 ──
@@ -691,8 +691,8 @@ const VERIFY_TEXT = `驗收（每一步的結果寫「對」，或「不對：�
 //   畫面上的改動：照頁列，告訴人哪些畫面要去重看一下（頁的程式改了、頁用的共用元件改了），附「打開」真的系統那一頁。上線之後的、已驗收又改到的都算
 //   畫面的改動照樣讓功能變回待驗收（共用元件除外）：前端程式裡也有邏輯，產生器分不出改的是長相還是邏輯
 //   頁面怎麼算：改的是某一頁的按鈕、誰能用就是那一頁；某種資料的欄位、規則、數值就是受影響功能裡顯示那種資料的頁；其他的是受影響功能的列表頁、詳細頁、報表頁
-const CHG_ORD = ['功能的說法改了', '多了', '少了', '不再', '新規則', '拿掉規則', '規則改了', '數值', '後端改了'];
-const chgRank = s => { const i = CHG_ORD.findIndex(p => s.startsWith(p)); return i < 0 ? 0.5 : i; };
+const CHG_ORD = ['功能的說法改了', '多了', '少了', '不再', '新的', '拿掉', /^(業務邏輯|權限|工程做法)改了/, '數值', '後端改了'];
+const chgRank = s => { const i = CHG_ORD.findIndex(p => p instanceof RegExp ? p.test(s) : s.startsWith(p)); return i < 0 ? 0.5 : i; };
 const stPgs = st => featurePages(st), stMain = st => featurePages(st).filter(p => p.kind !== 'widget');
 const pgsOfData = (st, did) => { const ps = stPgs(st).filter(p => p.data === did); return ps.length ? ps : stMain(st); };
 const dataOfItem = it => { const from = R => it.pre === '規則' ? ((R.principles || []).find(p => p.id === it.id) || {}).data : ((R.numbers || []).find(x => x.id === it.id) || {}).data; return from(J) || (BASEP ? from(BASEP.json) : null); };
@@ -877,24 +877,19 @@ const listCard = (head, rows, ncol) => `<div class="card tbl"><table class="olis
 const statesOf = d => (d.states && d.states.length) ? d.states : (((d.fields || []).find(f => f && f.state) || {}).options || []);
 const lifeChain = d => { const ss = statesOf(d); return ss.length ? ss.map(o => `<b class="ovstate${o.off ? ' off' : ''}">${esc(o.text)}</b>`).join('<span class="dim2 arr">→</span>') : '<span class="none">—</span>'; };
 const touchesData = (st, d) => featureData(st) === d || featurePages(st).some(p => dataById(p.data) === d) || featurePages(st).some(p => (p.actions || []).some(a => typeof a === 'object' && (!a.feature || a.feature === st.id) && ((a.turns || []).some(x => (x.data || p.data) === d.id) || (a.makes || []).includes(d.id))));
-const dataRow = d => { const kids = kidsOf(d), ss = ST.filter(st => touchesData(st, d)), pgs = pagesOfData(d).filter(p => p.kind !== 'widget'), ws = pagesOfData(d).filter(p => p.kind === 'widget'), rs = prinOfData(d), tested = rs.filter(guardOf).length, nf = (d.fields || []).length + kids.reduce((s, k) => s + (k.fields || []).length, 0);
+const dataRow = d => { const kids = kidsOf(d), ss = ST.filter(st => touchesData(st, d)), pgs = pagesOfData(d).filter(p => p.kind !== 'widget'), ws = pagesOfData(d).filter(p => p.kind === 'widget'), rs = prinOfData(d).filter(p => ruleKind(p) === '業務邏輯'), tested = rs.filter(guardOf).length, nf = (d.fields || []).length + kids.reduce((s, k) => s + (k.fields || []).length, 0);
   return `<tr class="orow" id="data-${esc(d.id)}" data-code="${esc(d.id)}"><td class="key">${esc(d.name)}</td><td>${lifeChain(d)}</td><td>${ss.length ? ss.map(st => `<a class="lnk" href="#/infer/${esc(st.id)}">${st.n}</a>`).join('、') : '<span class="none">—</span>'}</td><td>${[...pgs, ...ws].length ? [...pgs, ...ws].map(p => `<a class="lnk" href="#/data/${esc(p.id)}">${esc(p.name)}</a>`).join('、') : '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `${rs.length}${tested ? `<span class="dim2">${tested} 有測試</span>` : ''}` : '<span class="none">—</span>'}</td><td class="nowrap">${nf}</td></tr>`; };
 const dataRows = () => { const main = MAIN.filter(d => DCLASS[d.id] === 'main'), other = MAIN.filter(d => DCLASS[d.id] !== 'main');
   return [main.length ? secRow('主要資料', '', 6) + '\n' + main.map(dataRow).join('\n') : '', other.length ? secRow('其他資料', '', 6) + '\n' + other.map(dataRow).join('\n') : ''].filter(Boolean).join('\n'); };
 const dataView = `<section class="view fill" data-view="data" data-title="資料" hidden>
 <div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-dtab="list">資料</button><button type="button" role="tab" class="tab" data-dtab="rel">關係</button></div>
-${listCard('<th>資料</th><th>生命週期</th><th>功能</th><th>頁面</th><th>規則</th><th>欄位</th>', dataRows(), 6).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}
+${listCard('<th>資料</th><th>生命週期</th><th>功能</th><th>頁面</th><th>業務邏輯</th><th>欄位</th>', dataRows(), 6).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}
 ${relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-pane="rel" hidden>')}
 </section>`;
 const pageView = `<section class="view" data-view="page" data-title="頁面" hidden>
 ${listCard('<th>狀態</th><th>頁面</th><th>做到哪</th><th>打開</th><th>程式</th>', byData(J.pages, p => dataById(p.data), pageRow, 5), 5)}
 </section>`;
-// ── 規則：json 的原則，一列一條；種類是業務邏輯、權限或工程做法；對話框是功能頁那一個 ──
-const ruleRow = p => { const r = INF.find(x => x.code === p.id) || {}, st = featureOf(p);
-  return `<tr class="orow" id="rule-${esc(p.id)}" data-code="${esc(p.id)}"><td class="nowrap">${ruleChip(p.id)}</td><td class="say">${esc(p.text)}</td><td class="nowrap">${kindLabel(p)}</td><td class="nowrap">${st ? `<a class="lnk" href="#/feature/${esc(st.id)}">${esc(st.name || featureShort(st))}</a>` : '<span class="none">—</span>'}</td><td class="nowrap">${guardOf(p) ? `<code>${esc(guardOf(p))}</code>` : '<span class="none">還沒有</span>'}</td></tr>`; };
-const ruleView = `<section class="view" data-view="rule" data-title="規則" hidden>
-${listCard('<th>狀態</th><th>規則</th><th>種類</th><th>功能</th><th>測試</th>', byData(J.principles.slice().sort((a, b) => { const na = (INF.find(x => x.code === a.id) || {}).no || '', nb = (INF.find(x => x.code === b.id) || {}).no || ''; const k = n => n.split('-').map(Number); const [a1, a2] = k(na), [b1, b2] = k(nb); return (a1 - b1) || (a2 - b2); }), p => p.data ? dataById(p.data) : null, ruleRow, 5), 5)}
-</section>`;
+// ── 規則不另外一頁（2026-10-13 使用者定）：它是功能的規格，看功能對話框的業務邏輯、權限、工程做法；照資料看在資料的對話框 ──
 
 // ── 權限：一個動作一列，每個角色一欄；照資料分段 ──
 const permRows = [];
@@ -948,9 +943,12 @@ const srcChip = '<span class="qst st-ok">' + STATE.ok + '</span>';
 const fnDatas = st => { const ids = new Set(); featurePages(st).forEach(p => { ids.add(p.data); actsOf(p).forEach(a => (a.turns || []).forEach(t => { if (t.data) ids.add(t.data); })); }); return DATA_ORDER.filter(d => ids.has(d.id)); };
 const fnActs = st => featurePages(st).flatMap(p => actsOf(p).filter(a => !a.feature || a.feature === st.id).map(a => ({ a, p })));
 const fnRoles = st => { const rs = new Set(); featurePages(st).filter(p => p.kind !== 'widget').forEach(p => (p.roles || dataRoles(dataById(p.data))).forEach(r => rs.add(r))); return [...rs]; };
-const infRow = (r, text) => `<tr data-open="${esc(r.code)}" data-code="${esc(r.code)}" data-say="${esc(r.text)}"><td><span class="qst st-${r.state}">${STATE[r.state]}</span></td><td>${text}</td><td class="c-ops">${askRow(r)}</td></tr>`;
+// 業務邏輯、權限、工程做法的頁籤多一欄測試（2026-10-13：規則頁拿掉，測試看這裡）
+const testTd = r => `<td class="nowrap">${r && r.guard ? `<code>${esc(r.guard)}</code>` : r ? '<span class="none">還沒有</span>' : ''}</td>`;
+const infRow = (r, text, tc) => `<tr data-open="${esc(r.code)}" data-code="${esc(r.code)}" data-say="${esc(r.text)}"><td><span class="qst st-${r.state}">${STATE[r.state]}</span></td><td>${text}</td>${tc ? testTd(r) : ''}<td class="c-ops">${askRow(r)}</td></tr>`;
 const srcRow = (text, say) => `<tr data-say="${esc(say || '')}"><td>${srcChip}<small class="dim2">${ORIGIN.src}</small></td><td>${text}</td><td class="c-ops"></td></tr>`;
-const specTbl = rows => `<table class="dtbl"><colgroup><col class="c-st"><col><col class="c-ans2"></colgroup><thead><tr><th>狀態</th><th>內容</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+const TEST_TABS = ['業務邏輯', '權限', '工程做法'];
+const specTbl = (rows, tc) => `<table class="dtbl"><colgroup><col class="c-st"><col>${tc ? '<col class="c-test">' : ''}<col class="c-ans2"></colgroup><thead><tr><th>狀態</th><th>內容</th>${tc ? '<th>測試</th>' : ''}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 // 功能對話框的頁籤：每個頁籤是一種項目；數字是那一頁 AI 要問你幾件
 const fnTabItems = (st, own) => ({ '頁面動作': INF.filter(r => r.st === st && r.kind === '頁面動作'), '業務邏輯': [own, ...INF.filter(r => r.st === st && r.kind === '業務邏輯')].filter(Boolean), '權限': INF.filter(r => r.st === st && r.kind === '權限'), '工程做法': INF.filter(r => r.st === st && r.kind === '工程做法'), '數值': INF.filter(r => r.st === st && r.num) });
 // 這一頁的事問誰：頁面動作問做這個功能的人（功能的 role）；業務邏輯問做這件事的人，最後拍板的人定；權限問拍板的人；數值問寫了 ask 的人；工程做法是 AI 定的
@@ -970,15 +968,15 @@ const fnTabs = (st, own, secs) => { const items = fnTabItems(st, own), list = se
   const def = Math.max(0, list.findIndex(([, , n]) => n > 0)), ck = list.length;
   const fcopy = (t, i) => t === '驗收' ? (casesOf(st).length ? `<button type="button" class="ib fcopy" data-fcopy="${i}" data-copy="${esc(fnCasesText(st))}"${i === def ? '' : ' hidden'}>複製問 AI</button>` : '') : `<button type="button" class="ib fcopy" data-fcopy="${i}" data-copytab="${i}" data-tab="${esc(t)}"${i === def ? '' : ' hidden'}>複製問 AI</button>`;
   return `<div class="fcard" data-fn="功能 ${st.n}〈${esc(fnLabel(st))}〉"><div class="tabs ftabs" role="tablist">${[...list, ['驗收', null, 0]].map(([t, , n], i) => `<button type="button" role="tab" class="tab${i === def ? ' on' : ''}" data-ftab="${i}" data-tabkey="${TAB_KEY[t]}">${t}${n ? `<span class="pill">${n}</span>` : ''}</button>`).join('')}<div class="fright"><div class="fseg" role="group" aria-label="顯示哪些"${def === ck ? ' hidden' : ''}><button type="button" data-fshow="all" class="on">全部</button><button type="button" data-fshow="open">只看 AI 推論的</button></div>${[...list, ['驗收']].map(([t], i) => fcopy(t, i)).join('')}</div></div>
-${list.map(([, rows], i) => `<div class="fpane" data-fpane="${i}"${i === def ? '' : ' hidden'}>${specTbl(rows)}<p class="fdone" hidden>這一頁都是人決定的。</p></div>`).join('')}<div class="fpane" data-fpane="${ck}"${ck === def ? '' : ' hidden'}>${checkPane(st)}</div></div>`; };
+${list.map(([t, rows], i) => `<div class="fpane" data-fpane="${i}"${i === def ? '' : ' hidden'}>${specTbl(rows, TEST_TABS.includes(t))}<p class="fdone" hidden>這一頁都是人決定的。</p></div>`).join('')}<div class="fpane" data-fpane="${ck}"${ck === def ? '' : ' hidden'}>${checkPane(st)}</div></div>`; };
 const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code === st.id);
   // 每個頁籤照狀態排：AI 推論的在上，人決定的在下；同一種照原本的順序
   const byState = (x, y) => STATE_ORD[x.state] - STATE_ORD[y.state];
   const acts = fnActs(st).filter(({ a }) => a.id && a.feature === st.id).map(({ a, p }) => ({ a, p, state: ((a.id && INF.find(i => i.code === a.id)) || { state: 'ok' }).state })).sort(byState).map(({ a, p }) => { const r = a.id ? INF.find(i => i.code === a.id) : null; const who = (a.roles || p.roles || dataRoles(dataById(p.data))).map(roleName).join('、'); const txt = `${r ? esc(r.text) : esc(a.label)}<small class="dim2">${esc(p.name)}・${esc(who)}能按${a.opens ? `・開${esc((pageById(a.opens) || {}).name || a.opens)}` : ''}</small>`; return r ? infRow(r, txt) : srcRow(txt, a.label); });
-  const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`));
-  const ownRow = own ? `<tr data-code="${esc(own.code)}" data-say="要有這個功能"><td><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能<small class="dim2">${own.why ? esc(own.why) : ''}</small></td><td class="c-ops">${askRow(own)}</td></tr>` : '';
+  const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`, true));
+  const ownRow = own ? `<tr data-code="${esc(own.code)}" data-say="要有這個功能"><td><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能<small class="dim2">${own.why ? esc(own.why) : ''}</small></td>${testTd(null)}<td class="c-ops">${askRow(own)}</td></tr>` : '';
   const bizItems = [own, ...INF.filter(r => r.st === st && r.kind === '業務邏輯')].filter(Boolean).sort(byState);
-  const biz = bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}`)), perm = ruleRows('權限'), eng = ruleRows('工程做法');
+  const biz = bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}`, true)), perm = ruleRows('權限'), eng = ruleRows('工程做法');
   const nums = INF.filter(r => r.st === st && r.num).sort(byState).map(r => infRow(r, esc(r.text)));
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">功能 ${st.n}</h2>
@@ -1274,7 +1272,7 @@ tr.hit td{background:#fff7ed}
 .qtw{flex:1;min-height:0;overflow:auto;margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg)}
 .qtw.split,.view.fill>.tbl.split,.fpane.split{display:flex;flex-direction:column;overflow:hidden}.split>.thw{flex:none;overflow-x:hidden;overflow-y:scroll;background:var(--table-head);box-shadow:inset 0 -1px 0 var(--border)}.split>.tbw{flex:1;min-height:0;overflow:auto;overflow-y:scroll}:root{--sb-thumb:rgb(100 116 139/.28);--sb-thumb-hover:rgb(100 116 139/.5);--sb-thumb-active:rgb(71 85 105/.62)}*::-webkit-scrollbar{width:10px;height:10px}*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}*::-webkit-scrollbar-thumb{min-height:32px;min-width:32px;border:3px solid transparent;border-radius:99px;background:var(--sb-thumb) padding-box}*::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover) padding-box}*::-webkit-scrollbar-thumb:active{background:var(--sb-thumb-active) padding-box}@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent}}.split>.thw::-webkit-scrollbar-thumb,.split>.thw::-webkit-scrollbar-thumb:hover{background:transparent}.split>.thw table{border-bottom:0}
 table.qtbl{table-layout:fixed;clip-path:none;min-width:1100px}col.c-stage{width:130px}td.c-stage{white-space:nowrap}col.c-dat{width:110px}table.qtbl td.c-dat{font-size:13px;color:var(--muted-foreground)}table.qtbl td.c-dat span{visibility:hidden}table.qtbl tr.gfirst td.c-dat span{visibility:visible}tr.qi{cursor:pointer}tr.qi:hover td{background:var(--nav-hover)}table.qtbl th,table.qtbl td{border-right:0;vertical-align:middle}table.qtbl th{position:sticky;top:0;z-index:2}table.qtbl tr:last-child td{border-bottom:0}
-col.c-no{width:56px}col.c-st{width:112px}col.c-kind{width:84px}col.c-fn2{width:170px}col.c-say{width:340px}col.c-num{width:96px}col.c-ans2{width:96px}.dlgc.fflex{display:flex;flex-direction:column;overflow:hidden}.dlgc.fflex>*{flex:none}.dlgc.fflex>.fcard{flex:1 1 auto;min-height:120px}.fcard{display:flex;flex-direction:column;margin:0 var(--spacing-card) 8px;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden;background:var(--card)}.fcard>.ftabs{flex:none;margin:0;padding:0 12px 0 4px}.fpane{flex:1 1 auto;min-height:0;overflow:auto}.fpane[hidden]{display:none!important}.fpane table.dtbl{min-width:0;border:0}.fpane p.fdone{margin:16px}.ftabs{align-items:center}.fright{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding-right:4px}.dmeta dd.ddrow{display:flex;align-items:center;gap:12px}.ddrow>span{flex:1;min-width:0}.ddrow .ib{flex:none;margin-left:auto;height:28px}.fhold{margin:0 0 12px;font-size:13.5px}.fright .fcopy{height:28px;margin:0}.fseg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;flex:none}.fseg button{border:0;background:var(--card);font:inherit;font-size:13px;padding:5px 12px;color:var(--muted-foreground);cursor:pointer}.fseg button+button{border-left:1px solid var(--border)}.fseg button.on{background:var(--nav-hover);color:var(--foreground);font-weight:600}p.fdone{margin:12px 0;font-size:14px;color:var(--muted-foreground)}.fpane>table.dtbl{border-top:0}.fpane{margin-bottom:8px}p.chk{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--green)}small.fnask{font-size:12px;color:var(--ask);margin-left:6px;white-space:nowrap}td.c-fn2 .chip{margin-left:6px}td.c-fn2{white-space:nowrap}td.c-fn2 b{font-weight:600}table.qtbl td.c-say .qt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td.c-num{text-align:center;font-size:15px}td.c-num b{font-weight:600}td.c-num .n-ask{color:var(--ask)}td.c-num .n-ai{color:var(--ai)}td.c-num .n-ok{color:var(--ok)}table.qtbl th.c{text-align:center}.dtbl col.c-ans2{width:150px}.dtbl td.c-ops .ib{height:26px;min-width:56px;font-size:12.5px}.dtbl col.c-kind{width:84px}.dlist li .kd{display:inline-block;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dlgf .qansw{margin:0 0 12px}.dsec h3{display:flex;align-items:center;gap:8px}.dlist li[data-open]{cursor:pointer}.dlist li .sn{display:inline-block;min-width:28px;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dsec h3 .ib{margin-left:auto;height:22px;min-width:0;padding:0 8px;font-size:12px;font-weight:400}.certp small{display:block;margin-top:4px}.lg small{margin-left:4px}
+col.c-test{width:260px}col.c-no{width:56px}col.c-st{width:112px}col.c-kind{width:84px}col.c-fn2{width:170px}col.c-say{width:340px}col.c-num{width:96px}col.c-ans2{width:96px}.dlgc.fflex{display:flex;flex-direction:column;overflow:hidden}.dlgc.fflex>*{flex:none}.dlgc.fflex>.fcard{flex:1 1 auto;min-height:120px}.fcard{display:flex;flex-direction:column;margin:0 var(--spacing-card) 8px;border:1px solid var(--card-border);border-radius:var(--r-lg);overflow:hidden;background:var(--card)}.fcard>.ftabs{flex:none;margin:0;padding:0 12px 0 4px}.fpane{flex:1 1 auto;min-height:0;overflow:auto}.fpane[hidden]{display:none!important}.fpane table.dtbl{min-width:0;border:0}.fpane p.fdone{margin:16px}.ftabs{align-items:center}.fright{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding-right:4px}.dmeta dd.ddrow{display:flex;align-items:center;gap:12px}.ddrow>span{flex:1;min-width:0}.ddrow .ib{flex:none;margin-left:auto;height:28px}.fhold{margin:0 0 12px;font-size:13.5px}.fright .fcopy{height:28px;margin:0}.fseg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;flex:none}.fseg button{border:0;background:var(--card);font:inherit;font-size:13px;padding:5px 12px;color:var(--muted-foreground);cursor:pointer}.fseg button+button{border-left:1px solid var(--border)}.fseg button.on{background:var(--nav-hover);color:var(--foreground);font-weight:600}p.fdone{margin:12px 0;font-size:14px;color:var(--muted-foreground)}.fpane>table.dtbl{border-top:0}.fpane{margin-bottom:8px}p.chk{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--green)}small.fnask{font-size:12px;color:var(--ask);margin-left:6px;white-space:nowrap}td.c-fn2 .chip{margin-left:6px}td.c-fn2{white-space:nowrap}td.c-fn2 b{font-weight:600}table.qtbl td.c-say .qt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td.c-num{text-align:center;font-size:15px}td.c-num b{font-weight:600}td.c-num .n-ask{color:var(--ask)}td.c-num .n-ai{color:var(--ai)}td.c-num .n-ok{color:var(--ok)}table.qtbl th.c{text-align:center}.dtbl col.c-ans2{width:150px}.dtbl td.c-ops .ib{height:26px;min-width:56px;font-size:12.5px}.dtbl col.c-kind{width:84px}.dlist li .kd{display:inline-block;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dlgf .qansw{margin:0 0 12px}.dsec h3{display:flex;align-items:center;gap:8px}.dlist li[data-open]{cursor:pointer}.dlist li .sn{display:inline-block;min-width:28px;margin-right:6px;font-size:12px;color:var(--muted-foreground)}.dsec h3 .ib{margin-left:auto;height:22px;min-width:0;padding:0 8px;font-size:12px;font-weight:400}.certp small{display:block;margin-top:4px}.lg small{margin-left:4px}
 
 .dback{height:26px;padding:0 10px 0 6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:12.5px;color:var(--foreground);cursor:pointer}.dback:hover{background:var(--muted)}.dtbl col.c-ans{width:96px}
 td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
@@ -1324,20 +1322,20 @@ body.noscroll{overflow:hidden}
 const HP_ST = ST.find(st => casesOf(st).length) || ST[0];
 const hpEx = (() => { if (!HP_ST) return ''; const st = HP_ST, pgs = featurePages(st).filter(p => p.kind !== 'widget'), ds = [...new Set([featureData(st), ...pgs.map(p => dataById(p.data))].filter(Boolean))];
   const rules = INF.filter(r => r.st === st && ['業務邏輯', '權限', '工程做法'].includes(r.kind)), tests = rules.filter(r => r.guard).length, c = chkOf(st);
-  return `<p class="hp-ex">例：${fnLink(st)}用到 ${pgs.length} 頁、${ds.length} 種資料、${rules.length} 條規則（${tests} 條有測試）、${casesOf(st).length} 則案例，現在<b class="${c.show === 'ok' ? '' : 'ovst-no'}">${esc(fnStage(st))}</b>。</p>`; })();
+  return `<p class="hp-ex">例：${fnLink(st)}用到 ${pgs.length} 頁、${ds.length} 種資料、${rules.length} 條業務邏輯、權限、工程做法（${tests} 條有測試）、${casesOf(st).length} 則案例，現在<b class="${c.show === 'ok' ? '' : 'ovst-no'}">${esc(fnStage(st))}</b>。</p>`; })();
 const hpBox = (x, y, w, h, t, sub, cls = '') => `<g class="hpn ${cls}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x + w / 2}" y="${y + (sub ? h / 2 - 6 : h / 2 + 5)}" text-anchor="middle" class="hpt">${t}</text>${sub ? `<text x="${x + w / 2}" y="${y + h / 2 + 14}" text-anchor="middle" class="hps">${sub}</text>` : ''}</g>`;
 const hpArrow = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hpl" marker-end="url(#hpa)"/>`;
 const HP_DEFS = `<defs><marker id="hpa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="var(--gray)"/></marker></defs>`;
 // 圖一：功能是唯一的單位。中間一條功能，六樣東西掛在它的名字上
-const hpHub = `<svg class="hpsvg" viewBox="0 0 900 290" role="img" aria-label="一條功能綁著頁面、資料、規則、權限、程式、驗收案例、驗收">${HP_DEFS}
+const hpHub = `<svg class="hpsvg" viewBox="0 0 900 290" role="img" aria-label="一條功能綁著頁面、資料、業務邏輯、權限、程式、驗收案例、驗收">${HP_DEFS}
 <line x1="340" y1="145" x2="190" y2="40" class="hpl"/><line x1="340" y1="145" x2="190" y2="145" class="hpl"/><line x1="340" y1="145" x2="190" y2="250" class="hpl"/><line x1="560" y1="145" x2="710" y2="60" class="hpl"/><line x1="560" y1="145" x2="710" y2="230" class="hpl"/><line x1="450" y1="110" x2="450" y2="52" class="hpl"/><line x1="450" y1="180" x2="450" y2="238" class="hpl"/>
 ${hpBox(340, 110, 220, 70, '一條功能', '誰、對哪種資料、做什麼', 'hp-c')}
-${hpBox(40, 10, 150, 60, '頁面', '列表、對話框')}${hpBox(40, 115, 150, 60, '資料', '欄位、狀態')}${hpBox(40, 220, 150, 60, '規則', '每條一個同名測試')}
+${hpBox(40, 10, 150, 60, '頁面', '列表、對話框')}${hpBox(40, 115, 150, 60, '資料', '欄位、狀態')}${hpBox(40, 220, 150, 60, '業務邏輯', '每條一個同名測試')}
 ${hpBox(710, 30, 150, 60, '權限', '誰能按哪顆按鈕')}${hpBox(710, 200, 150, 60, '程式', 'AI 照系統架構寫')}
 ${hpBox(370, 0, 160, 52, '驗收案例', '人照著走')}${hpBox(370, 238, 160, 52, '驗收', '已驗收、待驗收、先不上')}
 </svg>`;
 // 圖二：兩種狀態。每一項不是 AI 推論的，就是人決定的；人開口了才變
-// 總圖：分層。最上層是使用者（人和 AI 助理）；中間是系統架構（功能、頁面、資料、規則、權限、案例，兩種狀態）；下面是寫程式的 AI；最底層是程式（畫面、後端、測試、版本）。①②③④ 標出每一次修改走的迴圈
+// 總圖：分層。最上層是使用者（人和 AI 助理）；中間是系統架構（功能、頁面、資料、業務邏輯、權限、案例，兩種狀態）；下面是寫程式的 AI；最底層是程式（畫面、後端、測試、版本）。①②③④ 標出每一次修改走的迴圈
 const HP_ICON = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.3" fill="currentColor" stroke="none"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/>',
@@ -1361,15 +1359,15 @@ const hpAll = `<svg class="hpsvg hp-all" viewBox="0 0 1200 520" role="img" aria-
 ${hpTile(330, 46, 250, 56, 'user', '人', '決定、驗收', 'hp-n')}${hpTile(620, 46, 250, 56, 'bot', 'AI 助理', '照線上版本回答員工', 'hp-n')}
 ${hpArrow(400, 120, 400, 168)}<text x="412" y="148" class="hps">決定</text>${hpArrow(520, 168, 520, 120)}<text x="532" y="148" class="hps">看、問</text>${hpArrow(745, 168, 745, 120)}<text x="757" y="148" class="hps">回答</text>
 <g class="hpn hp-c"><rect x="40" y="170" width="1120" height="128" rx="12"/></g><text x="60" y="196" class="hplayer">系統架構</text>
-${hpTile(60, 212, 168, 64, 'list', '功能', '誰、做什麼')}${hpTile(242, 212, 168, 64, 'window', '頁面', '列表、對話框')}${hpTile(424, 212, 168, 64, 'db', '資料', '欄位、狀態')}${hpTile(606, 212, 168, 64, 'shield', '規則', '每條一個測試')}${hpTile(788, 212, 168, 64, 'perm', '權限', '誰能按什麼')}${hpTile(970, 212, 170, 64, 'clip', '驗收案例', '人照著走')}
+${hpTile(60, 212, 168, 64, 'list', '功能', '誰、做什麼')}${hpTile(242, 212, 168, 64, 'window', '頁面', '列表、對話框')}${hpTile(424, 212, 168, 64, 'db', '資料', '欄位、狀態')}${hpTile(606, 212, 168, 64, 'shield', '業務邏輯', '每條一個測試')}${hpTile(788, 212, 168, 64, 'perm', '權限', '誰能按什麼')}${hpTile(970, 212, 170, 64, 'clip', '驗收案例', '人照著走')}
 ${hpArrow(380, 298, 380, 356)}<text x="392" y="332" class="hps">照著寫</text>${hpArrow(820, 356, 820, 298)}<text x="832" y="332" class="hps">改了什麼</text>
 <g class="hpn hp-ai"><rect x="470" y="304" width="260" height="46" rx="23"/></g>${hpIco('spark', 492, 313, 1.2, 'hpi-f')}<text x="528" y="333" class="hpt">Claude Code／Codex</text>
 <g class="hpn hp-code"><rect x="40" y="358" width="1120" height="128" rx="12"/></g><text x="60" y="384" class="hplayer">程式</text>
-${hpTile(60, 400, 250, 64, 'code', '前端', '一頁一個檔', 'hp-g2')}${hpTile(330, 400, 250, 64, 'server', '後端', '照功能分段', 'hp-g2')}${hpTile(600, 400, 250, 64, 'test', '測試', '每條規則一個', 'hp-g2')}${hpTile(870, 400, 270, 64, 'tag', '版本', '一次上線一個', 'hp-g2')}
+${hpTile(60, 400, 250, 64, 'code', '前端', '一頁一個檔', 'hp-g2')}${hpTile(330, 400, 250, 64, 'server', '後端', '照功能分段', 'hp-g2')}${hpTile(600, 400, 250, 64, 'test', '測試', '每條業務邏輯一個', 'hp-g2')}${hpTile(870, 400, 270, 64, 'tag', '版本', '一次上線一個', 'hp-g2')}
 </svg>`;
 // 一件事一個詞：同一句話在規則、畫面、助理三處
 const hpWord = `<div class="hp-word">
-<div class="hp-wrow"><span class="hp-wk">規則</span><span class="hp-wv">收過錢的報價單不能刪</span><span class="hp-wk">畫面上的錯誤訊息</span><span class="hp-wv">收過錢的報價單不能刪</span><span class="hp-wk">AI 助理答員工</span><span class="hp-wv">收過錢的報價單不能刪</span></div>
+<div class="hp-wrow"><span class="hp-wk">業務邏輯</span><span class="hp-wv">收過錢的報價單不能刪</span><span class="hp-wk">畫面上的錯誤訊息</span><span class="hp-wv">收過錢的報價單不能刪</span><span class="hp-wk">AI 助理答員工</span><span class="hp-wv">收過錢的報價單不能刪</span></div>
 <div class="hp-wrow"><span class="hp-wk">功能</span><span class="hp-wv">停售</span><span class="hp-wk">按鈕</span><span class="hp-wv">停售</span><span class="hp-wk">狀態</span><span class="hp-wv">停售</span></div>
 </div>`;
 const hpStates = `<div class="hp-states">
@@ -1379,7 +1377,7 @@ const hpStates = `<div class="hp-states">
 // 圖三：三個動作一個迴圈，驗收全過之後上線
 const hpLoop = `<svg class="hpsvg" viewBox="0 0 1000 200" role="img" aria-label="改系統架構、改程式、驗收，驗收全過就上線">${HP_DEFS}
 ${hpBox(40, 50, 200, 70, '改系統架構', '人說，AI 改', 'hp-c')}${hpArrow(240, 85, 300, 85)}
-${hpBox(300, 50, 200, 70, '改程式', 'AI 寫，每條規則一個測試')}${hpArrow(500, 85, 560, 85)}
+${hpBox(300, 50, 200, 70, '改程式', 'AI 寫，每條業務邏輯一個測試')}${hpArrow(500, 85, 560, 85)}
 ${hpBox(560, 50, 200, 70, '驗收', '人走案例，AI 記')}${hpArrow(760, 85, 820, 85)}
 ${hpBox(820, 50, 150, 70, '上線', '都已驗收才過關卡', 'hp-g')}
 <path d="M660 120 L660 165 L140 165 L140 126" fill="none" class="hpl" marker-end="url(#hpa)"/><text x="400" y="158" text-anchor="middle" class="hps">新需求和回饋都從改系統架構開始</text>
@@ -1408,17 +1406,17 @@ const helpView = `<section class="view" data-view="help" data-title="方法" hid
 <article class="card hpcard hp-intro"><h2>一套系統留下來的不只是程式，還有這份系統架構。人用它管理系統，Claude Code 照它寫程式，公司的 AI 助理靠它回答員工。整套方法只有一條規矩：系統架構先改，程式後改。</h2>${hpAll}</article>
 <div class="hp-two">
 <article class="card hpcard hp-lead"><h4>人做的事</h4><ul>
-<li><b>決定</b>要哪些功能、關鍵規則怎麼定、哪天上線。</li>
+<li><b>決定</b>要哪些功能、關鍵的業務邏輯怎麼定、哪天上線。</li>
 <li><b>驗收</b>照案例在本機走一遍，一步一回「對」或「不對：哪裡不對」。</li>
 <li><b>看進度</b>首頁看推論、驗收、版本。細節問 AI。</li></ul></article>
 <article class="card hpcard hp-lead"><h4>Claude Code／Codex 做的事</h4><ul>
 <li><b>改系統架構</b>人講的照寫。人沒講的先推論、標出來，重要的拿來問。</li>
-<li><b>寫程式</b>每條規則一個同名測試，每次改完全部跑一遍。</li>
+<li><b>寫程式</b>每條業務邏輯一個同名測試，每次改完全部跑一遍。</li>
 <li><b>寫案例</b>一條功能幾則案例，人照著走。</li>
 <li><b>算影響</b>算改了什麼、哪些功能變回待驗收。名字對不上、案例被改過，就不出頁、不讓記已驗收。</li></ul></article>
 </div>
-${hpCard('功能是唯一的單位', `${hpHub}<div class="hp-note"><p>規則有同名的<b>自動測試</b>，AI 每次改完就跑。功能有<b>驗收案例</b>，人在定版本時走。兩個都掛在功能的名字上，所以改了什麼，就知道該重跑哪些。</p>${hpEx}</div>`)}
-${hpCard('一件事一個詞', `${hpWord}<p class="hp-note1">功能、按鈕、狀態、規則、畫面上的字、錯誤訊息，同一件事用同一個詞。所以畫面上出現的那句話，就找得到是哪一條規則、誰定的、為什麼。</p>`)}
+${hpCard('功能是唯一的單位', `${hpHub}<div class="hp-note"><p>業務邏輯有同名的<b>自動測試</b>，AI 每次改完就跑。功能有<b>驗收案例</b>，人在定版本時走。兩個都掛在功能的名字上，所以改了什麼，就知道該重跑哪些。</p>${hpEx}</div>`)}
+${hpCard('一件事一個詞', `${hpWord}<p class="hp-note1">功能、按鈕、狀態、業務邏輯、畫面上的字、錯誤訊息，同一件事用同一個詞。所以畫面上出現的那句話，就找得到是哪一條業務邏輯、誰定的、為什麼。</p>`)}
 ${hpCard('兩種狀態', `${hpStates}<p class="hp-note1">每一項都掛在它的功能底下，功能表的兩欄就是各有幾項。做那條功能前，AI 把要問你的拿出來，三題一批。人回「照你的」或「改成…」，那一項就變成${STATE.ok}。驗收驗的是程式有沒有照做，不改是誰定的。人決定的越多，系統越穩。</p>`)}
 ${hpCard('三個動作、一個迴圈', `${hpLoop}<div class="hp-three">
 <div><b>改系統架構</b><p>新需求、決定、發現寫錯，都從這裡開始。AI 先改系統架構、記下誰決定的，再動程式。</p></div>
@@ -1472,9 +1470,8 @@ const ICON = {
   releases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>'
 };
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
-// 推論管理在最上面（人當產品經理，先看這裡）；三組是系統架構的三件事：資料、頁面、規則；版本在最下面。
-// 選單六項，一層：進度看推論、驗收、版本的數字（還有幾項要決定、幾條已驗收、能不能上線）；功能看規格；資料看結構；頁面、規則、權限各管各的（2026-10-12 使用者定；規則在權限前面，2026-10-13 定）
-const NAV = [['mod', '進度', 'progress'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['rule', '規則', 'rule'], ['perm', '權限', 'perm'], ['help', '方法', 'help']];
+// 選單六項，一層：進度看推論、驗收、版本的數字（還有幾項要決定、幾條已驗收、能不能上線）；功能看規格（業務邏輯、權限、工程做法收在功能對話框，2026-10-13 拿掉規則頁）；資料看結構；頁面、權限各管各的（2026-10-12 使用者定）
+const NAV = [['mod', '進度', 'progress'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['help', '方法', 'help']];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
 const html = `<!doctype html>
@@ -1501,7 +1498,6 @@ ${modView}
 ${dataView}
 ${pageView}
 ${permView}
-${ruleView}
 ${inferView}
 ${helpView}
 ${J.data.map(dataDialog).join('\n')}
@@ -1523,7 +1519,7 @@ ${J.pages.map(pageDialog).join('\n')}
     const relHash=p[0]==='rel'||(p[0]==='data'&&p[1]==='rel');
     if(ALIAS[p[0]]) p[0]=ALIAS[p[0]];
     // 功能和原則沒有自己的對話框：帶程式名就到帳本那一列（功能＝篩那個功能）
-    if(p[0]==='rule'&&p[1]){ const c=p[1].replace(/^rule-/,''); history.replaceState(null,'','#/infer/'+c); p=['infer',c]; }
+    if(p[0]==='rule'){ const c=(p[1]||'').replace(/^rule-/,''); history.replaceState(null,'','#/infer'+(c?'/'+c:'')); p=['infer',c]; }
     if(p[0]==='infer'&&p[1]) p[1]=p[1].replace(/^feature-/,'');
     if(p[0]==='data'&&relHash) p[1]='';   // #/data 表、#/data/rel 圖；帶程式名的網址（#/data/quote）開那種資料的對話框
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
