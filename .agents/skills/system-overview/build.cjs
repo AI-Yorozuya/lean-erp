@@ -641,12 +641,13 @@ const ovLink = (code, text) => code ? `<a class="ovlk" href="#/mod/${esc(code)}"
 const fnLink = st => `<a class="ovlk" href="#/mod/${esc(st.id)}">功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`;
 // life 裡的狀態名標出來：不另外列一排狀態，讀這一句就看得到它會停在哪些階段（資料頁上面那排卡）
 const lifeHtml = d => { let t = esc(d.life || ''); (d.states || []).slice().sort((a, b) => b.text.length - a.text.length).forEach(o => { t = t.split(esc(o.text)).join(`<b class="ovstate">${esc(o.text)}</b>`); }); return t; };
-// ── 首頁＝版本：只放人要看了才能做決定的（要不要定版本、能不能上線）。歷史、細節都問 AI（git tag、驗收紀錄都查得到）──
-//   線上：哪一版、哪天上線。下一版：上線之後改了幾條功能、要上線還有幾條待驗、改了什麼（照改動列，一句後面寫影響到哪幾條功能）
+// ── 首頁＝進度（2026-10-13 使用者定）：系統架構的數字都在這一頁，照做事的順序：推論、驗收、版本。只放人要看了才能做決定的
+//   （還有幾項要決定、幾條驗過、能不能上線）。歷史、細節都問 AI（git tag、驗收紀錄都查得到）
+//   版本：線上是哪一版、上線之後改了幾條功能、要上線還有幾條待驗、改了什麼（照改動列，一句後面寫影響到哪幾條功能）
 const UNVER = ST.filter(st => !st.hold && chkOf(st).k !== 'ok');
 const HOLDS = ST.filter(st => st.hold);
 // 進度面板（2026-10-12 使用者定）：一個面板＝標題、幾／幾的大數字、進度條、圖例。
-//   驗收：功能幾條驗過（待驗、頁還沒做好、先不上各幾條）。推論：幾項已確認（三種狀態各幾項）。功能頁一張卡兩個面板並排；首頁只有驗收，放在「下一版」最上面
+//   推論：幾項已確認（三種狀態各幾項）。驗收：功能幾條驗過（待驗、頁還沒做好、先不上各幾條）。兩個面板並排放在進度頁最上面；總數只在這裡，功能頁只放每條功能自己的數字
 const pgPanel = (title, big, total, unit, parts) => { const sum = parts.reduce((s, p) => s + p.n, 0) || 1;
   return `<div class="pg"><div class="pgh"><span class="pgt">${title}</span><span class="pgn"><b>${big}</b><span class="pgs">/ ${total} ${unit}</span></span><span class="pgp">${Math.round(big / (total || 1) * 100)}%</span></div>
 <div class="pbar">${parts.filter(p => p.n).map(p => `<i class="pseg pseg-${p.k}" style="width:${(p.n / sum * 100).toFixed(1)}%" title="${p.l} ${p.n}"></i>`).join('')}</div>
@@ -654,7 +655,7 @@ const pgPanel = (title, big, total, unit, parts) => { const sum = parts.reduce((
 const PG_CHECK = (() => { const ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => !chkOf(st).built).length;
   return pgPanel('驗收', ok, ST.length, '條功能驗過', [{ k: 'ok', l: '驗過', n: ok, keep: true }, { k: 'need', l: '待驗', n: UNVER.length - ui, keep: true }, { k: 'ui', l: '頁還沒做好', n: ui }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
 const PG_INFER = pgPanel('推論', CERT.ok, CERT.ask + CERT.ai + CERT.ok, '項已確認', [{ k: 'okc', l: STATE.ok, n: CERT.ok, keep: true }, { k: 'ai', l: STATE.ai, n: CERT.ai, keep: true }, { k: 'ask', l: STATE.ask, n: CERT.ask, keep: true }]);
-const PROG_FN = `<article class="card ovbox pgcard"><div class="pg2">${PG_CHECK}${PG_INFER}</div></article>`;
+const PROG_CARD = `<article class="card ovbox pgcard"><div class="pg2">${PG_INFER}${PG_CHECK}</div></article>`;
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好驗過或拿掉
 const STALE_HOLD = BASEP ? HOLDS.filter(st => ((BASEP.json.features || []).find(x => x.id === st.id) || {}).hold) : [];
 const CHANGED = BASEP ? ST.filter(st => sinceLive(st).length) : [];
@@ -712,9 +713,8 @@ const SCR_WHY = (() => { const m = new Map(); SCREENS.forEach(x => x.why.forEach
 const ulOf = items => items.length ? `<ul class="vul">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="none">—</span>';
 const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.features, c.feature); return `<a class="ovlk" href="#/mod/${esc(c.feature)}/check">${esc(c.title)}</a><span class="dim2">功能 ${st ? st.n : ''}</span>`; }));
 const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/mod/${esc(p.id)}">${esc(p.name)}</a>`));
-const liveCard = `<article class="card ovbox"><div class="ovbody"><p class="vline">${LIVE ? `線上：<b>${esc(LIVE.name)}</b>${LIVE.title && LIVE.title !== LIVE.name ? `<span>${esc(LIVE.title.startsWith(LIVE.name + ' ') ? LIVE.title.slice(LIVE.name.length).trim() : LIVE.title)}</span>` : ''}<small>${esc(LIVE.date)} 上線</small>` : '<b>還沒上線過</b>'}</p></div></article>`;
-const nextCard = `<article class="card ovbox"><h3>下一版</h3><div class="ovbody">
-<div class="pg1">${PG_CHECK}</div>
+const verCard = `<article class="card ovbox"><h3>版本</h3><div class="ovbody">
+<p class="vline">${LIVE ? `線上：<b>${esc(LIVE.name)}</b>${LIVE.title && LIVE.title !== LIVE.name ? `<span>${esc(LIVE.title.startsWith(LIVE.name + ' ') ? LIVE.title.slice(LIVE.name.length).trim() : LIVE.title)}</span>` : ''}<small>${esc(LIVE.date)} 上線</small>` : '<b>還沒上線過</b>'}</p>
 ${LIVE ? `<p class="vstat">${CHANGED.length ? `上線之後改了 <b>${CHANGED.length}</b> 條功能` : '上線之後還沒改過'}</p>` : ''}
 <div class="vgo"><p class="vhint vhint-${UNVER.length ? 'need' : 'ok'}">${UNVER.length ? `要上線，還有 ${UNVER.length} 條待驗` : '都驗過了，可以上線'}${HOLDS.length ? `<small>先不上 ${HOLDS.length} 條</small>` : ''}</p>${UNVER.some(st => casesOf(st).length) ? `<button type="button" class="ib" data-copy="${esc(VERIFY_TEXT)}">複製待驗的驗收案例</button>` : ''}</div>
 ${CHG.length ? `<h5>功能上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vfn"><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -729,10 +729,10 @@ if (OPT.gate) {
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
   const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
   console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }
-const modView = `<section class="view" data-view="mod" data-title="版本">
+const modView = `<section class="view" data-view="mod" data-title="進度">
 <div class="ovwrap">
-${liveCard}
-${nextCard}
+${PROG_CARD}
+${verCard}
 </div>
 </section>
 `;
@@ -1001,7 +1001,6 @@ const cntOf = (st, k) => INF.filter(r => r.st === st && r.ans && r.state === k).
 // 排法跟系統總覽一樣（ST 的順序）：同一種資料連在一起，第一列的資料格合併整組
 const iRows = ST.map((st, i) => { const d = featureData(st); if (i && featureData(ST[i - 1]) === d) return fnRow(st, 0); let n = 0; while (ST[i + n] && featureData(ST[i + n]) === d) n++; return fnRow(st, n); }).join('\n') + '\n' + orphRow;
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
-${PROG_FN}
 <div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div></div>
 <div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-dat"><col class="c-fn2"><col class="c-say"><col class="c-stage"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
@@ -1105,7 +1104,7 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .ovcol ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.6}
 .ovcol li small{display:block;margin-top:1px;font-size:12px;color:var(--muted-foreground)}.ovcol li>b{display:block;font-weight:600}
 .ovfn{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.ovno{min-width:16px;font-size:12px;color:var(--muted-foreground)}.ovname{font-weight:600}
-.ovmeta,.ovst{font-size:12px;color:var(--muted-foreground)}.ovst-ok{color:var(--green)}.ovst-ui{color:var(--orange)}.ovask{font-size:12px;color:var(--ask);white-space:nowrap}
+.ovmeta,.ovst{font-size:12px;color:var(--muted-foreground)}.ovst-ok{color:var(--ok)}.ovst-ui{color:var(--muted-foreground)}.ovask{font-size:12px;color:var(--ask);white-space:nowrap}
 .ovcols3{grid-template-columns:repeat(3,minmax(0,1fr))}.ovcol h5 span{margin-left:2px}.ovlist li .ovask{margin-left:8px}
 .ovwork+.ovwork{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}.ovworkh{display:flex;align-items:baseline;gap:8px;font-size:13px}.ovworkh span{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}.ovwork .ovlist{margin-top:8px}
 .ovnums{grid-template-columns:repeat(4,1fr)!important}
@@ -1115,12 +1114,12 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .cases{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.case{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.caseh{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--table-head);border-bottom:1px solid var(--border)}.caseno{min-width:20px;font-size:12px;color:var(--muted-foreground)}.cst{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);white-space:nowrap}.cst-pass{background:#e6f2ec;color:var(--green)}.cst-fail{background:#f6e7e5;color:var(--destructive)}.case .idl{margin:0;padding:10px 12px;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:13px}.case .idl dt{color:var(--muted-foreground)}.case .idl dd{margin:0}.steps{margin:0;padding-left:18px}
 .relnow{margin-top:10px;border:1px solid var(--border);border-radius:var(--r-lg)}
 .ovbody h5{margin:18px 0 8px;font-size:13px;font-weight:600}
-.vline{margin:0;display:flex;align-items:baseline;gap:12px;font-size:15px}.vline b{font-size:18px;font-weight:700}.vline span{font-weight:600}.vline small{font-size:13px;color:var(--muted-foreground)}
+.vline{margin:0 0 14px;display:flex;align-items:baseline;gap:12px;font-size:15px}.vline b{font-size:18px;font-weight:700}.vline span{font-weight:600}.vline small{font-size:13px;color:var(--muted-foreground)}
 .vstat{margin:0 0 12px;font-size:14px}.vstat b{font-size:16px}
 .vgo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.vgo .ib{margin-left:auto}
-.vhint{margin:0;padding:8px 14px;border-radius:var(--r-md);font-size:14px;font-weight:600}.vhint small{margin-left:10px;font-size:13px;font-weight:400;color:var(--muted-foreground)}.vhint-need{background:#f7f1e3;color:var(--orange)}.vhint-ok{background:#e6f2ec;color:var(--green)}
+.vhint{margin:0;padding:8px 14px;border-radius:var(--r-md);font-size:14px;font-weight:600}.vhint small{margin-left:10px;font-size:13px;font-weight:400;color:var(--muted-foreground)}.vhint-need{background:var(--muted);color:var(--foreground)}.vhint-ok{background:#e6f2ec;color:var(--green)}
 .vtw{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.vchg{border:0;min-width:0}.vchg tr:last-child td{border-bottom:0}.vchg td{font-size:13.5px}.vchg td:last-child{border-right:0;color:var(--muted-foreground)}col.c-vfn{width:280px}col.c-vpg{width:200px}col.c-vsc{width:260px}.vul{margin:0;padding-left:16px}.vul li{margin:0 0 2px}.vchg td{color:var(--foreground)!important;vertical-align:top}
-.ovst{font-size:13px}.ovst-no{color:var(--orange);font-weight:600}.ovst-hold{color:var(--muted-foreground)}
+.ovst{font-size:13px}.ovst-no{color:var(--muted-foreground);font-weight:600}.ovst-hold{color:#a3a9b2}
 .fseg[hidden]{display:none!important}.fcheck{padding:14px 16px}.fcheck>.idl{margin:0 0 14px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px;line-height:1.65}.fcheck>.idl dt{color:var(--muted-foreground);white-space:nowrap}.fcheck>.idl dd{margin:0}
 .lifegrid{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 16px}.lifegrid .ovlife{border-bottom:0}
 .ovgrid .ovcols{grid-template-columns:1fr}.ovgrid .ovcol+.ovcol{border-left:0;border-top:1px solid var(--border)}
@@ -1185,7 +1184,7 @@ main{flex:1;min-width:0;overflow:auto;padding:28px;background:var(--background);
 .pg1{margin:0 0 16px;padding:0 0 16px;border-bottom:1px solid var(--border)}
 .pgh{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}.pgt{font-size:13px;font-weight:600;color:var(--muted-foreground)}.pgn b{font-size:26px;font-weight:700;line-height:1}.pgs{margin-left:6px;font-size:13px;color:var(--muted-foreground)}.pgp{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted-foreground)}
 .pbar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--muted)}.pseg{display:block;height:100%}.pseg+.pseg{box-shadow:-1px 0 0 var(--card)}
-.pseg-ok,.pseg-okc{background:var(--ok)}.pseg-need{background:var(--orange)}.pseg-ui{background:#c9b27a}.pseg-hold{background:#b9bec7}.pseg-ai{background:#d9824a}.pseg-ask{background:#d9a514}
+.pseg-ok,.pseg-okc{background:var(--ok)}.pseg-need{background:#a3a9b2}.pseg-ui{background:#c9ced6}.pseg-hold{background:#e1e4e9}.pseg-ai{background:#d9824a}.pseg-ask{background:#d9a514}
 .pgleg{display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 0 0;font-size:13px}.pgi{display:inline-flex;align-items:center;gap:7px}.pgi b{font-weight:700}.pgi.dim{color:var(--muted-foreground)}.pdot{width:10px;height:10px;border-radius:50%;flex:none}
 @media (max-width:900px){.pg2{grid-template-columns:1fr}.pg2>.pg+.pg{border-left:0;border-top:1px solid var(--border)}}
 .view{width:100%}
@@ -1460,12 +1459,13 @@ const ICON = {
   rel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><path d="M9 6h6M18 9v6"/></svg>',
   rule: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>',
   proto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>',
+  progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-6"/></svg>',
   releases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>'
 };
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
 // 推論管理在最上面（人當產品經理，先看這裡）；三組是系統架構的三件事：資料、頁面、規則；版本在最下面。
-// 選單六項，一層：版本看線上是哪一版、下一版還差什麼；功能看規格；資料看結構；頁面、權限、規則各管各的（2026-10-12 使用者定）
-const NAV = [['mod', '版本', 'releases'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['rule', '規則', 'rule'], ['help', '方法', 'help']];
+// 選單六項，一層：進度看推論、驗收、版本的數字（還有幾項要決定、幾條驗過、能不能上線）；功能看規格；資料看結構；頁面、權限、規則各管各的（2026-10-12 使用者定）
+const NAV = [['mod', '進度', 'progress'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['rule', '規則', 'rule'], ['help', '方法', 'help']];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
 const html = `<!doctype html>
