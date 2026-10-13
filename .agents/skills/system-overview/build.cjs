@@ -419,9 +419,9 @@ const refsOf = d => (d.refs || []).filter(r => dataById(r.to) && r.to !== d.id);
 const refdBy = d => J.data.flatMap(x => (x.refs || []).filter(r => r.to === d.id && x.id !== d.id).map(r => ({ x, r })));
 const dataFeatures = d => ST.filter(st => featureData(st) === d);
 const markWord = x => x.mark === 'ai' ? 'AI 推論的' : x.mark === 'dec' ? '人決定的' : '';
-// AI 加的資料、欄位、頁不各自推論：它跟著那個功能，功能走過就是你已確認。原型上有的（src）不標
+// AI 加的資料、欄位、頁不各自推論：它跟著那個功能，標 AI 推論的；人決定了才變人決定的。原型上有的（src）不標
 // 東西身上的標記：帳本有它那一列就用那一列的狀態，點了跳到帳本那一列
-const objChip = (x, feature, code) => { if (!x || !x.mark || x.mark === 'src') return ''; const r = code ? INF.find(i => i.code === code) : null; let k; if (r) k = r.state; else if (x.mark === 'dec') k = 'ok'; else { const st = byId(J.features, x.feature || feature || ''); k = st && st.checked ? 'ok' : 'ai'; } const chip = `<span class="qst st-${k}">${STATE[k]}</span>`; return code ? `<a class="lnk" href="#/infer/${esc(code)}">${chip}</a>` : chip; };
+const objChip = (x, feature, code) => { if (!x || !x.mark || x.mark === 'src') return ''; const r = code ? INF.find(i => i.code === code) : null; let k; if (r) k = r.state; else if (x.mark === 'dec') k = 'ok'; else k = 'ask'; const chip = `<span class="qst st-${k}">${STATE[k]}</span>`; return code ? `<a class="lnk" href="#/infer/${esc(code)}">${chip}</a>` : chip; };
 // 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句
 const aboutRule = (d, k) => J.principles.find(p => p.about === k && p.data === d.id);
 const aboutChip = (d, k) => { const p = aboutRule(d, k); return p ? `<a class="lnk" href="#/infer/${esc(p.id)}">${ruleChip(p.id)}</a>` : ''; };
@@ -469,7 +469,7 @@ const pageBuilt = p => pageStage(p) === 'done';
 // 一種資料做出來了沒：整種標 built，或它的列表頁、詳細頁都做出來了（互動元件可以晚點做）
 const dataBuilt = d => !!d.built || (() => { const ps = (J.pages || []).filter(p => p.data === d.id && p.kind !== 'widget'); return ps.length > 0 && ps.every(pageBuilt); })();
 // 兩個標籤沒寫的，當成「沒把握」「重」：寧可排到前面讓人看到
-// 有據還是自主看有沒有根據（basis），不靠 AI 自己標
+// 有沒有人的話可依據看 basis，不靠 AI 自己標；它只決定 AI 要不要先問，不是狀態
 const hasBasis = x => Array.isArray(x.basis) ? x.basis.length > 0 : !!String(x.basis || '').trim();
 const isUnsure = x => !hasBasis(x), isHeavy = x => x.weight !== '輕', isDeferTag = x => !!x.defer;
 // ── 功能（feature）：人的主要抽象層。一句話：誰、做什麼、為了什麼。AI 把它落成資料、頁面、規則 ──
@@ -484,11 +484,13 @@ const featureShort = st => st.name ? `${st.n}　${st.name}` : `功能 ${st.n}`;
 const featurePages = st => (st.pages || []).map(pageById).filter(Boolean);
 const featureBuilt = st => { const ps = featurePages(st).filter(p => p.kind !== 'widget'); return ps.length > 0 && ps.every(pageBuilt); };
 const featureState = st => st.checked ? ['done', '驗收過' + (st.checked === true ? '' : ' ' + st.checked)] : featureBuilt(st) ? ['built', '做出來了'] : ['todo', '還沒做'];
-// 功能的狀態 chip：全站只有推論管理那三種（在推論管理的模型算好後才用得到）
+// 功能的狀態 chip：全站只有兩種，AI 推論的、人決定的（在推論管理的模型算好後才用得到）
 const ruleChip = id => { const r = INF.find(x => x.code === id); return r ? `<span class="qst st-${r.state}">${STATE[r.state]}</span>` : ''; };
-const fnState = st => { if (st.checked) return 'ok'; const ks = INF.filter(r => r.st === st && r.ans).map(r => r.state); return ks.includes('ask') ? 'ask' : ks.includes('ai') ? 'ai' : 'ok'; };
-// 功能沒有自己的狀態：它旁邊只寫還有幾項 AI 模糊推論（底下的項目各自有狀態）
-const askN = st => INF.filter(r => r.st === st && r.ans && r.state === 'ask' && !r.eng && !r.num).length;
+const fnState = st => INF.some(r => r.st === st && r.ans && r.state === 'ask') ? 'ask' : 'ok';
+// 功能沒有自己的狀態：它旁邊只寫 AI 要問你幾件（底下的項目各自有狀態）
+// 要問你的＝AI 推論的業務邏輯裡，沒有你的話可依據的（unsure）；工程決定、數值另外算
+const askQ = r => r.ans && r.state === 'ask' && r.unsure && !r.eng && !r.num;
+const askN = st => INF.filter(r => r.st === st && askQ(r)).length;
 const fnChip = st => { const n = askN(st); return n ? `<small class="fnask">要問你 ${n} 件</small>` : ''; };
 const featureRules = st => J.principles.filter(p => p.feature === st.id);
 const featureOf = x => x && x.feature ? byId(J.features, x.feature) : null;
@@ -543,7 +545,7 @@ if (OPT.pass) { const bad = [];
   const sorted = Object.fromEntries(Object.keys(REC).sort().map(k => [k, REC[k]]));
   fs.writeFileSync(REC_FILE, JSON.stringify(sorted, null, 2).replace(/\[\n\s+("(?:[^"\\]|\\.)*"),\n\s+("(?:[^"\\]|\\.)*")\n\s+\]/g, '[$1, $2]') + '\n');
   console.log(`記下已驗收（${today()}）：${OPT.pass.join('、')}`); }
-// 已驗收的功能：底下 AI 推論的項目算已確認（人走過那條功能，等於看過它們）
+// 已驗收是功能上的事：程式照系統架構做了。它不改底下規則是誰定的（2026-10-13 使用者定：驗收跟誰定的是兩件事）
 ST.forEach(st => { const c = chkOf(st); st.checked = c.k === 'ok' ? c.date : undefined; });
 
 // ── AI 推論的：人讀的每一張卡都是一句話（一條功能或一條原則）。
@@ -590,23 +592,21 @@ let todoSecs;
   // 推論的編號跟著功能走：功能 3 的第 2 項是「3-2」。三頁連著算，一項從「請你確認」搬到「你決定的」編號不變的機會比較大
   const cnt = {}; todoSecs.forEach(sec => sec.items.forEach(r => { const k = r.num ? '數值' : r.st ? String(r.st.n) : '其他'; cnt[k] = (cnt[k] || 0) + 1; r.no = `${k}-${cnt[k]}`; })); }
 const todoMust = todoSecs[0].items.filter(r => !r.num).length;
-// ── 三種狀態（2026-10-08 使用者定名）：
-//   AI 模糊推論：沒有你的話可依據，AI 自己做主的。沒把握的推論（你沒提、AI 用常識補的，或兩個做法都說得通）、工程決定、它不編的數值。
-//     業務邏輯一律問人，影響大的先問；工程決定不問，人看一遍說正確或換做法；人說「先做」就照它的做
-//   AI 有據推論：從你講過的話、原型上看得到的直接推出來（sure＝有把握）。功能做出來，人照驗收做一次
-//   你已確認：人講的、人決定的、人走過那個功能之後上面 AI 推的（寫回時 ai → dec）
-//   狀態不存 json，從 mark、sure、功能的 checked 算出來。影響大小只管順序，不管要不要問 ──
-const STATE = { ask: 'AI 模糊推論', ai: 'AI 有據推論', ok: '已確認' };
-const ORIGIN = { src: '人講的', dec: '人決定的', tried: '驗收過的' };
+// ── 兩種狀態（2026-10-13 使用者定，取代 10-08 的三種）：誰定的
+//   AI 推論的：人沒講過、也還沒回答過，AI 自己定的。包括工程決定、它不編的數值
+//     其中沒有人的話可依據的業務邏輯（unsure），做那條功能前 AI 拿來問，影響大的先問；其餘照做，人用了覺得不對再講
+//   人決定的：人講的（src）、人回答過的（dec）。只有人開口才會變；驗收過不會變，驗收驗的是程式有沒有照做
+//   狀態不存 json，從 mark 算出來。有沒有根據、影響大小只管問的順序，不是狀態 ──
+const STATE = { ask: 'AI 推論的', ok: '人決定的' };
+const ORIGIN = { src: '人講的', dec: '人回答的' };
 const INF = [];
-// 狀態：數值一律 AI 模糊推論；你講的、你決定的＝你已確認；AI 推的、AI 定的，它的功能人走過＝你已確認；工程決定和沒把握的＝AI 模糊推論，其餘 AI 有據推論
-// 功能、原則沒寫 sure 就當沒把握（skill 定的）；資料、欄位、頁、按鈕是跟著功能的東西，寫了「沒把握」才算
+// 功能、原則沒寫 basis 就當沒根據（skill 定的）；資料、欄位、頁、按鈕是跟著功能的東西，不單獨問
 const SENT = ['功能', '業務邏輯', '工程做法', '權限'];
-// 資料、欄位、頁是功能的連帶物：有標記、看得到為什麼這樣推，但不單獨答、不算進數字；那個功能驗收正確時一起變你已確認
+// 資料、欄位、頁是功能的連帶物：有標記、看得到為什麼這樣推，但不單獨答、不算進數字
 const OBJ_KINDS = ['資料', '欄位', '頁'];
 const unsureOf = (x, kind) => OBJ_KINDS.includes(kind) ? false : isUnsure(x);
-const stateOf = (x, st, num, kind) => num ? 'ask' : (!x.mark || x.mark === 'src' || x.mark === 'dec') ? 'ok' : (st && st.checked) ? 'ok' : x.mark === 'eng' || (x.mark === 'ai' && unsureOf(x, kind)) ? 'ask' : 'ai';
-const originOf = x => (!x.mark || x.mark === 'src') ? 'src' : x.mark === 'dec' ? 'dec' : 'tried';
+const stateOf = (x, st, num) => num ? 'ask' : (!x.mark || x.mark === 'src' || x.mark === 'dec') ? 'ok' : 'ask';
+const originOf = x => (!x.mark || x.mark === 'src') ? 'src' : 'dec';
 const KIND_ORD = ['功能', '資料', '欄位', '頁', '頁面動作', '權限', '業務邏輯', '工程做法', '數值'];
 // 一列：kind（哪一種東西）、d（哪種資料底下）、st（哪個功能的路徑）、name（東西的名字）、text（AI 怎麼推／人怎麼講）、code、href（它在系統架構上的位置）
 const pushInf = (x, o) => { const st = o.st !== undefined ? o.st : featureOf(x); const state = stateOf(x, st, o.num, o.kind);
@@ -625,14 +625,14 @@ J.pages.forEach(p => { const d = dataById(p.data);
 J.principles.forEach(p => pushInf(p, { kind: ruleKind(p), d: p.data ? byId(J.data, p.data) : null, name: '', text: p.text, code: p.id, href: p.data ? `#/data/${p.data}` : '#/mod' }));
 (J.numbers || []).forEach(x => { const d = x.data ? byId(J.data, x.data) : null, st = (x.feature && byId(J.features, x.feature)) || J.features.find(s => J.principles.some(p => p.feature === s.id && p.data === x.data)) || null;
   pushInf(x, { kind: '數值', st, d, name: '', text: x.text, code: x.id, href: d ? `#/data/${d.id}` : '#/mod', num: true }); });
-// 照功能分段（功能是人的概念層），段裡 AI 模糊推論的在前，再照東西的種類；沒掛功能的最後一段「整套系統」。編號「功能序-項」
-const STATE_ORD = { ask: 0, ai: 1, ok: 2 };
+// 照功能分段（功能是人的概念層），段裡 AI 推論的在前，再照東西的種類；沒掛功能的最後一段「整套系統」。編號「功能序-項」
+const STATE_ORD = { ask: 0, ok: 1 };
 const INF_BY_ST = [...ST, null].map(st => ({ st, rows: INF.filter(r => (r.st || null) === st).sort((a, b) => (STATE_ORD[a.state] - STATE_ORD[b.state]) || (KIND_ORD.indexOf(a.kind) - KIND_ORD.indexOf(b.kind)) || ((b.heavy ? 1 : 0) - (a.heavy ? 1 : 0))) })).filter(g => g.st || g.rows.length);
 const INF_ORDER = INF_BY_ST.flatMap(g => g.rows).filter(r => r.ans); INF_ORDER.forEach((r, i) => { r.no = String(i + 1); });
 const nState = k => INF.filter(r => r.ans && r.state === k).length;
-// 最需要人看的是 AI 模糊推論：側欄和首頁的數字就是它
-const WAITF = INF.filter(r => r.ans && r.state === 'ask' && !r.eng && !r.num).length;
-const CERT = { ok: nState('ok'), ai: nState('ai'), ask: nState('ask') };
+// 最需要人看的是 AI 要問的：側欄和首頁的數字就是它
+const WAITF = INF.filter(askQ).length;
+const CERT = { ok: nState('ok'), ask: nState('ask') };
 // 網頁上不出現 AI 用的分類（資料輕重、種類、頁型、影響大小），不放說明小字。
 // 功能名是平常的動詞（新增、修改、刪除），單獨講不出是哪個；指一條功能時前面帶資料名
 const fnLabel = st => st.name ? `${featureData(st).name}：${st.name}` : featureText(st);
@@ -654,14 +654,14 @@ const lifeHtml = d => { let t = esc(d.life || ''); (d.states || []).slice().sort
 const UNVER = ST.filter(st => !st.hold && chkOf(st).k !== 'ok');
 const HOLDS = ST.filter(st => st.hold);
 // 進度面板（2026-10-12 使用者定）：一個面板＝標題、幾／幾的大數字、進度條、圖例。
-//   推論：幾項已確認（三種狀態各幾項）。驗收：功能幾條已驗收（待驗收、頁還沒做好、先不上各幾條）。兩個面板並排放在進度頁最上面；總數只在這裡，功能頁只放每條功能自己的數字
+//   推論：幾項是人決定的（兩種狀態各幾項）。驗收：功能幾條已驗收（待驗收、頁還沒做好、先不上各幾條）。兩個面板並排放在進度頁最上面；總數只在這裡，功能頁只放每條功能自己的數字
 const pgPanel = (title, big, total, unit, parts) => { const sum = parts.reduce((s, p) => s + p.n, 0) || 1;
   return `<div class="pg"><div class="pgh"><span class="pgt">${title}</span><span class="pgn"><b>${big}</b><span class="pgs">/ ${total} ${unit}</span></span><span class="pgp">${Math.round(big / (total || 1) * 100)}%</span></div>
 <div class="pbar">${parts.filter(p => p.n).map(p => `<i class="pseg pseg-${p.k}" style="width:${(p.n / sum * 100).toFixed(1)}%" title="${p.l} ${p.n}"></i>`).join('')}</div>
 <div class="pgleg">${parts.filter(p => p.n || p.keep).map(p => `<span class="pgi${p.n ? '' : ' dim'}"><i class="pdot pseg-${p.k}"></i>${p.l}<b>${p.n}</b></span>`).join('')}</div></div>`; };
 const PG_CHECK = (() => { const ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => !chkOf(st).built).length;
   return pgPanel('驗收', ok, ST.length, '條功能已驗收', [{ k: 'ok', l: '已驗收', n: ok, keep: true }, { k: 'need', l: '待驗收', n: UNVER.length - ui, keep: true }, { k: 'ui', l: '頁還沒做好', n: ui }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
-const PG_INFER = pgPanel('推論', CERT.ok, CERT.ask + CERT.ai + CERT.ok, '項已確認', [{ k: 'okc', l: STATE.ok, n: CERT.ok, keep: true }, { k: 'ai', l: STATE.ai, n: CERT.ai, keep: true }, { k: 'ask', l: STATE.ask, n: CERT.ask, keep: true }]);
+const PG_INFER = pgPanel('推論', CERT.ok, CERT.ask + CERT.ok, '項是人決定的', [{ k: 'okc', l: STATE.ok, n: CERT.ok, keep: true }, { k: 'ask', l: STATE.ask, n: CERT.ask, keep: true }]);
 const PROG_CARD = `<article class="card ovbox pgcard"><div class="pg2">${PG_INFER}${PG_CHECK}</div></article>`;
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好、驗收，或拿掉
 const STALE_HOLD = BASEP ? HOLDS.filter(st => ((BASEP.json.features || []).find(x => x.id === st.id) || {}).hold) : [];
@@ -943,7 +943,7 @@ ${o.kp ? dSec('對到的觀念', `<p>${esc(o.kp)}</p>`) : ''}
 <template id="btn-${esc(r.code)}">${askRow(r)}</template>`; };
 // 功能的對話框：頁面、做出來了沒、它路徑上的每一樣東西（點了開那一項）、演變。鈕：錯誤／正確（一次翻整個功能）
 // 功能的對話框＝這個功能的完整規格：驗收（照著在真的系統做一次、對結果）、頁面（含互動元件）、資料（只列名字，欄位在資料頁）、誰能做、按鈕和狀態怎麼轉、原則、數值、演變。
-// 按鈕、原則、數值每一列帶狀態；AI 推的那一列有鈕能答、點了開那一項。你講的那一列是你已確認，沒有鈕。資料、欄位、頁不單獨答：功能驗收正確就一起變你已確認
+// 按鈕、原則、數值每一列帶狀態；AI 推的那一列有鈕能答、點了開那一項。你講的那一列是人決定的，沒有鈕。資料、欄位、頁不單獨答，跟著功能
 const srcChip = '<span class="qst st-ok">' + STATE.ok + '</span>';
 const fnDatas = st => { const ids = new Set(); featurePages(st).forEach(p => { ids.add(p.data); actsOf(p).forEach(a => (a.turns || []).forEach(t => { if (t.data) ids.add(t.data); })); }); return DATA_ORDER.filter(d => ids.has(d.id)); };
 const fnActs = st => featurePages(st).flatMap(p => actsOf(p).filter(a => !a.feature || a.feature === st.id).map(a => ({ a, p })));
@@ -951,7 +951,7 @@ const fnRoles = st => { const rs = new Set(); featurePages(st).filter(p => p.kin
 const infRow = (r, text) => `<tr data-open="${esc(r.code)}" data-code="${esc(r.code)}" data-say="${esc(r.text)}"><td><span class="qst st-${r.state}">${STATE[r.state]}</span></td><td>${text}</td><td class="c-ops">${askRow(r)}</td></tr>`;
 const srcRow = (text, say) => `<tr data-say="${esc(say || '')}"><td>${srcChip}<small class="dim2">${ORIGIN.src}</small></td><td>${text}</td><td class="c-ops"></td></tr>`;
 const specTbl = rows => `<table class="dtbl"><colgroup><col class="c-st"><col><col class="c-ans2"></colgroup><thead><tr><th>狀態</th><th>內容</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
-// 功能對話框的頁籤：每個頁籤是一種項目；數字是那一頁還有幾項 AI 模糊推論
+// 功能對話框的頁籤：每個頁籤是一種項目；數字是那一頁 AI 要問你幾件
 const fnTabItems = (st, own) => ({ '頁面動作': INF.filter(r => r.st === st && r.kind === '頁面動作'), '業務邏輯': [own, ...INF.filter(r => r.st === st && r.kind === '業務邏輯')].filter(Boolean), '權限': INF.filter(r => r.st === st && r.kind === '權限'), '工程做法': INF.filter(r => r.st === st && r.kind === '工程做法'), '數值': INF.filter(r => r.st === st && r.num) });
 // 這一頁的事問誰：頁面動作問做這個功能的人（功能的 role）；業務邏輯問做這件事的人，最後拍板的人定；權限問拍板的人；數值問寫了 ask 的人；工程做法是 AI 定的
 const askWho = (st, t) => { const doers = st.role && st.role !== 'system' ? [roleName(st.role)] : fnRoles(st).map(roleName), dec = DECIDER.map(r => r.name), u = a => [...new Set(a)].join('、');
@@ -966,13 +966,13 @@ const TAB_KEY = { '頁面動作': 'acts', '業務邏輯': 'biz', '權限': 'perm
 const checkPane = st => { const c = chkOf(st), cs = casesOf(st);
   return `<div class="fcheck">${st.hold ? `<p class="fhold">先不上：${esc(st.hold)}</p>` : ''}
 ${cs.length ? `<ol class="cases">${cs.map(caseHtml).join('')}</ol>` : '<p class="none">還沒有驗收案例</p>'}</div>`; };
-const fnTabs = (st, own, secs) => { const items = fnTabItems(st, own), list = secs.filter(([, rows]) => rows.length).map(([t, rows]) => [t, rows, (items[t] || []).filter(r => r.state === 'ask' && !r.eng && !r.num).length]);
+const fnTabs = (st, own, secs) => { const items = fnTabItems(st, own), list = secs.filter(([, rows]) => rows.length).map(([t, rows]) => [t, rows, (items[t] || []).filter(askQ).length]);
   const def = Math.max(0, list.findIndex(([, , n]) => n > 0)), ck = list.length;
   const fcopy = (t, i) => t === '驗收' ? (casesOf(st).length ? `<button type="button" class="ib fcopy" data-fcopy="${i}" data-copy="${esc(fnCasesText(st))}"${i === def ? '' : ' hidden'}>複製問 AI</button>` : '') : `<button type="button" class="ib fcopy" data-fcopy="${i}" data-copytab="${i}" data-tab="${esc(t)}"${i === def ? '' : ' hidden'}>複製問 AI</button>`;
-  return `<div class="fcard" data-fn="功能 ${st.n}〈${esc(fnLabel(st))}〉"><div class="tabs ftabs" role="tablist">${[...list, ['驗收', null, 0]].map(([t, , n], i) => `<button type="button" role="tab" class="tab${i === def ? ' on' : ''}" data-ftab="${i}" data-tabkey="${TAB_KEY[t]}">${t}${n ? `<span class="pill">${n}</span>` : ''}</button>`).join('')}<div class="fright"><div class="fseg" role="group" aria-label="顯示哪些"${def === ck ? ' hidden' : ''}><button type="button" data-fshow="all" class="on">全部狀態</button><button type="button" data-fshow="open">未確認狀態</button></div>${[...list, ['驗收']].map(([t], i) => fcopy(t, i)).join('')}</div></div>
-${list.map(([, rows], i) => `<div class="fpane" data-fpane="${i}"${i === def ? '' : ' hidden'}>${specTbl(rows)}<p class="fdone" hidden>這一頁都確認過了。</p></div>`).join('')}<div class="fpane" data-fpane="${ck}"${ck === def ? '' : ' hidden'}>${checkPane(st)}</div></div>`; };
+  return `<div class="fcard" data-fn="功能 ${st.n}〈${esc(fnLabel(st))}〉"><div class="tabs ftabs" role="tablist">${[...list, ['驗收', null, 0]].map(([t, , n], i) => `<button type="button" role="tab" class="tab${i === def ? ' on' : ''}" data-ftab="${i}" data-tabkey="${TAB_KEY[t]}">${t}${n ? `<span class="pill">${n}</span>` : ''}</button>`).join('')}<div class="fright"><div class="fseg" role="group" aria-label="顯示哪些"${def === ck ? ' hidden' : ''}><button type="button" data-fshow="all" class="on">全部</button><button type="button" data-fshow="open">只看 AI 推論的</button></div>${[...list, ['驗收']].map(([t], i) => fcopy(t, i)).join('')}</div></div>
+${list.map(([, rows], i) => `<div class="fpane" data-fpane="${i}"${i === def ? '' : ' hidden'}>${specTbl(rows)}<p class="fdone" hidden>這一頁都是人決定的。</p></div>`).join('')}<div class="fpane" data-fpane="${ck}"${ck === def ? '' : ' hidden'}>${checkPane(st)}</div></div>`; };
 const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code === st.id);
-  // 每個頁籤照狀態排：AI 模糊推論在上，再 AI 有據推論，你已確認在下；同一種照原本的順序
+  // 每個頁籤照狀態排：AI 推論的在上，人決定的在下；同一種照原本的順序
   const byState = (x, y) => STATE_ORD[x.state] - STATE_ORD[y.state];
   const acts = fnActs(st).filter(({ a }) => a.id && a.feature === st.id).map(({ a, p }) => ({ a, p, state: ((a.id && INF.find(i => i.code === a.id)) || { state: 'ok' }).state })).sort(byState).map(({ a, p }) => { const r = a.id ? INF.find(i => i.code === a.id) : null; const who = (a.roles || p.roles || dataRoles(dataById(p.data))).map(roleName).join('、'); const txt = `${r ? esc(r.text) : esc(a.label)}<small class="dim2">${esc(p.name)}・${esc(who)}能按${a.opens ? `・開${esc((pageById(a.opens) || {}).name || a.opens)}` : ''}</small>`; return r ? infRow(r, txt) : srcRow(txt, a.label); });
   const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`));
@@ -997,10 +997,10 @@ const iRow = r => `<tr class="qi st-${r.state}" data-code="${esc(r.code)}" data-
 // 功能那一列：編號、狀態（它路徑上東西裡最差的）、功能、做什麼、底下各幾項、頁面、回答（做出來了的有錯誤／正確）
 const fnRow = (st, span) => { const rs = INF.filter(r => r.st === st && r.ans), k = fnState(st), d = featureData(st);
   return `<tr class="qi st-${k}${span ? ' gfirst' : ''}" data-d="${esc(d.id)}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', featureText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
-<td class="c-no">${st.n}</td><td class="c-dat"><span>${esc(d.name)}</span></td><td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-say"><span class="qt" title="${esc(featureText(st))}">${esc(featureText(st))}</span></td><td class="c-stage">${stageTag(st)}</td>${['ask', 'ai', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
+<td class="c-no">${st.n}</td><td class="c-dat"><span>${esc(d.name)}</span></td><td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-say"><span class="qt" title="${esc(featureText(st))}">${esc(featureText(st))}</span></td><td class="c-stage">${stageTag(st)}</td>${['ask', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
 const ORPH = INF.filter(r => !r.st);
-const orphState = ORPH.some(r => r.state === 'ask') ? 'ask' : ORPH.some(r => r.state === 'ai') ? 'ai' : 'ok';
-const orphRow = ORPH.length ? `<tr class="qi gfirst st-${orphState}" data-d="_sys" data-code="_sys" data-head="整套系統（_sys）" data-q="${esc(['整套系統', ...ORPH.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}"><td class="c-no">—</td><td class="c-dat"><span class="none">—</span></td><td class="c-fn2"><b>整套系統</b></td><td class="c-say"><span class="qt">不屬於哪一個功能的原則和工程決定</span></td>${['ask', 'ai', 'ok'].map(k => { const n = ORPH.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>` : '';
+const orphState = ORPH.some(r => r.state === 'ask') ? 'ask' : 'ok';
+const orphRow = ORPH.length ? `<tr class="qi gfirst st-${orphState}" data-d="_sys" data-code="_sys" data-head="整套系統（_sys）" data-q="${esc(['整套系統', ...ORPH.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}"><td class="c-no">—</td><td class="c-dat"><span class="none">—</span></td><td class="c-fn2"><b>整套系統</b></td><td class="c-say"><span class="qt">不屬於哪一個功能的原則和工程決定</span></td>${['ask', 'ok'].map(k => { const n = ORPH.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>` : '';
 const orphDialog = ORPH.length ? `<template id="dlg-_sys" data-head="整套系統（_sys）"><h2 class="ds">整套系統</h2>
 ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-kind"><col><col class="c-ans2"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>種類</th><th>內容</th><th></th></tr></thead><tbody>${ORPH.slice().sort((a, b) => Number(a.no) - Number(b.no)).map(x => `<tr data-open="${esc(x.code)}" data-code="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td class="c-kind">${x.kind}</td><td>${esc(x.text)}</td><td class="c-ops">${askRow(x)}</td></tr>`).join('')}</tbody></table>`)}
 </template>` : '';
@@ -1010,10 +1010,10 @@ const iRows = ST.map((st, i) => { const d = featureData(st); if (i && featureDat
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
 <div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div></div>
-<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-dat"><col class="c-fn2"><col class="c-say"><col class="c-stage"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
-<thead><tr><th>編號</th><th>資料</th><th>功能</th><th>做什麼</th><th>驗收</th><th class="c">${STATE.ask}</th><th class="c">${STATE.ai}</th><th class="c">${STATE.ok}</th></tr></thead>
+<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-dat"><col class="c-fn2"><col class="c-say"><col class="c-stage"><col class="c-num"><col class="c-num"></colgroup>
+<thead><tr><th>編號</th><th>資料</th><th>功能</th><th>做什麼</th><th>驗收</th><th class="c">${STATE.ask}</th><th class="c">${STATE.ok}</th></tr></thead>
 <tbody>${iRows}
-<tr class="qempty" hidden><td colspan="8">找不到符合的。</td></tr></tbody></table></div>
+<tr class="qempty" hidden><td colspan="7">找不到符合的。</td></tr></tbody></table></div>
 </div>
 </section>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgh"><h2 id="dlgt"></h2><button type="button" class="dlgx" id="dlgx" aria-label="關閉">✕</button></div><div class="dlgc" id="dlgc"></div>
@@ -1135,7 +1135,7 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 @media (max-width:1180px){.ovgrid3{grid-template-columns:repeat(2,minmax(0,1fr))}.ovgrid3>:first-child{grid-column:1/-1}.ovgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ovcols{grid-template-columns:1fr}.ovcol+.ovcol{border-left:0;border-top:1px solid var(--border)}}
 /* 方法：給人讀的一頁。卡片一欄，圖用 svg，字少 */
 .hp{display:flex;flex-direction:column;gap:16px}.hpcard{padding:18px 22px 20px}.hpcard h3{display:block;margin:0 0 12px;font-size:16px;font-weight:700}
-.hp-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.hp-lead h4{margin:0 0 8px;font-size:12.5px;font-weight:600;letter-spacing:.06em;color:var(--muted-foreground)}.hp-lead ul{margin:0;padding:0;list-style:none}.hp-lead li{margin:0 0 6px;font-size:14.5px;line-height:1.7}.hp-lead li b{display:inline-block;min-width:4.5em;margin-right:6px;color:var(--blue)}.hp-states{display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr;align-items:center;gap:10px;margin:4px 0 14px}.hp-states>div{padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg)}.hp-states .qst{font-size:13px}.hp-states p{margin:8px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}.hp-arr{display:block;height:2px;background:var(--gray);position:relative}.hp-arr::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid var(--gray)}.hp-note1{margin:0;font-size:14px;line-height:1.75}.hp-all{max-width:1200px;margin:6px auto 14px}.hpn.hp-w rect{fill:var(--card);stroke:#c6d4e6}.hpn.hp-g2 rect{fill:var(--card);stroke:var(--border)}.hpn.hp-n rect{fill:var(--card);stroke:var(--gray)}.hpn.hp-top rect{fill:var(--table-head);stroke:var(--border)}.hp-all{margin-bottom:4px}.hpn.hp-code rect{fill:#f1f3f6;stroke:#d9dee6}.hpn.hp-ai rect{fill:#fff7e6;stroke:#e6cf9a}.hplayer{font-size:12px;font-weight:700;fill:var(--muted-foreground);letter-spacing:.08em}.hpi{color:var(--gray)}.hpi-b{color:var(--blue)}.hpi-f{color:var(--foreground)}.hpi-g{color:var(--gray)}.hpnum{fill:var(--blue)}.hpnumt{font-size:12px;font-weight:700;fill:#fff}.hpchip{stroke:none}.hpchip-ask{fill:var(--ask-bg)}.hpchip-ai{fill:var(--ai-bg)}.hpchip-ok{fill:var(--ok-bg)}.hpchipt{font-size:11.5px;font-weight:600;fill:var(--foreground)}.hp-under{fill:var(--muted-foreground)}.hp-word{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}.hp-wrow{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;align-items:center;gap:0 10px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r-lg)}.hp-wk{font-size:12px;color:var(--muted-foreground);white-space:nowrap}.hp-wv{font-size:14px;font-weight:600;padding:6px 10px;border-radius:var(--r-md);background:var(--muted)}.hp-intro h2{margin:0 0 14px;font-size:19px;font-weight:700;line-height:1.5}.hp-intro .hp-three{margin:0}.hp-judgewrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);gap:12px 32px;align-items:center}.hp-judge{max-width:none;margin:0}.hp-judgewrap .hp-rule{margin:0}.hp-say th{font-weight:500;color:var(--muted-foreground);background:var(--table-head)}
+.hp-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.hp-lead h4{margin:0 0 8px;font-size:12.5px;font-weight:600;letter-spacing:.06em;color:var(--muted-foreground)}.hp-lead ul{margin:0;padding:0;list-style:none}.hp-lead li{margin:0 0 6px;font-size:14.5px;line-height:1.7}.hp-lead li b{display:inline-block;min-width:4.5em;margin-right:6px;color:var(--blue)}.hp-states{display:grid;grid-template-columns:1fr 24px 1fr;align-items:stretch;gap:10px;margin:4px 0 14px}.hp-states>div{padding:14px 16px;align-self:stretch;border:1px solid var(--border);border-radius:var(--r-lg)}.hp-states .qst{font-size:13px}.hp-states>.hp-arr{align-self:center}.hp-states p{margin:8px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}.hp-arr{display:block;height:2px;background:var(--gray);position:relative}.hp-arr::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid var(--gray)}.hp-note1{margin:0;font-size:14px;line-height:1.75}.hp-all{max-width:1200px;margin:6px auto 14px}.hpn.hp-w rect{fill:var(--card);stroke:#c6d4e6}.hpn.hp-g2 rect{fill:var(--card);stroke:var(--border)}.hpn.hp-n rect{fill:var(--card);stroke:var(--gray)}.hpn.hp-top rect{fill:var(--table-head);stroke:var(--border)}.hp-all{margin-bottom:4px}.hpn.hp-code rect{fill:#f1f3f6;stroke:#d9dee6}.hpn.hp-ai rect{fill:#fff7e6;stroke:#e6cf9a}.hplayer{font-size:12px;font-weight:700;fill:var(--muted-foreground);letter-spacing:.08em}.hpi{color:var(--gray)}.hpi-b{color:var(--blue)}.hpi-f{color:var(--foreground)}.hpi-g{color:var(--gray)}.hpnum{fill:var(--blue)}.hpnumt{font-size:12px;font-weight:700;fill:#fff}.hpchip{stroke:none}.hpchip-ask{fill:var(--ask-bg)}.hpchip-ai{fill:var(--ai-bg)}.hpchip-ok{fill:var(--ok-bg)}.hpchipt{font-size:11.5px;font-weight:600;fill:var(--foreground)}.hp-under{fill:var(--muted-foreground)}.hp-word{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}.hp-wrow{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;align-items:center;gap:0 10px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r-lg)}.hp-wk{font-size:12px;color:var(--muted-foreground);white-space:nowrap}.hp-wv{font-size:14px;font-weight:600;padding:6px 10px;border-radius:var(--r-md);background:var(--muted)}.hp-intro h2{margin:0 0 14px;font-size:19px;font-weight:700;line-height:1.5}.hp-intro .hp-three{margin:0}.hp-judgewrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);gap:12px 32px;align-items:center}.hp-judge{max-width:none;margin:0}.hp-judgewrap .hp-rule{margin:0}.hp-say th{font-weight:500;color:var(--muted-foreground);background:var(--table-head)}
 .hpsvg{display:block;width:100%;max-width:1100px;height:auto;margin:4px auto 10px;font-family:inherit}.hpn rect{fill:var(--muted);stroke:var(--border)}.hpn.hp-c rect{fill:#e8eef6;stroke:#c6d4e6}.hpn.hp-g rect{fill:#e6f2ec;stroke:#bcdccb}.hpt{font-size:15px;font-weight:700;fill:var(--foreground)}.hps{font-size:12.5px;fill:var(--muted-foreground)}.hpl{stroke:var(--gray);stroke-width:1.5}.hpl.hpd{stroke-dasharray:4 4}.hpl.hpw{stroke-width:2.5}.hpband{fill:var(--muted);stroke:var(--border)}.hpdot{fill:var(--blue)}.hpdot.hp-g{fill:var(--green)}.hpdot2{fill:var(--card);stroke:var(--orange);stroke-width:2.5}
 .hp-note p,.hp-ex{margin:0 0 6px;font-size:14px;line-height:1.75}.hp-two>.hpcard{min-width:0}.hp-ex{color:var(--muted-foreground)}.hp-ex .ovlk{color:var(--foreground);font-weight:600}.hp-ex b{color:var(--foreground)}
 .hp-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 14px}.hp-three>div,.hp-gate>div{padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}.hp-three b,.hp-gate b{font-size:15px}.hp-three p,.hp-gate p{margin:4px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}
@@ -1336,8 +1336,8 @@ ${hpBox(40, 10, 150, 60, '頁面', '列表、對話框')}${hpBox(40, 115, 150, 6
 ${hpBox(710, 30, 150, 60, '權限', '誰能按哪顆按鈕')}${hpBox(710, 200, 150, 60, '程式', 'AI 照系統架構寫')}
 ${hpBox(370, 0, 160, 52, '驗收案例', '人照著走')}${hpBox(370, 238, 160, 52, '驗收', '已驗收、待驗收、先不上')}
 </svg>`;
-// 圖二：三種狀態。AI 推論的每一項都是這三種之一，人決定了就變已確認
-// 總圖：分層。最上層是使用者（人和 AI 助理）；中間是系統架構（功能、頁面、資料、規則、權限、案例，三種狀態）；下面是寫程式的 AI；最底層是程式（畫面、後端、測試、版本）。①②③④ 標出每一次修改走的迴圈
+// 圖二：兩種狀態。每一項不是 AI 推論的，就是人決定的；人開口了才變
+// 總圖：分層。最上層是使用者（人和 AI 助理）；中間是系統架構（功能、頁面、資料、規則、權限、案例，兩種狀態）；下面是寫程式的 AI；最底層是程式（畫面、後端、測試、版本）。①②③④ 標出每一次修改走的迴圈
 const HP_ICON = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.3" fill="currentColor" stroke="none"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/>',
@@ -1373,9 +1373,8 @@ const hpWord = `<div class="hp-word">
 <div class="hp-wrow"><span class="hp-wk">功能</span><span class="hp-wv">停售</span><span class="hp-wk">按鈕</span><span class="hp-wv">停售</span><span class="hp-wk">狀態</span><span class="hp-wv">停售</span></div>
 </div>`;
 const hpStates = `<div class="hp-states">
-<div><span class="qst st-ask">${STATE.ask}</span><p>人沒講過，AI 自己做主。做那條功能前，AI 會拿來問</p></div><i class="hp-arr"></i>
-<div><span class="qst st-ai">${STATE.ai}</span><p>照人講過的話推出來的。先照做，用了覺得不對再講</p></div><i class="hp-arr"></i>
-<div><span class="qst st-ok">${STATE.ok}</span><p>人決定過的，記著誰、哪天、為什麼</p></div>
+<div><span class="qst st-ask">${STATE.ask}</span><p>人沒講過，AI 自己定的。沒有人的話可依據的，做那條功能前 AI 會拿來問；其餘先照做，用了覺得不對再講</p></div><i class="hp-arr"></i>
+<div><span class="qst st-ok">${STATE.ok}</span><p>人講過的、人回答過的，記著誰、哪天、為什麼</p></div>
 </div>`;
 // 圖三：三個動作一個迴圈，驗收全過之後上線
 const hpLoop = `<svg class="hpsvg" viewBox="0 0 1000 200" role="img" aria-label="改系統架構、改程式、驗收，驗收全過就上線">${HP_DEFS}
@@ -1420,7 +1419,7 @@ const helpView = `<section class="view" data-view="help" data-title="方法" hid
 </div>
 ${hpCard('功能是唯一的單位', `${hpHub}<div class="hp-note"><p>規則有同名的<b>自動測試</b>，AI 每次改完就跑。功能有<b>驗收案例</b>，人在定版本時走。兩個都掛在功能的名字上，所以改了什麼，就知道該重跑哪些。</p>${hpEx}</div>`)}
 ${hpCard('一件事一個詞', `${hpWord}<p class="hp-note1">功能、按鈕、狀態、規則、畫面上的字、錯誤訊息，同一件事用同一個詞。所以畫面上出現的那句話，就找得到是哪一條規則、誰定的、為什麼。</p>`)}
-${hpCard('三種狀態', `${hpStates}<p class="hp-note1">每一項推論都掛在它的功能底下，功能表的三欄就是各有幾項。做那條功能前，AI 把它底下的 ${STATE.ask} 拿來問，三題一批。人回「照你的」或「改成…」，那一項就變成${STATE.ok}。人確定的越多，系統越穩。</p>`)}
+${hpCard('兩種狀態', `${hpStates}<p class="hp-note1">每一項都掛在它的功能底下，功能表的兩欄就是各有幾項。做那條功能前，AI 把要問你的拿出來，三題一批。人回「照你的」或「改成…」，那一項就變成${STATE.ok}。驗收驗的是程式有沒有照做，不改是誰定的。人決定的越多，系統越穩。</p>`)}
 ${hpCard('三個動作、一個迴圈', `${hpLoop}<div class="hp-three">
 <div><b>改系統架構</b><p>新需求、決定、發現寫錯，都從這裡開始。AI 先改系統架構、記下誰決定的，再動程式。</p></div>
 <div><b>改程式</b><p>AI 照系統架構寫，改完跑全部測試。被改到的功能變回待驗收。</p></div>
@@ -1428,7 +1427,8 @@ ${hpCard('三個動作、一個迴圈', `${hpLoop}<div class="hp-three">
 </div>
 <table class="dtbl hp-say"><colgroup><col class="c-say"><col></colgroup><thead><tr><th>人說</th><th>AI 做</th></tr></thead><tbody>
 <tr><td>做功能 N</td><td>先問需要人決定的事，三題一批。再出計畫，人同意才動手</td></tr>
-<tr><td>照你的／先做</td><td>照 AI 的推論做，記成${STATE.ok}</td></tr>
+<tr><td>照你的</td><td>照 AI 的推論做，記成${STATE.ok}</td></tr>
+<tr><td>先做</td><td>照 AI 的推論做，還是 ${STATE.ask}</td></tr>
 <tr><td>驗收功能 N</td><td>貼出那條功能的案例</td></tr>
 <tr><td>功能 N 我用到〔什麼〕覺得不對</td><td>先判是程式錯還是系統架構錯，再改</td></tr>
 <tr><td>定版本</td><td>貼出所有待驗收的案例，提一個版本名。從這時起只修驗收找到的問題</td></tr>
@@ -1627,7 +1627,7 @@ ${J.pages.map(pageDialog).join('\n')}
     dlgc2.addEventListener('click',e=>{ if(e.target.closest('button[data-copy]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); return; } const a=e.target.closest('a[href^="#/"]'); if(a) closeDlg(); });
     document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(!dlg2.hidden) closeDlg2(); else if(!dlg.hidden) closeDlg(); });
     // 對話框裡：點一列→在上面彈第二層；其他 #/ 連結→關掉再跳
-    // 功能對話框：全部／未確認（藏起你已確認的列；一頁都確認過就寫一句）。選了記在這個瀏覽器
+    // 功能對話框：全部／只看 AI 推論的（藏起人決定的列；一頁都是人決定的就寫一句）。選了記在這個瀏覽器
     let onlyOpen=false; try{ onlyOpen=localStorage.getItem('ovOnlyOpen')==='1'; }catch(e){}
     function applyShow(){ dlgc.querySelectorAll('[data-fshow]').forEach(b=>b.classList.toggle('on',(b.dataset.fshow==='open')===onlyOpen)); dlgc.querySelectorAll('.fpane').forEach(p=>{ let n=0; p.querySelectorAll('tbody tr').forEach(tr=>{ const ok=!!tr.querySelector('.qst.st-ok'); tr.hidden=onlyOpen&&ok; if(!tr.hidden) n++; }); p.querySelectorAll('table').forEach(t=>{ t.hidden=!n; }); const d=p.querySelector('.fdone'); if(d) d.hidden=!!n; }); }
     dlgc.addEventListener('click',e=>{ const b=e.target.closest('[data-fshow]'); if(!b) return; onlyOpen=b.dataset.fshow==='open'; try{ localStorage.setItem('ovOnlyOpen',onlyOpen?'1':'0'); }catch(err){} applyShow(); });
@@ -1638,7 +1638,7 @@ ${J.pages.map(pageDialog).join('\n')}
     // 複製這一頁：看得到的列編號排好，一次貼給 AI，或傳給這一頁要問的人
     dlgc.addEventListener('click',e=>{ const b=e.target.closest('[data-copytab]'); if(!b) return; e.stopPropagation(); const p=dlgc.querySelector('[data-fpane="'+b.dataset.copytab+'"]'), fc=dlgc.querySelector('.fcard'); if(!p) return;
       const lines=[...p.querySelectorAll('tbody tr')].filter(tr=>!tr.hidden&&tr.dataset.say).map((tr,i)=>(i+1)+'. '+tr.dataset.say+(tr.dataset.code?'（'+tr.dataset.code+'）':''));
-      copyText('關於'+(fc?fc.dataset.fn:'')+'的'+b.dataset.tab+(onlyOpen?'（未確認的）':'')+'：'+NL+lines.join(NL),'已複製這一頁'); });
+      copyText('關於'+(fc?fc.dataset.fn:'')+'的'+b.dataset.tab+(onlyOpen?'（AI 推論的）':'')+'：'+NL+lines.join(NL),'已複製這一頁'); });
     // 複製整個功能：每個頁籤的列加驗收案例，一次貼給 AI
     document.addEventListener('click',e=>{ const b=e.target.closest('[data-copyfn]'); if(!b) return; e.stopPropagation(); const box=b.closest('.dlgbox'), fc=box&&box.querySelector('.fcard'); if(!fc) return;
       const parts=[...fc.querySelectorAll('[data-fpane]')].map(p=>{ const i=p.dataset.fpane, tb=fc.querySelector('[data-copytab="'+i+'"]');
@@ -1663,7 +1663,7 @@ ${J.pages.map(pageDialog).join('\n')}
 const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);
 fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
-console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 模糊推論：${CERT.ask} 項（工程決定 ${INF.filter(r => r.eng && r.state === 'ask').length} 項、數值 ${todoNums.length} 個）；AI 有據推論：${CERT.ai} 項；已確認：${CERT.ok} 項`);
+console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
 console.log(`線上：${LIVE ? LIVE.name + ' ' + LIVE.date : '還沒上線過'}${LIVE ? `；上線之後改了 ${CHANGED.length} 條功能` : ''}；${UNVER.length ? `要上線，還有 ${UNVER.length} 條待驗收` : '都已驗收，可以上線'}${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好、驗收，或拿掉`));
 // 頁對到程式：lean-admin 的 views 裡沒寫頁 id 的檔（骨架的登入、背景任務不用寫，跳過）
