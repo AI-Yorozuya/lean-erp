@@ -505,13 +505,15 @@ ST.forEach((st, i) => { st.n = i + 1; });
 //   已驗收＝驗收紀錄裡有它，而且它用到的東西跟驗收那時一樣；驗收之後有改，就變回待驗收（驗收頁籤寫改了什麼）。
 //   做到哪（還沒做、只有畫面、做好了）是 AI 的進度，不給人看。頁還沒做好的功能不能記成已驗收，要上線就標先不上
 const CASES = J.cases || [];
+// 案例編號（使用者 2026-10-13 定）：每則案例 t1、t2…；預期結果一改就加一，人看得出案例換了一版
+const revOf = c => c.rev || 1, tOf = c => 't' + revOf(c);
 const casesOf = st => CASES.filter(c => c.feature === st.id);
 const today = () => new Date().toLocaleDateString('sv-SE');
 const CHK = { ok: '已驗收', no: '待驗收', hold: '先不上' };
 // 案例改了也算：人上次走的是舊劇本。多了一則、或預期結果改了，就要再走
-const caseDiff = (st, rec) => !rec || !rec.cases ? [] : casesOf(st).flatMap(c => { const old = rec.cases[c.id], now = caseSig(c); if (!old) return [{ c, s: `多了驗收案例〈${c.title}〉` }];
-  if (!Array.isArray(old) || old.length !== now.length) return [{ c, s: `驗收案例〈${c.title}〉${Array.isArray(old) && now.length < old.length ? '少了' : '多了'}一步` }];
-  return now.map((sig, i) => sig !== old[i] ? { c, i, s: `驗收案例〈${c.title}〉第 ${i + 1} 步的應該看到改了` } : null).filter(Boolean); });
+const caseDiff = (st, rec) => !rec || !rec.cases ? [] : casesOf(st).flatMap(c => { const old = rec.cases[c.id], now = caseSig(c); const tr = `（t${(rec.revs || {})[c.id] || 1} → ${tOf(c)}）`; if (!old) return [{ c, s: `多了驗收案例〈${c.title}〉` }];
+  if (!Array.isArray(old) || old.length !== now.length) return [{ c, s: `驗收案例〈${c.title}〉${Array.isArray(old) && now.length < old.length ? '少了' : '多了'}一步${tr}` }];
+  return now.map((sig, i) => sig !== old[i] ? { c, i, s: `驗收案例〈${c.title}〉第 ${i + 1} 步的應該看到改了${tr}` } : null).filter(Boolean); });
 const chkOf = st => { if (st._chk) return st._chk; const rec = REC[st.id], built = featureBuilt(st), since = rec ? [...diffParts(rec.parts, NOWP.S[st.id]), ...caseDiff(st, rec).map(x => x.s)] : [];
   const k = built && rec && !since.length ? 'ok' : 'no';
   return (st._chk = { k, show: st.hold ? 'hold' : k, built, date: rec ? rec.date : null, since: k === 'no' ? since : [] }); };
@@ -527,11 +529,16 @@ const mapChanged = (old, now, st, id) => { const keys = id === st.id ? Object.ke
   return keys.some(k => (old[k] || [])[0] !== (now[k] || [])[0]); };
 const bentSteps = (st, rec) => !rec || !rec.cases ? [] : casesOf(st).flatMap(c => { const old = rec.cases[c.id]; if (!Array.isArray(old)) return []; const now = caseSig(c);
   return c.steps.map((s, i) => ({ c, i, s })).filter(({ i, s }) => old[i] !== undefined && old[i] !== now[i] && !((s.verifies || []).length ? s.verifies : [st.id]).some(id => mapChanged(rec.parts || {}, NOWP.S[st.id] || {}, st, id))); });
+// 案例的預期結果跟上次驗收時不一樣（多一步、少一步、應該看到改了），編號就要比那時大；沒加就不出頁
+{ const bad = []; CASES.forEach(c => { const st = byId(J.features, c.feature), rec = st && REC[st.id]; if (!rec || !rec.cases || !rec.cases[c.id]) return;
+    const old = rec.cases[c.id], now = caseSig(c), was = (rec.revs || {})[c.id] || 1; if (c.rev !== undefined && !(Number.isInteger(c.rev) && c.rev >= 1)) return bad.push(`案例 ${c.id} 的 rev 要是 1 以上的整數`);
+    if (JSON.stringify(old) !== JSON.stringify(now) && revOf(c) <= was) bad.push(`案例〈${c.title}〉（${c.id}）的預期結果跟 t${was} 驗收時不一樣，rev 要改成 ${was + 1}`); });
+  if (bad.length) { console.error('資料檔有問題，不出頁：\n  ' + bad.join('\n  ')); process.exit(1); } }
 // --pass：人驗收了，把這條功能現在用到的東西和每則案例的預期結果記進 驗收紀錄.json。頁都做好、有驗收案例、案例沒有被改到「過了」才能記
 if (OPT.pass) { const bad = [];
   OPT.pass.forEach(id => { const st = byId(J.features, id); if (!st) return bad.push(`${id} 不是功能`); if (!featureBuilt(st)) return bad.push(`${id} 的頁還沒都做好（built: true），不能記成已驗收`); if (!casesOf(st).length) return bad.push(`${id} 還沒有驗收案例：先寫案例，請人照著驗`);
     const bent = bentSteps(st, REC[id]); if (bent.length) return bad.push(`${id} 的${bent.map(x => `案例〈${x.c.title}〉第 ${x.i + 1} 步`).join('、')}的應該看到改了，但它驗的功能、規則、按鈕在系統架構裡都沒變：新版本來就要這樣，就先改系統架構（寫決定）；不是的話，把那一步改回來、修程式`);
-    REC[id] = { date: today(), parts: NOWP.S[id], cases: Object.fromEntries(casesOf(st).map(c => [c.id, caseSig(c)])) }; });
+    REC[id] = { date: today(), parts: NOWP.S[id], cases: Object.fromEntries(casesOf(st).map(c => [c.id, caseSig(c)])), revs: Object.fromEntries(casesOf(st).map(c => [c.id, revOf(c)])) }; });
   if (bad.length) { console.error('不能記成已驗收：\n  ' + bad.join('\n  ')); process.exit(1); }
   const sorted = Object.fromEntries(Object.keys(REC).sort().map(k => [k, REC[k]]));
   fs.writeFileSync(REC_FILE, JSON.stringify(sorted, null, 2).replace(/\[\n\s+("(?:[^"\\]|\\.)*"),\n\s+("(?:[^"\\]|\\.)*")\n\s+\]/g, '[$1, $2]') + '\n');
@@ -669,12 +676,12 @@ const pageUrl = pg => { const r = pg ? pagePath(pg) : null; return r ? APP_URL +
 const verLink = id => INF.some(r => r.code === id && r.kind !== '功能') ? `<a class="lnk" href="#" data-open="${esc(id)}">${esc(itemLabel(id))}</a>` : esc(itemLabel(id));
 const stepVer = s => (s.verifies || []).map(verLink).join('、');
 const caseHtml = (c, k) => { const pg = pageById(c.page);
-  return `<li class="case"><div class="caseh"><span class="caseno">${k + 1}</span><b>${esc(c.title)}</b></div>
+  return `<li class="case"><div class="caseh"><span class="caseno">${k + 1}</span><b>${esc(c.title)}</b><span class="crev">${tOf(c)}</span></div>
 <dl class="idl"><dt>用誰的帳號</dt><dd>${esc(verifier(byId(J.features, c.feature)))}</dd><dt>去哪一頁</dt><dd>${esc(pg.name)}${openLink(pg) ? `　${openLink(pg, '打開')}` : ''}</dd><dt>先準備</dt><dd>${esc(c.given)}</dd></dl>
 <table class="csteps"><colgroup><col class="c-sno"><col class="c-sdo"><col class="c-ssee"><col></colgroup><thead><tr><th></th><th>做什麼</th><th>應該看到</th><th>驗的是</th></tr></thead><tbody>${c.steps.map((s, i) => `<tr><td class="c-no">${i + 1}</td><td>${esc(s.do)}</td><td>${esc(s.see)}</td><td>${stepVer(s) || '<span class="dim2">這條功能</span>'}</td></tr>`).join('')}</tbody></table></li>`; };
 // 複製出去的驗收案例：人照著做、一步一個結果，貼回對話；也可以直接傳給要驗的那個人
 const caseText = (c, k) => { const pg = pageById(c.page), url = pageUrl(pg);
-  return [`${k + 1}. ${c.title}`, `   用誰的帳號：${verifier(byId(J.features, c.feature))}`, `   去哪一頁：${pg.name}${url ? ' ' + url : ''}`, `   先準備：${c.given}`, ...c.steps.map((s, i) => `   (${i + 1}) ${s.do}\n       應該看到：${s.see}\n       結果：`)].join('\n'); };
+  return [`${k + 1}. ${c.title}（${tOf(c)}）`, `   用誰的帳號：${verifier(byId(J.features, c.feature))}`, `   去哪一頁：${pg.name}${url ? ' ' + url : ''}`, `   先準備：${c.given}`, ...c.steps.map((s, i) => `   (${i + 1}) ${s.do}\n       應該看到：${s.see}\n       結果：`)].join('\n'); };
 const fnCasesText = st => `功能 ${st.n}〈${fnLabel(st)}〉\n${casesOf(st).map(caseText).join('\n')}`;
 const VERIFY_TEXT = `驗收（每一步的結果寫「對」，或「不對：哪裡不對」；驗完一條功能、驗下一條前請 AI 重建 seed）：\n\n${UNVER.filter(st => casesOf(st).length).map(fnCasesText).join('\n\n')}`;
 // 改了什麼分兩張表（使用者 2026-10-12 定）：
@@ -711,7 +718,7 @@ const SCREENS = (() => { const m = new Map(), add = (pid, why) => { const p = pa
   return J.pages.filter(p => m.has(p)).map(p => ({ p, why: [...m.get(p)] })); })();
 const SCR_WHY = (() => { const m = new Map(); SCREENS.forEach(x => x.why.forEach(w => { if (!m.has(w)) m.set(w, []); m.get(w).push(x.p); })); return [...m.entries()].map(([why, pgs]) => ({ why, pgs })).sort((a, b) => (a.why.startsWith('共用') ? 1 : 0) - (b.why.startsWith('共用') ? 1 : 0)); })();
 const ulOf = items => items.length ? `<ul class="vul">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="none">—</span>';
-const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.features, c.feature); return `<a class="ovlk" href="#/mod/${esc(c.feature)}/check">${esc(c.title)}</a><span class="dim2">功能 ${st ? st.n : ''}</span>`; }));
+const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.features, c.feature); return `<a class="ovlk" href="#/mod/${esc(c.feature)}/check">${esc(c.title)}</a><span class="crev">${tOf(c)}</span><span class="dim2">功能 ${st ? st.n : ''}</span>`; }));
 const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/mod/${esc(p.id)}">${esc(p.name)}</a>`));
 const verCard = `<article class="card ovbox"><h3>版本</h3><div class="ovbody">
 <p class="vline">${LIVE ? `線上：<b>${esc(LIVE.name)}</b>${LIVE.title && LIVE.title !== LIVE.name ? `<span>${esc(LIVE.title.startsWith(LIVE.name + ' ') ? LIVE.title.slice(LIVE.name.length).trim() : LIVE.title)}</span>` : ''}<small>${esc(LIVE.date)} 上線</small>` : '<b>還沒上線過</b>'}</p>
@@ -1111,7 +1118,7 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .ovrels{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;font-size:13px;line-height:1.7}.ovrels li+li{padding-top:14px;border-top:1px solid var(--border)}.ovrelh{display:flex;gap:10px;align-items:baseline;font-size:12px;color:var(--muted-foreground)}.ovrelh b{color:var(--foreground);font-size:13px}.ovrels p{margin:2px 0 0}.ovrels small{display:block;color:var(--muted-foreground)}
 .relcard>h3,.relcard>summary{display:flex;align-items:baseline;gap:10px}.relcard>summary{list-style:none;cursor:pointer;padding:10px 16px;font-size:14px}.relcard>summary::-webkit-details-marker{display:none}.relcard[open]>summary{border-bottom:1px solid var(--border);background:var(--table-head)}.relsum{display:flex;align-items:baseline;gap:10px;min-width:0;width:100%}.relsum span,.relcard>h3 span{font-size:12px;font-weight:400;color:var(--muted-foreground)}.relcard .ovtag{align-self:center}.relwho{margin-left:auto;white-space:nowrap}.relshort{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px!important;color:var(--foreground)!important;order:3}.relsum .relwho{order:4}
 .relcard .ovbody{font-size:14px;line-height:1.75}.relcard .ovbody>p{margin:0}.relwhat{font-weight:500}.relwhy{margin-top:6px!important;color:var(--muted-foreground);font-size:13px}.relcard h5{margin:18px 0 8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}.relcard h5>span{font-weight:400;color:var(--muted-foreground)}.relcard h5 .ib{margin-left:auto}
-.cases{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.case{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.caseh{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--table-head);border-bottom:1px solid var(--border)}.caseno{min-width:20px;font-size:12px;color:var(--muted-foreground)}.cst{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);white-space:nowrap}.cst-pass{background:#e6f2ec;color:var(--green)}.cst-fail{background:#f6e7e5;color:var(--destructive)}.case .idl{margin:0;padding:10px 12px;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:13px}.case .idl dt{color:var(--muted-foreground)}.case .idl dd{margin:0}.steps{margin:0;padding-left:18px}
+.cases{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.case{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.crev{margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:12px;font-weight:600;white-space:nowrap}.caseh{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--table-head);border-bottom:1px solid var(--border)}.caseno{min-width:20px;font-size:12px;color:var(--muted-foreground)}.cst{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);white-space:nowrap}.cst-pass{background:#e6f2ec;color:var(--green)}.cst-fail{background:#f6e7e5;color:var(--destructive)}.case .idl{margin:0;padding:10px 12px;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:13px}.case .idl dt{color:var(--muted-foreground)}.case .idl dd{margin:0}.steps{margin:0;padding-left:18px}
 .relnow{margin-top:10px;border:1px solid var(--border);border-radius:var(--r-lg)}
 .ovbody h5{margin:18px 0 8px;font-size:13px;font-weight:600}
 .vline{margin:0 0 14px;display:flex;align-items:baseline;gap:12px;font-size:15px}.vline b{font-size:18px;font-weight:700}.vline span{font-weight:600}.vline small{font-size:13px;color:var(--muted-foreground)}
