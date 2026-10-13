@@ -220,7 +220,7 @@ repo_urls() { # 印出 "https網址 ssh網址"
 }
 
 # ── 上線關卡：一次上線就是一個版本（見 AGENTS.md「上線」）──────────────
-# 過了關卡才部署：每條功能都驗過，或標了先不上（系統架構產生器 --gate），後端測試全過。
+# 過了關卡才部署：每條功能都已驗收，或標了先不上（系統架構產生器 --gate），後端測試全過。
 # 部署成功打 tag vN：第一行是版本名，後面是這一版上線的功能（產生器 --notes 算的）。同一個 commit 再部署不算新版本。
 # 跳過關卡：./ops deploy --force "原因"，只有人能跑，原因寫進 tag。
 OVERVIEW="$ROOT/.agents/skills/system-overview/build.cjs"
@@ -246,13 +246,13 @@ release_gate() {
   behind="$(git -C "$ROOT" rev-list --count HEAD..@{u})"
   [ "$behind" = "0" ] || die "GitHub 上有 $behind 個你這裡沒有的 commit：先 git pull，關卡才檢查得到要上線的那一版"
   if [ -n "$REL_FORCE" ]; then
-    confirm_by_human "要跳過上線關卡嗎？沒驗過的改動會直接上正式環境。原因：$REL_FORCE"
+    confirm_by_human "要跳過上線關卡嗎？沒驗收的改動會直接上正式環境。原因：$REL_FORCE"
     warn "跳過上線關卡：$REL_FORCE"
     return
   fi
   if has_overview; then
     need_tools node
-    say "上線關卡：每條功能都驗過，或標了先不上"
+    say "上線關卡：每條功能都已驗收，或標了先不上"
     local rc=0
     node "$OVERVIEW" "$INTENTS" --gate || rc=$?
     [ "$rc" = "0" ] || pause_for_human "上線關卡沒過。照上面列的去驗（AI 會給驗收案例），或把這一版不上的標成先不上；真的要跳過，請在你自己的終端機跑：./ops deploy --force \"原因\""
