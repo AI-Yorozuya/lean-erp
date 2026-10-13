@@ -1329,15 +1329,15 @@ const hpBox = (x, y, w, h, t, sub, cls = '') => `<g class="hpn ${cls}"><rect x="
 const hpArrow = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hpl" marker-end="url(#hpa)"/>`;
 const HP_DEFS = `<defs><marker id="hpa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="var(--gray)"/></marker></defs>`;
 // 圖一：功能是唯一的單位。中間一條功能，六樣東西掛在它的名字上
-const hpHub = `<svg class="hpsvg" viewBox="0 0 900 290" role="img" aria-label="一條功能綁著頁面、資料、規則、程式、驗收案例、驗收">${HP_DEFS}
-<line x1="340" y1="145" x2="190" y2="60" class="hpl"/><line x1="340" y1="145" x2="190" y2="230" class="hpl"/><line x1="560" y1="145" x2="710" y2="60" class="hpl"/><line x1="560" y1="145" x2="710" y2="230" class="hpl"/><line x1="450" y1="110" x2="450" y2="52" class="hpl"/><line x1="450" y1="180" x2="450" y2="238" class="hpl"/>
+const hpHub = `<svg class="hpsvg" viewBox="0 0 900 290" role="img" aria-label="一條功能綁著頁面、資料、權限、規則、程式、驗收案例、驗收">${HP_DEFS}
+<line x1="340" y1="145" x2="190" y2="40" class="hpl"/><line x1="340" y1="145" x2="190" y2="145" class="hpl"/><line x1="340" y1="145" x2="190" y2="250" class="hpl"/><line x1="560" y1="145" x2="710" y2="60" class="hpl"/><line x1="560" y1="145" x2="710" y2="230" class="hpl"/><line x1="450" y1="110" x2="450" y2="52" class="hpl"/><line x1="450" y1="180" x2="450" y2="238" class="hpl"/>
 ${hpBox(340, 110, 220, 70, '一條功能', '誰、對哪種資料、做什麼', 'hp-c')}
-${hpBox(40, 30, 150, 60, '頁面', '列表、對話框')}${hpBox(40, 200, 150, 60, '資料', '欄位、狀態')}
+${hpBox(40, 10, 150, 60, '頁面', '列表、對話框')}${hpBox(40, 115, 150, 60, '資料', '欄位、狀態')}${hpBox(40, 220, 150, 60, '權限', '誰能按哪顆按鈕')}
 ${hpBox(710, 30, 150, 60, '規則', '每條一個同名測試')}${hpBox(710, 200, 150, 60, '程式', 'AI 照系統架構寫')}
 ${hpBox(370, 0, 160, 52, '驗收案例', '人照著走')}${hpBox(370, 238, 160, 52, '驗收', '已驗收、待驗收、先不上')}
 </svg>`;
 // 圖二：三種狀態。AI 推論的每一項都是這三種之一，人決定了就變已確認
-// 總圖：分層。最上層是使用者（人和 AI 助理）；中間是系統架構（功能、頁面、資料、規則、案例，三種狀態）；下面是寫程式的 AI；最底層是程式（畫面、後端、測試、版本）。①②③④ 標出每一次修改走的迴圈
+// 總圖：分層。最上層是使用者（人和 AI 助理）；中間是系統架構（功能、頁面、資料、權限、規則、案例，三種狀態）；下面是寫程式的 AI；最底層是程式（畫面、後端、測試、版本）。①②③④ 標出每一次修改走的迴圈
 const HP_ICON = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.3" fill="currentColor" stroke="none"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/>',
@@ -1345,6 +1345,7 @@ const HP_ICON = {
   window: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="6.5" cy="6.5" r=".9" fill="currentColor" stroke="none"/>',
   db: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>',
+  perm: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.5c2.8.2 5 1.9 5 4.5"/>',
   clip: '<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 11h6M9 15h4"/>',
   code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',
   server: '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="1" fill="currentColor" stroke="none"/>',
@@ -1360,7 +1361,7 @@ const hpAll = `<svg class="hpsvg hp-all" viewBox="0 0 1200 520" role="img" aria-
 ${hpTile(330, 46, 250, 56, 'user', '人', '決定、驗收', 'hp-n')}${hpTile(620, 46, 250, 56, 'bot', 'AI 助理', '照線上版本回答員工', 'hp-n')}
 ${hpArrow(400, 120, 400, 168)}<text x="412" y="148" class="hps">決定</text>${hpArrow(520, 168, 520, 120)}<text x="532" y="148" class="hps">看、問</text>${hpArrow(745, 168, 745, 120)}<text x="757" y="148" class="hps">回答</text>
 <g class="hpn hp-c"><rect x="40" y="170" width="1120" height="128" rx="12"/></g><text x="60" y="196" class="hplayer">系統架構</text>
-${hpTile(60, 212, 204, 64, 'list', '功能', '誰、做什麼')}${hpTile(278, 212, 204, 64, 'window', '頁面', '列表、對話框')}${hpTile(496, 212, 204, 64, 'db', '資料', '欄位、狀態')}${hpTile(714, 212, 204, 64, 'shield', '規則', '每條一個測試')}${hpTile(932, 212, 208, 64, 'clip', '驗收案例', '人照著走')}
+${hpTile(60, 212, 168, 64, 'list', '功能', '誰、做什麼')}${hpTile(242, 212, 168, 64, 'window', '頁面', '列表、對話框')}${hpTile(424, 212, 168, 64, 'db', '資料', '欄位、狀態')}${hpTile(606, 212, 168, 64, 'perm', '權限', '誰能按什麼')}${hpTile(788, 212, 168, 64, 'shield', '規則', '每條一個測試')}${hpTile(970, 212, 170, 64, 'clip', '驗收案例', '人照著走')}
 ${hpArrow(380, 298, 380, 356)}<text x="392" y="332" class="hps">照著寫</text>${hpArrow(820, 356, 820, 298)}<text x="832" y="332" class="hps">改了什麼</text>
 <g class="hpn hp-ai"><rect x="470" y="304" width="260" height="46" rx="23"/></g>${hpIco('spark', 492, 313, 1.2, 'hpi-f')}<text x="528" y="333" class="hpt">Claude Code／Codex</text>
 <g class="hpn hp-code"><rect x="40" y="358" width="1120" height="128" rx="12"/></g><text x="60" y="384" class="hplayer">程式</text>
