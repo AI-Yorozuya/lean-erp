@@ -1396,7 +1396,7 @@ ${hpBox(10, 124, 170, 62, '程式壞了', 'AI 修程式、補測試，案例補�
 const hpCard = (title, body) => `<article class="card hpcard"><h3>${title}</h3>${body}</article>`;
 const helpView = `<section class="view" data-view="help" data-title="方法" hidden>
 <div class="hp">
-<article class="card hpcard hp-intro"><h2>一套系統留下來的不只是程式，還有這份系統架構。人用它管理系統，Claude Code 照它寫程式，公司的 AI 助理靠它回答員工。整套方法只做一件事：讓它一直是對的。</h2>${hpAll}</article>
+<article class="card hpcard hp-intro"><h2>一套系統留下來的不只是程式，還有這份系統架構。人用它管理系統，Claude Code 照它寫程式，公司的 AI 助理靠它回答員工。整套方法只有一條規矩：系統架構先改，程式後改。</h2>${hpAll}</article>
 <div class="hp-two">
 <article class="card hpcard hp-lead"><h4>人做的事</h4><ul>
 <li><b>決定</b>要哪些功能、關鍵規則怎麼定、哪天上線。</li>
