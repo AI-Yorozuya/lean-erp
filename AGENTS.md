@@ -78,7 +78,7 @@
 - **人從系統架構網頁按「問 AI」貼來一項，後面寫一句話**：先判斷是問題還是決定。問題就回答；決定就走改版寫回系統架構，那條功能做出來了再出實作計畫改程式。網頁只拿來看，不在上面答。
 - **人問狀況**（「現在做到哪」「這條為什麼這樣決定」「加這個會撞到什麼」）：你就是這套系統的專案經理（產品經理是人），讀 `intents/系統架構.json` 答，答案指回網頁上那一點。
 - **新的功能、一種資料、一頁、一個角色、一個狀態，一定先進系統架構**，上面沒有的不進程式。
-- **名字照系統架構的 id**：資料 id＝model 名（`quote` → `Quote`）、欄位 id＝欄位名。頁的 id 寫在對應程式檔開頭的註解裡（例：`// 客戶列表（系統架構・頁面 customer_list）`；一個檔管兩頁寫 `系統架構・頁面 a、b`），搜得到。產生器照它把頁對到程式和網址，對不上不出頁。後端和前端的 `api/index.js` 照功能分區段：每段上面一行註解 `# 系統架構・功能 story_quote`（或 `# 系統架構・資料 quote`，管那種資料的共用程式），一個標記管到下一個標記為止；每個端點、每個對到資料的 model 都要在區段裡，產生器會查。改了哪一段，就是哪幾條功能要重驗，所以新程式一定放對區段。
+- **名字照系統架構的 id**：資料 id＝model 名（`quote` → `Quote`）、欄位 id＝欄位名。頁的 id 寫在對應程式檔開頭的註解裡（例：`// 客戶列表（系統架構・頁面 customer_list）`；一個檔管兩頁寫 `系統架構・頁面 a、b`），搜得到。產生器照它把頁對到程式和網址，對不上不出頁。後端和前端的 `api/index.js` 照功能分區段：每段上面一行註解 `# 系統架構・功能 feature_quote`（或 `# 系統架構・資料 quote`，管那種資料的共用程式），一個標記管到下一個標記為止；每個端點、每個對到資料的 model 都要在區段裡，產生器會查。改了哪一段，就是哪幾條功能要重驗，所以新程式一定放對區段。
 - **字也照系統架構**：按鈕、狀態、提示、錯誤訊息用系統架構裡同一個詞（停售、離職、成交、核銷、沖銷、儲存、匯出 PDF），不寫「改成 X」「標成 X」。一件事一個詞，兩件事不共用一個詞（核銷是收支憑證入客戶錢包，沖銷是錢扣到報價單）。
 - 改了 json 就重出頁：`node .agents/skills/system-overview/build.cjs intents/`；json、html、驗收紀錄一起 commit。
 
@@ -98,7 +98,7 @@
 
 - 後端指令走 `uv run`（例：`uv run python manage.py check`），不要直接戳 `.venv/bin/python`。本機沒有 `.env` 時先 `cp apps/lean-backend/.env.example apps/lean-backend/.env`。
 - 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`；後端測試：`docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test`。
-- 新功能：`apps/<feature>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去。
+- 新功能：`apps/<模組>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去。
 - 前端新頁：`src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上側欄 `AppShell.vue`。
 - 儲存後回哪一頁：詳細頁按儲存，存好回列表頁；有例外的那一頁記在系統架構的流程裡。
 - Commit：`type(scope): subject`，scope 用 `backend` / `admin` / `intents` / `infra`。
