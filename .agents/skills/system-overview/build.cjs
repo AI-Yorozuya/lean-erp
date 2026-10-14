@@ -273,11 +273,13 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
     (J.principles || []).forEach(x => chk(x.id, x)); (J.pages || []).forEach(x => chk(x.id, x)); (J.data || []).forEach(d => { chk(d.id, d); (d.fields || []).forEach(f => chk(`${d.id}.${f && f.id}`, f)); }); }
   // 一件事一個詞（2026-10-12 使用者定）：按鈕名就是動詞（停售、離職、成交、核銷），不寫「改成 X」「標成 X」、不帶括號說明（條件寫在規則或 lock）。
   //   轉到某個狀態的按鈕，名字就用那個狀態的詞（去掉「已」：已核銷 → 核銷）；轉回第一個狀態的（復職、改了成交過的單再儲存）自己取詞
-  { const BAD = /改成|標成|變成|[（()]/, verb = s => String(s || '').replace(/^已/, '');
+  { const BAD = /改成|標成|變成|[（()]/, verb = s => String(s || '').replace(/^已/, '').replace(/中$/, '');
     (J.features || []).forEach(st => { if (BAD.test(st.name || '')) dup.push(`功能 ${st.id} 的名稱「${st.name}」：動作就寫動詞（停售、離職、成交），不寫「改成」「標成」、不帶括號`); });
     (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object') return; if (BAD.test(a.label || '')) { dup.push(`頁 ${p.id} 的按鈕「${a.label}」：按鈕名只寫動詞加受詞，不寫「改成」「標成」、不帶括號（條件寫在規則或 lock）`); return; }
       (a.turns || []).forEach(t => { const did = t.data || p.data; if (did !== p.data || !t.from || t.from === t.to) return; const sts = ((J.data || []).find(x => x.id === did) || {}).states || []; if (!sts.length || sts[0].id === t.to) return;
-        const o = sts.find(o => o.id === t.to); if (!o) return; const v = verb(o.text); if (!String(a.label).startsWith(v)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」轉到「${o.text}」：按鈕名用那個狀態的詞，「${v}」開頭`); }); })); }
+        // 往回轉的（退回、重新生產）自己取詞；狀態是「生產中」，按鈕叫「生產」；「完成審核」轉到「已審核」也算同一個詞
+        if (sts.findIndex(o => o.id === t.to) < sts.findIndex(o => o.id === t.from)) return;
+        const o = sts.find(o => o.id === t.to); if (!o) return; const v = verb(o.text); if (!String(a.label).startsWith(v) && !String(a.label).startsWith('完成' + v)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」轉到「${o.text}」：按鈕名用那個狀態的詞，「${v}」開頭`); }); })); }
   // 系統總覽：每種資料歸得到；被選來用的要有功能維護它；主要資料要有 life（一句白話：從開始到結束經過什麼）
   (J.data || []).forEach(d => { const k = DCLASS[d.id], pgs = (J.pages || []).filter(p => p.data === d.id).map(p => p.id), used = (J.features || []).some(st => (st.pages || []).some(id => pgs.includes(id)));
     if (k === 'main' && !String(d.life || '').trim()) dup.push(`資料 ${d.id} 是主要資料，要寫 life：一句白話講它從開始到結束經過哪些動作`);
