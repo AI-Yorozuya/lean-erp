@@ -22,6 +22,21 @@ if (isDir && !fs.existsSync(src) && fs.existsSync(path.join(arg, '系統總覽.j
 const out = POS[1] || (isDir ? path.join(arg, '系統架構.html') : src.replace(/\.json$/, '.html'));
 const RAW = fs.readFileSync(src, 'utf8');
 const J = JSON.parse(RAW);
+// 專案根：從資料檔所在的資料夾往上找，有 apps/ 的那一層
+const ROOT = (() => { let dir = path.resolve(path.dirname(src)); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(dir, 'apps'))) return dir; dir = path.dirname(dir); } return null; })();
+// 程式在哪：系統架構.json 的 code，路徑都相對專案根；沒寫的照 lean-stack 的位置。
+//   front：前端原始碼（@/ 指到這裡）；back：後端；back_apps：後端照功能分區段的模組（預設 back/apps）；
+//   api：前端照功能分區段的檔（相對 front，資料夾結尾寫 /）；shared：前端共用的資料夾或檔（相對 front，改了不自動要重驗）；
+//   router：路由檔所在（相對 front，資料夾底下的 .js 都讀）；nav：側欄的檔（相對專案根，寫網址或路由名都認得）；
+//   skip：路由載入、不用寫頁 id 的檔（登入這種骨架，相對 front）；url：「打開」連到哪一台（跑產生器時設 APP_URL 優先）
+const CODE = (() => { const c = J.code || {}, front = c.front || 'apps/lean-admin/src', back = c.back || 'apps/lean-backend';
+  return { front, back, backApps: c.back_apps || back + '/apps', api: c.api || ['api/index.js'], router: c.router || 'router/',
+    shared: c.shared || ['components/ui/', 'components/base/', 'components/layout/', 'lib/', 'composables/', 'router/', 'api/', 'assets/', 'main.js', 'App.vue', 'session.js'],
+    nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue'], url: c.url || 'http://localhost:5174' }; })();
+const inFront = f => f.startsWith(CODE.front + '/'), frontRel = f => f.slice(CODE.front.length + 1);
+const listHas = (list, rel) => list.some(x => x.endsWith('/') ? rel.startsWith(x) : rel === x);
+// 後端分區段的模組：back_apps 底下的第一層資料夾
+const backApp = f => f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1).split('/')[0] : null;
 // 測試：從資料檔所在的資料夾往上找專案根（有 apps/ 的那一層），掃 apps 底下的測試檔，收集 test_ 開頭的函式名
 // 找不到程式（示範資料夾、還沒有專案）就是 null
 const TEST_NAMES = (() => { let dir = path.resolve(path.dirname(src)), root = null;
@@ -33,30 +48,31 @@ const TEST_NAMES = (() => { let dir = path.resolve(path.dirname(src)), root = nu
     if (e.isDirectory()) walk(f);
     else if (/^tests?(_.*)?\.py$|_test\.py$|\.(test|spec)\.[jt]s$/.test(e.name)) { const t = fs.readFileSync(f, 'utf8'); (t.match(/\btest_[A-Za-z0-9_]+/g) || []).forEach(n => names.add(n)); } } };
   walk(root); return names; })();
-// 頁面對到真的系統：從資料檔所在的資料夾往上找 apps/lean-admin/src。頁的 id 寫在程式檔開頭的註解（「系統架構・頁面 quote_list」），
-// 網址從 router/index.js 讀。畫面直接做在 lean-admin（只有畫面的頁用前端假資料），不另外做原型。找不到程式就是 null
-const APP = (() => { let dir = path.resolve(path.dirname(src)), root = null;
-  for (let i = 0; i < 4 && !root; i++) { if (fs.existsSync(path.join(dir, 'apps', 'lean-admin', 'src'))) root = dir; dir = path.dirname(dir); }
-  if (!root) return null;
-  const srcDir = path.join(root, 'apps', 'lean-admin', 'src'), files = {}, views = [];
+// 頁面對到真的系統：前端在 code.front。頁的 id 寫在程式檔開頭的註解（「系統架構・頁面 quote_list」），
+// 網址從路由檔讀。畫面直接做在前端（只有畫面的頁用前端假資料），不另外做原型。找不到程式就是 null
+const APP = (() => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.front))) return null;
+  const root = ROOT, srcDir = path.join(root, CODE.front), files = {}, idsOf = {};
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name);
     if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('.')) walk(f); continue; }
     if (!/\.(vue|js)$/.test(e.name)) continue;
     const rel = path.relative(root, f).split(path.sep).join('/'), ids = [...fs.readFileSync(f, 'utf8').matchAll(/系統架構・頁面 ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/g)].flatMap(m => m[1].split(/[、,，]\s*/));
-    ids.forEach(id => { files[id] = files[id] || []; if (!files[id].includes(rel)) files[id].push(rel); });
-    if (/\/views\/[^/]+\.vue$/.test(rel)) views.push({ rel, ids }); } };
+    idsOf[rel] = ids; ids.forEach(id => { files[id] = files[id] || []; if (!files[id].includes(rel)) files[id].push(rel); }); } };
   walk(srcDir);
-  // routes 裡每一筆的 path 和它載入的檔（直接 import 的，或先存在變數裡的）；同一個檔有好幾個網址，取第一個不帶參數的
-  const routes = {}, rt = path.join(srcDir, 'router', 'index.js');
-  if (fs.existsSync(rt)) { const t = fs.readFileSync(rt, 'utf8'), vars = {};
-    for (const m of t.matchAll(/const\s+(\w+)\s*=\s*\(\)\s*=>\s*import\(['"]@\/(views\/[^'"]+)['"]\)/g)) vars[m[1]] = m[2];
-    for (const m of t.matchAll(/^\s*\{\s*path:\s*['"]([^'"]+)['"][^\n]*?component:\s*(?:\(\)\s*=>\s*import\(['"]@\/(views\/[^'"]+)['"]\)|(\w+))/gm)) {
-      const v = m[2] || vars[m[3]]; if (!v) continue; const file = 'apps/lean-admin/src/' + v;
-      if (!routes[file] || (routes[file].includes(':') && !m[1].includes(':'))) routes[file] = m[1]; } }
-  return { files, views, routes };
+  // 路由裡每一筆的 path、name 和它載入的檔（直接 import 的，或先存在變數裡的）；同一個檔有好幾個網址，取第一個不帶參數的
+  const routes = {}, names = {}, rp = path.join(srcDir, CODE.router), rts = [];
+  const walkR = d => { if (!fs.existsSync(d)) return; if (fs.statSync(d).isFile()) return rts.push(d); for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walkR(f); else if (/\.js$/.test(e.name)) rts.push(f); } };
+  walkR(rp);
+  rts.forEach(rt => { const t = fs.readFileSync(rt, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), vars = {};  // 註解裡的例子不算
+    for (const m of t.matchAll(/const\s+(\w+)\s*=\s*\(\)\s*=>\s*import\(['"]@\/([^'"]+)['"]\)/g)) vars[m[1]] = m[2];
+    for (const m of t.matchAll(/\bpath:\s*['"]([^'"]*)['"]((?:(?!\bpath:)[\s\S])*?)\bcomponent:\s*(?:\(\)\s*=>\s*import\(['"]@\/([^'"]+)['"]\)|(\w+))/g)) {
+      const v = m[3] || vars[m[4]]; if (!v || idsOf[CODE.front + '/' + v] === undefined) continue; const file = CODE.front + '/' + v, url = m[1].startsWith('/') ? m[1] : '/' + m[1], nm = (m[2].match(/\bname:\s*['"]([^'"]+)['"]/) || [])[1];
+      if (!routes[file] || (routes[file].includes(':') && !url.includes(':'))) { routes[file] = url; if (nm) names[file] = nm; } } });
+  // 路由載入的檔就是一頁的程式；沒寫頁 id 的要提醒
+  const views = Object.keys(routes).map(rel => ({ rel, ids: idsOf[rel] || [] }));
+  return { files, views, routes, names };
 })();
-// 「打開」連到哪一台：預設本機開發（lean-admin 的 vite port）；要連別台，跑產生器時設 APP_URL
-const APP_URL = (process.env.APP_URL || 'http://localhost:5174').replace(/\/$/, '');
+// 「打開」連到哪一台：code.url（預設 lean-admin 的 vite port）；要連別台，跑產生器時設 APP_URL
+const APP_URL = (process.env.APP_URL || CODE.url).replace(/\/$/, '');
 
 // ── 版本與驗收：一條功能「改了什麼」照內容算，不記 commit（rebase 會換 commit 的編號，已驗收的紀錄就對不回去）──
 //   一條功能用到的東西：它那一句話；它的頁（按鈕、誰能用、看得到哪幾筆）；那些頁的資料和欄位；這些資料上的規則；它的數值；它的程式。
@@ -64,11 +80,10 @@ const APP_URL = (process.env.APP_URL || 'http://localhost:5174').replace(/\/$/, 
 //   上線的版本是 git tag（v1、v2…，./ops deploy 打的），拿那時候的檔案用同一套算法比，就是「上線之後改了什麼」。
 //   程式對到功能靠標記：前端的頁看檔頭的「系統架構・頁面 id」；後端和 api/index.js 分區段，標「系統架構・功能 id」或「系統架構・資料 id」，
 //   一個標記管到下一個標記為止。沒歸到任何功能的是共用的程式：不自動變回待驗收，首頁「改了什麼」列出來給人看。
-const ROOT = (() => { let dir = path.resolve(path.dirname(src)); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(dir, 'apps'))) return dir; dir = path.dirname(dir); } return null; })();
 const REL_JSON = ROOT ? path.relative(ROOT, path.resolve(src)).split(path.sep).join('/') : null;
 const REC_FILE = path.join(path.dirname(src), '驗收紀錄.json');
 const git = args => { if (!ROOT) return null; try { return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (e) { return null; } };
-const CODE_ROOTS = ['apps/lean-admin/src', 'apps/lean-backend'];
+const CODE_ROOTS = [CODE.front, CODE.back];
 // 算進來的程式：前端 .vue／.js、後端 .py。測試不算（測試改了，行為沒變）；migration 不算（跟著 model 改，model 有標記）
 const codeFile = f => /\.(vue|js|py)$/.test(f) && !/(^|\/)(node_modules|\.venv|__pycache__|migrations|dist|tests)\//.test(f) && !/(^|\/)(tests?(_[^/]*)?\.py|test_[^/]*\.py|[^/]*_test\.py|[^/]*\.(test|spec)\.js)$/.test(f);
 const snapNow = () => { const files = {}; if (!ROOT) return { json: JSON.parse(RAW), files };
@@ -92,15 +107,17 @@ const MARK_RE = /^\s*(?:#|\/\/)\s*系統架構・(功能|資料) ([a-z0-9_]+(?:[
 const MENTION_RE = /系統架構・(功能|資料|頁面) ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/g;
 const PAGE_RE = /系統架構・頁面 ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/g;
 const idList = s => s.split(/[、,，]\s*/);
-// 分區段的檔：後端（管理指令除外，那是假資料）和前端的 api/index.js。第一個標記之前是共用的（import、共用的小工具）
-const regionFile = f => (/^apps\/lean-backend\/apps\//.test(f) && !/\/management\//.test(f)) || f === 'apps/lean-admin/src/api/index.js';
+// 後端的端點：ninja 的 @router.get(…)；DRF 的 ViewSet、APIView 和 @action
+const ENDPOINT_RE = /^@\w*router\.(get|post|put|patch|delete)\(|^\s*@action\(|^class \w+\([^)]*(ViewSet|APIView)\b/;
+// 分區段的檔：後端的模組（管理指令除外，那是假資料）和前端的 api 檔（code.api）。第一個標記之前是共用的（import、共用的小工具）
+const regionFile = f => (backApp(f) && !/\/management\//.test(f)) || (inFront(f) && listHas(CODE.api, frontRel(f)));
 const regionsOf = text => { const regions = [], head = []; let cur = null;
   text.split('\n').forEach((l, i) => { const m = l.match(MARK_RE); if (m) { cur = { kind: m[1], ids: idList(m[2]), lines: [], from: i }; regions.push(cur); } (cur ? cur.lines : head).push(l); });
   return { head: head.join('\n'), regions: regions.map(r => ({ ...r, text: r.lines.join('\n') })) }; };
 // 前端共用的程式：元件庫、版面、工具、路由、api 的檔頭。被每一頁用，改了不自動要重驗
-const SHARED_FE = /^apps\/lean-admin\/src\/(components\/(ui|base|layout)\/|lib\/|composables\/|router\/|api\/|assets\/|main\.js$|App\.vue$|session\.js$)/;
+const isSharedFE = f => inFront(f) && listHas(CODE.shared, frontRel(f));
 // 一個檔 import 了哪些自己專案的檔。從 index.js 一次 export 很多個的（components/base），照 import 的名字對到那幾個檔
-const resolveSpec = (dir, p, files) => { if (p.startsWith('@/')) p = 'apps/lean-admin/src/' + p.slice(2); else if (p.startsWith('.')) p = path.posix.normalize(dir + '/' + p); else return null;
+const resolveSpec = (dir, p, files) => { if (p.startsWith('@/')) p = CODE.front + '/' + p.slice(2); else if (p.startsWith('.')) p = path.posix.normalize(dir + '/' + p); else return null;
   return [p, p + '.vue', p + '.js', p + '/index.js'].find(x => files[x] !== undefined) || null; };
 const importsOf = (rel, text, files) => { const dir = path.posix.dirname(rel), outs = [], add = c => { if (c && !outs.includes(c)) outs.push(c); };
   for (const m of String(text).matchAll(/import\s+(?:([\w*\s{},$]+?)\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)) {
@@ -109,16 +126,16 @@ const importsOf = (rel, text, files) => { const dir = path.posix.dirname(rel), o
     const barrel = names.length ? names.map(n => { const e = String(files[c]).match(new RegExp('export\\s*\\{\\s*default\\s+as\\s+' + n + '\\s*\\}\\s*from\\s*[\'"]([^\'"]+)[\'"]')); return e ? resolveSpec(path.posix.dirname(c), e[1], files) : null; }) : [];
     if (barrel.length && barrel.every(Boolean)) barrel.forEach(add); else add(c); }
   return outs; };
-const shortCode = f => f.replace(/^apps\/lean-backend\/apps\//, '').replace(/^apps\/lean-backend\//, '').replace(/^apps\/lean-admin\/src\//, '');
+const shortCode = f => [CODE.backApps, CODE.back, CODE.front].reduce((x, r) => x.startsWith(r + '/') ? x.slice(r.length + 1) : x, f);
 const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap.files) || {}, S = {}, shared = {}, usedBy = {};
   const pages = {}, datas = {}; (R.pages || []).forEach(p => { pages[p.id] = p; }); (R.data || []).forEach(d => { datas[d.id] = d; });
   const stName = st => { const ps = (st.pages || []).map(id => pages[id]).filter(Boolean), pg = ps.find(x => x.kind !== 'widget') || ps[0], d = datas[st.data] || (pg && datas[pg.data]); return st.name && d ? `${d.name}：${st.name}` : (st.name || st.text || st.id); };
   // 前端：頁的檔（檔頭寫頁 id）、頁引用但自己沒標頁 id 的元件；其餘是共用的
   const pageFiles = {}, owned = new Set();
-  Object.entries(F).forEach(([f, t]) => { if (!f.startsWith('apps/lean-admin/')) return; for (const m of t.matchAll(PAGE_RE)) idList(m[1]).forEach(id => { (pageFiles[id] = pageFiles[id] || new Set()).add(f); owned.add(f); }); });
+  Object.entries(F).forEach(([f, t]) => { if (!inFront(f)) return; for (const m of t.matchAll(PAGE_RE)) idList(m[1]).forEach(id => { (pageFiles[id] = pageFiles[id] || new Set()).add(f); owned.add(f); }); });
   // 共用的檔被哪些頁用：順著共用的檔再往下找（頁 import components/base，base 再 import BaseTable.vue）
-  const useShared = (c, id, seen) => { if (seen.has(c)) return; seen.add(c); (usedBy[c] = usedBy[c] || new Set()).add(id); importsOf(c, F[c], F).forEach(x => { if (SHARED_FE.test(x)) useShared(x, id, seen); }); };
-  const pageKids = {}; Object.entries(pageFiles).forEach(([id, set]) => { pageKids[id] = new Set(); const seen = new Set(); set.forEach(f => importsOf(f, F[f], F).forEach(c => { if (owned.has(c)) return; if (SHARED_FE.test(c)) useShared(c, id, seen); else pageKids[id].add(c); })); });
+  const useShared = (c, id, seen) => { if (seen.has(c)) return; seen.add(c); (usedBy[c] = usedBy[c] || new Set()).add(id); importsOf(c, F[c], F).forEach(x => { if (isSharedFE(x)) useShared(x, id, seen); }); };
+  const pageKids = {}; Object.entries(pageFiles).forEach(([id, set]) => { pageKids[id] = new Set(); const seen = new Set(); set.forEach(f => importsOf(f, F[f], F).forEach(c => { if (owned.has(c)) return; if (isSharedFE(c)) useShared(c, id, seen); else pageKids[id].add(c); })); });
   const regs = {}; Object.entries(F).forEach(([f, t]) => { if (regionFile(f)) regs[f] = regionsOf(t); });
   (R.features || []).forEach(st => { const P = {}, put = (k, v, label) => { P[k] = [hsh(stable(v)), label]; };
     put('功能', { text: st.text, role: st.role, pages: (st.pages || []).slice().sort() }, stName(st));
@@ -159,6 +176,8 @@ const diffItems = (a, b) => { a = a || {}; b = b || {}; if (!a['功能']) return
   return out; };
 const diffParts = (a, b) => [...new Set(diffItems(a, b).map(x => x.s))];
 const NOWS = snapNow(), NOWP = partsOf(NOWS);
+// 程式裡有沒有標記（系統架構・頁面／功能／資料）。既有的系統剛開始用，一個都還沒標：標記的檢查先不擋，提醒一行
+const MARKED = Object.values(NOWS.files).some(t => /系統架構・(功能|資料|頁面) /.test(t));
 // 上線的版本：tag 叫 v 加數字；第一行是版本名，「功能：」那一行是這一版上線的功能，用 --force 上線的有「跳過關卡：」
 const TAGS = (() => { const t = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)%09%(contents)%00', 'refs/tags']); if (!t) return [];
   return t.split('\0').map(x => x.replace(/^\n+/, '')).filter(Boolean).map(x => { const [name, date, ...rest] = x.split('\t'), lines = rest.join('\t').split('\n'), line = re => (lines.find(l => re.test(l)) || '').replace(re, '').trim();
@@ -340,30 +359,32 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
     if (st.hold !== undefined && !String(st.hold || '').trim()) dup.push(`功能 ${st.id} 的 hold 要寫一句原因（這一版為什麼先不上）`); });
   Object.keys(REC).forEach(id => { if (!(J.features || []).some(st => st.id === id)) console.log(`提醒：驗收紀錄.json 裡的 ${id} 已經不是功能，可以刪掉那一筆`); });
   // 程式的標記：後端每個端點、每個對到資料的 model 都要在標記的區段裡（改了才知道是哪條功能要重驗）；標記寫的 id 要存在
-  if (ROOT) { const sids = new Set((J.features || []).map(x => x.id)), dset = new Set((J.data || []).map(x => x.id)), pascal = id => id.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join('');
+  if (ROOT && MARKED) { const sids = new Set((J.features || []).map(x => x.id)), dset = new Set((J.data || []).map(x => x.id)), pascal = id => id.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join('');
     const models = {}; (J.data || []).forEach(d => { models[pascal(d.id)] = d.id; });
-    const bizApps = new Set(Object.entries(NOWS.files).filter(([f, t]) => /^apps\/lean-backend\/apps\/[^/]+\/models\.py$/.test(f) && [...t.matchAll(/^class (\w+)\(/gm)].some(m => models[m[1]])).map(([f]) => f.split('/')[3]));
+    const bizApps = new Set(Object.entries(NOWS.files).filter(([f, t]) => backApp(f) && f === `${CODE.backApps}/${backApp(f)}/models.py` && [...t.matchAll(/^class (\w+)\(/gm)].some(m => models[m[1]])).map(([f]) => backApp(f)));
     const pset = new Set((J.pages || []).map(x => x.id));
     Object.entries(NOWS.files).forEach(([f, t]) => { if (/\/management\//.test(f)) return; t.split('\n').forEach((l, i) => { for (const m of l.matchAll(MENTION_RE)) idList(m[2]).forEach(id => { if (!(m[1] === '功能' ? sids : m[1] === '資料' ? dset : pset).has(id)) dup.push(`${shortCode(f)} 第 ${i + 1} 行寫的${m[1]} ${id} 不存在`); }); }); });
     Object.entries(NOWS.files).forEach(([f, t]) => { if (!regionFile(f)) return; const r = regionsOf(t), lines = t.split('\n'), regionAt = i => r.regions.filter(g => g.from <= i).pop();
-      if (!f.startsWith('apps/lean-backend/apps/') || !bizApps.has(f.split('/')[3])) return;
-      lines.forEach((l, i) => { if (/^@\w*router\.(get|post|put|patch|delete)\(/.test(l) && !regionAt(i)) dup.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
+      if (!bizApps.has(backApp(f))) return;
+      lines.forEach((l, i) => { if (ENDPOINT_RE.test(l) && !regionAt(i)) dup.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
         const m = l.match(/^class (\w+)\(/); if (m && models[m[1]] && /models\.py$/.test(f)) { const g = regionAt(i); if (!g || g.kind !== '資料' || !g.ids.includes(models[m[1]])) dup.push(`${shortCode(f)} 第 ${i + 1} 行的 ${m[1]} 沒在「系統架構・資料 ${models[m[1]]}」的區段裡`); } }); }); }
   // 先不上只給新功能：上一版已經上線的功能被改壞了，要修好或把改壞它的改動撤回，不能藏起來（藏起來等於這一版功能變少）
   if (BASEP && BASEP.json) (J.features || []).forEach(st => { const old = (BASEP.json.features || []).find(x => x.id === st.id); if (st.hold && old && !old.hold) dup.push(`功能 ${st.id} 在 ${LIVE.name} 已經上線，不能標先不上：被改壞了就修好，或把改壞它的改動撤回`); });
   // 先不上的功能：只有它用的列表頁、詳細頁、報表頁不能在側欄（人點得到，就等於上線了）。跟別的功能共用的頁，AI 把那顆鈕藏起來
-  if (APP) { const shell = path.join(ROOT || '', 'apps', 'lean-admin', 'src', 'components', 'layout', 'AppShell.vue'), navT = fs.existsSync(shell) ? fs.readFileSync(shell, 'utf8') : '';
-    const navTo = new Set([...navT.matchAll(/\bto:\s*['"]([^'"]+)['"]/g)].map(m => m[1]));
+  if (APP) { const shell = path.join(ROOT || '', CODE.nav), navT = fs.existsSync(shell) ? fs.readFileSync(shell, 'utf8') : '';
+    const navTo = new Set([...navT.matchAll(/['"]([^'"\n]+)['"]/g)].map(m => m[1]));
     (J.features || []).filter(st => st.hold).forEach(st => (st.pages || []).forEach(pid => { const p = (J.pages || []).find(x => x.id === pid); if (!p || p.kind === 'widget') return;
       if ((J.features || []).some(o => !o.hold && (o.pages || []).includes(pid))) return;
-      (APP.files[pid] || []).forEach(f => { const r = APP.routes[f]; if (r && navTo.has(r)) dup.push(`功能 ${st.id} 先不上，但它的「${p.name}」（${r}）還在側欄：從 AppShell.vue 拿掉`); }); })); }
+      (APP.files[pid] || []).forEach(f => { const r = APP.routes[f]; if (r && (navTo.has(r) || navTo.has(APP.names[f]))) dup.push(`功能 ${st.id} 先不上，但它的「${p.name}」（${r}）還在側欄：從 ${path.posix.basename(CODE.nav)} 拿掉`); }); })); }
   // 一條功能一個動作：資料的新增、修改、刪除一條；改狀態（停用也算）、產生別的資料的動作各自一條。同一條功能不能同時有建立的鈕和動作的鈕
   { const by = {}; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.feature) return; const ts = a.turns || [], k = by[a.feature] = by[a.feature] || { make: [], act: [] };
       if (ts.some(t => !t.from)) k.make.push(a.label); else if (ts.some(t => t.from && t.from !== t.to) || (a.makes || []).length) k.act.push(a.label); }));
     Object.entries(by).forEach(([id, k]) => { if (k.make.length && k.act.length) dup.push(`功能 ${id} 同時有建立的鈕（${k.make.join('、')}）和動作的鈕（${k.act.join('、')}）：改狀態、產生別的資料的動作各自一條功能`); }); }
   (J.numbers || []).forEach(x => { if (x.feature && !(J.features || []).some(st => st.id === x.feature)) dup.push(`numbers 的 ${x.id} 的 feature 寫 ${x.feature}，沒有這個功能`); });
-  // 頁面對到程式：做好了或只有畫面的頁，lean-admin 裡要找得到寫了它 id 的檔
-  if (APP) (J.pages || []).forEach(p => { if ((p.built === true || p.built === 'ui') && !(APP.files[p.id] || []).length) dup.push(`頁 ${p.id}（${p.name}）標了做好了或只有畫面，但 lean-admin 裡找不到開頭寫了「系統架構・頁面 ${p.id}」的檔`); });
+  // 頁面對到程式：做好了或只有畫面的頁，前端裡要找得到寫了它 id 的檔（程式還沒標記時不擋）
+  if (APP && MARKED) (J.pages || []).forEach(p => { if ((p.built === true || p.built === 'ui') && !(APP.files[p.id] || []).length) dup.push(`頁 ${p.id}（${p.name}）標了做好了或只有畫面，但 ${CODE.front} 裡找不到開頭寫了「系統架構・頁面 ${p.id}」的檔`); });
+  // code 寫的位置要找得到
+  if (J.code && ROOT) ['front', 'back', 'back_apps', 'nav'].forEach(k => { if (J.code[k] && !fs.existsSync(path.join(ROOT, J.code[k]))) dup.push(`code.${k} 寫的 ${J.code[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); });
   if (APP) Object.keys(APP.files).forEach(id => { if (!(J.pages || []).some(p => p.id === id)) dup.push(`程式 ${APP.files[id].join('、')} 寫了頁 ${id}，系統架構沒有這一頁`); });
   if (dup.length) { console.error('資料檔有問題，不出頁：\n  ' + dup.join('\n  ')); process.exit(1); }
 })();
@@ -446,7 +467,7 @@ const pageFeatures = p => ST.filter(st => (st.pages || []).includes(p.id));
 const pageFiles = p => APP ? (APP.files[p.id] || []) : [];
 const pagePath = (p, seen = new Set()) => { if (!APP || seen.has(p.id)) return null; seen.add(p.id); for (const f of pageFiles(p)) if (APP.routes[f]) return APP.routes[f]; for (const u of (p.used_by || [])) { const q = pageById(u), r = q && pagePath(q, seen); if (r) return r; } return null; };
 const openLink = (p, label) => { const r = pagePath(p); return r && pageStage(p) !== 'todo' ? `<a class="lnk" href="${esc(APP_URL + r)}" target="_blank" rel="noopener">${esc(label || r)}</a>` : ''; };
-const shortFile = f => f.replace(/^apps\/lean-admin\/src\//, '');
+const shortFile = f => inFront(f) ? frontRel(f) : f;
 const stageCell = p => { const k = pageStage(p); return `<span class="pst ps-${k}">${STAGE[k]}</span>`; };
 const pageRow = p => { const host = p.kind === 'widget' && (p.used_by || []).length ? pageById(p.used_by[0]) : null, fs2 = pageFiles(p);
   return `<tr class="orow" id="page-${esc(p.id)}" data-code="${esc(p.id)}"><td class="nowrap">${objChip(p, '', p.id)}</td><td class="key">${esc(p.name)}</td><td class="nowrap">${stageCell(p)}</td><td class="nowrap">${openLink(p) ? `${openLink(p)}${host ? `（${esc(host.name)}）` : ''}` : '<span class="none">—</span>'}</td><td>${fs2.length ? fs2.map(f => `<code>${esc(shortFile(f))}</code>`).join('<br>') : '<span class="none">—</span>'}</td></tr>`; };
@@ -668,7 +689,7 @@ const PROG_CARD = `<article class="card ovbox pgcard"><div class="pg2">${PG_INFE
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好、驗收，或拿掉
 const STALE_HOLD = BASEP ? HOLDS.filter(st => ((BASEP.json.features || []).find(x => x.id === st.id) || {}).hold) : [];
 const CHANGED = BASEP ? ST.filter(st => sinceLive(st).length) : [];
-const SKELETON_VIEWS = ['views/LoginView.vue', 'views/BackgroundTaskView.vue'];
+const SKELETON_VIEWS = CODE.skip;
 // 案例驗的那一條，寫成人看得懂的一句：功能寫「資料：功能名」、規則寫那一句、按鈕寫「頁：按「…」」
 const itemLabel = id => { const st = byId(J.features, id); if (st) return `功能 ${st.n}〈${fnLabel(st)}〉`; const p = byId(J.principles, id); if (p) return p.text;
   for (const pg of J.pages) for (const a of (pg.actions || [])) if (typeof a === 'object' && a.id === id) return `${pg.name}：按「${a.label}」`; return id; };
@@ -716,7 +737,7 @@ const SCREENS = (() => { const m = new Map(), add = (pid, why) => { const p = pa
   const fromItems = (P0, P1, from) => diffItems(P0, P1).forEach(it => { if (it.pre === '畫面') [...new Set([...(NOWP.filePages[it.id] || []), ...((from && from.filePages[it.id]) || [])])].forEach(pid => add(pid, '這一頁的畫面改了')); });
   CHANGED.forEach(st => fromItems(BASEP.S[st.id], NOWP.S[st.id], BASEP));
   REDO.forEach(st => fromItems(REC[st.id].parts, NOWP.S[st.id], null));
-  SHARED_CHG.filter(f => f.startsWith('apps/lean-admin/') && !regionFile(f)).forEach(f => (NOWP.usedBy[f] || []).forEach(pid => add(pid, `共用元件〈${path.posix.basename(f).replace(/\.(vue|js)$/, '')}〉改了`)));
+  SHARED_CHG.filter(f => inFront(f) && !regionFile(f)).forEach(f => (NOWP.usedBy[f] || []).forEach(pid => add(pid, `共用元件〈${path.posix.basename(f).replace(/\.(vue|js)$/, '')}〉改了`)));
   return J.pages.filter(p => m.has(p)).map(p => ({ p, why: [...m.get(p)] })); })();
 const SCR_WHY = (() => { const m = new Map(); SCREENS.forEach(x => x.why.forEach(w => { if (!m.has(w)) m.set(w, []); m.get(w).push(x.p); })); return [...m.entries()].map(([why, pgs]) => ({ why, pgs })).sort((a, b) => (a.why.startsWith('共用') ? 1 : 0) - (b.why.startsWith('共用') ? 1 : 0)); })();
 const ulOf = items => items.length ? `<ul class="vul">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="none">—</span>';
@@ -1664,8 +1685,9 @@ const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
 console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
 console.log(`線上：${LIVE ? LIVE.name + ' ' + LIVE.date : '還沒上線過'}${LIVE ? `；上線之後改了 ${CHANGED.length} 條功能` : ''}；${UNVER.length ? `要上線，還有 ${UNVER.length} 條待驗收` : '都已驗收，可以上線'}${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好、驗收，或拿掉`));
-// 頁對到程式：lean-admin 的 views 裡沒寫頁 id 的檔（骨架的登入、背景任務不用寫，跳過）
-if (APP) { const miss = APP.views.filter(v => !v.ids.length).map(v => shortFile(v.rel)).filter(f => !SKELETON_VIEWS.includes(f)); if (miss.length) console.log(`提醒：這些頁的程式開頭沒寫頁的 id：${miss.join('、')}`); }
+// 頁對到程式：路由載入、沒寫頁 id 的檔（code.skip 的骨架不用寫）；程式一個標記都還沒有，就提醒從哪裡開始
+if (APP && !MARKED) console.log(`提醒：程式還沒標記。頁的程式開頭寫「系統架構・頁面 <id>」、後端和 api 照功能分區段，才對得到頁和程式、算得出改了程式要重驗哪幾條功能`);
+if (APP && MARKED) { const miss = APP.views.filter(v => !v.ids.length).map(v => shortFile(v.rel)).filter(f => !SKELETON_VIEWS.includes(f)); if (miss.length) console.log(`提醒：這些頁的程式開頭沒寫頁的 id：${miss.join('、')}`); }
 // 狀態名是階段：兩到四個字、不帶「了」。超過或帶了就提醒（不擋，名字要人定）
 { const bad = J.data.flatMap(d => (d.states || []).filter(o => [...o.text].length > 4 || /了/.test(o.text)).map(o => `${d.name}「${o.text}」`)); if (bad.length) console.log(`提醒：這些狀態名不像階段，問人這一行叫什麼：${bad.join('、')}`); }
 // 系統總覽的上限：一套簡易後台二到五種主要資料。超過就提醒：先問是不是該切成兩套系統（功能條數不設上限）
