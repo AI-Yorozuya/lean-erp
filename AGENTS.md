@@ -6,7 +6,7 @@
 
 ## 動工前先讀
 
-1. `intents/` —— 有東西就先看：功能清單（一句意圖、發生過的事、功能分第一版和之後再做）、頁面清單，和 lean-admin 裡的畫面（資料寫死、後端還沒接），是這個系統的判斷來源。**每次動工先看全貌**；有了系統架構，全貌跑 `node .agents/skills/system-overview/build.cjs intents/ --map`，不整份讀 json（大系統的 json 幾十萬字，整份讀進來會被細節淹沒）。
+1. `intents/` —— 有東西就先看：功能清單（一句意圖、情境、功能分第一版和之後再做）、頁面清單，和 lean-admin 裡的畫面（資料寫死、後端還沒接），是這個系統的判斷來源。**每次動工先看全貌**；有了系統架構，全貌跑 `node .agents/skills/system-overview/build.cjs intents/ --map`，不整份讀 json（大系統的 json 幾十萬字，整份讀進來會被細節淹沒）。
 2. 空的就代表還在意圖站：先做意圖收斂（`converge-intent` skill），不要先寫 code。
 3. 三樣都在了：下一步是建立系統架構（`system-overview` skill）。**不自動做**，告訴人下一步是這個，等人說「建立系統架構」。有系統架構之後，它就是實作的依據。
 
