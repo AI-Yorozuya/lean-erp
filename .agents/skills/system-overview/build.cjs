@@ -355,10 +355,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   // 每個狀態都要有東西轉到它：按鈕的 turns、系統步驟 auto，或在那個選項寫 by（一句：怎麼來的，例「跟著底下的訂單算」）
   (J.data || []).forEach(d => (d.states || []).forEach(o => { const hit = (J.pages || []).some(p => (p.actions || []).some(a => typeof a === 'object' && (a.turns || []).some(t => (t.data || p.data) === d.id && t.to === o.id))) || (d.auto || []).some(a => a.to === o.id);
     if (!hit && !String(o.by || '').trim()) dup.push(`資料 ${d.id} 的狀態「${o.text}」沒有按鈕或系統步驟會轉到它：補 turns，或在選項寫 by（怎麼來的）`); }));
-  // 根據（basis）要照抄得到：在意圖清單、頁面清單或原話裡找得到那一句；寫「畫面：」（舊的「原型：」）開頭的不查
+  // 根據（basis）要照抄得到：在功能清單、頁面清單或原話裡找得到那一句；寫「畫面：」（舊的「原型：」）開頭的不查
   { const dir = path.dirname(src), norm = t => String(t || '').replace(/\s+/g, ''); const read = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
-    const saidDir = path.join(dir, '原話'); const pool = norm([read(path.join(dir, '意圖清單.md')), read(path.join(dir, '頁面清單.md')), ...(fs.existsSync(saidDir) ? fs.readdirSync(saidDir).filter(f => f.endsWith('.md')).map(f => read(path.join(saidDir, f))) : [])].join('\n'));
-    if (pool) allItems.forEach(x => (Array.isArray(x.basis) ? x.basis : x.basis ? [x.basis] : []).forEach(q => { if (!/^(原型|畫面)[：:]/.test(q) && !pool.includes(norm(q))) dup.push(`${x.id || x.label} 的根據找不到：「${q}」（要照抄意圖清單、頁面清單或原話裡的那一句）`); })); }
+    const saidDir = path.join(dir, '原話'); const pool = norm([read(path.join(dir, '功能清單.md')) || read(path.join(dir, '意圖清單.md')), read(path.join(dir, '頁面清單.md')), ...(fs.existsSync(saidDir) ? fs.readdirSync(saidDir).filter(f => f.endsWith('.md')).map(f => read(path.join(saidDir, f))) : [])].join('\n'));
+    if (pool) allItems.forEach(x => (Array.isArray(x.basis) ? x.basis : x.basis ? [x.basis] : []).forEach(q => { if (!/^(原型|畫面)[：:]/.test(q) && !pool.includes(norm(q))) dup.push(`${x.id || x.label} 的根據找不到：「${q}」（要照抄功能清單、頁面清單或原話裡的那一句）`); })); }
   // 原話：intents/原話/ 底下有檔案，就要每條你講的功能都指得到原話裡的一句（said）；指不到的標 AI 推的
   { const said = path.join(path.dirname(src), '原話');
     if (fs.existsSync(said) && fs.statSync(said).isDirectory()) { const norm = t => String(t || '').replace(/\s+/g, ''); const all = fs.readdirSync(said).filter(f => f.endsWith('.md')).map(f => norm(fs.readFileSync(path.join(said, f), 'utf8'))).join('\n');
@@ -378,13 +378,13 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   [...(J.pages || []), ...(J.data || [])].forEach(x => { if (x.built !== undefined) dup.push(`${x.id} 的 built 不再使用：頁做到哪（尚無頁面、只有頁面、接好後端）由產生器從程式算，把它拿掉`); });
   // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段
   (J.data || []).forEach(d => { if (!d.life) return; const miss = (d.states || []).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
-  // 意圖清單「先不做的」「還沒回答的」每一項都要進 json：系統總覽才帶得出來，不只活在意圖清單
-  { const f = path.join(path.dirname(src), '意圖清單.md');
+  // 功能清單「先不做的」「還沒回答的」每一項都要進 json：系統總覽才帶得出來，不只活在功能清單
+  { const f0 = path.join(path.dirname(src), '功能清單.md'); const f = fs.existsSync(f0) ? f0 : path.join(path.dirname(src), '意圖清單.md');
     if (fs.existsSync(f)) { const lines = fs.readFileSync(f, 'utf8').split('\n');
       const count = h => { const i = lines.findIndex(l => new RegExp('^##\\s*' + h + '\\s*$').test(l)); if (i < 0) return 0; let n = 0; for (let k = i + 1; k < lines.length && !/^##\s/.test(lines[k]); k++) if (/^\s*[-*]\s+\S/.test(lines[k])) n++; return n; };
       const nOut = count('先不做的'), nOpen = count('還沒回答的');
-      if (nOut !== (SYS.out || []).length) dup.push(`意圖清單「先不做的」有 ${nOut} 項，system.out 有 ${(SYS.out || []).length} 項：每一項都要進 out（text、why）`);
-      if (nOpen !== (SYS.open || []).length) dup.push(`意圖清單「還沒回答的」有 ${nOpen} 項，system.open 有 ${(SYS.open || []).length} 項：每一題都要進 open（text、for、ask）`); } }
+      if (nOut !== (SYS.out || []).length) dup.push(`功能清單「先不做的」有 ${nOut} 項，system.out 有 ${(SYS.out || []).length} 項：每一項都要進 out（text、why）`);
+      if (nOpen !== (SYS.open || []).length) dup.push(`功能清單「還沒回答的」有 ${nOpen} 項，system.open 有 ${(SYS.open || []).length} 項：每一題都要進 open（text、for、ask）`); } }
   // 外部系統：每筆 id、name、does、features（都要存在）、down、code 齊；id 不跟別的東西重名
   { const all = new Set([...(J.features || []), ...(J.data || []), ...(J.pages || []), ...(J.principles || []), ...(J.roles || []), ...(J.modules || [])].map(x => x.id)), seenX = new Set();
     EXTS.forEach((x, i) => { const tag = `外部系統 ${x.id || `第 ${i + 1} 筆`}`;
@@ -926,7 +926,7 @@ if (OPT.gate) {
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
   const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
   console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }
-// 待決定（獨立一張卡；2026-10-15 使用者定，原本叫還沒回答的）：意圖清單「還沒回答的」、手冊和程式對不上要人決定的。答了 AI 寫回系統架構，那一題就拿掉。
+// 待決定（獨立一張卡；2026-10-15 使用者定，原本叫還沒回答的）：功能清單「還沒回答的」、手冊和程式對不上要人決定的。答了 AI 寫回系統架構，那一題就拿掉。
 //   每題的 about 指到它牽涉的功能、業務邏輯或按鈕，點了打開那一條；分了模組就照模組分段、上面可以只看一塊，問誰預設是那一塊的負責人。表在卡片裡捲、表頭固定
 const askName = w => w === 'pm' ? '產品經理' : roleName(w);
 const OPEN = (J.system && J.system.open) || [];
@@ -1719,7 +1719,7 @@ ${hpBox(6, 124, 206, 62, '程式壞了', 'AI 修程式、補測試，案例補�
 const hpCard = (title, body) => `<article class="card hpcard"><h3>${title}</h3>${body}</article>`;
 // 圖〇：四站加一圈。每站底下寫留下什麼；一圈是之後每一次修改回來的路
 const hpStations = `<svg class="hpsvg" viewBox="0 0 1040 230" role="img" aria-label="四站：意圖收斂、系統架構、一條功能一圈、版本；之後每一次修改都回到系統架構">${HP_DEFS}
-${hpBox(20, 40, 220, 70, '一　意圖收斂', '意圖清單、頁面清單、只有頁面的頁')}${hpArrow(240, 75, 272, 75)}
+${hpBox(20, 40, 220, 70, '一　意圖收斂', '功能清單、頁面清單、只有頁面的頁')}${hpArrow(240, 75, 272, 75)}
 ${hpBox(275, 40, 220, 70, '二　系統架構', '每條功能和它的規格', 'hp-c')}${hpArrow(495, 75, 527, 75)}
 ${hpBox(530, 40, 220, 70, '三　一條功能一圈', '做好的功能、驗收紀錄')}${hpArrow(750, 75, 782, 75)}
 ${hpBox(785, 40, 220, 70, '四　版本', '一次上線就是一版', 'hp-g')}
@@ -1754,7 +1754,7 @@ const hpStuck = `<div class="hp-stuck">
 </div>`;
 // 方法的詞彙表：這個詞是什麼、不要說成什麼
 const hpGloss = `<table class="dtbl hp-gl"><colgroup><col class="c-glw"><col><col class="c-gla"></colgroup><thead><tr><th>詞</th><th>是什麼</th><th>不要說成</th></tr></thead><tbody>
-<tr><td><b>意圖清單</b></td><td data-h="是什麼">五件事（誰在做、怎麼做、交出什麼、特殊規則、一定不能錯），加功能清單、先不做的、還沒回答的、記著的數字</td><td data-h="不要說成">需求文件、PRD</td></tr>
+<tr><td><b>功能清單</b></td><td data-h="是什麼">前半是五件事（誰在做、怎麼做、交出什麼、特殊規則、一定不能錯）、先不做的、還沒回答的、記著的數字；後半是功能，一句一條：誰、做什麼</td><td data-h="不要說成">意圖清單、需求文件、PRD</td></tr>
 <tr><td><b>原話</b></td><td data-h="是什麼">人講過的句子，照抄、不整理。每條人講的功能都指得回一句</td><td data-h="不要說成"></td></tr>
 <tr><td><b>只有頁面的頁</b></td><td data-h="是什麼">做在後台裡、資料寫死、後端還沒接的頁</td><td data-h="不要說成">原型、mockup</td></tr>
 <tr><td><b>頁面清單</b></td><td data-h="是什麼">每種資料一列：列表頁、詳細頁、對話框，每頁底下的按鈕</td><td data-h="不要說成"></td></tr>
@@ -1792,7 +1792,7 @@ ${hpCard('四站，之後一圈', `${hpStations}<div class="hp-two hp-lead2">
 <li><b>記</b>誰決定的、為什麼、做到哪、改了什麼要重驗。人問就答。</li></ul></div>
 </div>`)}
 ${hpCard('站一・意圖收斂：問清楚、做畫面、走一遍流程', `${hpSt([
-  ['① 問清楚', '講一句想做什麼，其他讓 AI 問。照上一次實際怎麼做的講，不講想像的。AI 回述：對的點頭，錯的改。', '五件事一次一題：誰在做、怎麼做、交出什麼、有什麼特殊規則、什麼一定不能錯。人沒講的不替他編，數字不問。每輪把人講的話照抄存進原話。從「怎麼做」畫主流程圖，請人說像不像。整理成功能清單：誰、做什麼，一句一條。', '意圖清單、原話、主流程圖', hpSay('我想做一個〔…〕，先陪我把它收斂')],
+  ['① 問清楚', '講一句想做什麼，其他讓 AI 問。照上一次實際怎麼做的講，不講想像的。AI 回述：對的點頭，錯的改。', '五件事一次一題：誰在做、怎麼做、交出什麼、有什麼特殊規則、什麼一定不能錯。人沒講的不替他編，數字不問。每輪把人講的話照抄存進原話。從「怎麼做」畫主流程圖，請人說像不像。整理成功能清單：誰、做什麼，一句一條。', '功能清單、原話、主流程圖', hpSay('我想做一個〔…〕，先陪我把它收斂')],
   ['② 做畫面', '一次看一頁。一筆一筆看：這筆資料從哪來、能做什麼。點一遍，說像不像。', '直接在後台做只有頁面的頁：先只列資料，再照人講的加按鈕。資料寫死在畫面裡，不接後端。用人講過的名字和數字，不知道的留問號。樣子照現有的頁，不另外設計。人講一個階段時問他們叫什麼，清單和畫面用同一個詞。', '只有頁面的頁，側欄點得到', hpSay('像') + hpSay('不像：〔哪裡〕不是這樣')],
   ['③ 走一遍流程', '拿畫面照功能清單一條一條走。缺哪一頁當場說；走的時候想到清單上沒有的事，加進去。', '每種資料配列表頁、詳細頁；會被選取的加一個對話框。人提過的每個名詞都要有下落：一種資料、某個欄位，或明確先不做。每一頁至少一條功能用到。排成頁面清單，每頁底下列它的按鈕。', '頁面清單', hpSay('照功能清單走一遍')],
 ])}${hpNext('每條功能都走得完、每種資料的頁都在、資料的名字不再變、剩下的問題只有數字。AI 會說一句「下一步是建立系統架構」，不自動做。還沒回答的不用問完，留著，下一站 AI 推論、標出來。')}`)}
