@@ -39,6 +39,23 @@ const CODE = (() => { const c = J.code || {}, front = c.front || 'apps/lean-admi
 const LOGO = (() => { const f = J.code && J.code.logo && ROOT ? path.join(ROOT, J.code.logo) : null; if (!f || !fs.existsSync(f)) return null;
   const ext = path.extname(f).slice(1).toLowerCase(), mime = ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' ? 'image/jpeg' : 'image/' + ext;
   return `data:${mime};base64,${fs.readFileSync(f).toString('base64')}`; })();
+// logo 圖四周常有透明邊（ns 的 logo 94×104，圖案只佔中間一半）：PNG 量出看得到的範圍，用 CSS 裁掉，圖案剛好填滿 28px、對齊下面選單的 icon（2026-10-15）
+const LOGO_BOX = (() => { try { const f = J.code && J.code.logo && ROOT ? path.join(ROOT, J.code.logo) : null; if (!f || !/\.png$/i.test(f) || !fs.existsSync(f)) return null;
+  const b = fs.readFileSync(f), zlib = require('zlib'); let o = 8, ihdr, trns = null; const idat = [];
+  while (o < b.length) { const n = b.readUInt32BE(o), t = b.toString('ascii', o + 4, o + 8), d = b.slice(o + 8, o + 8 + n); if (t === 'IHDR') ihdr = d; else if (t === 'IDAT') idat.push(d); else if (t === 'tRNS') trns = d; o += 12 + n; }
+  const W = ihdr.readUInt32BE(0), H = ihdr.readUInt32BE(4), bd = ihdr[8], ct = ihdr[9]; if (bd !== 8 || ihdr[12]) return null;
+  const ch = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ct]; if (!ch) return null;
+  const raw = zlib.inflateSync(Buffer.concat(idat)), stride = W * ch, px = Buffer.alloc(H * stride);
+  for (let y = 0; y < H; y++) { const ft = raw[y * (stride + 1)], src = raw.slice(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) { const a = x >= ch ? px[y * stride + x - ch] : 0, up = y ? px[(y - 1) * stride + x] : 0, ul = y && x >= ch ? px[(y - 1) * stride + x - ch] : 0;
+      const pr = ft === 4 ? (() => { const p0 = a + up - ul, pa = Math.abs(p0 - a), pb = Math.abs(p0 - up), pc = Math.abs(p0 - ul); return pa <= pb && pa <= pc ? a : pb <= pc ? up : ul; })() : [0, a, up, (a + up) >> 1][ft] || 0;
+      px[y * stride + x] = (src[x] + pr) & 255; } }
+  const alpha = (x, y) => { const i = y * stride + x * ch; return ct === 6 ? px[i + 3] : ct === 4 ? px[i + 1] : ct === 3 ? (trns && px[i] < trns.length ? trns[px[i]] : 255) : 255; };
+  let x0 = W, y0 = H, x1 = -1, y1 = -1; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (alpha(x, y) > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null; return { W, H, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; } catch (e) { return null; } })();
+// 圖案縮到 28px 見方，置中在框裡；不裁（圖案以外本來就透明，裁了反而切到邊）
+const logoImgStyle = () => { if (!LOGO_BOX) return ''; const S = 28, k = S / Math.max(LOGO_BOX.w, LOGO_BOX.h), dx = (S - LOGO_BOX.w * k) / 2 - LOGO_BOX.x0 * k, dy = (S - LOGO_BOX.h * k) / 2 - LOGO_BOX.y0 * k;
+  return ` style="width:${(LOGO_BOX.W * k).toFixed(2)}px;height:${(LOGO_BOX.H * k).toFixed(2)}px;max-width:none;object-fit:fill;position:absolute;left:${dx.toFixed(2)}px;top:${dy.toFixed(2)}px"`; };
 const inFront = f => f.startsWith(CODE.front + '/'), frontRel = f => f.slice(CODE.front.length + 1);
 const listHas = (list, rel) => list.some(x => x.endsWith('/') ? rel.startsWith(x) : rel === x);
 // 後端分區段的模組：back_apps 底下的第一層資料夾
@@ -725,7 +742,7 @@ const STATE_ORD = { ask: 0, ok: 1 };
 const INF_BY_ST = [...ST, null].map(st => ({ st, rows: INF.filter(r => (r.st || null) === st).sort((a, b) => (STATE_ORD[a.state] - STATE_ORD[b.state]) || (KIND_ORD.indexOf(a.kind) - KIND_ORD.indexOf(b.kind)) || ((b.heavy ? 1 : 0) - (a.heavy ? 1 : 0))) })).filter(g => g.st || g.rows.length);
 const INF_ORDER = INF_BY_ST.flatMap(g => g.rows).filter(r => r.ans); INF_ORDER.forEach((r, i) => { r.no = String(i + 1); });
 const nState = k => INF.filter(r => r.ans && r.state === k).length;
-// 最需要人看的是 AI 要問的：側欄和首頁的數字就是它
+// 最需要人看的是 AI 要問的：功能頁那一列和頁籤上的數字就是它（側欄不掛數字）
 const WAITF = INF.filter(askQ).length;
 const CERT = { ok: nState('ok'), ask: nState('ask') };
 // 網頁上不出現 AI 用的分類（資料輕重、種類、頁型、影響大小），不放說明小字。
@@ -1280,9 +1297,9 @@ code,.code,td.code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menl
 a{color:inherit;text-decoration:none}
 .shell{display:flex;height:100vh;width:100vw;overflow:hidden}
 aside{width:200px;transition:width .2s;flex:none;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border);background:var(--card)}
-.brand{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--border)}
+.brand{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px 0 28px;border-bottom:1px solid var(--border)}
 .brand i{width:28px;height:28px;border-radius:6px;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;font-size:13px;font-weight:700;font-style:normal;flex:none}
-.brand i.logo{width:36px;height:36px;margin:0 -4px;background:none;border-radius:0}.brand i.logo img{width:36px;height:36px;object-fit:contain}
+.brand i.logo{width:36px;height:36px;margin:0 -4px;background:none;border-radius:0}.brand i.logo img{width:36px;height:36px;object-fit:contain}.brand i.logo.fit{width:28px;height:28px;margin:0;overflow:visible;display:block;position:relative}.brand i.logo.fit img{display:block}
 .brand b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{flex:1;display:flex;flex-direction:column;gap:2px;overflow:auto;padding:8px}
 nav .navg{display:flex;flex-direction:column;gap:2px}
@@ -1294,7 +1311,7 @@ nav .navh .chev{width:16px;height:16px;transition:transform .2s}nav .navg.open .
 nav .navc{display:none;flex-direction:column;gap:2px}nav .navg.open .navc{display:flex}
 nav a{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 44px;border-radius:var(--r-md);font-size:14px;color:var(--muted-foreground);white-space:nowrap;transition:background .15s,color .15s}
 nav a:hover{background:var(--nav-hover);color:var(--foreground)}
-nav a.navtop{padding:8px 12px;gap:12px}nav a.navtop svg{width:18px;height:18px;flex:none}nav a.navtop>span:first-of-type{flex:1}nav a.navtop.on::before{left:0;height:18px}
+nav a.navtop{padding:8px 12px 8px 20px;gap:12px}nav a.navtop svg{width:18px;height:18px;flex:none}nav a.navtop>span:first-of-type{flex:1}nav a.navtop.on::before{left:0;height:18px}
 .todo{max-width:860px;display:flex;flex-direction:column;gap:12px}.tlead{margin:0 0 4px;font-size:14px;color:var(--foreground)}.tlead small{display:block;margin-top:2px;font-size:12px;color:var(--muted-foreground)}
 .th{margin:14px 0 0;font-size:15px;font-weight:600;display:flex;align-items:baseline;gap:8px}.th span{font-size:12px;font-weight:400;color:var(--muted-foreground)}.tnote{margin:-6px 0 0;font-size:13px;color:var(--muted-foreground)}
 .q{display:flex;flex-direction:column;gap:10px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
@@ -1710,7 +1727,7 @@ const ICON = {
   releases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>'
 };
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
-// 選單七項，一層：版本（首頁）看線上哪一版、下一版有什麼、還差幾條驗收、能不能上線；決策看還有什麼要決定（推論、待決定）（2026-10-15 進度拆成這兩頁）；功能看規格（業務邏輯、權限、工程做法收在功能對話框，2026-10-13 拿掉規則頁）；資料看結構；頁面、權限各管各的（2026-10-12 使用者定）
+// 選單七項，一層，都不掛數字（2026-10-15 使用者定：數字在各頁裡看）：版本（首頁）看線上哪一版、下一版有什麼、還差幾條驗收、能不能上線；決策看還有什麼要決定（推論、待決定）（2026-10-15 進度拆成這兩頁）；功能看規格（業務邏輯、權限、工程做法收在功能對話框，2026-10-13 拿掉規則頁）；資料看結構；頁面、權限各管各的（2026-10-12 使用者定）
 const NAV = [['ver', '版本', 'tag'], ['mod', '決策', 'todo'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['help', '方法', 'help']];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
@@ -1723,9 +1740,9 @@ const html = `<!doctype html>
 <!-- 由 build.cjs 從 系統架構.json 產生；正本是 json，不手改這個檔 -->
 <div class="shell">
 <aside>
-  <a class="brand" href="#/ver">${LOGO ? `<i class="logo"><img src="${LOGO}" alt=""></i>` : '<i>架</i>'}<b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
+  <a class="brand" href="#/ver">${LOGO ? `<i class="logo${LOGO_BOX ? ' fit' : ''}"><img src="${LOGO}" alt=""${logoImgStyle()}></i>` : '<i>架</i>'}<b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
   <nav>
-${NAV.map(([id, name, icon]) => `    <a class="navtop" href="#/${id}" data-nav="${id}">${ICON[icon]}<span>${name}</span>${id === 'infer' && WAITF ? `<span class="nb hot">${WAITF}</span>` : ''}</a>`).join('\n')}
+${NAV.map(([id, name, icon]) => `    <a class="navtop" href="#/${id}" data-nav="${id}">${ICON[icon]}<span>${name}</span></a>`).join('\n')}
   </nav>
   <div class="foot">系統架構</div>
 </aside>
