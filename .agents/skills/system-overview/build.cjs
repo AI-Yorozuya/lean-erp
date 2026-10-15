@@ -1774,7 +1774,7 @@ const hpGloss = `<table class="dtbl hp-gl"><colgroup><col class="c-glw"><col><co
 </tbody></table>`;
 const helpView = `<section class="view" data-view="help" data-title="方法" hidden>
 <div class="hp">
-<article class="card hpcard hp-intro"><h2>一套系統留下來的不只是程式，還有這份系統架構。人用它管理系統，Claude Code 照它寫程式，公司的 AI 助理靠它回答員工。整套方法只有一條規矩：系統架構先改，程式後改。</h2>${hpAll}
+<article class="card hpcard hp-intro"><h2>一套系統留下來的不只是程式，還有這份系統架構。人用它管理系統，Claude Code 照它寫程式，公司的 AI 助理靠它回答員工。整套方法只有一條規矩：系統架構先改，程式後改。</h2><p class="hp-lead">叫意圖驅動，因為人只給意圖：幫誰、解決什麼事、痛點，和只有他知道的四件事；資料、頁面、業務邏輯由 AI 從這些推出來，關鍵的幾項人決定。</p>${hpAll}
 <div class="hp-three hp-why">
 <div><b>兩個問題：想法怎麼收斂成 MVP，MVP 怎麼穩定加功能</b><p>第一個：人從零開始只有一個意圖，講不出資料、頁、規則；AI 問四件事、做出畫面給他看，找出核心資料和頁面。第二個：第一版 AI 一天做得出來，難在之後每一天：改 A 不壞 B、半年後還記得為什麼、換個視窗 AI 不重猜；所以建立系統架構，之後每一條功能照它做。</p></div>
 <div><b>AI 推論，人決定</b><p>系統該怎麼做，AI 大多做得對；它不知道的只有這個人的業務邏輯。所以人講過的照寫，沒講的 AI 推論、標出來，影響大的拿來問。人決定的越多，系統越穩。</p></div>
