@@ -1718,7 +1718,8 @@ ${hpBox(6, 124, 206, 62, '程式壞了', 'AI 修程式、補測試，案例補�
 </svg>`;
 const hpCard = (title, body) => `<article class="card hpcard"><h3>${title}</h3>${body}</article>`;
 // 圖〇：四站加一圈。每站底下寫留下什麼；一圈是之後每一次修改回來的路
-const hpStations = `<svg class="hpsvg" viewBox="0 0 1040 230" role="img" aria-label="四站：意圖收斂、系統架構、一條功能一圈、版本；之後每一次修改都回到系統架構">${HP_DEFS}
+const hpStations = `<svg class="hpsvg" viewBox="0 -44 1040 274" role="img" aria-label="三段：設計由意圖驅動、開發由架構驅動、進版由驗收驅動；四站：意圖收斂、系統架構、一條功能一圈、版本；之後每一次修改都回到系統架構">${HP_DEFS}
+<path d="M22 -6 v-10 h216 v10 M277 -6 v-10 h471 v10 M787 -6 v-10 h216 v10" fill="none" class="hpl"/><text x="130" y="-24" text-anchor="middle" class="hps">設計由意圖驅動</text><text x="512" y="-24" text-anchor="middle" class="hps">開發由架構驅動</text><text x="895" y="-24" text-anchor="middle" class="hps">進版由驗收驅動</text>
 ${hpBox(20, 40, 220, 70, '一　意圖收斂', '功能清單、頁面清單、畫面')}${hpArrow(240, 75, 272, 75)}
 ${hpBox(275, 40, 220, 70, '二　系統架構', '每條功能和它的規格', 'hp-c')}${hpArrow(495, 75, 527, 75)}
 ${hpBox(530, 40, 220, 70, '三　一條功能一圈', '做好的功能、驗收紀錄')}${hpArrow(750, 75, 782, 75)}
@@ -1765,7 +1766,7 @@ const hpGloss = `<table class="dtbl hp-gl"><colgroup><col class="c-glw"><col><co
 <tr><td><b>決策</b></td><td data-h="是什麼">還要人決定的事：推論、待決定的題、沒定的數值</td><td data-h="不要說成"></td></tr>
 <tr><td><b>驗收案例</b></td><td data-h="是什麼">用誰的帳號、去哪一頁、先準備什麼、一步一步做什麼、應該看到什麼、驗哪條。AI 寫，人走過說對才算定</td><td data-h="不要說成">測試案例、checklist</td></tr>
 <tr><td><b>待驗收、已驗收、先不上</b></td><td data-h="是什麼">一條功能的驗收狀態。它用到的東西改了就變回待驗收；先不上只給還沒好的新功能</td><td data-h="不要說成"></td></tr>
-<tr><td><b>版本</b></td><td data-h="是什麼">一次上線就是一版。commit 不是版本</td><td data-h="不要說成">release、sprint</td></tr>
+<tr><td><b>版本、進版</b></td><td data-h="是什麼">一次上線就是一版；進版是定版本、把這一批驗收完、上線。commit 不是版本</td><td data-h="不要說成">release、sprint</td></tr>
 <tr><td><b>還差什麼</b></td><td data-h="是什麼">一條功能的工單，產生器從程式算：哪幾頁沒接後端、哪條業務邏輯沒同名測試、沒案例、數值沒定</td><td data-h="不要說成">待辦、backlog</td></tr>
 <tr><td><b>切片</b></td><td data-h="是什麼">AI 做一條功能時讀的那一塊，不整份讀</td><td data-h="不要說成"></td></tr>
 <tr><td><b>詞彙、別名</b></td><td data-h="是什麼">一件事一個詞：資料、狀態、按鈕、訊息、功能用同一個詞；別名是不用的說法，畫面、訊息、測試都不准用</td><td data-h="不要說成"></td></tr>
@@ -1774,11 +1775,12 @@ const hpGloss = `<table class="dtbl hp-gl"><colgroup><col class="c-glw"><col><co
 </tbody></table>`;
 const helpView = `<section class="view" data-view="help" data-title="方法" hidden>
 <div class="hp">
-<article class="card hpcard hp-intro"><h2>一套系統留下來的不只是程式，還有這份系統架構。人用它管理系統，Claude Code 照它寫程式，公司的 AI 助理靠它回答員工。整套方法只有一條規矩：系統架構先改，程式後改。</h2><p class="hp-lead">叫意圖驅動，因為人只給意圖：幫誰、解決什麼事、痛點，和只有他知道的四件事；資料、頁面、業務邏輯由 AI 從這些推出來，關鍵的幾項人決定。</p>${hpAll}
+<article class="card hpcard hp-intro"><h2>一套系統留下來的不只是程式，還有這份系統架構。人用它管理系統，Claude Code 照它寫程式，公司的 AI 助理靠它回答員工。整套方法只有一條規矩：系統架構先改，程式後改。</h2><p class="hp-lead">叫意圖驅動，因為人只給意圖，設計由 AI 從意圖推出來。整條路三段，各有一個驅動。</p>${hpAll}
+<p class="hp-lead"><b>兩個問題：想法怎麼收斂成 MVP，MVP 怎麼穩定加功能。</b>第一個：人從零開始只有一個意圖，講不出資料、頁、規則；AI 問四件事、做出畫面給他看，找出核心資料和頁面。第二個：第一版 AI 一天做得出來，難在之後每一天：改 A 不壞 B、半年後還記得為什麼、換個視窗 AI 不重猜；所以建立系統架構，之後每一條功能照它做。</p>
 <div class="hp-three hp-why">
-<div><b>兩個問題：想法怎麼收斂成 MVP，MVP 怎麼穩定加功能</b><p>第一個：人從零開始只有一個意圖，講不出資料、頁、規則；AI 問四件事、做出畫面給他看，找出核心資料和頁面。第二個：第一版 AI 一天做得出來，難在之後每一天：改 A 不壞 B、半年後還記得為什麼、換個視窗 AI 不重猜；所以建立系統架構，之後每一條功能照它做。</p></div>
-<div><b>AI 推論，人決定</b><p>系統該怎麼做，AI 大多做得對；它不知道的只有這個人的業務邏輯。所以人講過的照寫，沒講的 AI 推論、標出來，影響大的拿來問。人決定的越多，系統越穩。</p></div>
-<div><b>一次一條功能</b><p>一套一百多條功能的系統，系統架構三十五萬字，整份讀進去就被細節淹沒。這裡的規格一條功能一份，AI 一次只讀一條、只做一條、只驗一條。看得到的在畫面上確認，看不到的才寫進規格。</p></div>
+<div><b>設計由意圖驅動</b><p>人只給意圖：幫誰、解決什麼事、痛點，和只有他知道的四件事：誰在做、上一次怎麼發生、交出什麼、出過什麼錯。設計是 AI 的：資料、頁面、業務邏輯、規格，從意圖推出來，關鍵的幾項人決定。不要人做設計，也不要人預測：做好會怎樣、什麼會出錯、規則有哪些，都不問。</p></div>
+<div><b>開發由架構驅動</b><p>因為要管理推論。系統該怎麼做 AI 大多做得對，但它推論了什麼、人決定了什麼，要有一個地方放、標出來、能問、能改，程式照它長：那就是系統架構。所以系統架構先改，程式後改。一次一條功能：AI 只讀一條、只做一條、只驗一條；一套一百多條功能的系統，系統架構三十五萬字，整份讀進去就被細節淹沒。人決定的越多，系統越穩。</p></div>
+<div><b>進版由驗收驅動</b><p>驗收案例是基準：AI 寫，人照著在本機走過說對，功能才算已驗收；一批驗收完定一版，一次上線就是一版。之後改了什麼，碰到的功能自動變回待驗收，對著基準重走才能上。新需求、回饋都走這條路。</p></div>
 </div></article>
 ${hpCard('四站，之後一圈', `${hpStations}<div class="hp-two hp-lead2">
 <div class="hp-lead"><h4>人做的事</h4><ul>
