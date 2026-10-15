@@ -1437,7 +1437,7 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 @media (max-width:1180px){.ovgrid3{grid-template-columns:repeat(2,minmax(0,1fr))}.ovgrid3>:first-child{grid-column:1/-1}.ovgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ovcols{grid-template-columns:1fr}.ovcol+.ovcol{border-left:0;border-top:1px solid var(--border)}}
 /* 方法：給人讀的一頁。卡片一欄，圖用 svg，字少 */
 .hp{display:flex;flex-direction:column;gap:16px}.hpcard{padding:18px 22px 20px}.hpcard h3{display:block;margin:0 0 12px;font-size:16px;font-weight:700}
-.hp-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.hp-lead h4{margin:0 0 8px;font-size:12.5px;font-weight:600;letter-spacing:.06em;color:var(--muted-foreground)}.hp-lead ul{margin:0;padding:0;list-style:none}.hp-lead li{margin:0 0 6px;font-size:14.5px;line-height:1.7}.hp-lead li b{display:inline-block;min-width:4.5em;margin-right:6px;color:var(--blue)}.hp-states{display:grid;grid-template-columns:1fr 24px 1fr;align-items:stretch;gap:10px;margin:4px 0 14px}.hp-states>div{padding:14px 16px;align-self:stretch;border:1px solid var(--border);border-radius:var(--r-lg)}.hp-states .qst{font-size:13px}.hp-states>.hp-arr{align-self:center}.hp-states p{margin:8px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}.hp-arr{display:block;height:2px;background:var(--gray);position:relative}.hp-arr::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid var(--gray)}.hp-note1{margin:0;font-size:14px;line-height:1.75}.hp-all{max-width:1200px;margin:6px auto 14px}.hpn.hp-w rect{fill:var(--card);stroke:#c6d4e6}.hpn.hp-g2 rect{fill:var(--card);stroke:var(--border)}.hpn.hp-n rect{fill:var(--card);stroke:var(--gray)}.hpn.hp-top rect{fill:var(--table-head);stroke:var(--border)}.hp-all{margin-bottom:4px}.hpn.hp-code rect{fill:#f1f3f6;stroke:#d9dee6}.hpn.hp-ai rect{fill:#fff7e6;stroke:#e6cf9a}.hplayer{font-size:12px;font-weight:700;fill:var(--muted-foreground);letter-spacing:.08em}.hpi{color:var(--gray)}.hpi-b{color:var(--blue)}.hpi-f{color:var(--foreground)}.hpi-g{color:var(--gray)}.hpnum{fill:var(--blue)}.hpnumt{font-size:12px;font-weight:700;fill:#fff}.hpchip{stroke:none}.hpchip-ask{fill:var(--ask-bg)}.hpchip-ai{fill:var(--ai-bg)}.hpchip-ok{fill:var(--ok-bg)}.hpchipt{font-size:11.5px;font-weight:600;fill:var(--foreground)}.hp-under{fill:var(--muted-foreground)}.hp-word{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}.hp-wrow{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;align-items:center;gap:0 10px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r-lg)}.hp-wk{font-size:12px;color:var(--muted-foreground);white-space:nowrap}.hp-wv{font-size:14px;font-weight:600;padding:6px 10px;border-radius:var(--r-md);background:var(--muted)}.hp-intro h2{margin:0 0 14px;font-size:19px;font-weight:700;line-height:1.5}.hp-intro .hp-three{margin:0}.hp-judgewrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);gap:12px 32px;align-items:center}.hp-judge{max-width:none;margin:0}.hp-judgewrap .hp-rule{margin:0}.hp-say th{font-weight:500;color:var(--muted-foreground);background:var(--table-head)}
+.hp-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.hp-lead h4{margin:0 0 8px;font-size:12.5px;font-weight:600;letter-spacing:.06em;color:var(--muted-foreground)}.hp-lead ul{margin:0;padding:0;list-style:none}.hp-lead li{margin:0 0 6px;font-size:14.5px;line-height:1.7}.hp-lead li b{display:inline-block;min-width:4.5em;margin-right:6px;color:var(--blue)}.hp-states{display:grid;grid-template-columns:1fr 24px 1fr;align-items:stretch;gap:10px;margin:4px 0 14px}.hp-states>div{padding:14px 16px;align-self:stretch;border:1px solid var(--border);border-radius:var(--r-lg)}.hp-states .qst{font-size:13px}.hp-states>.hp-arr{align-self:center}.hp-states p{margin:8px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}.hp-arr{display:block;height:2px;background:var(--gray);position:relative}.hp-arr::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid var(--gray)}.hp-note1{margin:0;font-size:14px;line-height:1.75}.hp-all{max-width:1200px;margin:6px auto 14px}.hpn.hp-w rect{fill:var(--card);stroke:#c6d4e6}.hpn.hp-g2 rect{fill:var(--card);stroke:var(--border)}.hpn.hp-n rect{fill:var(--card);stroke:var(--gray)}.hpn.hp-top rect{fill:var(--table-head);stroke:var(--border)}.hp-all{margin-bottom:4px}.hpn.hp-code rect{fill:#f1f3f6;stroke:#d9dee6}.hpn.hp-ai rect{fill:#fff7e6;stroke:#e6cf9a}.hplayer{font-size:12px;font-weight:700;fill:var(--muted-foreground);letter-spacing:.08em}.hpi{color:var(--gray)}.hpi-b{color:var(--blue)}.hpi-f{color:var(--foreground)}.hpi-g{color:var(--gray)}.hpnum{fill:var(--blue)}.hpnumt{font-size:12px;font-weight:700;fill:#fff}.hpchip{stroke:none}.hpchip-ask{fill:var(--ask-bg)}.hpchip-ai{fill:var(--ai-bg)}.hpchip-ok{fill:var(--ok-bg)}.hpchipt{font-size:11.5px;font-weight:600;fill:var(--foreground)}.hp-under{fill:var(--muted-foreground)}.hp-word{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}.hp-wrow{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;align-items:center;gap:0 10px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r-lg)}.hp-wk{font-size:12px;color:var(--muted-foreground);white-space:nowrap}.hp-wv{font-size:14px;font-weight:600;padding:6px 10px;border-radius:var(--r-md);background:var(--muted)}.hp-intro h2{margin:0 0 14px;font-size:19px;font-weight:700;line-height:1.5}.hp-intro .hp-three{margin:0}.hp-judgewrap{display:grid;grid-template-columns:minmax(0,646px) minmax(240px,1fr);gap:12px 32px;align-items:center}.hp-judge{max-width:none;margin:0}.hp-judgewrap .hp-rule{margin:0}.hp-say th{font-weight:500;color:var(--muted-foreground);background:var(--table-head)}
 .hpsvg{display:block;width:100%;max-width:1100px;height:auto;margin:4px auto 10px;font-family:inherit}.hpn rect{fill:var(--muted);stroke:var(--border)}.hpn.hp-c rect{fill:#e8eef6;stroke:#c6d4e6}.hpn.hp-g rect{fill:#e6f2ec;stroke:#bcdccb}.hpt{font-size:15px;font-weight:700;fill:var(--foreground)}.hps{font-size:12.5px;fill:var(--muted-foreground)}.hpl{stroke:var(--gray);stroke-width:1.5}.hpl.hpd{stroke-dasharray:4 4}.hpl.hpw{stroke-width:2.5}.hpband{fill:var(--muted);stroke:var(--border)}.hpdot{fill:var(--blue)}.hpdot.hp-g{fill:var(--green)}.hpdot2{fill:var(--card);stroke:var(--orange);stroke-width:2.5}
 .hp-note p,.hp-ex{margin:0 0 6px;font-size:14px;line-height:1.75}.hp-two>.hpcard{min-width:0}.hp-ex{color:var(--muted-foreground)}.hp-ex .ovlk{color:var(--foreground);font-weight:600}.hp-ex b{color:var(--foreground)}
 .hp-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 14px}.hp-three>div,.hp-gate>div{padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}.hp-three b,.hp-gate b{font-size:15px}.hp-three p,.hp-gate p{margin:4px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}
@@ -1700,11 +1700,12 @@ ${[190, 260, 330, 400].map(x => `<line x1="${x}" y1="58" x2="${x}" y2="82" class
 <text x="450" y="20" text-anchor="middle" class="hps">平常照常改，要定版本時再驗收。每一次上線，就是一個新版本</text>
 </svg>`;
 // 圖五：驗收沒過怎麼判。一個問題分三條路
-const hpJudge = `<svg class="hpsvg hp-judge" viewBox="0 0 560 196" role="img" aria-label="驗收沒過：系統架構沒改是程式壞了；這次改的就是這件事是案例過時；人覺得新做法不對就改系統架構">${HP_DEFS}
-${hpBox(170, 10, 220, 46, '走案例，結果不對', '', 'hp-c')}
-<path d="M280 56 L280 80 L95 80 L95 122" fill="none" class="hpl" marker-end="url(#hpa)"/><path d="M280 56 L280 122" fill="none" class="hpl" marker-end="url(#hpa)"/><path d="M280 56 L280 80 L465 80 L465 122" fill="none" class="hpl" marker-end="url(#hpa)"/>
-<text x="95" y="108" text-anchor="middle" class="hps">系統架構沒改</text><text x="280" y="108" text-anchor="middle" class="hps">這次改的就是這件事</text><text x="465" y="108" text-anchor="middle" class="hps">人覺得新做法不對</text>
-${hpBox(10, 124, 170, 62, '程式壞了', 'AI 修程式、補測試，案例補一步')}${hpBox(195, 124, 170, 62, '案例過時', 'AI 漏改，改了再走一次')}${hpBox(380, 124, 170, 62, '改系統架構', '寫決定，再改程式和案例', 'hp-c')}
+// 三個框各 206 寬：最長的那句「AI 修程式、補測試，案例補一步」要放得進去（2026-10-15 使用者：字跑出框）
+const hpJudge = `<svg class="hpsvg hp-judge" viewBox="0 0 646 196" role="img" aria-label="驗收沒過：系統架構沒改是程式壞了；這次改的就是這件事是案例過時；人覺得新做法不對就改系統架構">${HP_DEFS}
+${hpBox(213, 10, 220, 46, '走案例，結果不對', '', 'hp-c')}
+<path d="M323 56 L323 80 L109 80 L109 122" fill="none" class="hpl" marker-end="url(#hpa)"/><path d="M323 56 L323 122" fill="none" class="hpl" marker-end="url(#hpa)"/><path d="M323 56 L323 80 L537 80 L537 122" fill="none" class="hpl" marker-end="url(#hpa)"/>
+<text x="109" y="108" text-anchor="middle" class="hps">系統架構沒改</text><text x="323" y="108" text-anchor="middle" class="hps">這次改的就是這件事</text><text x="537" y="108" text-anchor="middle" class="hps">人覺得新做法不對</text>
+${hpBox(6, 124, 206, 62, '程式壞了', 'AI 修程式、補測試，案例補一步')}${hpBox(220, 124, 206, 62, '案例過時', 'AI 漏改，改了再走一次')}${hpBox(434, 124, 206, 62, '改系統架構', '寫決定，再改程式和案例', 'hp-c')}
 </svg>`;
 const hpCard = (title, body) => `<article class="card hpcard"><h3>${title}</h3>${body}</article>`;
 const helpView = `<section class="view" data-view="help" data-title="方法" hidden>
@@ -1717,11 +1718,11 @@ const helpView = `<section class="view" data-view="help" data-title="方法" hid
 <li><b>看進度</b>「版本」看下一版還差幾條驗收，「決策」看還有什麼要決定。細節問 AI。</li></ul></article>
 <article class="card hpcard hp-lead"><h4>Claude Code／Codex 做的事</h4><ul>
 <li><b>改系統架構</b>人講的照寫。人沒講的先推論、標出來，重要的拿來問。</li>
-<li><b>寫程式</b>每條業務邏輯一個同名測試，每次改完全部跑一遍。</li>
+<li><b>寫程式</b>先列這條功能還差什麼（頁、區段、測試、案例），照它做；每條業務邏輯一個同名測試，不准把被測的業務邏輯換成假的；每次改完全部跑一遍。</li>
 <li><b>寫案例</b>一條功能幾則案例，人照著走。</li>
 <li><b>算影響</b>算改了什麼、哪些功能變回待驗收。名字對不上、案例被改過，就不出頁、不讓記已驗收。</li></ul></article>
 </div>
-${hpCard('功能是唯一的單位', `${hpHub}<div class="hp-note"><p>業務邏輯有同名的<b>自動測試</b>，AI 每次改完就跑。功能有<b>驗收案例</b>，人在定版本時走。兩個都掛在功能的名字上，所以改了什麼，就知道該重跑哪些。</p>${hpEx}</div>`)}
+${hpCard('功能是唯一的單位', `${hpHub}<div class="hp-note"><p>業務邏輯有同名的<b>自動測試</b>，AI 每次改完就跑。功能有<b>驗收案例</b>，人在定版本時走。兩個都掛在功能的名字上，所以改了什麼，就知道該重跑哪些。跟外面接的東西（寄信、檔案空間、AI 模型）也掛在用它的功能上，關係圖底下看得到它不通時怎麼辦。</p>${hpEx}</div>`)}
 ${hpCard('一件事一個詞', `${hpWord}<p class="hp-note1">功能、按鈕、狀態、業務邏輯、畫面上的字、錯誤訊息，同一件事用同一個詞。所以畫面上出現的那句話，就找得到是哪一條業務邏輯、誰定的、為什麼。</p>`)}
 ${hpCard('兩種狀態', `${hpStates}<p class="hp-note1">每一項都掛在它的功能底下，功能表的兩欄就是各有幾項。做那條功能前，AI 把要問你的拿出來，三題一批。人回「照你的」或「改成…」，那一項就變成${STATE.ok}。驗收驗的是程式有沒有照做，不改是誰定的。人決定的越多，系統越穩。</p>`)}
 ${hpCard('三個動作、一個迴圈', `${hpLoop}<div class="hp-three">
@@ -1730,7 +1731,7 @@ ${hpCard('三個動作、一個迴圈', `${hpLoop}<div class="hp-three">
 <div><b>驗收</b><p>定版本時，AI 貼出這一批待驗收的案例。人照著走，一步一回「對」或「不對：…」。都對，AI 記下已驗收。案例就是員工的操作手冊。</p></div>
 </div>
 <table class="dtbl hp-say"><colgroup><col class="c-say"><col></colgroup><thead><tr><th>人說</th><th>AI 做</th></tr></thead><tbody>
-<tr><td>做功能 N</td><td>先問需要人決定的事，三題一批。再出計畫，人同意才動手</td></tr>
+<tr><td>做功能 N</td><td>先問需要人決定的事，三題一批。再把「還差什麼」排成計畫，人同意才動手；清空了才算做完</td></tr>
 <tr><td>照你的</td><td>照 AI 的推論做，記成${STATE.ok}</td></tr>
 <tr><td>先做</td><td>照 AI 的推論做，還是 ${STATE.ask}</td></tr>
 <tr><td>驗收功能 N</td><td>貼出那條功能的案例</td></tr>
@@ -1752,6 +1753,7 @@ ${hpCard('驗收沒過，只有三種', `<div class="hp-judgewrap">${hpJudge}<p 
 ${hpCard('紅線', `<ul class="hp-lines">
 <li>系統架構先改，程式後改。程式是對的也一樣。</li>
 <li>不准為了讓案例過去改案例。</li>
+<li>同名測試要真的走到那條業務邏輯；只有外部系統可以換成假的。</li>
 <li>先不上只給新功能。</li>
 <li>待驗收的功能不能上線。跳過關卡只有人能做。</li>
 <li>部署和還原只有人能跑。工具停下來等人時，AI 不繞過。</li>
@@ -1759,7 +1761,7 @@ ${hpCard('紅線', `<ul class="hp-lines">
 </ul>`)}
 </div>
 </section>
-`;
+`.replace(/<svg class="hpsvg([^"]*)" viewBox="0 0 (\d+) (\d+)"/g, (m, c, w, h) => `<svg class="hpsvg${c}" viewBox="0 0 ${w} ${h}" style="max-width:${w}px"`);   // 圖最多放到原尺寸：寬螢幕上不放大（2026-10-15 使用者：字太大、跑版）
 
 const ICON = {
   tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
