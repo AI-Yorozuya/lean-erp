@@ -33,6 +33,10 @@ const CODE = (() => { const c = J.code || {}, front = c.front || 'apps/lean-admi
   return { front, back, backApps: c.back_apps || back + '/apps', api: c.api || ['api/index.js'], router: c.router || 'router/',
     shared: c.shared || ['components/ui/', 'components/base/', 'components/layout/', 'lib/', 'composables/', 'router/', 'api/', 'assets/', 'main.js', 'App.vue', 'session.js'],
     nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue'], url: c.url || 'http://localhost:5174' }; })();
+// 側欄的 logo：code.logo（相對專案根的圖檔），沒寫就是「架」字方塊。圖檔直接嵌進網頁，網頁單獨傳出去也看得到
+const LOGO = (() => { const f = J.code && J.code.logo && ROOT ? path.join(ROOT, J.code.logo) : null; if (!f || !fs.existsSync(f)) return null;
+  const ext = path.extname(f).slice(1).toLowerCase(), mime = ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' ? 'image/jpeg' : 'image/' + ext;
+  return `data:${mime};base64,${fs.readFileSync(f).toString('base64')}`; })();
 const inFront = f => f.startsWith(CODE.front + '/'), frontRel = f => f.slice(CODE.front.length + 1);
 const listHas = (list, rel) => list.some(x => x.endsWith('/') ? rel.startsWith(x) : rel === x);
 // 後端分區段的模組：back_apps 底下的第一層資料夾
@@ -49,7 +53,7 @@ const TEST_NAMES = (() => { let dir = path.resolve(path.dirname(src)), root = nu
     else if (/^tests?(_.*)?\.py$|_test\.py$|\.(test|spec)\.[jt]s$/.test(e.name)) { const t = fs.readFileSync(f, 'utf8'); (t.match(/\btest_[A-Za-z0-9_]+/g) || []).forEach(n => names.add(n)); } } };
   walk(root); return names; })();
 // 頁面對到真的系統：前端在 code.front。頁的 id 寫在程式檔開頭的註解（「系統架構・頁面 quote_list」），
-// 網址從路由檔讀。畫面直接做在前端（只有畫面的頁用前端假資料），不另外做原型。找不到程式就是 null
+// 網址從路由檔讀。畫面直接做在前端（只有頁面的頁用前端寫死的資料），不另外做原型。找不到程式就是 null
 const APP = (() => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.front))) return null;
   const root = ROOT, srcDir = path.join(root, CODE.front), files = {}, idsOf = {};
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name);
@@ -178,6 +182,8 @@ const diffParts = (a, b) => [...new Set(diffItems(a, b).map(x => x.s))];
 const NOWS = snapNow(), NOWP = partsOf(NOWS);
 // 程式裡有沒有標記（系統架構・頁面／功能／資料）。既有的系統剛開始用，一個都還沒標：標記的檢查先不擋，提醒一行
 const MARKED = Object.values(NOWS.files).some(t => /系統架構・(功能|資料|頁面) /.test(t));
+// 後端、api 照功能分區段了沒：只標了頁（既有的系統先標頁，才算得出頁做到哪）不開區段的檢查
+const REGION_MARKED = Object.values(NOWS.files).some(t => /系統架構・(功能|資料) /.test(t));
 // 上線的版本：tag 叫 v 加數字；第一行是版本名，「功能：」那一行是這一版上線的功能，用 --force 上線的有「跳過關卡：」
 const TAGS = (() => { const t = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)%09%(contents)%00', 'refs/tags']); if (!t) return [];
   return t.split('\0').map(x => x.replace(/^\n+/, '')).filter(Boolean).map(x => { const [name, date, ...rest] = x.split('\t'), lines = rest.join('\t').split('\n'), line = re => (lines.find(l => re.test(l)) || '').replace(re, '').trim();
@@ -219,7 +225,7 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
 
 // ── 一個東西一個名字：資料、頁、步驟、原則的 id 全站不重名，重了不出頁 ──
 (function checkNames() {
-  const seen = new Map(), dup = [];
+  const seen = new Map(), dup = [], whoOk0 = w => w === 'pm' || (J.roles || []).some(r => r.id === w);
   // 「誰」可以是系統：沒有人按、時間到了或某件事發生了才做的步驟，走系統道（lane: "system"），一定要寫 when
   if ((J.roles || []).some(r => r.id === 'system')) dup.push('角色 id 不能叫 system（保留給系統道）');
   // 狀態轉換寫在頁面的按鈕上（turns）：from／to 要在那種資料的狀態選項裡；系統自己做的寫在資料的 auto，一定要寫 when
@@ -230,7 +236,14 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
   (J.features || []).forEach(st => { if (st.data && !(J.data || []).some(x => x.id === st.data)) dup.push(`功能 ${st.id} 的 data 寫 ${st.data}，沒有這種資料`); });
   // 英文名一件事一個字：功能叫 feature_<資料>（新增、修改、刪除），動作接 _<動作>
   (J.features || []).forEach(st => { const pg = (st.pages || []).map(id => (J.pages || []).find(p => p.id === id)).find(p => p && p.kind !== 'widget'); const d = st.data || (pg && pg.data); if (d && !new RegExp('^feature_' + d + '(_[a-z]+)*$').test(st.id)) dup.push(`功能 ${st.id} 的程式名要叫 feature_${d}（新增、修改、刪除）或 feature_${d}_<動作>`); });
-  if (J.modules) dup.push('modules 不再使用：資料就是骨架，誰用寫在資料的 roles'); if (J.flows) dup.push('flows 不再使用：狀態轉換寫在頁面按鈕的 turns，系統自己做的寫在資料的 auto');
+  // 模組（2026-10-15 使用者定）：一塊由同一群人決定業務邏輯的範圍。資料大到一張表、一張圖讀不完才分；一種資料屬於決定它業務邏輯的那一塊
+  if (J.modules) { const mids = new Set();
+    J.modules.forEach((m, i) => { if (!m.id || !m.name) dup.push(`modules 第 ${i + 1} 個要有 id 和 name`); else if (mids.has(m.id)) dup.push(`模組 ${m.id} 重複`); mids.add(m.id); if (m.owner && !whoOk0(m.owner)) dup.push(`模組 ${m.id} 的 owner 寫 ${m.owner}，不是角色 id 或 pm`); });
+    (J.data || []).forEach(d => { const part = (d.refs || []).some(r => r.part); if (d.module && !mids.has(d.module)) dup.push(`資料 ${d.id} 的 module 寫 ${d.module}，沒有這個模組`); if (!d.module && !part) dup.push(`資料 ${d.id} 沒寫 module：分了模組，每種資料都要歸一塊（決定它業務邏輯的那群人；從屬的跟著母資料）`);
+      const par = part && (J.data || []).find(x => x.id === (d.refs || []).find(r => r.part).to); if (par && d.module && par.module && d.module !== par.module) dup.push(`資料 ${d.id} 從屬於 ${par.id}，模組卻不一樣：從屬的跟著母資料；決定它業務邏輯的是另一群人，它就不是從屬，拿掉 part`); });
+    J.modules.forEach(m => { if (!(J.data || []).some(d => d.module === m.id)) dup.push(`模組 ${m.id} 底下沒有資料`); }); }
+  else (J.data || []).forEach(d => { if (d.module) dup.push(`資料 ${d.id} 寫了 module，但沒有 modules：要分模組就把 modules 寫出來`); });
+  if (J.flows) dup.push('flows 不再使用：狀態轉換寫在頁面按鈕的 turns，系統自己做的寫在資料的 auto');
   // AI 推的每一項都要寫為什麼這樣推：人沒有原因就判斷不了對不對
   const hasB = c => Array.isArray(c.basis) ? c.basis.length > 0 : !!String(c.basis || '').trim();
   // AI 推的每一項：有根據（basis，照抄人講過的話）或寫 AI 的理由（reason），人才判斷得了
@@ -278,6 +291,7 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
   (J.pages || []).forEach(p => Object.keys(p.scope || {}).forEach(r => { if (!(J.roles || []).some(x => x.id === r)) dup.push(`頁 ${p.id} 的 scope 寫到的角色 ${r} 不存在`); }));
   const add = (id, what) => { if (!id) return; if (seen.has(id)) dup.push(`${id}（${seen.get(id)} 與 ${what}）`); else seen.set(id, what); };
   (J.roles || []).forEach(r => add(r.id, '角色 ' + r.name));
+  (J.modules || []).forEach(m => add(m.id, '模組 ' + m.name));
   (J.data || []).forEach(d => add(d.id, '資料 ' + d.name));
   (J.pages || []).forEach(p => add(p.id, '頁 ' + p.name));
   (J.principles || []).forEach(p => add(p.id, '原則 ' + p.text));
@@ -322,9 +336,11 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
   if (SYS.problem) dup.push('system.problem 不再使用：痛點寫在每句「一定不能錯」的 happened（發生過的事）');
   (SYS.musts || []).forEach(m => (m.rules || []).forEach(id => { if (!(J.principles || []).some(p => p.id === id)) dup.push(`一定不能錯「${m.text}」寫到的原則 ${id} 不存在`); }));
   (SYS.out || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.out 第 ${i + 1} 項沒寫 text`); });
-  (SYS.open || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.open 第 ${i + 1} 項沒寫 text`); if (!whoOk(x.ask)) dup.push(`system.open「${x.text}」要寫 ask：去問誰（角色 id，或 pm）`); });
+  (SYS.open || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.open 第 ${i + 1} 項沒寫 text`); const ab = x.about || []; ab.forEach(id => { if (!(J.features || []).some(f => f.id === id) && !(J.principles || []).some(r => r.id === id) && !(J.pages || []).some(pg => (pg.actions || []).some(a => typeof a === 'object' && a.id === id))) dup.push(`system.open「${x.text}」的 about 寫 ${id}，不是功能、業務邏輯或按鈕`); });
+    if (x.ask ? !whoOk(x.ask) : !(J.modules || []).length || !ab.length) dup.push(`system.open「${x.text}」要寫 ask：去問誰（角色 id，或 pm）${(J.modules || []).length ? '；或寫 about，問那一塊的負責人' : ''}`); });
   (J.numbers || []).forEach(x => { if (x.ask && !whoOk(x.ask)) dup.push(`numbers 的 ${x.id} 的 ask 寫 ${x.ask}，不是角色 id 或 pm`); });
-  (J.pages || []).forEach(p => { if (p.built !== undefined && p.built !== true && p.built !== 'ui') dup.push(`頁 ${p.id} 的 built 只能寫 true（做好了）或 "ui"（只有畫面）`); });
+  // 頁做到哪由產生器從程式算（2026-10-15 使用者定），不手標
+  [...(J.pages || []), ...(J.data || [])].forEach(x => { if (x.built !== undefined) dup.push(`${x.id} 的 built 不再使用：頁做到哪（尚無頁面、只有頁面、接好後端）由產生器從程式算，把它拿掉`); });
   // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段
   (J.data || []).forEach(d => { if (!d.life) return; const miss = (d.states || []).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
   // 意圖清單「先不做的」「還沒回答的」每一項都要進 json：系統總覽才帶得出來，不只活在意圖清單
@@ -364,7 +380,7 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
     const bizApps = new Set(Object.entries(NOWS.files).filter(([f, t]) => backApp(f) && f === `${CODE.backApps}/${backApp(f)}/models.py` && [...t.matchAll(/^class (\w+)\(/gm)].some(m => models[m[1]])).map(([f]) => backApp(f)));
     const pset = new Set((J.pages || []).map(x => x.id));
     Object.entries(NOWS.files).forEach(([f, t]) => { if (/\/management\//.test(f)) return; t.split('\n').forEach((l, i) => { for (const m of l.matchAll(MENTION_RE)) idList(m[2]).forEach(id => { if (!(m[1] === '功能' ? sids : m[1] === '資料' ? dset : pset).has(id)) dup.push(`${shortCode(f)} 第 ${i + 1} 行寫的${m[1]} ${id} 不存在`); }); }); });
-    Object.entries(NOWS.files).forEach(([f, t]) => { if (!regionFile(f)) return; const r = regionsOf(t), lines = t.split('\n'), regionAt = i => r.regions.filter(g => g.from <= i).pop();
+    if (REGION_MARKED) Object.entries(NOWS.files).forEach(([f, t]) => { if (!regionFile(f)) return; const r = regionsOf(t), lines = t.split('\n'), regionAt = i => r.regions.filter(g => g.from <= i).pop();
       if (!bizApps.has(backApp(f))) return;
       lines.forEach((l, i) => { if (ENDPOINT_RE.test(l) && !regionAt(i)) dup.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
         const m = l.match(/^class (\w+)\(/); if (m && models[m[1]] && /models\.py$/.test(f)) { const g = regionAt(i); if (!g || g.kind !== '資料' || !g.ids.includes(models[m[1]])) dup.push(`${shortCode(f)} 第 ${i + 1} 行的 ${m[1]} 沒在「系統架構・資料 ${models[m[1]]}」的區段裡`); } }); }); }
@@ -381,10 +397,8 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
       if (ts.some(t => !t.from)) k.make.push(a.label); else if (ts.some(t => t.from && t.from !== t.to) || (a.makes || []).length) k.act.push(a.label); }));
     Object.entries(by).forEach(([id, k]) => { if (k.make.length && k.act.length) dup.push(`功能 ${id} 同時有建立的鈕（${k.make.join('、')}）和動作的鈕（${k.act.join('、')}）：改狀態、產生別的資料的動作各自一條功能`); }); }
   (J.numbers || []).forEach(x => { if (x.feature && !(J.features || []).some(st => st.id === x.feature)) dup.push(`numbers 的 ${x.id} 的 feature 寫 ${x.feature}，沒有這個功能`); });
-  // 頁面對到程式：做好了或只有畫面的頁，前端裡要找得到寫了它 id 的檔（程式還沒標記時不擋）
-  if (APP && MARKED) (J.pages || []).forEach(p => { if ((p.built === true || p.built === 'ui') && !(APP.files[p.id] || []).length) dup.push(`頁 ${p.id}（${p.name}）標了做好了或只有畫面，但 ${CODE.front} 裡找不到開頭寫了「系統架構・頁面 ${p.id}」的檔`); });
   // code 寫的位置要找得到
-  if (J.code && ROOT) ['front', 'back', 'back_apps', 'nav'].forEach(k => { if (J.code[k] && !fs.existsSync(path.join(ROOT, J.code[k]))) dup.push(`code.${k} 寫的 ${J.code[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); });
+  if (J.code && ROOT) ['front', 'back', 'back_apps', 'nav', 'logo'].forEach(k => { if (J.code[k] && !fs.existsSync(path.join(ROOT, J.code[k]))) dup.push(`code.${k} 寫的 ${J.code[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); });
   if (APP) Object.keys(APP.files).forEach(id => { if (!(J.pages || []).some(p => p.id === id)) dup.push(`程式 ${APP.files[id].join('、')} 寫了頁 ${id}，系統架構沒有這一頁`); });
   if (dup.length) { console.error('資料檔有問題，不出頁：\n  ' + dup.join('\n  ')); process.exit(1); }
 })();
@@ -410,9 +424,19 @@ const dataRoles = d => d.roles || J.roles.map(r => r.id);
 const prinOfData = d => J.principles.filter(p => p.data === d.id);
 const parentOf = d => { const r = (d.refs || []).find(r => r.part); return r ? dataById(r.to) : null; };
 const CLS_ORD = { main: 0, pick: 1, made: 2, part: 3 };
-const MAIN = J.data.filter(d => !parentOf(d)).sort((a, b) => CLS_ORD[DCLASS[a.id]] - CLS_ORD[DCLASS[b.id]]);          // 主要資料：側欄一種一項；從屬的（報價單品項）收在母資料底下
+// 模組：資料照模組排，功能、頁面、權限跟著資料的順序，所以都照模組連在一起
+const MODS = J.modules || [];
+const modOf = d => { if (!d) return null; if (d.module) return byId(MODS, d.module); const p = (d.refs || []).find(r => r.part); return p ? modOf(dataById(p.to)) : null; };
+const modIdx = d => { const m = modOf(d); return m ? MODS.indexOf(m) : -1; };
+const ownerName = m => m.owner ? (m.owner === 'pm' ? '產品經理' : roleName(m.owner)) : '';
+// 模組分段的那一列：模組名、負責人
+const modRow = (m, n) => `<tr class="mh mod"><td colspan="${n}">${esc(m.name)}${m.owner ? `<small>負責：${esc(ownerName(m))}</small>` : ''}</td></tr>`;
+const MAIN = J.data.filter(d => !parentOf(d)).sort((a, b) => (modIdx(a) - modIdx(b)) || (CLS_ORD[DCLASS[a.id]] - CLS_ORD[DCLASS[b.id]]));          // 主要資料：側欄一種一項；從屬的（報價單品項）收在母資料底下
 const DATA_ORDER = MAIN.flatMap(d => [d, ...J.data.filter(x => parentOf(x) === d)]);
 const PAGES = J.pages.filter(p => p.kind !== 'widget');
+// 交接：一個模組的頁上的按鈕，改到（turns）或產生（makes）別的模組的資料。模組圖上的線就是它們
+const HANDOFFS = MODS.length ? J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object').flatMap(a => { const from = modOf(dataById(p.data));
+  return [...new Set([...(a.turns || []).map(t => t.data || p.data), ...(a.makes || [])])].map(x => ({ a, p, from, data: dataById(x), to: modOf(dataById(x)) })).filter(h => h.from && h.to && h.from !== h.to); })) : [];
 // 狀態怎麼轉：從頁面按鈕的 turns 和資料的 auto 推導出來，不另外寫一份流程
 const transOf = d => { const rows = [];
   J.pages.forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object') return; (a.turns || []).forEach(t => { if ((t.data || p.data) !== d.id) return; rows.push({ label: a.label, page: p, act: a, roles: a.roles || null, from: t.from || null, to: t.to || null, lock: t.lock || null }); }); }));
@@ -484,13 +508,24 @@ ${ss.length ? dSec('功能', `<ul class="dlist">${ss.map(st => `<li><a class="ln
 // ── 模組頁：系統的目的＋有哪幾個模組、誰用、各管哪些資料和頁（全是從別的地方帶來的，不另寫）──
 // 誰驗的：AI 驗的＝原則在程式裡有同名測試（rule_x → test_rule_x）；你驗的＝人實際走過那個功能（功能的 checked，寫日期）
 const guardOf = p => TEST_NAMES && TEST_NAMES.has(`test_${p.id}`) ? `test_${p.id}` : null;
-// 一頁做出來了沒：頁自己標 built，或它的資料整種標 built
-// 一頁三種狀態：還沒做、只有畫面（built: "ui"：lean-admin 裡用前端假資料，後端還沒接）、做好了（built: true）
-const pageStage = p => { const d = (J.data || []).find(x => x.id === p.data); return p.built === true || (d && d.built === true) ? 'done' : p.built === 'ui' ? 'ui' : 'todo'; };
-const STAGE = { todo: '還沒做', ui: '只有畫面', done: '做好了' };
+// 一頁做到哪，從程式算（2026-10-15 使用者定，拿掉手標的 built）：
+//   尚無頁面＝前端找不到開頭寫了「系統架構・頁面 <id>」的檔；只有頁面＝有檔，但它和它引入的自己的檔都沒用到前端的 api 檔（code.api），資料是寫死的；接好後端＝有用到
+//   （對話框、分頁元件：打開它的頁有用到也算，見 linked）
+//   只看有沒有接，不看接得對不對：對不對是驗收的事
+const isApiFile = f => inFront(f) && listHas(CODE.api, frontRel(f));
+const usesApi = (() => { const memo = {}, F = NOWS.files;
+  const go = (f, seen) => { if (memo[f] !== undefined) return memo[f]; if (seen.has(f)) return false; seen.add(f);
+    const outs = importsOf(f, F[f] || '', F); return (memo[f] = outs.some(isApiFile) || outs.some(c => inFront(c) && !isSharedFE(c) && go(c, seen))); };
+  return f => go(f, new Set()); })();
+// 對話框、分頁元件常常自己不叫後端：資料從打開它的頁傳進來、存也是那一頁存。所以往上找引入它的檔，到有網址的頁為止，有一個用到 api 就算接好
+const IMPORTERS = (() => { const m = {}, F = NOWS.files; Object.keys(F).filter(f => inFront(f) && !isSharedFE(f) && !isApiFile(f)).forEach(f => importsOf(f, F[f], F).forEach(c => { (m[c] = m[c] || []).push(f); })); return m; })();
+const ROUTED = new Set(APP ? Object.keys(APP.routes) : []);
+const linked = (f, seen = new Set()) => { if (seen.has(f)) return false; seen.add(f); if (usesApi(f)) return true; if (ROUTED.has(f)) return false; return (IMPORTERS[f] || []).some(g => linked(g, seen)); };
+const pageStage = p => { if (p._stage) return p._stage; const fs_ = APP ? (APP.files[p.id] || []) : []; return (p._stage = !fs_.length ? 'todo' : fs_.some(f => linked(f)) ? 'done' : 'ui'); };
+const STAGE = { todo: '尚無頁面', ui: '只有頁面', done: '接好後端', noback: '尚無後端' };
 const pageBuilt = p => pageStage(p) === 'done';
-// 一種資料做出來了沒：整種標 built，或它的列表頁、詳細頁都做出來了（互動元件可以晚點做）
-const dataBuilt = d => !!d.built || (() => { const ps = (J.pages || []).filter(p => p.data === d.id && p.kind !== 'widget'); return ps.length > 0 && ps.every(pageBuilt); })();
+// 一種資料做出來了沒：它的列表頁、詳細頁都接好後端了（互動元件可以晚點做）
+const dataBuilt = d => (() => { const ps = (J.pages || []).filter(p => p.data === d.id && p.kind !== 'widget'); return ps.length > 0 && ps.every(pageBuilt); })();
 // 兩個標籤沒寫的，當成「沒把握」「重」：寧可排到前面讓人看到
 // 有沒有人的話可依據看 basis，不靠 AI 自己標；它只決定 AI 要不要先問，不是狀態
 const hasBasis = x => Array.isArray(x.basis) ? x.basis.length > 0 : !!String(x.basis || '').trim();
@@ -505,8 +540,18 @@ const DECIDER = J.roles.filter(r => r.decides);
 const featureText = st => roleName(st.role) + st.text;
 const featureShort = st => st.name ? `${st.n}　${st.name}` : `功能 ${st.n}`;
 const featurePages = st => (st.pages || []).map(pageById).filter(Boolean);
-const featureBuilt = st => { const ps = featurePages(st).filter(p => p.kind !== 'widget'); return ps.length > 0 && ps.every(pageBuilt); };
-const featureState = st => st.checked ? ['done', '驗收過' + (st.checked === true ? '' : ' ' + st.checked)] : featureBuilt(st) ? ['built', '做出來了'] : ['todo', '還沒做'];
+// 後端有哪幾條功能的區段（# 系統架構・功能 <id>）
+const BACK_FEATS = new Set(Object.entries(NOWS.files).filter(([f]) => f.startsWith(CODE.back + '/')).flatMap(([, t]) => regionsOf(t).regions.filter(r => r.kind === '功能').flatMap(r => r.ids)));
+// 功能做到哪（2026-10-15 使用者定）：不是每條功能都有頁
+//   有人按的功能看它的頁，取最差的那一頁：有一頁尚無頁面就是尚無頁面，否則有一頁只有頁面就是只有頁面。只用到互動元件的（例：側邊的 AI 助理面板）看那個元件
+//   系統自己做的功能（role 是 system，或沒有頁）沒有人按，程式只會在後端：後端找不到它的區段就是尚無後端；它的頁只是看結果的地方，照樣要接好
+const isSysFeature = st => st.role === 'system' || !featurePages(st).length;
+const featureStage = st => { const all = featurePages(st), main = all.filter(p => p.kind !== 'widget'), ps = main.length ? main : all, ks = ps.map(pageStage);
+  if (isSysFeature(st) && !BACK_FEATS.has(st.id)) return 'noback';
+  return ks.includes('todo') ? 'todo' : ks.includes('ui') ? 'ui' : 'done'; };
+const featureBuilt = st => featureStage(st) === 'done';
+// 卡在哪：滑過去看
+const stuckPages = st => [...(isSysFeature(st) && !BACK_FEATS.has(st.id) ? ['後端找不到「系統架構・功能 ' + st.id + '」的區段'] : []), ...featurePages(st).filter(p => pageStage(p) !== 'done').map(p => `${p.name}：${STAGE[pageStage(p)]}`)].join('、');
 // 功能的狀態 chip：全站只有兩種，AI 推論的、人決定的（在推論管理的模型算好後才用得到）
 const ruleChip = id => { const r = INF.find(x => x.code === id); return r ? `<span class="qst st-${r.state}">${STATE[r.state]}</span>` : ''; };
 const fnState = st => INF.some(r => r.st === st && r.ans && r.state === 'ask') ? 'ask' : 'ok';
@@ -528,20 +573,20 @@ const ST = J.features.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.ind
 ST.forEach((st, i) => { st.n = i + 1; });
 // ── 驗收：一條功能只有驗收、待驗收；人決定這一版先不給人用的，寫先不上（hold）──
 //   已驗收＝驗收紀錄裡有它，而且它用到的東西跟驗收那時一樣；驗收之後有改，就變回待驗收（驗收頁籤寫改了什麼）。
-//   做到哪（還沒做、只有畫面、做好了）是 AI 的進度，不給人看。頁還沒做好的功能不能記成已驗收，要上線就標先不上
+//   頁還沒接好後端的功能（尚無頁面、只有頁面）不算待驗收、不能記成已驗收，要上線就標先不上；功能顯示它卡在哪一種
 const CASES = J.cases || [];
 // 案例編號（使用者 2026-10-13 定）：每則案例 t1、t2…；預期結果一改就加一，人看得出案例換了一版
 const revOf = c => c.rev || 1, tOf = c => 't' + revOf(c);
 const casesOf = st => CASES.filter(c => c.feature === st.id);
 const today = () => new Date().toLocaleDateString('sv-SE');
-const CHK = { ok: '已驗收', no: '待驗收', hold: '先不上' };
+const CHK = { ok: '已驗收', no: '待驗收', hold: '先不上', ui: STAGE.ui, todo: STAGE.todo, noback: STAGE.noback };
 // 案例改了也算：人上次走的是舊劇本。多了一則、或預期結果改了，就要再走
 const caseDiff = (st, rec) => !rec || !rec.cases ? [] : casesOf(st).flatMap(c => { const old = rec.cases[c.id], now = caseSig(c); const tr = `（t${(rec.revs || {})[c.id] || 1} → ${tOf(c)}）`; if (!old) return [{ c, s: `多了驗收案例〈${c.title}〉` }];
   if (!Array.isArray(old) || old.length !== now.length) return [{ c, s: `驗收案例〈${c.title}〉${Array.isArray(old) && now.length < old.length ? '少了' : '多了'}一步${tr}` }];
   return now.map((sig, i) => sig !== old[i] ? { c, i, s: `驗收案例〈${c.title}〉第 ${i + 1} 步的應該看到改了${tr}` } : null).filter(Boolean); });
 const chkOf = st => { if (st._chk) return st._chk; const rec = REC[st.id], built = featureBuilt(st), since = rec ? [...diffParts(rec.parts, NOWP.S[st.id]), ...caseDiff(st, rec).map(x => x.s)] : [];
   const k = built && rec && !since.length ? 'ok' : 'no';
-  return (st._chk = { k, show: st.hold ? 'hold' : k, built, date: rec ? rec.date : null, since: k === 'no' ? since : [] }); };
+  return (st._chk = { k, show: st.hold ? 'hold' : built ? k : featureStage(st), built, date: rec ? rec.date : null, since: k === 'no' ? since : [] }); };
 // 上線之後改了什麼：跟上一版 tag 那時候比；還沒上線過，全部都是新功能
 const sinceLive = st => !BASEP ? ['新功能'] : diffParts(BASEP.S[st.id], NOWP.S[st.id]);
 // 案例的預期結果是人決定過的事：要改它，系統架構裡它驗的那幾條（功能、規則、按鈕）一定要先有改動。
@@ -664,28 +709,28 @@ const fnLabel = st => st.name ? `${featureData(st).name}：${st.name}` : feature
 const mdOf = d => { const [, m, dd] = String(d).split('-'); return `${+m}/${+dd}`; };
 const fnStage = st => { const c = chkOf(st); return c.show === 'ok' ? `${mdOf(c.date)} 已驗收` : CHK[c.show]; };
 const fnStageKey = st => chkOf(st).show;
-const stageTag = st => `<span class="ovst ovst-${fnStageKey(st)}"${st.hold ? ` title="${esc(st.hold)}"` : ''}>${esc(fnStage(st))}</span>`;
+const stageTag = st => `<span class="ovst ovst-${fnStageKey(st)}"${st.hold ? ` title="${esc(st.hold)}"` : !chkOf(st).built ? ` title="${esc(stuckPages(st))}"` : ''}>${esc(fnStage(st))}</span>`;
 const kidsOf = d => J.data.filter(x => parentOf(x) === d);
 // 總覽上點的東西在總覽上開對話框（#/mod/<程式名>），關掉還在總覽，不跳到功能頁
 const ovLink = (code, text) => code ? `<a class="ovlk" href="#/mod/${esc(code)}">${esc(text)}</a>` : esc(text);
 const fnLink = st => `<a class="ovlk" href="#/mod/${esc(st.id)}">功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`;
 // life 裡的狀態名標出來：不另外列一排狀態，讀這一句就看得到它會停在哪些階段（資料頁上面那排卡）
 const lifeHtml = d => { let t = esc(d.life || ''); (d.states || []).slice().sort((a, b) => b.text.length - a.text.length).forEach(o => { t = t.split(esc(o.text)).join(`<b class="ovstate">${esc(o.text)}</b>`); }); return t; };
-// ── 首頁＝進度（2026-10-13 使用者定）：系統架構的數字都在這一頁，照做事的順序：推論、驗收、版本。只放人要看了才能做決定的
+// ── 決策、版本兩頁（2026-10-15 使用者定，原本是一頁「進度」）：只放人要看了才能做決定的
 //   （還有幾項要決定、幾條已驗收、能不能上線）。歷史、細節都問 AI（git tag、驗收紀錄都查得到）
 //   版本：線上是哪一版、上線之後改了幾條功能、要上線還有幾條待驗收、改了什麼（照改動列，一句後面寫影響到哪幾條功能）
 const UNVER = ST.filter(st => !st.hold && chkOf(st).k !== 'ok');
 const HOLDS = ST.filter(st => st.hold);
 // 進度面板（2026-10-12 使用者定）：一個面板＝標題、幾／幾的大數字、進度條、圖例。
-//   推論：幾項是人決定的（兩種狀態各幾項）。驗收：功能幾條已驗收（待驗收、頁還沒做好、先不上各幾條）。兩個面板並排放在進度頁最上面；總數只在這裡，功能頁只放每條功能自己的數字
+//   推論：幾項是人決定的（兩種狀態各幾項）。驗收：功能幾條已驗收（待驗收、只有頁面、尚無頁面、先不上各幾條）。兩個面板並排放在進度頁最上面；總數只在這裡，功能頁只放每條功能自己的數字
 const pgPanel = (title, big, total, unit, parts) => { const sum = parts.reduce((s, p) => s + p.n, 0) || 1;
   return `<div class="pg"><div class="pgh"><span class="pgt">${title}</span><span class="pgn"><b>${big}</b><span class="pgs">/ ${total} ${unit}</span></span><span class="pgp">${Math.round(big / (total || 1) * 100)}%</span></div>
 <div class="pbar">${parts.filter(p => p.n).map(p => `<i class="pseg pseg-${p.k}" style="width:${(p.n / sum * 100).toFixed(1)}%" title="${p.l} ${p.n}"></i>`).join('')}</div>
 <div class="pgleg">${parts.filter(p => p.n || p.keep).map(p => `<span class="pgi${p.n ? '' : ' dim'}"><i class="pdot pseg-${p.k}"></i>${p.l}<b>${p.n}</b></span>`).join('')}</div></div>`; };
-const PG_CHECK = (() => { const ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => !chkOf(st).built).length;
-  return pgPanel('驗收', ok, ST.length, '條功能已驗收', [{ k: 'ok', l: '已驗收', n: ok, keep: true }, { k: 'need', l: '待驗收', n: UNVER.length - ui, keep: true }, { k: 'ui', l: '頁還沒做好', n: ui }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
+const PG_CHECK = (() => { const ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => chkOf(st).show === 'ui').length, todo = UNVER.filter(st => chkOf(st).show === 'todo').length, nb = UNVER.filter(st => chkOf(st).show === 'noback').length;
+  return pgPanel('驗收', ok, ST.length, '條功能已驗收', [{ k: 'ok', l: '已驗收', n: ok, keep: true }, { k: 'need', l: '待驗收', n: UNVER.length - ui - todo - nb, keep: true }, { k: 'ui', l: STAGE.ui, n: ui }, { k: 'todo', l: STAGE.todo, n: todo }, { k: 'noback', l: STAGE.noback, n: nb }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
 const PG_INFER = pgPanel('推論', CERT.ok, CERT.ask + CERT.ok, '項是人決定的', [{ k: 'okc', l: STATE.ok, n: CERT.ok, keep: true }, { k: 'ask', l: STATE.ask, n: CERT.ask, keep: true }]);
-const PROG_CARD = `<article class="card ovbox pgcard"><div class="pg2">${PG_INFER}${PG_CHECK}</div></article>`;
+const pgCard = panel => `<article class="card ovbox pgcard"><div class="pgone">${panel}</div></article>`;
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好、驗收，或拿掉
 const STALE_HOLD = BASEP ? HOLDS.filter(st => ((BASEP.json.features || []).find(x => x.id === st.id) || {}).hold) : [];
 const CHANGED = BASEP ? ST.filter(st => sinceLive(st).length) : [];
@@ -741,28 +786,99 @@ const SCREENS = (() => { const m = new Map(), add = (pid, why) => { const p = pa
   return J.pages.filter(p => m.has(p)).map(p => ({ p, why: [...m.get(p)] })); })();
 const SCR_WHY = (() => { const m = new Map(); SCREENS.forEach(x => x.why.forEach(w => { if (!m.has(w)) m.set(w, []); m.get(w).push(x.p); })); return [...m.entries()].map(([why, pgs]) => ({ why, pgs })).sort((a, b) => (a.why.startsWith('共用') ? 1 : 0) - (b.why.startsWith('共用') ? 1 : 0)); })();
 const ulOf = items => items.length ? `<ul class="vul">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="none">—</span>';
-const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.features, c.feature); return `<a class="ovlk" href="#/mod/${esc(c.feature)}/check">${esc(c.title)}</a><span class="crev">${tOf(c)}</span><span class="dim2">功能 ${st ? st.n : ''}</span>`; }));
-const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/mod/${esc(p.id)}">${esc(p.name)}</a>`));
-const verCard = `<article class="card ovbox"><h3>版本</h3><div class="ovbody">
-<p class="vline">${LIVE ? `線上：<b>${esc(LIVE.name)}</b>${LIVE.title && LIVE.title !== LIVE.name ? `<span>${esc(LIVE.title.startsWith(LIVE.name + ' ') ? LIVE.title.slice(LIVE.name.length).trim() : LIVE.title)}</span>` : ''}<small>${esc(LIVE.date)} 上線</small>` : '<b>還沒上線過</b>'}</p>
-${LIVE ? `<p class="vstat">${CHANGED.length ? `上線之後改了 <b>${CHANGED.length}</b> 條功能` : '上線之後還沒改過'}</p>` : ''}
-<div class="vgo"><p class="vhint vhint-${UNVER.length ? 'need' : 'ok'}">${UNVER.length ? `要上線，還有 ${UNVER.length} 條待驗收` : '都已驗收，可以上線'}${HOLDS.length ? `<small>先不上 ${HOLDS.length} 條</small>` : ''}</p>${UNVER.some(st => casesOf(st).length) ? `<button type="button" class="ib" data-copy="${esc(VERIFY_TEXT)}">複製待驗收的驗收案例</button>` : ''}</div>
-${CHG.length ? `<h5>功能上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col class="c-vwhat"><col><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-${SCR_WHY.length ? `<h5>畫面上的改動</h5><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vsc"></colgroup><thead><tr><th>改了什麼</th><th>要重看的頁面</th></tr></thead><tbody>${SCR_WHY.map(x => `<tr><td>${esc(x.why)}</td><td>${ulOf(x.pgs.map(p => `<a class="ovlk" href="#/mod/${esc(p.id)}">${esc(p.name)}</a>${openLink(p, '打開') ? `　${openLink(p, '打開')}` : ''}`))}</td></tr>`).join('')}</tbody></table></div>` : ''}
-</div></article>`;
+const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.features, c.feature); return `<a class="ovlk" href="#/ver/${esc(c.feature)}/check">${esc(c.title)}</a><span class="crev">${tOf(c)}</span><span class="dim2">功能 ${st ? st.n : ''}</span>`; }));
+const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/ver/${esc(p.id)}">${esc(p.name)}</a>`));
+// 分了模組的表：卡片裡上面一排模組頁籤（全部＋每一塊，頁籤上的數字各頁自己定），選一塊時表上面多一行那一塊的數字；表在卡片裡捲、表頭固定
+const modGroups = (xs, mOf) => MODS.length ? [...MODS.map(m => ({ m, xs: xs.filter(x => mOf(x) === m) })), { m: null, xs: xs.filter(x => !mOf(x)) }].filter(g => g.xs.length) : [{ m: null, xs }];
+const tabCard = o => { const all = o.groups.flatMap(g => g.xs); let n = 0;
+  const rows = o.groups.map(g => { const mid = g.m ? g.m.id : '_';
+    const head = MODS.length ? `<tr class="mh mod" data-m="${mid}"><td colspan="${o.cols.length}">${g.m ? esc(g.m.name) : '整套系統'}${g.m && g.m.owner ? `<small>負責：${esc(ownerName(g.m))}</small>` : ''}</td></tr>` : '';
+    return head + g.xs.map(x => o.row(x, ++n, mid)).join(''); }).join('');
+  const tabs = MODS.length && all.length ? `<div class="tabs otabs" role="tablist">${[{ id: '', name: '全部', p: o.pill(all) }, ...o.groups.map(g => ({ id: g.m ? g.m.id : '_', name: g.m ? g.m.name : '整套系統', p: o.pill(g.xs) }))].map((t, i) => `<button type="button" role="tab" class="tab${i ? '' : ' on'}" data-om="${t.id}">${esc(t.name)}<span class="pill">${t.p}</span></button>`).join('')}</div>` : '';
+  const sums = MODS.length && o.sum ? o.groups.filter(g => g.m).map(g => `<p class="osum" data-sm="${g.m.id}" hidden>${o.sum(g)}</p>`).join('') : '';
+  return `<article class="card ovbox ocard"><h3>${o.h3}</h3>${o.top || ''}${tabs}${sums}${all.length ? `<div class="otw ovscroll"><table class="dtbl"><colgroup>${o.cols.map(c => `<col${c ? ` class="${c}"` : ''}>`).join('')}</colgroup><thead><tr>${o.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="oempty">${o.empty}</p>`}</article>`; };
+// 版本頁（2026-10-15 使用者定）：講的是下一版，不是線上那一版。還沒上線過（v0），全部功能都在 v1 裡；上線之後是改過的、新的、先不上的
+//   一條功能一列：驗收了沒有（還沒接好後端的寫尚無頁面或只有頁面）、上線之後改了什麼、驗收案例幾則（附複製）
+const NEXT = ST.filter(st => !LIVE || st.hold || sinceLive(st).length || chkOf(st).k !== 'ok');
+const nextStage = st => { const c = chkOf(st); if (st.hold) return `<span class="ovst ovst-hold" title="${esc(st.hold)}">先不上</span>`;
+  if (!c.built) return `<span class="ovst ovst-${c.show}" title="${esc(stuckPages(st))}">${STAGE[c.show]}</span>`; if (c.k === 'ok') return `<span class="ovst ovst-ok">${esc(mdOf(c.date))} 已驗收</span>`;
+  return `<span class="ovst ovst-no"${c.since.length ? ` title="${esc('驗收之後改了：' + c.since.join('；'))}"` : ''}>待驗收</span>`; };
+const okOf = xs => xs.filter(st => !st.hold && chkOf(st).k === 'ok').length;
+const liveLine = LIVE ? `線上：<b>${esc(LIVE.name)}</b>${LIVE.title && LIVE.title !== LIVE.name ? `<span>${esc(LIVE.title.startsWith(LIVE.name + ' ') ? LIVE.title.slice(LIVE.name.length).trim() : LIVE.title)}</span>` : ''}<small>${esc(LIVE.date)} 上線</small>` : '線上：<b>v0</b>';
+// 版本號：線上是 vN，下一版是 vN+1；還沒上線過算 v0（2026-10-15 使用者定）
+const NEXT_V = `v${(LIVE ? parseInt(String(LIVE.name).replace(/^v/, ''), 10) || 0 : 0) + 1}`;
+// 頂上一行只放線上是哪一版和複製鈕；還差幾條看上面的面板和下面的表，不另外寫一句（2026-10-15 使用者定）
+const verTop = `<div class="vtop"><p class="vline">${liveLine}</p>${UNVER.some(st => casesOf(st).length) ? `<button type="button" class="ib vcopy" data-copy="${esc(VERIFY_TEXT)}">複製待驗收的驗收案例</button>` : ''}</div>`;
+// v1（還沒上線過）全部功能都在裡面，逐條列就跟功能頁一樣：只放各模組的驗收進度，一塊一列（2026-10-15 使用者定）。上線之後才逐條列這一版要上的功能
+const fnList = sts => sts.map(st => `<a class="ovlk" href="#/ver/${esc(st.id)}/check"${st.hold ? ` title="${esc(st.hold)}"` : ''}>功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`).join('、');
+const byShow = (xs, k) => xs.filter(st => chkOf(st).show === k);
+const firstCard = !MODS.length ? (() => { const ui = byShow(ST, 'ui'), todo = byShow(ST, 'todo'), nb = byShow(ST, 'noback'), line = (l, xs) => xs.length ? `<p><b>${l}</b>${fnList(xs)}</p>` : '';
+  return `<article class="card ovbox"><h3>下一版 ${NEXT_V}<small>${ST.length} 條功能</small></h3>${verTop}${ui.length || todo.length || nb.length || HOLDS.length ? `<div class="vnotes">${line(STAGE.todo, todo)}${line(STAGE.ui, ui)}${line(STAGE.noback, nb)}${line('先不上', HOLDS)}</div>` : ''}</article>`; })() : (() => { const gs = modGroups(ST, st => modOf(featureData(st)));
+  // 欄：待驗收一定有；只有頁面、尚無頁面、尚無後端、先不上整欄都是 0 就不出
+  const cols = [['no', '待驗收'], ['ui', STAGE.ui], ['todo', STAGE.todo], ['noback', STAGE.noback], ['hold', '先不上']].filter(([k], i) => !i || byShow(ST, k).length);
+  const rows = gs.map(g => { const ok = okOf(g.xs);
+    return `<tr><td class="key">${g.m ? esc(g.m.name) : '整套系統'}</td><td>${g.m ? esc(ownerName(g.m)) || '<span class="none">—</span>' : '<span class="none">—</span>'}</td><td><span class="mprog"><span class="mpbar"><i style="width:${(ok / (g.xs.length || 1) * 100).toFixed(1)}%"></i></span><b>${ok}</b> / ${g.xs.length}</span></td>${cols.map(([k]) => { const n = byShow(g.xs, k).length; return `<td${n ? '' : ' class="z"'}>${n}</td>`; }).join('')}</tr>`; }).join('');
+  return `<article class="card ovbox ocard"><h3>下一版 ${NEXT_V}<small>${ST.length} 條功能</small></h3>${verTop}<div class="otw ovscroll"><table class="dtbl vfirst"><colgroup><col class="c-vmod"><col class="c-vown"><col class="c-vok">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th>模組</th><th>負責</th><th>已驗收</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></article>`; })();
+const verCard = !LIVE ? firstCard : tabCard({ h3: `下一版 ${NEXT_V}<small>${NEXT.length} 條功能</small>`,
+  top: verTop,
+  groups: modGroups(NEXT, st => modOf(featureData(st))), pill: xs => `${okOf(xs)} / ${xs.length}`,
+  sum: g => { const sts = ST.filter(st => modOf(featureData(st)) === g.m); return `<span>負責：<b>${esc(ownerName(g.m)) || '—'}</b></span><span>下一版 <b>${g.xs.length}</b> 條功能</span><span>已驗收 <b>${okOf(g.xs)}</b> 條</span>${LIVE ? `<span>這一塊共 <b>${sts.length}</b> 條</span>` : ''}`; },
+  cols: ['c-no', '', 'c-vwho', 'c-vst', ...(LIVE ? ['c-vchg'] : []), 'c-vcs'], head: ['#', '功能', '誰', '驗收', ...(LIVE ? ['上線之後改了什麼'] : []), '驗收案例'],
+  row: (st, n, mid) => { const cs = casesOf(st);
+    return `<tr data-m="${mid}"><td class="dim2">${st.n}</td><td><a class="ovlk" href="#/ver/${esc(st.id)}/check">${esc(fnLabel(st))}</a></td><td>${esc(roleName(st.role))}</td><td>${nextStage(st)}</td>${LIVE ? `<td>${esc(sinceLive(st).join('；')) || '<span class="none">—</span>'}</td>` : ''}<td class="c-ops">${cs.length ? `<span class="dim2">${cs.length} 則</span><button type="button" class="ib" data-copy="${esc(fnCasesText(st))}">複製</button>` : '<span class="none">還沒有</span>'}</td></tr>`; },
+  empty: '上線之後還沒改過' });
+// 功能上的改動、畫面上的改動：上線前要重走、重看的，有才出現
+const chgCard = CHG.length ? `<article class="card ovbox"><h3>功能上的改動<small>已驗收又改到的，上線前重走</small></h3><div class="ovbody"><div class="vtw"><table class="dtbl vchg"><colgroup><col class="c-vwhat"><col><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div></div></article>` : '';
+const scrCard = SCR_WHY.length ? `<article class="card ovbox"><h3>畫面上的改動<small>上線前重看</small></h3><div class="ovbody"><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vsc"></colgroup><thead><tr><th>改了什麼</th><th>要重看的頁面</th></tr></thead><tbody>${SCR_WHY.map(x => `<tr><td>${esc(x.why)}</td><td>${ulOf(x.pgs.map(p => `<a class="ovlk" href="#/ver/${esc(p.id)}">${esc(p.name)}</a>${openLink(p, '打開') ? `　${openLink(p, '打開')}` : ''}`))}</td></tr>`).join('')}</tbody></table></div></div></article>` : '';
 // --gate：上線關卡。每條功能都已驗收，或標了先不上；待驗收的擋下來。不出頁
 // --notes：這一版的版本說明（./ops deploy 寫進 tag）：上線之後改到、這一版真的上線的功能（先不上的不算）。不出頁
 const SHIP = ST.filter(st => !st.hold && (!LIVE || sinceLive(st).length));
 if (OPT.gate) {
-  if (UNVER.length) { console.log('上線關卡沒過：'); UNVER.forEach(st => { const c = chkOf(st); console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉待驗收：${!c.built ? '頁還沒做好，做好再驗，或標成先不上' : !casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗收之後改了：' + c.since.join('；') : '還沒驗收'}`); }); process.exit(1); }
+  if (UNVER.length) { console.log('上線關卡沒過：'); UNVER.forEach(st => { const c = chkOf(st); console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉${!c.built ? `${STAGE[c.show]}：${stuckPages(st)}，做好再驗，或標成先不上` : '待驗收：' + (!casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗收之後改了：' + c.since.join('；') : '還沒驗收')}`); }); process.exit(1); }
   console.log(`上線關卡過了：這一版上線 ${SHIP.length} 條功能${HOLDS.length ? `，先不上 ${HOLDS.length} 條` : ''}`); process.exit(0); }
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
   const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
   console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }
-const modView = `<section class="view" data-view="mod" data-title="進度">
+// 待決定（獨立一張卡；2026-10-15 使用者定，原本叫還沒回答的）：意圖清單「還沒回答的」、手冊和程式對不上要人決定的。答了 AI 寫回系統架構，那一題就拿掉。
+//   每題的 about 指到它牽涉的功能、業務邏輯或按鈕，點了打開那一條；分了模組就照模組分段、上面可以只看一塊，問誰預設是那一塊的負責人。表在卡片裡捲、表頭固定
+const askName = w => w === 'pm' ? '產品經理' : roleName(w);
+const OPEN = (J.system && J.system.open) || [];
+const aboutOf = id => { const st = byId(J.features, id); if (st) return { d: featureData(st), label: `功能 ${st.n}`, title: fnLabel(st), full: `功能 ${st.n}〈${fnLabel(st)}〉`, href: `#/infer/${id}` };
+  const r = byId(J.principles, id); if (r) { const st2 = r.feature && byId(J.features, r.feature); return { d: dataById(r.data) || (st2 && featureData(st2)), label: r.text.length > 16 ? r.text.slice(0, 16) + '…' : r.text, title: r.text, href: `#/rule/${id}` }; }
+  for (const pg of J.pages) for (const a of (pg.actions || [])) if (typeof a === 'object' && a.id === id) return { d: dataById(pg.data), open: a.feature || pg.id, label: `${pg.name}：${a.label}`, title: `${pg.name}按「${a.label}」`, href: a.feature ? `#/infer/${a.feature}` : `#/page/${pg.id}` };
+  return null; };
+const openMod = x => { for (const id of (x.about || [])) { const a = aboutOf(id), m = a && modOf(a.d); if (m) return m; } return null; };
+const openAsk = x => x.ask || (openMod(x) || {}).owner || 'pm';
+// 一題一列：問題（底下小字寫答了會決定什麼）、問誰、複製問 AI。點一列開這一題的對話框，牽涉到的功能、業務邏輯在對話框裡（2026-10-15 使用者定，表上不放「關於」）
+const openNo = new Map(); modGroups(OPEN, openMod).flatMap(g => g.xs).forEach((x, i) => openNo.set(x, i + 1));
+const openCopy = (x, abs) => `待決定第 ${openNo.get(x)} 題：${x.text}${x.for ? `\n答了會決定：${x.for}` : ''}${abs.length ? `\n關於：${abs.map(a => a.title).join('；')}` : ''}\n我的回答：`;
+const openCard = tabCard({ h3: `待決定<small>${OPEN.length} 題</small>`, groups: modGroups(OPEN, openMod), pill: xs => xs.length,
+  sum: g => { const sts = ST.filter(st => modOf(featureData(st)) === g.m), rs = INF.filter(r => r.ans && r.st && sts.includes(r.st)), ok = rs.filter(r => r.state === 'ok').length;
+    return `<span>負責：<b>${esc(ownerName(g.m)) || '—'}</b></span><span>人決定的 <b>${ok} / ${rs.length}</b> 項</span><span>待決定 <b>${g.xs.length}</b> 題</span>`; },
+  cols: ['c-no', '', 'c-ask', 'c-ocp'], head: ['#', '問題', '問誰', ''],
+  row: (x, n, mid) => { const abs = (x.about || []).map(aboutOf).filter(Boolean);
+    return `<tr class="oq orow" data-m="${mid}" data-code="q${n}"><td class="dim2">${n}</td><td>${esc(x.text)}${x.for ? `<small class="ofor">${esc(x.for)}</small>` : ''}</td><td>${esc(askName(openAsk(x)))}</td><td class="c-ops"><button type="button" class="ib" data-copy="${esc(openCopy(x, abs))}">複製問 AI</button></td></tr>`; },
+  empty: '都決定了' });
+// 一題的對話框：問題、問誰、答了會決定什麼、關於（點了在上面再彈一層那一條）
+const openDlgs = () => OPEN.map(x => { const n = openNo.get(x), abs = (x.about || []).map(id => ({ id, a: aboutOf(id) })).filter(o => o.a), m = openMod(x);
+  return `<template id="dlg-q${n}" data-head="待決定第 ${n} 題"><h2 class="ds">${esc(x.text)}</h2>
+<dl class="dmeta"><dt>編號</dt><dd>待決定第 ${n} 題</dd><dt>問誰</dt><dd>${esc(askName(openAsk(x)))}</dd>${m ? `<dt>模組</dt><dd>${esc(m.name)}</dd>` : ''}</dl>
+${dSec('答了會決定', x.for ? `<p>${esc(x.for)}</p>` : '')}
+${dSec('關於', abs.length ? `<ul class="dlist">${abs.map(({ id, a }) => `<li><a class="lnk" href="#" data-open="${esc(a.open || id)}">${esc(a.full || a.title)}</a></li>`).join('')}</ul>` : '')}
+</template><template id="btn-q${n}"><button type="button" class="ib" data-copy="${esc(openCopy(x, abs.map(o => o.a)))}">複製問 AI</button></template>`; }).join('\n');
+// 兩頁（2026-10-15 使用者定）：人的兩件事各一頁，版本是首頁（打開先問的是現在做到哪）。決策＝還有什麼要決定（推論、待決答的）；版本＝下一版有什麼、能不能上線（驗收、改動）
+const modView = `<section class="view fill" data-view="ver" data-title="版本">
 <div class="ovwrap">
-${PROG_CARD}
+${pgCard(PG_CHECK)}
 ${verCard}
+${chgCard}
+${scrCard}
+</div>
+</section>
+<section class="view fill" data-view="mod" data-title="決策">
+<div class="ovwrap">
+${pgCard(PG_INFER)}
+${openCard}
 </div>
 </section>
 `;
@@ -775,8 +891,7 @@ const selBox = (id, label, opts) => `<div class="sel" id="${id}"><button type="b
 
 // ── 關係頁：一個模組一張資料關係圖（這個模組的資料＋它引用到的別模組資料）。
 //    線各走各的軌道：出口、入口高度錯開；欄與欄之間每條線一條直軌；跨欄的線走圖上方的通道。線會交叉，不會重疊。
-function relMapAll() {
-  const own = J.data.slice();
+function relMapAll(own = J.data.slice()) {
   if (!own.length) return '';
   const ghosts = [];
   for (const d of own) for (const r of (d.refs || [])) { const t = byId(J.data, r.to); if (t && !own.includes(t) && !ghosts.includes(t)) ghosts.push(t); }
@@ -871,7 +986,7 @@ function relMapAll() {
   let bx = '';
   for (const id of Object.keys(N)) {
     const b = box[id], d = N[id].d;
-    if (N[id].ghost) { bx += `<g class="bx" data-id="${id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="#fff" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 4"/><text x="${b.x + 10}" y="${b.y + 24}" font-size="14" font-weight="700" fill="#64748b">${esc(d.name)}</text></g>`; continue; }
+    if (N[id].ghost) { bx += `<g class="bx" data-id="${id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="#fff" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 4"/><text x="${b.x + 10}" y="${b.y + 24}" font-size="14" font-weight="700" fill="#64748b">${esc(d.name)}${modOf(d) ? `<tspan font-size="11" font-weight="400" dx="6">${esc(modOf(d).name)}</tspan>` : ''}</text></g>`; continue; }
     bx += `<g class="bx" data-id="${id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="#fff" stroke="#059669" stroke-width="1.5"/><text x="${b.x + 10}" y="${b.y + 21}" font-size="14" font-weight="700" fill="#059669">${esc(d.name)}</text><text x="${b.x + b.w - 10}" y="${b.y + 21}" text-anchor="end" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" fill="#64748b">${esc(id)}</text><line x1="${b.x}" y1="${b.y + HEAD}" x2="${b.x + b.w}" y2="${b.y + HEAD}" stroke="#e2e8f0"/>`;
     d.fields.forEach((f, i) => { const c = cell(f); const cc = c.mark === 'ai' ? '#8a94a6' : c.mark === 'dec' ? '#c2410c' : '#0f172a'; bx += `<text x="${b.x + 10}" y="${b.y + HEAD + PAD + i * LH + 4}" font-size="12" fill="${cc}">${esc(c.text)}</text>`; });
     bx += `</g>`;
@@ -887,9 +1002,56 @@ function relMapAll() {
 <div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
 <div class="relpanel" hidden>${info}</div></div>`;
 }
+function modMap() {
+  const W = 250, LH = 19, HEAD = 58, PAD = 14, MAXL = 7;
+  const own = m => MAIN.filter(d => modOf(d) === m), stsOf = m => ST.filter(st => modOf(featureData(st)) === m);
+  const E = []; HANDOFFS.forEach(h => { let e = E.find(x => x.f === h.from.id && x.t === h.to.id); if (!e) E.push(e = { f: h.from.id, t: h.to.id, acts: [] }); if (!e.acts.includes(h.a.label)) e.acts.push(h.a.label); });
+  const hOf = m => HEAD + Math.min(own(m).length, MAXL + 1) * LH + PAD;
+  // 排成格子：照模組的順序一列排滿再換列（四塊以上一列四個），線照兩塊的相對位置從側邊或上下接
+  const nc = MODS.length <= 3 ? MODS.length : MODS.length <= 6 ? 3 : 4, GX = 130, GY = 110;
+  const rows = []; MODS.forEach((m, i) => { (rows[Math.floor(i / nc)] = rows[Math.floor(i / nc)] || []).push(m); });
+  const box = {}; let y = 40 + 40 + Math.max(0, nc - 2) * 26;
+  rows.forEach(r => { const rh = Math.max(...r.map(hOf)); r.forEach((m, c) => { box[m.id] = { x: 40 + c * (W + GX), y, w: W, h: hOf(m) }; }); y += rh + GY; });
+  let VH = y - GY + 40; const VW = 40 + nc * (W + GX) - GX + 40, mk = 'rm' + (++MK);
+  const mid = (p0, p1, p2, p3) => (p0 + 3 * p1 + 3 * p2 + p3) / 8;
+  let el = '', lb = '';
+  E.forEach((e, i) => { const a = box[e.f], b = box[e.t], k = (i % 3) * 12; let P;
+    // 同一列、隔壁：從側邊接；同一列、中間隔著別塊：從上面繞過去（越遠繞越高），不穿過中間的框
+    const gap = Math.round(Math.abs(b.x - a.x) / (W + GX));
+    if (Math.abs(a.y - b.y) < 1 && gap === 1) { const r = b.x > a.x, x1 = r ? a.x + a.w : a.x, y1 = a.y + (r ? 26 : 50) + k, x2 = r ? b.x : b.x + b.w, y2 = b.y + (r ? 26 : 50) + k; P = [x1, y1, x1 + (r ? 45 : -45), y1, x2 + (r ? -45 : 45), y2, x2 + (r ? -2 : 2), y2]; }
+    else if (Math.abs(a.y - b.y) < 1) { const x1 = a.x + a.w / 2 + (b.x > a.x ? 20 : -20) + k, y1 = a.y, x2 = b.x + b.w / 2 + (b.x > a.x ? -20 : 20) + k, y2 = b.y, top = a.y - 40 - gap * 26 - k; P = [x1, y1, x1, top, x2, top, x2, y2 - 2]; }
+    else if (b.y > a.y) { const x1 = a.x + a.w / 2 + k, y1 = a.y + a.h, x2 = b.x + b.w / 2 - k, y2 = b.y; P = [x1, y1, x1, y1 + 60, x2, y2 - 60, x2, y2 - 2]; }
+    else { const x1 = a.x + a.w / 2 - k, y1 = a.y, x2 = b.x + b.w / 2 + k, y2 = b.y + b.h; P = [x1, y1, x1, y1 - 60, x2, y2 + 60, x2, y2 + 2]; }
+    const d = `M${P[0]} ${P[1]} C${P[2]} ${P[3]} ${P[4]} ${P[5]} ${P[6]} ${P[7]}`, mx = mid(P[0], P[2], P[4], P[6]), my = mid(P[1], P[3], P[5], P[7]);
+    el += `<path class="ed" data-f="${e.f}" data-t="${e.t}" d="${d}" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#${mk})"/>`;
+    const t = e.acts.slice(0, 3).join('、') + (e.acts.length > 3 ? ` 等 ${e.acts.length} 個` : ''), tw = cjkW(t, 12) + 16;
+    lb += `<g class="el" data-f="${e.f}" data-t="${e.t}"><rect x="${mx - tw / 2}" y="${my - 11}" width="${tw}" height="22" rx="11" fill="#fff" stroke="#cbd5e1"/><text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="12" fill="#0f172a">${esc(t)}</text></g>`; });
+  let bx = '';
+  MODS.forEach(m => { const b = box[m.id], ds = own(m), n = stsOf(m).length;
+    bx += `<g class="bx" data-id="${m.id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="#fff" stroke="#0f172a" stroke-width="1.5"/><text x="${b.x + 14}" y="${b.y + 24}" font-size="16" font-weight="700" fill="#0f172a">${esc(m.name)}</text><text x="${b.x + 14}" y="${b.y + 44}" font-size="12" fill="#64748b">${esc([m.owner ? '負責：' + ownerName(m) : '', `${ds.length} 種資料`, `${n} 條功能`].filter(Boolean).join('　'))}</text>`;
+    ds.slice(0, MAXL).forEach((d, i) => { bx += `<text x="${b.x + 14}" y="${b.y + HEAD + 12 + i * LH}" font-size="13" fill="#0f172a">${esc(d.name)}</text>`; });
+    if (ds.length > MAXL) bx += `<text x="${b.x + 14}" y="${b.y + HEAD + 12 + MAXL * LH}" font-size="12" fill="#64748b">還有 ${ds.length - MAXL} 種</text>`;
+    bx += `</g>`; });
+  const svg = `<svg class="relsvg" data-w="${VW}" data-h="${VH}" data-small="1" xmlns="http://www.w3.org/2000/svg"><defs><marker id="${mk}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>${el}${bx}${lb}</svg>`;
+  const xref = m => { const ids = new Set(J.data.filter(d => modOf(d) === m).map(d => d.id)), out = new Map();
+    J.data.filter(d => ids.has(d.id)).forEach(d => [...(d.refs || []).filter(r => !r.part).map(r => r.to), ...(d.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => { const td = dataById(t); if (td && !ids.has(t) && modOf(td)) out.set(t, td); })); return [...out.values()]; };
+  const hli = (h, dir) => `<li>${esc(h.p.name)}按「${esc(h.a.label)}」${dir === 'out' ? `→ ${esc(h.to.name)}的${esc(h.data.name)}` : `（${esc(h.from.name)}）→ ${esc(h.data.name)}`}</li>`;
+  const info = MODS.map(m => { const outs = HANDOFFS.filter(h => h.from === m), ins = HANDOFFS.filter(h => h.to === m), xr = xref(m);
+    return `<div class="info" data-info="${m.id}" hidden><h4>${esc(m.name)}<code>${esc(m.id)}</code></h4>${m.owner ? `<p class="note">負責：${esc(ownerName(m))}</p>` : ''}<p class="note"><a data-mod="${m.id}">看這一塊的資料關係</a></p><h5>資料</h5><ul>${own(m).map(d => `<li><a href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul>${outs.length ? `<h5>交給別塊（${outs.length}）</h5><ul>${outs.map(h => hli(h, 'out')).join('')}</ul>` : ''}${ins.length ? `<h5>別塊交進來（${ins.length}）</h5><ul>${ins.map(h => hli(h, 'in')).join('')}</ul>` : ''}${xr.length ? `<h5>引用別塊的資料</h5><ul>${xr.map(d => `<li>${esc(d.name)}（${esc(modOf(d).name)}）</li>`).join('')}</ul>` : ''}</div>`; }).join('');
+  return `<div class="relwrap" data-mp="all">${svg}
+<div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
+<div class="relpanel" hidden>${info}</div></div>`;
+}
+// 關係頁：分了模組，先看模組圖（一塊一個框、線是交接），點進一塊再看它的資料；沒分模組照舊一張圖
+const relPane = () => MODS.length ? `<div class="relbox" data-pane="rel" hidden><div class="mchips"><a href="#/data/rel" data-mc="all">全部模組</a>${MODS.map(m => `<a href="#/data/rel/${esc(m.id)}" data-mc="${esc(m.id)}">${esc(m.name)}</a>`).join('')}</div>
+${modMap()}
+${MODS.map(m => relMapAll(J.data.filter(d => modOf(d) === m)).replace('<div class="relwrap">', `<div class="relwrap" data-mp="${esc(m.id)}" hidden>`)).join('\n')}</div>`
+  : relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-pane="rel" hidden>');
 // ── 五頁同一個版型：一列一項，照資料分段，點列開對話框 ──
 const secRow = (name, id, n) => `<tr class="mh"><td colspan="${n}">${esc(name)}${id ? `<code>${esc(id)}</code>` : ''}</td></tr>`;
-const byData = (items, keyOf, rowFn, ncol) => [...DATA_ORDER, null].map(d => { const its = items.filter(x => keyOf(x) === d); return its.length ? secRow(d ? d.name : '整套系統', d ? d.id : '', ncol) + '\n' + its.map(rowFn).join('\n') : ''; }).filter(Boolean).join('\n');
+const byData = (items, keyOf, rowFn, ncol) => { let lastM = null; return [...DATA_ORDER, null].map(d => { const its = items.filter(x => keyOf(x) === d); if (!its.length) return '';
+  const m = d ? modOf(d) : null, mr = m && m !== lastM ? modRow(m, ncol) + '\n' : ''; if (m) lastM = m;
+  return mr + secRow(d ? d.name : '整套系統', d ? d.id : '', ncol) + '\n' + its.map(rowFn).join('\n'); }).filter(Boolean).join('\n'); };
 const listCard = (head, rows, ncol) => `<div class="card tbl"><table class="olist"><tr>${head}</tr>\n${rows || `<tr class="emptyrow"><td colspan="${ncol}">沒有資料</td></tr>`}</table></div>`;
 // 資料頁分兩個頁籤（2026-10-08 使用者定）：列表（預設）／關係圖。兩個都填滿畫面：
 // 列表在表格裡捲、表頭固定；關係圖整塊撐滿。網址 #/data＝列表、#/data/rel＝關係圖（舊的 #/rel 也進關係圖）。
@@ -900,14 +1062,15 @@ const listCard = (head, rows, ncol) => `<div class="card tbl"><table class="olis
 const statesOf = d => (d.states && d.states.length) ? d.states : (((d.fields || []).find(f => f && f.state) || {}).options || []);
 const lifeChain = d => { const ss = statesOf(d); return ss.length ? ss.map(o => `<b class="ovstate${o.off ? ' off' : ''}">${esc(o.text)}</b>`).join('<span class="dim2 arr">→</span>') : '<span class="none">—</span>'; };
 const touchesData = (st, d) => featureData(st) === d || featurePages(st).some(p => dataById(p.data) === d) || featurePages(st).some(p => (p.actions || []).some(a => typeof a === 'object' && (!a.feature || a.feature === st.id) && ((a.turns || []).some(x => (x.data || p.data) === d.id) || (a.makes || []).includes(d.id))));
-const dataRow = d => { const kids = kidsOf(d), ss = ST.filter(st => touchesData(st, d)), pgs = pagesOfData(d).filter(p => p.kind !== 'widget'), ws = pagesOfData(d).filter(p => p.kind === 'widget'), rs = prinOfData(d).filter(p => ruleKind(p) === '業務邏輯'), tested = rs.filter(guardOf).length, nf = (d.fields || []).length + kids.reduce((s, k) => s + (k.fields || []).length, 0);
-  return `<tr class="orow" id="data-${esc(d.id)}" data-code="${esc(d.id)}"><td class="key">${esc(d.name)}</td><td>${lifeChain(d)}</td><td>${ss.length ? ss.map(st => `<a class="lnk" href="#/infer/${esc(st.id)}">${st.n}</a>`).join('、') : '<span class="none">—</span>'}</td><td>${[...pgs, ...ws].length ? [...pgs, ...ws].map(p => `<a class="lnk" href="#/data/${esc(p.id)}">${esc(p.name)}</a>`).join('、') : '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `${rs.length}${tested ? `<span class="dim2">${tested} 有測試</span>` : ''}` : '<span class="none">—</span>'}</td><td class="nowrap">${nf}</td></tr>`; };
-const dataRows = () => { const main = MAIN.filter(d => DCLASS[d.id] === 'main'), other = MAIN.filter(d => DCLASS[d.id] !== 'main');
+const dataRow = d => { const kids = kidsOf(d), nst = ST.filter(st => touchesData(st, d)).length, pgs = pagesOfData(d).filter(p => p.kind !== 'widget'), ws = pagesOfData(d).filter(p => p.kind === 'widget'), rs = prinOfData(d).filter(p => ruleKind(p) === '業務邏輯'), tested = rs.filter(guardOf).length, nf = (d.fields || []).length + kids.reduce((s, k) => s + (k.fields || []).length, 0);
+  return `<tr class="orow" id="data-${esc(d.id)}" data-code="${esc(d.id)}"><td class="key">${esc(d.name)}</td><td class="lc">${lifeChain(d)}</td><td class="pgs">${[...pgs, ...ws].length ? [...pgs, ...ws].map(p => `<a class="lnk" href="#/data/${esc(p.id)}">${esc(p.name)}</a>`).join('、') : '<span class="none">—</span>'}</td><td class="nowrap">${nst || '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `${rs.length}${tested ? `<span class="dim2">${tested} 有測試</span>` : ''}` : '<span class="none">—</span>'}</td><td class="nowrap">${nf}</td></tr>`; };
+const dataRows = () => { if (MODS.length) return MODS.map(m => { const ds = MAIN.filter(d => modOf(d) === m); return ds.length ? modRow(m, 6) + '\n' + ds.map(dataRow).join('\n') : ''; }).filter(Boolean).join('\n');
+  const main = MAIN.filter(d => DCLASS[d.id] === 'main'), other = MAIN.filter(d => DCLASS[d.id] !== 'main');
   return [main.length ? secRow('主要資料', '', 6) + '\n' + main.map(dataRow).join('\n') : '', other.length ? secRow('其他資料', '', 6) + '\n' + other.map(dataRow).join('\n') : ''].filter(Boolean).join('\n'); };
 const dataView = `<section class="view fill" data-view="data" data-title="資料" hidden>
 <div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-dtab="list">資料</button><button type="button" role="tab" class="tab" data-dtab="rel">關係</button></div>
-${listCard('<th>資料</th><th>生命週期</th><th>功能</th><th>頁面</th><th>業務邏輯</th><th>欄位</th>', dataRows(), 6).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}
-${relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-pane="rel" hidden>')}
+${listCard('<th>資料</th><th>生命週期</th><th>頁面</th><th>功能</th><th>業務邏輯</th><th>欄位</th>', dataRows(), 6).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}
+${relPane()}
 </section>`;
 const pageView = `<section class="view" data-view="page" data-title="頁面" hidden>
 ${listCard('<th>狀態</th><th>頁面</th><th>做到哪</th><th>打開</th><th>程式</th>', byData(J.pages, p => dataById(p.data), pageRow, 5), 5)}
@@ -924,8 +1087,8 @@ for (const p of PERM_PAGES) { const d = dataById(p.data), host = p.kind === 'wid
 const permView = `<section class="view" data-view="perm" data-title="權限" hidden>
 <div class="card tbl"><table>
 <tr><th>頁面</th><th>動作</th>${J.roles.map((r, i) => `<th class="c" style="color:${roleColor(i)}">${esc(r.name)}</th>`).join('')}</tr>
-${(() => { const cntP = {}; permRows.forEach(r => { cntP[r.p.id] = (cntP[r.p.id] || 0) + 1; }); const sp = new Set(); let lastD = null; const NC = 2 + J.roles.length;
-  return DATA_ORDER.flatMap(d => permRows.filter(r => r.d === d)).map(r => { const fp = !sp.has(r.p.id); sp.add(r.p.id); const sec = r.d !== lastD ? `<tr class="mh"><td colspan="${NC}">${esc(r.d.name)}<code>${esc(r.d.id)}</code>${aboutRule(r.d, 'roles') ? `<span class="mhr">${ruleChip(aboutRule(r.d, 'roles').id)}<a class="ovlk" href="#/infer/${esc(aboutRule(r.d, 'roles').id)}">${esc(aboutRule(r.d, 'roles').text)}</a></span>` : ''}</td></tr>\n` : ''; lastD = r.d;
+${(() => { const cntP = {}; permRows.forEach(r => { cntP[r.p.id] = (cntP[r.p.id] || 0) + 1; }); const sp = new Set(); let lastD = null, lastM = null; const NC = 2 + J.roles.length;
+  return DATA_ORDER.flatMap(d => permRows.filter(r => r.d === d)).map(r => { const fp = !sp.has(r.p.id); sp.add(r.p.id); const m = r.d !== lastD ? modOf(r.d) : null, mr = m && m !== lastM ? modRow(m, NC) : ''; if (m) lastM = m; const sec = r.d !== lastD ? mr + `<tr class="mh"><td colspan="${NC}">${esc(r.d.name)}<code>${esc(r.d.id)}</code>${aboutRule(r.d, 'roles') ? `<span class="mhr">${ruleChip(aboutRule(r.d, 'roles').id)}<a class="ovlk" href="#/infer/${esc(aboutRule(r.d, 'roles').id)}">${esc(aboutRule(r.d, 'roles').text)}</a></span>` : ''}</td></tr>\n` : ''; lastD = r.d;
     return sec + `<tr>${fp ? `<td rowspan="${cntP[r.p.id]}" class="key">${esc(r.p.name)}</td>` : ''}<td>${esc(r.label)}</td>${J.roles.map(ro => `<td class="c">${r.roles.includes(ro.id) ? '✓' : ''}${r.scope && r.scope[ro.id] ? `<div class="scope">${esc(r.scope[ro.id])}</div>` : ''}</td>`).join('')}</tr>`; }).join('\n'); })()}
 </table></div>
 </section>`;
@@ -1017,7 +1180,7 @@ const iRow = r => `<tr class="qi st-${r.state}" data-code="${esc(r.code)}" data-
 <td class="c-ops">${askRow(r)}</td></tr>`;
 // 功能那一列：編號、狀態（它路徑上東西裡最差的）、功能、做什麼、底下各幾項、頁面、回答（做出來了的有錯誤／正確）
 const fnRow = (st, span) => { const rs = INF.filter(r => r.st === st && r.ans), k = fnState(st), d = featureData(st);
-  return `<tr class="qi st-${k}${span ? ' gfirst' : ''}" data-d="${esc(d.id)}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', featureText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
+  return `<tr class="qi st-${k}${span ? ' gfirst' : ''}" data-d="${esc(d.id)}" data-m="${esc((modOf(d) || {}).id || '')}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', featureText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
 <td class="c-no">${st.n}</td><td class="c-dat"><span>${esc(d.name)}</span></td><td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-say"><span class="qt" title="${esc(featureText(st))}">${esc(featureText(st))}</span></td><td class="c-stage">${stageTag(st)}</td>${['ask', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
 const ORPH = INF.filter(r => !r.st);
 const orphState = ORPH.some(r => r.state === 'ask') ? 'ask' : 'ok';
@@ -1027,7 +1190,7 @@ ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class=
 </template>` : '';
 const cntOf = (st, k) => INF.filter(r => r.st === st && r.ans && r.state === k).length;
 // 排法跟系統總覽一樣（ST 的順序）：同一種資料連在一起，第一列的資料格合併整組
-const iRows = ST.map((st, i) => { const d = featureData(st); if (i && featureData(ST[i - 1]) === d) return fnRow(st, 0); let n = 0; while (ST[i + n] && featureData(ST[i + n]) === d) n++; return fnRow(st, n); }).join('\n') + '\n' + orphRow;
+const iRows = ST.map((st, i) => { const d = featureData(st), m = MODS.length ? modOf(d) : null, mr = m && (!i || modOf(featureData(ST[i - 1])) !== m) ? `<tr class="qmod" data-m="${esc(m.id)}"><td colspan="7">${esc(m.name)}${m.owner ? `<small>負責：${esc(ownerName(m))}</small>` : ''}</td></tr>` : ''; return mr + (() => { if (i && featureData(ST[i - 1]) === d) return fnRow(st, 0); let n = 0; while (ST[i + n] && featureData(ST[i + n]) === d) n++; return fnRow(st, n); })(); }).join('\n') + '\n' + orphRow;
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
 <div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div></div>
@@ -1073,6 +1236,7 @@ a{color:inherit;text-decoration:none}
 aside{width:200px;transition:width .2s;flex:none;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border);background:var(--card)}
 .brand{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--border)}
 .brand i{width:28px;height:28px;border-radius:6px;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;font-size:13px;font-weight:700;font-style:normal;flex:none}
+.brand i.logo{width:36px;height:36px;margin:0 -4px;background:none;border-radius:0}.brand i.logo img{width:36px;height:36px;object-fit:contain}
 .brand b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{flex:1;display:flex;flex-direction:column;gap:2px;overflow:auto;padding:8px}
 nav .navg{display:flex;flex-direction:column;gap:2px}
@@ -1094,9 +1258,10 @@ nav a.navtop{padding:8px 12px;gap:12px}nav a.navtop svg{width:18px;height:18px;f
 .st{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:400;line-height:20px;white-space:nowrap;vertical-align:1px}.st.todo{background:var(--muted);color:var(--muted-foreground)}.st.built{background:#f7f1e3;color:var(--orange)}.st.done{background:#e9f2ed;color:var(--green)}td .st{margin-left:0}
 .musts .must{margin:0 0 8px}.musts .must:last-child{margin:0}.musts .must b{font-weight:500}.musts ul{margin:4px 0 0;padding:0;list-style:none}.musts li{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:13px;color:var(--muted-foreground)}.musts li .qst{flex:none}
 .who{display:grid;grid-template-columns:auto 1fr;gap:12px 24px;font-size:14px}.who b{font-weight:600;white-space:nowrap}.who ul{margin:0;padding:0;list-style:none}.who li{margin:0 0 4px}.who a:hover{text-decoration:underline;text-underline-offset:3px}
-table.features td.say{min-width:240px;font-weight:500}tr.orow{cursor:pointer}tr.orow:hover td{background:var(--nav-hover)}table.olist td.say{min-width:280px}
+table.features td.say{min-width:240px;font-weight:500}tr.orow{cursor:pointer}tr.orow:hover td{background:var(--nav-hover)}table.olist td.say{min-width:280px}table.olist td.lc{white-space:nowrap}table.olist td.pgs{min-width:140px}
 .dtabs{flex:none}.dtabs .tab{padding:10px 0;margin-right:28px}.dtabs .tab:first-child{padding-left:0}.view [data-pane][hidden]{display:none!important}nav a .ext{margin-left:4px;font-size:11px;color:var(--muted-foreground)}.ds small.dim2{display:block;margin:2px 0 0;font-size:13px;font-weight:400}
-.life{padding:14px 0;border-top:1px solid var(--border)}.life h5{margin:12px 0 6px;font-size:12px;font-weight:600;color:var(--muted-foreground)}.lifel{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}.lifel b{font-weight:600}.lifel small.dim2,.lifefn small.dim2{margin-left:8px}.lifeg{margin:18px 0 0;font-size:12px;font-weight:600;color:var(--muted-foreground)}.lifeg:first-of-type{margin-top:0}.musts .happened{margin:2px 0 0;font-size:13px;color:var(--muted-foreground)}.sidel small.dim2{display:block}.fask{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-foreground)}.fask[hidden]{display:none}.pst{font-size:13px}.ps-todo{color:var(--muted-foreground)}.ps-ui{color:var(--orange)}.ps-done{color:var(--foreground)}.life:first-of-type{border-top:0;padding-top:4px}.life h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:0 0 6px;font-size:15px}.life h4 .lnk{font-weight:600}.lifest{font-size:12px;font-weight:400;color:var(--muted-foreground)}.life p{margin:0 0 8px;font-size:14px;line-height:1.7}ul.lifefn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}ul.lifefn li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}ul.lifefn .sn{font-style:normal;min-width:20px;color:var(--muted-foreground);font-size:12px}.side2{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media (max-width:767px){.side2{grid-template-columns:1fr}}ul.sidel{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}ul.sidel>li>ul.lifefn{margin-top:6px}col.c-pg2{width:190px}col.c-act2{width:220px}col.c-fld{width:120px}col.c-typ{width:64px}col.c-ck{width:44px}col.c-rng{width:84px}col.c-code2{width:120px}col.c-stn{width:110px}col.c-pg2{width:150px}col.c-who{width:120px}td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}tr.mh td{background:var(--muted);font-size:13px;font-weight:600;color:var(--foreground);padding:6px 12px}.sub{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--muted-foreground)}a.hot{display:block;margin-top:4px;font-size:12px;font-weight:400;color:var(--orange);text-decoration:underline;text-underline-offset:3px}
+.life{padding:14px 0;border-top:1px solid var(--border)}.life h5{margin:12px 0 6px;font-size:12px;font-weight:600;color:var(--muted-foreground)}.lifel{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}.lifel b{font-weight:600}.lifel small.dim2,.lifefn small.dim2{margin-left:8px}.lifeg{margin:18px 0 0;font-size:12px;font-weight:600;color:var(--muted-foreground)}.lifeg:first-of-type{margin-top:0}.musts .happened{margin:2px 0 0;font-size:13px;color:var(--muted-foreground)}.sidel small.dim2{display:block}.fask{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-foreground)}.fask[hidden]{display:none}.pst{font-size:13px}.ps-todo{color:var(--muted-foreground)}.ps-ui{color:var(--orange)}.ps-done{color:var(--foreground)}.life:first-of-type{border-top:0;padding-top:4px}.life h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:0 0 6px;font-size:15px}.life h4 .lnk{font-weight:600}.lifest{font-size:12px;font-weight:400;color:var(--muted-foreground)}.life p{margin:0 0 8px;font-size:14px;line-height:1.7}ul.lifefn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}ul.lifefn li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}ul.lifefn .sn{font-style:normal;min-width:20px;color:var(--muted-foreground);font-size:12px}.side2{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media (max-width:767px){.side2{grid-template-columns:1fr}}ul.sidel{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}ul.sidel>li>ul.lifefn{margin-top:6px}col.c-pg2{width:190px}col.c-act2{width:220px}col.c-fld{width:120px}col.c-typ{width:64px}col.c-ck{width:44px}col.c-rng{width:84px}col.c-code2{width:120px}col.c-stn{width:110px}col.c-pg2{width:150px}col.c-who{width:120px}td.c-no{font-size:13px;color:var(--muted-foreground);white-space:nowrap}tr.mh td{background:var(--muted);font-size:13px;font-weight:600;color:var(--foreground);padding:6px 12px}
+tr.mh.mod td,tr.qmod td{background:var(--card);border-top:2px solid var(--foreground);font-size:15px;font-weight:700;padding:14px 12px 8px}tr.mh.mod td small,tr.qmod td small{margin-left:10px;font-size:12px;font-weight:400;color:var(--muted-foreground)}.sub{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--muted-foreground)}a.hot{display:block;margin-top:4px;font-size:12px;font-weight:400;color:var(--orange);text-decoration:underline;text-underline-offset:3px}
 .th a:hover{text-decoration:underline;text-underline-offset:3px}.tcon{margin:-4px 0 0;padding:0 2px;font-size:13px;color:var(--muted-foreground)}
 details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color:var(--gray)}ul.rl{margin:6px 0 0;padding-left:18px;font-size:13px;white-space:normal;min-width:320px}ul.rl li{margin:2px 0}ul.rl a:hover{text-decoration:underline;text-underline-offset:3px}
 .cp{white-space:nowrap;padding:2px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);font:inherit;font-size:12px;color:var(--foreground);cursor:pointer}.cp:hover{background:var(--muted)}
@@ -1112,6 +1277,9 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .ovbox>h3,.ovdc>header{height:auto;justify-content:flex-start;margin:0;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--table-head);font-size:14px;font-weight:600;display:flex;align-items:baseline;gap:8px}
 .ovbox>h3 small,.ovdc>header small{font-size:12px;font-weight:400;color:var(--muted-foreground)}
 .ovbody{padding:14px 16px}
+.otw{overflow-x:auto}.otw>table{min-width:720px}col.c-oab{width:24%}.ovbox>h3 .oqsel{margin-left:auto}.ocard td small.ofor{display:block;margin-top:2px;font-size:12px;color:var(--muted-foreground)}a.oab{display:block;font-size:13px;line-height:1.6}
+.ovscroll{max-height:min(560px,70vh);overflow:auto}.ocard .otabs{margin:0 var(--spacing-card) 16px;overflow-x:auto;scrollbar-width:none}.ocard .otabs .tab{font-size:14px;padding:12px 16px 10px}.ocard .otabs .pill{margin-left:2px}.ocard>.ovscroll{margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg)}.ocard>h3{margin-bottom:4px}.osum[hidden]{display:none}.view.fill>.ovwrap{flex:1;min-height:0}.ovwrap>.card{flex:none}.ovwrap>.ocard{flex:0 1 auto;display:flex;flex-direction:column}.vnotes{margin:0 var(--spacing-card) var(--spacing-card);font-size:14px}.vnotes p{margin:0 0 4px}.vnotes b{font-weight:600;margin-right:12px}.ovwrap>.ocard>*{flex:none}.ovwrap>.ocard>.ovscroll{flex:0 1 auto;min-height:min(240px,var(--tbh,240px));max-height:none}@media (max-width:767px){.ovwrap>.ocard>.ovscroll{max-height:70vh}}col.c-vmod{width:180px}col.c-vown{width:120px}col.c-vok{width:200px}col.c-vneed{width:90px}table.vfirst{table-layout:fixed}.vfirst td{vertical-align:top;text-align:left!important}.vfirst td.z{color:var(--muted-foreground)}.mprog{display:flex;align-items:center;gap:4px;line-height:1;font-variant-numeric:tabular-nums}.mprog b{font-weight:600}.mpbar{flex:none;display:block;width:80px;height:6px;border-radius:3px;background:var(--muted);overflow:hidden;margin-right:6px}.mpbar i{display:block;height:100%;background:var(--nav-active-foreground)}.ocard .ovscroll table{min-width:680px}.ocard tbody>tr.mod:first-child td{border-top:0;padding-top:10px}.osum{margin:0 var(--spacing-card) 12px;display:flex;flex-wrap:wrap;gap:6px 24px;font-size:13.5px;color:var(--muted-foreground)}.osum b{color:var(--foreground);font-weight:600}.oempty{margin:0 var(--spacing-card) var(--spacing-card);font-size:14px;color:var(--muted-foreground)}.vtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px var(--spacing-card) 14px}.vtop .vline{margin:0}.vtop .vcopy{margin-left:auto}col.c-vwho{width:88px}col.c-vst{width:120px}col.c-vchg{width:32%}col.c-vcs{width:150px}.ocard .c-ops{white-space:nowrap}.ocard .c-ops .dim2{margin-right:8px}.ocard .otabs .tab{padding-left:12px;padding-right:12px}.ovscroll.split{display:flex;flex-direction:column;overflow:hidden}
+.oqsel{appearance:none;-webkit-appearance:none;height:30px;padding:0 30px 0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/14px;font:inherit;font-size:13px;font-weight:400;color:var(--foreground);cursor:pointer}.oqsel:focus-visible{outline:2px solid var(--primary);outline-offset:1px}col.c-ask{width:96px}col.c-ocp{width:112px}
 .ovsec{margin:12px 0 0;font-size:16px;font-weight:600;display:flex;align-items:baseline;gap:10px}.ovsec small{font-size:12px;font-weight:400;color:var(--muted-foreground)}
 .ovlk{color:inherit;text-decoration:none}.ovlk:hover{text-decoration:underline;text-underline-offset:3px}
 .ovtag{font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);white-space:nowrap}
@@ -1142,12 +1310,12 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .cases{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.case{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.crev{margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:12px;font-weight:600;white-space:nowrap}.caseh{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--table-head);border-bottom:1px solid var(--border)}.caseno{min-width:20px;font-size:12px;color:var(--muted-foreground)}.cst{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);white-space:nowrap}.cst-pass{background:#e6f2ec;color:var(--green)}.cst-fail{background:#f6e7e5;color:var(--destructive)}.case .idl{margin:0;padding:10px 12px;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:13px}.case .idl dt{color:var(--muted-foreground)}.case .idl dd{margin:0}.steps{margin:0;padding-left:18px}
 .relnow{margin-top:10px;border:1px solid var(--border);border-radius:var(--r-lg)}
 .ovbody h5{margin:18px 0 8px;font-size:13px;font-weight:600}
-.vline{margin:0 0 14px;display:flex;align-items:baseline;gap:12px;font-size:15px}.vline b{font-size:18px;font-weight:700}.vline span{font-weight:600}.vline small{font-size:13px;color:var(--muted-foreground)}
+.vline{margin:0 0 14px;display:flex;align-items:baseline;gap:0;font-size:15px}.vline span,.vline small{margin-left:12px}.vline b{font-size:18px;font-weight:700}.vline span{font-weight:600}.vline small{font-size:13px;color:var(--muted-foreground)}
 .vstat{margin:0 0 12px;font-size:14px}.vstat b{font-size:16px}
 .vgo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.vgo .ib{margin-left:auto}
 .vhint{margin:0;padding:8px 14px;border-radius:var(--r-md);font-size:14px;font-weight:600}.vhint small{margin-left:10px;font-size:13px;font-weight:400;color:var(--muted-foreground)}.vhint-need{background:var(--muted);color:var(--foreground)}.vhint-ok{background:#e6f2ec;color:var(--green)}
 .vtw{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}.vchg{border:0;min-width:0}.vchg tr:last-child td{border-bottom:0}.vchg td{font-size:13.5px}.vchg td:last-child{border-right:0;color:var(--muted-foreground)}col.c-vwhat{width:240px}col.c-vpg{width:200px}col.c-vsc{width:260px}.vul{margin:0;padding-left:16px}.vul li{margin:0 0 2px}.vchg td{color:var(--foreground)!important;vertical-align:top!important}
-.ovst{font-size:13px}.ovst-no{color:var(--muted-foreground);font-weight:600}.ovst-hold{color:#a3a9b2}
+.ovst{font-size:13px}.ovst-no{color:var(--muted-foreground);font-weight:600}.ovst-hold{color:#a3a9b2}.ovst-todo,.ovst-noback{color:#a3a9b2}
 .fseg[hidden]{display:none!important}.fcheck{padding:14px 16px}.fcheck>.idl{margin:0 0 14px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px;line-height:1.65}.fcheck>.idl dt{color:var(--muted-foreground);white-space:nowrap}.fcheck>.idl dd{margin:0}
 .lifegrid{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 16px}.lifegrid .ovlife{border-bottom:0}
 .ovgrid .ovcols{grid-template-columns:1fr}.ovgrid .ovcol+.ovcol{border-left:0;border-top:1px solid var(--border)}
@@ -1208,11 +1376,11 @@ main{flex:1;min-width:0;overflow:auto;padding:28px;background:var(--background);
 .tbl td .stk{position:sticky;top:calc(var(--thh, 40px) + 9px)}
 .view.fill>.relwrap{height:auto}.view.fill>.relwrap:not(.dim){flex:1;min-height:0}
 .view.fill>.card.blk{flex:none}.view.fill>.card.pgcard{flex:none;margin-bottom:16px}
-.pg2{display:grid;grid-template-columns:1fr 1fr}.pg2>.pg{padding:18px 24px}.pg2>.pg+.pg{border-left:1px solid var(--border)}
+.pgone>.pg{padding:18px 24px}.pg2{display:grid;grid-template-columns:1fr 1fr}.pg2>.pg{padding:18px 24px}.pg2>.pg+.pg{border-left:1px solid var(--border)}
 .pg1{margin:0 0 16px;padding:0 0 16px;border-bottom:1px solid var(--border)}
 .pgh{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}.pgt{font-size:13px;font-weight:600;color:var(--muted-foreground)}.pgn b{font-size:26px;font-weight:700;line-height:1}.pgs{margin-left:6px;font-size:13px;color:var(--muted-foreground)}.pgp{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted-foreground)}
 .pbar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--muted)}.pseg{display:block;height:100%}.pseg+.pseg{box-shadow:-1px 0 0 var(--card)}
-.pseg-ok,.pseg-okc{background:var(--ok)}.pseg-need{background:#a3a9b2}.pseg-ui{background:#c9ced6}.pseg-hold{background:#e1e4e9}.pseg-ai{background:#d9824a}.pseg-ask{background:#d9a514}
+.pseg-ok,.pseg-okc{background:var(--ok)}.pseg-need{background:#a3a9b2}.pseg-ui{background:#c9ced6}.pseg-todo{background:#dfe3e8}.pseg-noback{background:#d3d8df}.pseg-hold{background:#eceef1}.pseg-ai{background:#d9824a}.pseg-ask{background:#d9a514}
 .pgleg{display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 0 0;font-size:13px}.pgi{display:inline-flex;align-items:center;gap:7px}.pgi b{font-weight:700}.pgi.dim{color:var(--muted-foreground)}.pdot{width:10px;height:10px;border-radius:50%;flex:none}
 @media (max-width:900px){.pg2{grid-template-columns:1fr}.pg2>.pg+.pg{border-left:0;border-top:1px solid var(--border)}}
 .view{width:100%}
@@ -1225,6 +1393,8 @@ main{flex:1;min-width:0;overflow:auto;padding:28px;background:var(--background);
 .relwrap{position:relative;height:calc(100vh - 110px);border:1px solid var(--border);border-radius:var(--r-lg);background:#fff;box-shadow:var(--shadow-sm);overflow:hidden}
 svg.relsvg{width:100%;height:100%;display:block;cursor:grab;user-select:none}svg.relsvg.drag{cursor:grabbing}
 .relwrap.dim{display:none}
+.view.fill>.relbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}.relbox[hidden]{display:none!important}.relbox>.relwrap{flex:1;min-height:0;height:auto}.relbox>.relwrap[hidden]{display:none}
+.mchips{flex:none;display:flex;flex-wrap:wrap;gap:6px}.mchips a{padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:13px;color:var(--foreground);text-decoration:none}.mchips a:hover{background:var(--nav-hover)}.mchips a.on{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
 svg.relsvg .bx{cursor:pointer}
 svg.relsvg[data-small="0"] .el{display:none}
 svg.relsvg.focus .bx,svg.relsvg.focus .cl{opacity:.18}svg.relsvg.focus .ed{opacity:.06}
@@ -1431,7 +1601,7 @@ const helpView = `<section class="view" data-view="help" data-title="方法" hid
 <article class="card hpcard hp-lead"><h4>人做的事</h4><ul>
 <li><b>決定</b>要哪些功能、關鍵的業務邏輯怎麼定、哪天上線。</li>
 <li><b>驗收</b>照案例在本機走一遍，一步一回「對」或「不對：哪裡不對」。</li>
-<li><b>看進度</b>首頁看推論、驗收、版本。細節問 AI。</li></ul></article>
+<li><b>看進度</b>「版本」看下一版還差幾條驗收，「決策」看還有什麼要決定。細節問 AI。</li></ul></article>
 <article class="card hpcard hp-lead"><h4>Claude Code／Codex 做的事</h4><ul>
 <li><b>改系統架構</b>人講的照寫。人沒講的先推論、標出來，重要的拿來問。</li>
 <li><b>寫程式</b>每條業務邏輯一個同名測試，每次改完全部跑一遍。</li>
@@ -1479,6 +1649,7 @@ ${hpCard('紅線', `<ul class="hp-lines">
 `;
 
 const ICON = {
+  tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
   help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>',
   overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
@@ -1493,8 +1664,8 @@ const ICON = {
   releases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>'
 };
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
-// 選單六項，一層：進度看推論、驗收、版本的數字（還有幾項要決定、幾條已驗收、能不能上線）；功能看規格（業務邏輯、權限、工程做法收在功能對話框，2026-10-13 拿掉規則頁）；資料看結構；頁面、權限各管各的（2026-10-12 使用者定）
-const NAV = [['mod', '進度', 'progress'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['help', '方法', 'help']];
+// 選單七項，一層：版本（首頁）看線上哪一版、下一版有什麼、還差幾條驗收、能不能上線；決策看還有什麼要決定（推論、待決定）（2026-10-15 進度拆成這兩頁）；功能看規格（業務邏輯、權限、工程做法收在功能對話框，2026-10-13 拿掉規則頁）；資料看結構；頁面、權限各管各的（2026-10-12 使用者定）
+const NAV = [['ver', '版本', 'tag'], ['mod', '決策', 'todo'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['help', '方法', 'help']];
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
 const html = `<!doctype html>
@@ -1506,7 +1677,7 @@ const html = `<!doctype html>
 <!-- 由 build.cjs 從 系統架構.json 產生；正本是 json，不手改這個檔 -->
 <div class="shell">
 <aside>
-  <a class="brand" href="#/mod"><i>架</i><b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
+  <a class="brand" href="#/ver">${LOGO ? `<i class="logo"><img src="${LOGO}" alt=""></i>` : '<i>架</i>'}<b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
   <nav>
 ${NAV.map(([id, name, icon]) => `    <a class="navtop" href="#/${id}" data-nav="${id}">${ICON[icon]}<span>${name}</span>${id === 'infer' && WAITF ? `<span class="nb hot">${WAITF}</span>` : ''}</a>`).join('\n')}
   </nav>
@@ -1525,6 +1696,7 @@ ${inferView}
 ${helpView}
 ${J.data.map(dataDialog).join('\n')}
 ${J.pages.map(pageDialog).join('\n')}
+${openDlgs()}
 
   </main>
 </div>
@@ -1535,20 +1707,21 @@ ${J.pages.map(pageDialog).join('\n')}
   const views=[...document.querySelectorAll('.view[data-view]')], navs=[...document.querySelectorAll('nav a')], main=document.querySelector('main');
   const ptitle=document.getElementById('ptitle');
   // 舊網址：模組頁併進意圖、關係和流程併進資料、推論管理舊的頁籤
-  const ALIAS={releases:'mod',mods:'mod',rel:'data',flow:'data',todo:'infer',try:'infer','todo-rest':'infer','todo-done':'infer',eng:'infer',feature:'infer'};
+  const ALIAS={releases:'ver',mods:'mod',rel:'data',flow:'data',todo:'infer',try:'infer','todo-rest':'infer','todo-done':'infer',eng:'infer',feature:'infer'};
   document.querySelectorAll('nav .navh').forEach(b=>b.addEventListener('click',()=>b.parentNode.classList.toggle('open')));
   let route=function(){
-    let p=(location.hash.replace(/^#\\/?/,'')||'mod').split('/');
+    let p=(location.hash.replace(/^#\\/?/,'')||'ver').split('/');
     const relHash=p[0]==='rel'||(p[0]==='data'&&p[1]==='rel');
     if(ALIAS[p[0]]) p[0]=ALIAS[p[0]];
     // 功能和原則沒有自己的對話框：帶程式名就到帳本那一列（功能＝篩那個功能）
     if(p[0]==='rule'){ const c=(p[1]||'').replace(/^rule-/,''); history.replaceState(null,'','#/infer'+(c?'/'+c:'')); p=['infer',c]; }
     if(p[0]==='infer'&&p[1]) p[1]=p[1].replace(/^feature-/,'');
+    const relMod=p[0]==='data'&&relHash?(p[2]||'all'):'';
     if(p[0]==='data'&&relHash) p[1]='';   // #/data 表、#/data/rel 圖；帶程式名的網址（#/data/quote）開那種資料的對話框
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
     ptitle.textContent=v.dataset.title||'';
     views.forEach(x=>x.hidden=x!==v);
-    if(v.dataset.view==='data'){ const k=relHash?'rel':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-dtab]').forEach(b=>b.classList.toggle('on',b.dataset.dtab===k)); }
+    if(v.dataset.view==='data'){ const k=relHash?'rel':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-dtab]').forEach(b=>b.classList.toggle('on',b.dataset.dtab===k)); if(relMod){ v.querySelectorAll('.relbox>.relwrap').forEach(w=>w.hidden=w.dataset.mp!==relMod); v.querySelectorAll('[data-mc]').forEach(a=>a.classList.toggle('on',a.dataset.mc===relMod)); } }
     if(v.dataset.view==='infer'){ if(window.inferRoute) window.inferRoute(p[1],p[2]); } else if(window.openByCode) window.openByCode(p[1],p[2]);
     navs.forEach(a=>a.classList.toggle('on',a.dataset.nav===v.dataset.view));
     document.querySelectorAll('nav .navg').forEach(g=>{const on=!!g.querySelector('a.on'); g.classList.toggle('has-on',on); if(on) g.classList.add('open');});
@@ -1560,7 +1733,7 @@ ${J.pages.map(pageDialog).join('\n')}
   document.querySelectorAll('.relwrap').forEach(wrap=>{
     const svg=wrap.querySelector('svg.relsvg'); const W=+svg.dataset.w, H=+svg.dataset.h; let vb=null;
     const set=()=>svg.setAttribute('viewBox',vb.join(' '));
-    const fit=()=>{const r=svg.getBoundingClientRect(); if(!r.width) return false; const pad=30, side=330, aw=Math.max(200,r.width-side), s=Math.max((W+pad*2)/aw,(H+pad*2)/r.height,0.6); vb=[-pad,-pad,r.width*s,r.height*s]; set(); return true;};
+    const fit=()=>{const r=svg.getBoundingClientRect(); if(!r.width) return false; const pad=30, side=wrap.dataset.mp==='all'?0:330, aw=Math.max(200,r.width-side), s=Math.max((W+pad*2)/aw,(H+pad*2)/r.height,0.6); vb=[-pad,-pad,r.width*s,r.height*s]; set(); return true;};
     const zoomAt=(k,cx,cy)=>{const r=svg.getBoundingClientRect(); const px=vb[0]+(cx-r.left)/r.width*vb[2], py=vb[1]+(cy-r.top)/r.height*vb[3]; vb=[px-(px-vb[0])*k,py-(py-vb[1])*k,vb[2]*k,vb[3]*k]; set();};
     svg.addEventListener('wheel',e=>{e.preventDefault(); if(!vb&&!fit())return; zoomAt(e.deltaY>0?1.12:1/1.12,e.clientX,e.clientY);},{passive:false});
     let drag=null, moved=false;
@@ -1579,7 +1752,8 @@ ${J.pages.map(pageDialog).join('\n')}
       svg.querySelectorAll('.bx').forEach(x=>{if(nb.has(x.dataset.id))x.classList.add('on'); if(x.dataset.id===id)x.classList.add('sel');});
     }
     svg.addEventListener('click',e=>{if(moved)return; const b=e.target.closest('.bx'); focus(b?b.dataset.id:null);});
-    panel.addEventListener('click',e=>{const a=e.target.closest('[data-go]'); if(!a)return; const id=a.dataset.go; if(svg.querySelector('.bx[data-id="'+id+'"]')) focus(id); else location.hash='#/data/d-row-'+id;});
+    if(wrap.dataset.mp==='all') svg.addEventListener('dblclick',e=>{const b=e.target.closest('.bx'); if(b) location.hash='#/data/rel/'+b.dataset.id;});
+    panel.addEventListener('click',e=>{const mo=e.target.closest('[data-mod]'); if(mo){location.hash='#/data/rel/'+mo.dataset.mod; return;} const a=e.target.closest('[data-go]'); if(!a)return; const id=a.dataset.go; if(svg.querySelector('.bx[data-id="'+id+'"]')) focus(id); else location.hash='#/data/d-row-'+id;});
     relInits.push(()=>{ if(!wrap.classList.contains('dim') && !vb) requestAnimationFrame(fit); });
   });
   window.relFit=()=>relInits.forEach(f=>f());
@@ -1588,17 +1762,20 @@ ${J.pages.map(pageDialog).join('\n')}
   const setThh=()=>document.querySelectorAll('.view:not([hidden]) .tbl').forEach(t=>{const th=t.querySelector('th'); if(th&&th.offsetHeight)t.style.setProperty('--thh',th.offsetHeight+'px');});
   { const r2=route; route=function(){r2(); requestAnimationFrame(setThh);}; }
   // 框裡自己捲的表：表頭、表身拆成兩張表，共用欄寬；捲軸只在表身，表頭留一樣寬的空位，橫向跟著表身捲（照 top-admin 的表格）
-  const splitHead=w=>{ if(w.dataset.split||!w.offsetWidth) return; const t=w.querySelector('table'); if(!t||!t.classList.contains('dtbl')) return;
+  const splitHead=w=>{ if(w.dataset.split||!w.offsetWidth) return; const t=w.querySelector('table'); if(!t||!(t.classList.contains('dtbl')||t.classList.contains('olist'))) return;
     const hr=t.tHead&&t.tHead.rows.length?t.tHead.rows[0]:[...t.rows].find(r=>r.querySelector('th')); if(!hr) return;
     let cg=t.querySelector('colgroup');
     if(!cg){ const ws=[...hr.cells].map(c=>c.getBoundingClientRect().width), tot=ws.reduce((a,b)=>a+b,0)||1; cg=document.createElement('colgroup'); ws.forEach(x=>{const c=document.createElement('col'); c.style.width=(x/tot*100)+'%'; cg.appendChild(c);}); t.insertBefore(cg,t.firstChild); Object.assign(t.style,{tableLayout:'fixed',width:'100%',minWidth:Math.round(tot)+'px'}); }
     const ht=document.createElement('table'); ht.className=t.className; ht.style.cssText=t.style.cssText; ht.appendChild(cg.cloneNode(true)); const hd=document.createElement('thead'); hd.appendChild(hr); ht.appendChild(hd); if(t.tHead&&!t.tHead.rows.length) t.tHead.remove();
     const hw=document.createElement('div'), bw=document.createElement('div'); hw.className='thw'; bw.className='tbw'; hw.appendChild(ht); while(w.firstChild) bw.appendChild(w.firstChild); w.append(hw,bw); w.classList.add('split'); w.dataset.split='1'; bw.style.setProperty('--thh','0px');
-    bw.addEventListener('scroll',()=>{hw.scrollLeft=bw.scrollLeft;}); };
+    bw.addEventListener('scroll',()=>{hw.scrollLeft=bw.scrollLeft;}); tbh(w); };
+  const tbh=w=>{ const h=w.querySelector('.thw'), b=w.querySelector('.tbw'); if(h&&b) w.style.setProperty('--tbh',(h.offsetHeight+b.firstElementChild.offsetHeight+2)+'px'); };
   window.ovSplit=splitHead;
   // 換頁時直接拆看得到的表；之後才出現的（頁籤切過去）等它有寬度再拆
-  { const r3=route; route=function(){r3(); document.querySelectorAll('.view:not([hidden]) .qtw, .view.fill:not([hidden])>.tbl').forEach(splitHead);}; }
-  { const ro=new ResizeObserver(es=>es.forEach(e=>{ if(e.contentRect.width) splitHead(e.target); })); document.querySelectorAll('.qtw, .view.fill>.tbl').forEach(w=>ro.observe(w)); }
+  { const r3=route; route=function(){r3(); document.querySelectorAll('.view:not([hidden]) .qtw, .view.fill:not([hidden])>.tbl, .view:not([hidden]) .ovscroll').forEach(splitHead);}; }
+  { const ro=new ResizeObserver(es=>es.forEach(e=>{ if(e.contentRect.width) splitHead(e.target); })); document.querySelectorAll('.qtw, .view.fill>.tbl, .ovscroll').forEach(w=>ro.observe(w)); }
+  // 照模組分頁籤的卡（待決定、下一版）：只看一塊
+  document.querySelectorAll('.ocard .otabs').forEach(tb=>{ const card=tb.closest('.ocard'); tb.addEventListener('click',e=>{ const b=e.target.closest('[data-om]'); if(!b) return; const v=b.dataset.om; tb.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b)); card.querySelectorAll('tr[data-m]').forEach(tr=>tr.hidden=!!v&&(tr.dataset.m!==v||tr.classList.contains('mod'))); card.querySelectorAll('.osum').forEach(p=>p.hidden=p.dataset.sm!==v); const sw=card.querySelector('.ovscroll.split'); if(sw) tbh(sw); const sc=card.querySelector('.tbw'); if(sc) sc.scrollTop=0; }); });
   // 跳過來的那一列會反白；點其他地方就清掉（點同一個連結再亮一次）
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#/"]');
@@ -1624,7 +1801,7 @@ ${J.pages.map(pageDialog).join('\n')}
     // 表上永遠是全部功能，照裡面沒確定的項數排；只有搜尋（功能和它底下的東西都搜）
     // 同一種資料只有第一個看得到的列顯示資料名（不合併儲存格，橫線、滑過才不會斷）
     function regroup(){ const seen=new Set(); rows.forEach(tr=>{ const k=tr.dataset.d; const f=!tr.hidden&&!seen.has(k); if(!tr.hidden) seen.add(k); tr.classList.toggle('gfirst',f); }); }
-    function filter(){ const q=(search.value||'').trim().toLowerCase(); let n=0; rows.forEach(tr=>{ const ok=!q||tr.dataset.q.indexOf(q)>=0; tr.hidden=!ok; if(ok)n++; }); qempty.hidden=!!n; regroup(); }
+    function filter(){ const q=(search.value||'').trim().toLowerCase(); let n=0; rows.forEach(tr=>{ const ok=!q||tr.dataset.q.indexOf(q)>=0; tr.hidden=!ok; if(ok)n++; }); qempty.hidden=!!n; qcard.querySelectorAll('tr.qmod').forEach(m=>{ m.hidden=!rows.some(tr=>!tr.hidden&&tr.dataset.m===m.dataset.m); }); regroup(); }
     search.addEventListener('input',filter);
     // 對話框（照 top-admin：標題固定、中間捲、底下鈕）：一項的、功能的、資料的、頁的，都用程式名開
     const onInfer=()=>!root.hidden;
@@ -1683,7 +1860,7 @@ const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0
 fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
 console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
-console.log(`線上：${LIVE ? LIVE.name + ' ' + LIVE.date : '還沒上線過'}${LIVE ? `；上線之後改了 ${CHANGED.length} 條功能` : ''}；${UNVER.length ? `要上線，還有 ${UNVER.length} 條待驗收` : '都已驗收，可以上線'}${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
+console.log(`線上：${LIVE ? LIVE.name + ' ' + LIVE.date : 'v0'}${LIVE ? `；上線之後改了 ${CHANGED.length} 條功能` : ''}；已驗收 ${ST.filter(st => !st.hold && chkOf(st).k === 'ok').length} / ${ST.length} 條${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好、驗收，或拿掉`));
 // 頁對到程式：路由載入、沒寫頁 id 的檔（code.skip 的骨架不用寫）；程式一個標記都還沒有，就提醒從哪裡開始
 if (APP && !MARKED) console.log(`提醒：程式還沒標記。頁的程式開頭寫「系統架構・頁面 <id>」、後端和 api 照功能分區段，才對得到頁和程式、算得出改了程式要重驗哪幾條功能`);
@@ -1691,4 +1868,16 @@ if (APP && MARKED) { const miss = APP.views.filter(v => !v.ids.length).map(v => 
 // 狀態名是階段：兩到四個字、不帶「了」。超過或帶了就提醒（不擋，名字要人定）
 { const bad = J.data.flatMap(d => (d.states || []).filter(o => [...o.text].length > 4 || /了/.test(o.text)).map(o => `${d.name}「${o.text}」`)); if (bad.length) console.log(`提醒：這些狀態名不像階段，問人這一行叫什麼：${bad.join('、')}`); }
 // 系統總覽的上限：一套簡易後台二到五種主要資料。超過就提醒：先問是不是該切成兩套系統（功能條數不設上限）
-if (nCls('main') > 5) console.log(`提醒：主要資料 ${nCls('main')} 種，系統總覽講不完；問人是不是該切成兩套系統`);
+if (!MODS.length && nCls('main') > 5) console.log(`提醒：主要資料 ${nCls('main')} 種，一張表、一張圖讀不完：分模組（modules），一種資料歸給決定它業務邏輯的那群人；不共用資料、不共用人的才切成兩套系統`);
+// 人寫的規則文件（json 的 docs：相對專案根的檔或資料夾）：每一份都要有業務邏輯的 basis 引用到它；引用太少的列出來（一條平均管超過 25 行）。
+//   系統架構要當 AI 助理回答員工問題的依據，手冊上的規則漏寫，助理就答不出來
+if (J.docs && ROOT) { const files = []; const walkD = f => { const a = path.join(ROOT, f); if (!fs.existsSync(a)) return console.log(`提醒：docs 寫的 ${f} 找不到`); if (fs.statSync(a).isDirectory()) fs.readdirSync(a).filter(x => !x.startsWith('.')).forEach(x => walkD(path.posix.join(f, x))); else if (/\.md$/.test(f) && !/(^|\/)(_index|index|README)\.md$/i.test(f)) files.push(f); };
+  J.docs.forEach(walkD);
+  const cites = f => (J.principles || []).filter(p => (Array.isArray(p.basis) ? p.basis : p.basis ? [p.basis] : []).some(b => String(b).includes(path.posix.basename(f)))).length;
+  const thin = files.map(f => ({ f, n: cites(f), lines: fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').filter(l => l.trim()).length })).filter(x => !x.n || x.lines / x.n > 25);
+  if (thin.length) console.log(`提醒：這些人寫的文件引用它的業務邏輯太少，規則可能沒寫進來：\n  ${thin.map(x => `${x.f}（${x.lines} 行，${x.n} 條）`).join('\n  ')}`); }
+// 模組裡的資料跟同一塊的其他資料完全沒有引用：漏寫了引用，或它不屬於這一塊
+MODS.forEach(m => { const ds = J.data.filter(d => modOf(d) === m && !parentOf(d)); if (ds.length < 2) return; const ids = new Set(ds.map(d => d.id)), linked = new Set();
+  ds.forEach(d => [...(d.refs || []).map(r => r.to), ...(d.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => { const tp = dataById(t), top = tp && parentOf(tp) ? parentOf(tp).id : t; if (ids.has(top) && top !== d.id) { linked.add(d.id); linked.add(top); } }));
+  J.data.filter(k => parentOf(k) && ids.has(parentOf(k).id)).forEach(k => [...(k.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => { if (ids.has(t) && t !== parentOf(k).id) { linked.add(parentOf(k).id); linked.add(t); } }));
+  const lone = ds.filter(d => !linked.has(d.id)); if (lone.length) console.log(`提醒：模組「${m.name}」裡這幾種資料跟同一塊的其他資料沒有引用：${lone.map(d => d.name).join('、')}（漏寫了引用，或它不屬於這一塊）`); });
