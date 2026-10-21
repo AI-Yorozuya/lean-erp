@@ -70,7 +70,7 @@ INSTALLED_APPS = [
     'apps.health',
     'apps.accounts',   # 使用者：登入／登出／我是誰
     'apps.progress',   # 背景任務：worker 在背景跑、前端輪詢看進度
-    'apps.staff',      # 員工：名字、角色、在職（系統架構・模組 mod_staff）
+    'apps.staff',      # 員工：名字、角色、在職（系統架構・資料 employee）
 ]
 
 # 自訂 User（帳號／密碼雜湊／顯示名稱）——起手就換，事後換是 Django 最痛的手術。

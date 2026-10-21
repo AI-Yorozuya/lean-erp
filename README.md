@@ -20,7 +20,7 @@ infra/              本機 docker compose、正式環境 compose + Caddy、Terra
 **骨架裡有的**
 
 - 登入：session 認證，每個動作都記得到誰在操作；預設帳號 `admin / admin1234`（管理員，只在本機 DEBUG 灌）
-- 員工：老闆維護員工名單和角色（老闆、業務、會計），每個員工接一個登入帳號，離職改成不在職；管理員是 superuser，不是員工
+- 員工：老闆維護員工名單和角色（老闆、業務；開新系統時照它的角色改），每個員工接一個登入帳號，走了就離職、不刪；管理員是 superuser，不是員工
 - 背景任務：前端按按鈕 → 後端派工 → worker 背景跑 → 前端輪詢看進度，一張 Job 表就懂；要每天自動跑，在 settings 的排程表（`CELERY_BEAT_SCHEDULE`）加一筆
 - 部署：本機一個指令全起；正式環境 Caddy 自動 HTTPS；Terraform 開機器
 

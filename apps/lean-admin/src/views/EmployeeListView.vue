@@ -1,7 +1,8 @@
 <script setup>
-// 員工列表（系統架構・頁面 employee_list）＋員工對話框（employee_detail）。
-// 照 top-admin hr/EmployeeView：列表上新增、修改都開對話框，存好留在列表（規則 rule_ui_patterns）。
-// 規則 rule_staff_login：各自登入；離職改成不在職、不刪（沒有刪除鈕）。
+// 員工列表＋員工對話框（系統架構・頁面 employee_list、employee_detail）。
+// 照 top-admin hr/EmployeeView：列表上新增、修改都開對話框，存好留在列表。
+// 規則 rule_employee_login：各自登入；走了就離職、不刪（沒有刪除鈕）。只有老闆看得到這頁（rule_employee_roles）。
+// 「離職」「復職」（act_employee_leave、act_employee_back，功能 feature_employee_leave）：離職帳號一起停用；不能把自己離職（rule_employee_leave_self）。
 import { ref } from 'vue'
 import { Plus, Pencil, UserX, RotateCcw } from '@lucide/vue'
 import { listEmployees, createEmployee, updateEmployee } from '@/api'
@@ -14,14 +15,14 @@ import {
 import { useListQuery } from '@/composables/useListQuery'
 import { toast } from '@/lib/toast'
 
+// 角色照系統架構：老闆、業務
 const ROLES = [
   { value: 'boss', label: '老闆' },
   { value: 'sales', label: '業務' },
-  { value: 'accountant', label: '會計' },
 ]
 const STATUS = [
   { value: 'active', label: '在職' },
-  { value: 'inactive', label: '不在職' },
+  { value: 'inactive', label: '離職' },
   { value: 'all', label: '全部' },
 ]
 const session = useSession()
@@ -35,7 +36,7 @@ const columns = [
   { key: 'name', label: '名字', width: '180px', fixed: 'left' },
   { key: 'username', label: '帳號', width: '180px' },
   { key: 'role_label', label: '角色', width: '140px' },
-  { key: 'active', label: '在職', width: '120px' },
+  { key: 'active', label: '狀態', width: '120px' },
   { key: 'actions', label: '操作', width: '110px', align: 'center', fixed: 'right' },
 ]
 
@@ -77,7 +78,7 @@ async function save() {
   }
 }
 
-// ── 改成不在職／復職（多問一次）──
+// ── 離職／復職（多問一次）──
 const confirm = ref({ open: false, loading: false, row: null })
 async function setActive() {
   const row = confirm.value.row
@@ -85,7 +86,7 @@ async function setActive() {
   try {
     await updateEmployee(row.id, { active: !row.active })
     confirm.value.open = false
-    toast(row.active ? `${row.name} 改成不在職，登不進來了` : `${row.name} 復職了`, 'success', 3000)
+    toast(row.active ? `${row.name} 離職了，登不進來了` : `${row.name} 復職了`, 'success', 3000)
     refresh()
   } catch (err) {
     toast(err.response?.data?.detail || '改不成功，稍後再試一次')
@@ -120,7 +121,7 @@ const isSelf = (row) => row.username === session.user.value?.username
         <template #name="{ value }"><span class="font-medium">{{ value }}</span></template>
         <template #username="{ value }"><span class="font-mono text-muted-foreground">{{ value }}</span></template>
         <template #active="{ value }">
-          <span :class="value ? 'font-medium' : 'text-muted-foreground'">{{ value ? '在職' : '不在職' }}</span>
+          <span :class="value ? 'font-medium' : 'text-muted-foreground'">{{ value ? '在職' : '離職' }}</span>
         </template>
         <template #actions="{ row }">
           <div class="flex items-center justify-center gap-1">
@@ -133,8 +134,8 @@ const isSelf = (row) => row.username === session.user.value?.username
               size="icon"
               class="size-8 text-destructive hover:text-destructive"
               :disabled="isSelf(row)"
-              :title="isSelf(row) ? '不能把自己改成不在職' : '改成不在職'"
-              aria-label="改成不在職"
+              :title="isSelf(row) ? '不能把自己離職' : '離職'"
+              aria-label="離職"
               @click="confirm = { open: true, loading: false, row }"
             >
               <UserX class="size-4" />
@@ -153,6 +154,7 @@ const isSelf = (row) => row.username === session.user.value?.username
       v-model:open="dialog.open"
       :title="dialog.form.id ? `編輯 ${dialog.form.name}` : '新增員工'"
       :loading="dialog.loading"
+      confirm-text="儲存"
       width="500px"
       @confirm="save"
     >
@@ -174,9 +176,9 @@ const isSelf = (row) => row.username === session.user.value?.username
 
     <BaseConfirmDialog
       v-model:open="confirm.open"
-      :title="confirm.row?.active ? '改成不在職' : '復職'"
-      :message="confirm.row?.active ? `${confirm.row?.name} 改成不在職後就登不進來了，名單裡還留著。` : `${confirm.row?.name} 復職後可以再登入。`"
-      :confirm-text="confirm.row?.active ? '改成不在職' : '復職'"
+      :title="confirm.row?.active ? '離職' : '復職'"
+      :message="confirm.row?.active ? `${confirm.row?.name} 離職後就登不進來了，名單裡還留著。` : `${confirm.row?.name} 復職後可以再登入。`"
+      :confirm-text="confirm.row?.active ? '離職' : '復職'"
       :variant="confirm.row?.active ? 'danger' : 'default'"
       :loading="confirm.loading"
       @confirm="setActive"

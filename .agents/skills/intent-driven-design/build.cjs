@@ -187,7 +187,7 @@ const scopeOf = (R, st) => { const pages = {}, datas = {}; (R.pages || []).forEa
   const refd = new Set(), derived = new Set(); base.forEach(id => ((datas[id] || {}).refs || []).forEach(r => { if (!base.has(r.to) && datas[r.to]) { refd.add(r.to); if (r.derived) derived.add(r.to); } }));
   (R.data || []).forEach(d => { if ((d.refs || []).some(r => r.part && derived.has(r.to))) { derived.add(d.id); if (!base.has(d.id)) refd.add(d.id); } });
   const rules = (R.principles || []).filter(p => p.feature === st.id || base.has(p.data) || derived.has(p.data));
-  const nums = (R.numbers || []).filter(x => x.feature === st.id || base.has(x.data));
+  const nums = (R.numbers || []).filter(x => x.feature ? x.feature === st.id : base.has(x.data));   // 寫了 feature 就只列在那一條（2026-10-21 走一遍：數值在同一種資料的每條功能都列一次，看起來像都缺）
   return { pages: ps, own, base, refd, derived, rules, nums, datas }; };
 const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap.files) || {}, S = {}, shared = {}, usedBy = {};
   const pages = {}, datas = {}; (R.pages || []).forEach(p => { pages[p.id] = p; }); (R.data || []).forEach(d => { datas[d.id] = d; });
@@ -737,7 +737,7 @@ const IMPORTERS = (() => { const m = {}, F = NOWS.files; Object.keys(F).filter(f
 const ROUTED = new Set(APP ? Object.keys(APP.routes) : []);
 const linked = (f, seen = new Set()) => { if (seen.has(f)) return false; seen.add(f); if (usesApi(f)) return true; if (ROUTED.has(f)) return false; return (IMPORTERS[f] || []).some(g => linked(g, seen)); };
 const pageStage = p => { if (p._stage) return p._stage; const fs_ = APP ? (APP.files[p.id] || []) : []; return (p._stage = !fs_.length ? 'todo' : fs_.some(f => linked(f)) ? 'done' : 'ui'); };
-const STAGE = { todo: '尚無頁面', ui: '只有頁面', done: '接好後端', noback: '尚無後端' };
+const STAGE = { todo: '尚無頁面', ui: '只有頁面', btn: '按鈕還沒做', done: '接好後端', noback: '尚無後端' };
 const pageBuilt = p => pageStage(p) === 'done';
 // 一種資料做出來了沒：它的列表頁、詳細頁都接好後端了（互動元件可以晚點做）
 const dataBuilt = d => (() => { const ps = (J.pages || []).filter(p => p.data === d.id && p.kind !== 'widget'); return ps.length > 0 && ps.every(pageBuilt); })();
@@ -763,10 +763,14 @@ const BACK_FEATS = new Set(Object.entries(NOWS.files).filter(([f]) => f.startsWi
 const isSysFeature = st => st.role === 'system' || !featurePages(st).length;
 const featureStage = st => { const all = featurePages(st), main = all.filter(p => p.kind !== 'widget'), ps = main.length ? main : all, ks = ps.map(pageStage);
   if (isSysFeature(st) && !BACK_FEATS.has(st.id)) return 'noback';
-  return ks.includes('todo') ? 'todo' : ks.includes('ui') ? 'ui' : 'done'; };
+  const k = ks.includes('todo') ? 'todo' : ks.includes('ui') ? 'ui' : 'done';
+  return k === 'done' && featureBtnGaps(st).length ? 'btn' : k; };
+// 頁接好後端不等於功能做好：這條功能自己的按鈕要在畫面上、它打的端點要在，不然是「按鈕還沒做」（2026-10-21 走一遍：報價單詳細一接好，成交、沒成交全變待驗收）
+const featureBtnGaps = st => { if (!API_ON) return []; const out = []; featurePages(st).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || a.feature !== st.id) return;
+  if ((a.api || []).some(fn => !ENDPOINTS[fn])) out.push(`按鈕「${a.label}」（${p.name}）打的端點還沒有`); else if (APP && !labelOnScreen(p, a.label)) out.push(`畫面上還沒有按鈕「${a.label}」（${p.name}）`); })); return out; };
 const featureBuilt = st => featureStage(st) === 'done';
 // 卡在哪：滑過去看
-const stuckPages = st => [...(isSysFeature(st) && !BACK_FEATS.has(st.id) ? ['後端找不到「系統架構・功能 ' + st.id + '」的區段'] : []), ...featurePages(st).filter(p => pageStage(p) !== 'done').map(p => `${p.name}：${STAGE[pageStage(p)]}`)].join('、');
+const stuckPages = st => [...(isSysFeature(st) && !BACK_FEATS.has(st.id) ? ['後端找不到「系統架構・功能 ' + st.id + '」的區段'] : []), ...featurePages(st).filter(p => pageStage(p) !== 'done').map(p => `${p.name}：${STAGE[pageStage(p)]}`), ...(featureStage(st) === 'btn' ? featureBtnGaps(st) : [])].join('、');
 // 功能的狀態 chip：全站只有兩種，AI 推論的、人決定的（在推論管理的模型算好後才用得到）
 const ruleChip = id => { const r = INF.find(x => x.code === id); return r ? `<span class="qst st-${r.state}">${STATE[r.state]}</span>` : ''; };
 const fnState = st => INF.some(r => r.st === st && r.ans && r.state === 'ask') ? 'ask' : 'ok';
@@ -792,7 +796,7 @@ const CASES = J.cases || [];
 const revOf = c => c.rev || 1, tOf = c => 't' + revOf(c);
 const casesOf = st => CASES.filter(c => c.feature === st.id);
 const today = () => new Date().toLocaleDateString('sv-SE');
-const CHK = { ok: '已驗收', no: '待驗收', hold: '先不上', ui: STAGE.ui, todo: STAGE.todo, noback: STAGE.noback };
+const CHK = { ok: '已驗收', no: '待驗收', hold: '先不上', ui: STAGE.ui, btn: STAGE.btn, todo: STAGE.todo, noback: STAGE.noback };
 // 案例改了也算：人上次走的是舊劇本。多了一則、或預期結果改了，就要再走
 const caseDiff = (st, rec) => !rec || !rec.cases ? [] : [...casesOf(st).flatMap(c => { const old = rec.cases[c.id], now = caseSig(c); const tr = `（t${(rec.revs || {})[c.id] || 1} → ${tOf(c)}）`; if (!old) return [{ c, s: `多了驗收案例〈${c.title}〉` }];
   if (rec.head && rec.head[c.id] !== undefined && rec.head[c.id] !== caseHead(c)) return [{ c, s: `驗收案例〈${c.title}〉的先準備或去哪一頁改了` }];
@@ -954,7 +958,7 @@ const pgPanel = (title, big, total, unit, parts) => { const sum = parts.reduce((
   return `<div class="pg"><div class="pgh"><span class="pgt">${title}</span><span class="pgn"><b>${big}</b><span class="pgs">/ ${total} ${unit}</span></span><span class="pgp">${Math.round(big / (total || 1) * 100)}%</span></div>
 <div class="pbar">${parts.filter(p => p.n).map(p => `<i class="pseg pseg-${p.k}" style="width:${(p.n / sum * 100).toFixed(1)}%" title="${p.l} ${p.n}"></i>`).join('')}</div>
 <div class="pgleg">${parts.filter(p => p.n || p.keep).map(p => `<span class="pgi${p.n ? '' : ' dim'}"><i class="pdot pseg-${p.k}"></i>${p.l}<b>${p.n}</b></span>`).join('')}</div></div>`; };
-const PG_CHECK = (() => { const ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => chkOf(st).show === 'ui').length, todo = UNVER.filter(st => chkOf(st).show === 'todo').length, nb = UNVER.filter(st => chkOf(st).show === 'noback').length;
+const PG_CHECK = (() => { const ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => ['ui', 'btn'].includes(chkOf(st).show)).length, todo = UNVER.filter(st => chkOf(st).show === 'todo').length, nb = UNVER.filter(st => chkOf(st).show === 'noback').length;
   return pgPanel('驗收', ok, ST.length, '條功能已驗收', [{ k: 'ok', l: '已驗收', n: ok, keep: true }, { k: 'need', l: '待驗收', n: UNVER.length - ui - todo - nb, keep: true }, { k: 'ui', l: STAGE.ui, n: ui }, { k: 'todo', l: STAGE.todo, n: todo }, { k: 'noback', l: STAGE.noback, n: nb }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
 const PG_INFER = pgPanel('推論', CERT.ok, CERT.ask + CERT.ok, '項是人決定的', [{ k: 'okc', l: STATE.ok, n: CERT.ok, keep: true }, { k: 'ask', l: STATE.ask, n: CERT.ask, keep: true }]).replace(/<\/div>$/, '<p class="pgnote">算的是功能、按鈕、業務邏輯、權限、工程做法、數值；資料、欄位、頁跟著功能，不另外算</p></div>');
 const pgCard = panel => `<article class="card ovbox pgcard"><div class="pgone">${panel}</div></article>`;
@@ -1042,10 +1046,10 @@ const verTop = `<div class="vtop"><p class="vline">${liveLine}</p>${UNVER.some(s
 // v1（還沒上線過）全部功能都在裡面，逐條列就跟功能頁一樣：只放各模組的驗收進度，一塊一列（2026-10-15 使用者定）。上線之後才逐條列這一版要上的功能
 const fnList = sts => sts.map(st => `<a class="ovlk" href="#/ver/${esc(st.id)}/check"${st.hold ? ` title="${esc(st.hold)}"` : ''}>功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`).join('、');
 const byShow = (xs, k) => xs.filter(st => chkOf(st).show === k);
-const firstCard = !MODS.length ? (() => { const ui = byShow(ST, 'ui'), todo = byShow(ST, 'todo'), nb = byShow(ST, 'noback'), line = (l, xs) => xs.length ? `<p><b>${l}</b>${fnList(xs)}</p>` : '';
+const firstCard = !MODS.length ? (() => { const ui = [...byShow(ST, 'ui'), ...byShow(ST, 'btn')], todo = byShow(ST, 'todo'), nb = byShow(ST, 'noback'), line = (l, xs) => xs.length ? `<p><b>${l}</b>${fnList(xs)}</p>` : '';
   return `<article class="card ovbox"><h3>下一版 ${NEXT_V}<small>${ST.length} 條功能</small></h3>${verTop}${ui.length || todo.length || nb.length || HOLDS.length ? `<div class="vnotes">${line(STAGE.todo, todo)}${line(STAGE.ui, ui)}${line(STAGE.noback, nb)}${line('先不上', HOLDS)}</div>` : ''}</article>`; })() : (() => { const gs = modGroups(ST, st => modOf(featureData(st)));
   // 欄：待驗收一定有；只有頁面、尚無頁面、尚無後端、先不上整欄都是 0 就不出
-  const cols = [['no', '待驗收'], ['ui', STAGE.ui], ['todo', STAGE.todo], ['noback', STAGE.noback], ['hold', '先不上']].filter(([k], i) => !i || byShow(ST, k).length);
+  const cols = [['no', '待驗收'], ['ui', STAGE.ui], ['btn', STAGE.btn], ['todo', STAGE.todo], ['noback', STAGE.noback], ['hold', '先不上']].filter(([k], i) => !i || byShow(ST, k).length);
   const rows = gs.map(g => { const ok = okOf(g.xs);
     return `<tr><td class="key">${g.m ? esc(g.m.name) : '整套系統'}</td><td>${g.m ? esc(ownerName(g.m)) || '<span class="none">—</span>' : '<span class="none">—</span>'}</td><td><span class="mprog"><span class="mpbar"><i style="width:${(ok / (g.xs.length || 1) * 100).toFixed(1)}%"></i></span><b>${ok}</b> / ${g.xs.length}</span></td>${cols.map(([k]) => { const n = byShow(g.xs, k).length; return `<td${n ? '' : ' class="z"'}>${n}</td>`; }).join('')}</tr>`; }).join('');
   return `<article class="card ovbox ocard"><h3>下一版 ${NEXT_V}<small>${ST.length} 條功能</small></h3>${verTop}<div class="otw ovscroll"><table class="dtbl vfirst"><colgroup><col class="c-vmod"><col class="c-vown"><col class="c-vok">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th>模組</th><th>負責</th><th>已驗收</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></article>`; })();
@@ -1502,7 +1506,7 @@ const intentRows = INTENTS.length ? `<div class="irows">${INTENTS.map(x => `<div
 const intentCard = INTENTS.length || SYS.purpose || nMust || nOut ? `<article class="card ovbox icard"><h3>意圖</h3><div class="ibody">${intentRows || (SYS.purpose ? `<p class="ipur">${esc(SYS.purpose)}</p>` : '')}
 ${nMust || nOut ? `<details class="idet"${nMust + nOut <= 8 ? ' open' : ''}><summary>${[nMust ? `一定不能錯 ${nMust} 條` : '', nOut ? `先不做 ${nOut} 項` : ''].filter(Boolean).join('、')}</summary>` : ''}<div class="icols">${(SYS.musts || []).length ? `<div><b>一定不能錯</b><ul>${SYS.musts.map(m => `<li>${esc(m.text)}${m.happened ? `<small>${esc(m.happened)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}${(SYS.out || []).length ? `<div><b>先不做</b><ul>${SYS.out.map(o => `<li>${esc(o.text)}${o.why ? `<small>${esc(o.why)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}</div>${nMust || nOut ? '</details>' : ''}</div></article>` : '';
 // 意圖三樣在 意圖.md，網頁不放意圖卡（2026-10-21 使用者定）：標題下只留一句這套系統為誰、做什麼、交出什麼；一定不能錯是規則上的標記，先不做在決策頁
-const stageKeys = ['no', 'ok', 'hold', 'ui', 'todo', 'noback'].filter(k => ST.some(st => fnStageKey(st) === k));
+const stageKeys = ['no', 'ok', 'hold', 'ui', 'btn', 'todo', 'noback'].filter(k => ST.some(st => fnStageKey(st) === k));
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
 ${SYS.purpose ? `<p class="ilead">${esc(SYS.purpose)}</p>` : ''}
 <div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
@@ -1613,7 +1617,7 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .ovcol ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.6}
 .ovcol li small{display:block;margin-top:1px;font-size:12px;color:var(--muted-foreground)}.ovcol li>b{display:block;font-weight:600}
 .ovfn{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.ovno{min-width:16px;font-size:12px;color:var(--muted-foreground)}.ovname{font-weight:600}
-.ovmeta,.ovst{font-size:12px;color:var(--muted-foreground)}.ovst-ok{color:var(--ok)}.ovst-ui{color:var(--muted-foreground)}.ovask{font-size:12px;color:var(--ask);white-space:nowrap}
+.ovmeta,.ovst{font-size:12px;color:var(--muted-foreground)}.ovst-ok{color:var(--ok)}.ovst-ui,.ovst-btn{color:var(--muted-foreground)}.ovask{font-size:12px;color:var(--ask);white-space:nowrap}
 .ovcols3{grid-template-columns:repeat(3,minmax(0,1fr))}.ovcol h5 span{margin-left:2px}.ovlist li .ovask{margin-left:8px}
 .ovwork+.ovwork{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}.ovworkh{display:flex;align-items:baseline;gap:8px;font-size:13px}.ovworkh span{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}.ovwork .ovlist{margin-top:8px}
 .ovnums{grid-template-columns:repeat(4,1fr)!important}

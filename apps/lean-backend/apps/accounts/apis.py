@@ -22,7 +22,7 @@ class LoginIn(Schema):
 class MeOut(Schema):
     username: str
     display_name: str
-    role: str | None = None   # 員工角色（boss／sales／accountant）；沒有員工資料就是 None
+    role: str | None = None   # 員工角色（boss／sales；系統架構・角色）；沒有員工資料就是 None
 
 
 @router.get('/csrf', auth=None)

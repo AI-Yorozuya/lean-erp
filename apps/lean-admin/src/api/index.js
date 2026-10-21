@@ -46,7 +46,7 @@ export function login(username, password) {
 export function logout() {
   return http.post('/auth/logout').then((res) => res.data)
 }
-// GET /api/v1/auth/me → { username, display_name, role }；role＝boss／sales／accountant／admin，沒登入回 401
+// GET /api/v1/auth/me → { username, display_name, role }；role＝boss／sales／admin（系統架構・角色），沒登入回 401
 export function me() {
   return http.get('/auth/me').then((res) => res.data)
 }
@@ -79,7 +79,7 @@ export function getEmployee(id) {
 export function createEmployee(payload) {
   return http.post('/employees', payload).then((res) => res.data)
 }
-// PATCH { name?, role?, active? }：沒有刪除，離職改成不在職
+// PATCH { name?, role?, active? }：沒有刪除，走了就離職、不刪（active=false，帳號一起停用）
 export function updateEmployee(id, payload) {
   return http.patch(`/employees/${id}`, payload).then((res) => res.data)
 }

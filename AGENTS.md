@@ -118,5 +118,5 @@ apps/lean-backend  Django-Ninja；core/ 設定與 API 註冊，apps/ 各功能�
 apps/lean-admin    Vue3 + shadcn-vue 後台（登入頁、空的儀表板、員工、背景任務頁）
 infra/             部署：terraform、compose、ops 的伺服器端 script
 ops                維運唯一入口
-.agents/skills/    skills 正本（.claude/skills 指向這裡）：intent-driven-design 是整套做法（改系統架構、做兩檔）和系統架構產生器
+.agents/skills/    skills 正本（.claude/skills 指向這裡）：intent-driven-design 是整套做法（改系統架構、做兩檔）、骨架.json（第一次建系統架構的起點）和系統架構產生器
 ```

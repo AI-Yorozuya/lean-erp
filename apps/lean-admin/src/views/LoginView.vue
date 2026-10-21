@@ -41,7 +41,7 @@ async function submit() {
       <CardHeader>
         <img :src="brandWordmark" alt="UNCAPPABLE" class="mb-3 h-4 w-auto self-start" />
         <CardTitle>登入</CardTitle>
-        <CardDescription v-if="isDev">本機示範帳號：admin（管理員）、boss（老闆）、sales（業務）、accountant（會計），密碼都是帳號加 1234</CardDescription>
+        <CardDescription v-if="isDev">本機示範帳號：admin（管理員）、boss（老闆）、xiaomei（小美，業務）、xiaochen（小陳，業務），密碼都是帳號加 1234</CardDescription>
       </CardHeader>
       <CardContent>
         <form class="flex flex-col gap-4" @submit.prevent="submit">

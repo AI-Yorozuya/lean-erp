@@ -1,10 +1,10 @@
-"""員工 API（系統架構・功能 story_staff：老闆維護員工名單和角色）。
+"""員工 API（系統架構・功能 feature_employee：老闆維護員工名單和角色；離職、復職走 update_employee，是功能 feature_employee_leave）。
 
 - GET   /employees            列表（搜尋名字或帳號、在職篩選、分頁）
 - GET   /employees/{id}       一筆
 - POST  /employees            新增（同時開登入帳號，老闆設初始密碼）
-- PATCH /employees/{id}       改名字、角色、在職
-沒有刪除：離職改成不在職（規則 rule_staff_login）。全部只有老闆能用。
+- PATCH /employees/{id}       改名字、角色；離職（active=false，帳號一起停用）、復職（active=true）
+沒有刪除：走了就離職、不刪（規則 rule_employee_login）。全部只有老闆能用（規則 rule_employee_roles）；不能把自己離職（rule_employee_leave_self）。
 """
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -18,6 +18,8 @@ from apps.staff.models import Employee
 from apps.staff.permissions import require_role
 
 router = Router(tags=['employees'], auth=django_auth)
+
+# 系統架構・功能 feature_employee
 
 
 class EmployeeOut(Schema):
@@ -95,6 +97,7 @@ def create_employee(request, data: EmployeeCreate):
         return Employee.objects.create(name=name, role=data.role, user=user)
 
 
+# 系統架構・功能 feature_employee、feature_employee_leave
 @router.patch('/{emp_id}', response=EmployeeOut)
 def update_employee(request, emp_id: int, data: EmployeeUpdate):
     require_role(request, Employee.Role.BOSS)
@@ -107,7 +110,7 @@ def update_employee(request, emp_id: int, data: EmployeeUpdate):
         emp.role = data.role
     if data.active is not None:
         if data.active is False and emp.user_id == request.user.id:
-            raise HttpError(422, '不能把自己改成不在職')
+            raise HttpError(422, '不能把自己離職')
         emp.active = data.active
     emp.save()
     return emp

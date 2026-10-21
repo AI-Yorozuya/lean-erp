@@ -1,5 +1,5 @@
 <script setup>
-// 確認對話框：作廢、改成不在職這種要多問一次的動作（照 top-admin BaseConfirmDialog）。
+// 確認對話框：作廢、離職這種要多問一次的動作（照 top-admin BaseConfirmDialog）。
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog'
 import { TriangleAlert } from '@lucide/vue'
 import BaseConfirmButton from './BaseConfirmButton.vue'
