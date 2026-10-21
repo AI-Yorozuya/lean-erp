@@ -223,7 +223,7 @@ repo_urls() { # 印出 "https網址 ssh網址"
 # 過了關卡才部署：每條功能都已驗收，或標了先不上（系統架構產生器 --gate），後端測試全過。
 # 部署成功打 tag vN：第一行是版本名，後面是這一版上線的功能（產生器 --notes 算的）。同一個 commit 再部署不算新版本。
 # 跳過關卡：./ops deploy --force "原因"，只有人能跑，原因寫進 tag。
-OVERVIEW="$ROOT/.agents/skills/system-overview/build.cjs"
+OVERVIEW="$ROOT/.agents/skills/intent-driven-design/build.cjs"
 INTENTS="$ROOT/intents"
 REL_NAME=""
 REL_FORCE=""
@@ -290,7 +290,7 @@ release_tag() {
   git -C "$ROOT" tag -a "v$n" -m "$msg" HEAD
   git -C "$ROOT" push -q origin "v$n" || warn "版本號 v$n 推不上 GitHub：之後跑 git push origin v$n"
   say "這一版是 v$n（$name）"
-  if has_overview; then say "下一步：重出系統架構網頁並 commit：node .agents/skills/system-overview/build.cjs intents/"; fi
+  if has_overview; then say "下一步：重出系統架構網頁並 commit：node .agents/skills/intent-driven-design/build.cjs intents/"; fi
 }
 
 # ── 指令 ────────────────────────────────────────────────────────────
