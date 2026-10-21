@@ -1640,6 +1640,8 @@ details summary{cursor:pointer;color:var(--foreground)}details summary .ai{color
 .hp-stuck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.hp-stuck>div{padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}.hp-stuck b{font-size:15px}.hp-stuck p{margin:4px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}
 .hp-pg,.hp-gl{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;margin:4px 0 12px;table-layout:fixed}.hp-pg th,.hp-gl th{font-weight:500;color:var(--muted-foreground);background:var(--table-head)}.hp-pg td,.hp-gl td{font-size:13.5px;line-height:1.7;vertical-align:top;white-space:normal}.hp-pg tr:last-child td,.hp-gl tr:last-child td{border-bottom:0}.hp-pg col.c-pgn{width:120px}.hp-pg col.c-pgw{width:24%}.hp-gl col.c-glw{width:200px}.hp-gl col.c-gla{width:22%}.hp-gl td b,.hp-pg td b{color:var(--foreground)}
 .hp-three>div .hp-q{margin-top:8px}
+.hp-road{max-width:1000px;margin:0 auto 8px}.hpq1{fill:var(--blue)}.hpq2{fill:var(--orange)}.hpb1{fill:none;stroke:var(--blue);stroke-width:2}.hpb2{fill:none;stroke:var(--orange);stroke-width:2}.hpah2{fill:var(--orange)}.hprn{fill:var(--card);stroke:var(--blue);stroke-width:3}
+.hp-three .hp-segk{margin:0 0 2px;font-size:12.5px;color:var(--muted-foreground)}.hp-segs b{display:block;margin-bottom:4px}.hp-k{display:inline-block;min-width:3.4em;margin-right:4px;font-weight:600;color:var(--foreground)}
 .csteps{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin-top:10px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}.csteps th{text-align:left;font-weight:500;color:var(--muted-foreground);background:var(--table-head);padding:6px 10px;border-bottom:1px solid var(--border)}.csteps td{padding:7px 10px;border-bottom:1px solid var(--border)}.csteps tr:last-child td{border-bottom:0}.csteps td{vertical-align:top;font-size:13px;line-height:1.6}.csteps th{position:static!important;font-size:12px}.csteps td:last-child{font-size:12.5px;color:var(--muted-foreground)}col.c-sno{width:34px}col.c-sdo{width:31%}col.c-ssee{width:33%}.exl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.exl li{margin:0}.exl small{display:block;margin-top:4px}
 @media (max-width:767px){.hp-two,.hp-three,.hp-steps,.hp-stuck{grid-template-columns:1fr}.hp-st,.hp-pg,.hp-gl{display:block}.hp-st colgroup,.hp-st thead,.hp-pg colgroup,.hp-pg thead,.hp-gl colgroup,.hp-gl thead{display:none}.hp-st tbody,.hp-st tr,.hp-st td,.hp-pg tbody,.hp-pg tr,.hp-pg td,.hp-gl tbody,.hp-gl tr,.hp-gl td{display:block;width:100%;box-sizing:border-box}.hp-st tr,.hp-pg tr,.hp-gl tr{padding:10px 12px;border-bottom:1px solid var(--border)}.hp-st td,.hp-pg td,.hp-gl td{padding:4px 0;border:0}.hp-st td[data-h]::before,.hp-pg td[data-h]::before,.hp-gl td[data-h]::before{content:attr(data-h);display:block;font-size:11.5px;color:var(--muted-foreground);margin-bottom:2px}.hp-gl td[data-h]:empty{display:none}.hp-states{grid-template-columns:1fr}.hp-arr{display:none}.hp-wrow{grid-template-columns:auto 1fr}.hp-judgewrap{grid-template-columns:1fr}.hp-lines{grid-template-columns:1fr}}
 
@@ -1902,22 +1904,28 @@ ${hpBox(213, 10, 220, 46, '走案例，結果不對', '', 'hp-c')}
 ${hpBox(6, 124, 206, 62, '程式壞了', 'AI 修程式、補測試，案例補一步')}${hpBox(220, 124, 206, 62, '案例過時', 'AI 漏改，改了再走一次')}${hpBox(434, 124, 206, 62, '改系統架構', '寫決定，再改程式和案例', 'hp-c')}
 </svg>`;
 const hpCard = (title, body) => `<article class="card hpcard"><h3>${title}</h3>${body}</article>`;
-// 圖〇：四站加一圈。每站底下寫留下什麼；一圈是之後每一次修改回來的路
-const hpStations = `<svg class="hpsvg" viewBox="0 -44 1040 274" role="img" aria-label="三段：設計由意圖驅動、開發由架構驅動、進版由驗收驅動；四站：意圖收斂、系統架構、一條功能一圈、版本；之後每一次修改都回到系統架構">${HP_DEFS}
-<path d="M22 -6 v-10 h216 v10 M277 -6 v-10 h471 v10 M787 -6 v-10 h216 v10" fill="none" class="hpl"/><text x="130" y="-24" text-anchor="middle" class="hps">設計由意圖驅動</text><text x="512" y="-24" text-anchor="middle" class="hps">開發由架構驅動</text><text x="895" y="-24" text-anchor="middle" class="hps">進版由驗收驅動</text>
-${hpBox(20, 40, 220, 70, '一　意圖收斂', '意圖、功能')}${hpArrow(240, 75, 272, 75)}
-${hpBox(275, 40, 220, 70, '二　系統架構', '每條功能和它的規格', 'hp-c')}${hpArrow(495, 75, 527, 75)}
-${hpBox(530, 40, 220, 70, '三　一條功能一圈', '做好的功能、驗收紀錄')}${hpArrow(750, 75, 782, 75)}
-${hpBox(785, 40, 220, 70, '四　版本', '一次上線就是一版', 'hp-g')}
-<path d="M895 110 L895 170 L385 170 L385 116" fill="none" class="hpl" marker-end="url(#hpa)"/><text x="640" y="162" text-anchor="middle" class="hps">之後每一次修改：新需求、回饋、問狀況，都回到系統架構</text>
-<text x="520" y="214" text-anchor="middle" class="hps">站一走一次；站二建一次、之後一直改；站三一條功能走一圈；站四一批功能定一版</text>
+const hpSay = s => `<span class="hp-q">${s}</span>`;
+// 圖〇：一條路三段，跟投影片〈AI coding 怎麼走完這條路〉同一張。上面兩個括號是兩個問題，下面一圈是加功能繞回功能
+const HP_RN = [[70, '想法'], [260, '功能'], [450, '系統架構'], [640, 'MVP'], [920, '定版本']];
+const hpRoad = `<svg class="hpsvg hp-road" viewBox="0 0 1000 186" role="img" aria-label="想法、功能、系統架構、MVP、定版本；想法到 MVP 是第一個問題，MVP 到定版本是第二個問題；加功能繞回功能">
+<text x="351" y="18" text-anchor="middle" class="hpt hpq1">一、想法怎麼收斂成 MVP</text><path d="M70 42 V30 H632 V42" class="hpb1"/>
+<text x="780" y="18" text-anchor="middle" class="hpt hpq2">二、MVP 怎麼穩定加功能</text><path d="M648 42 V30 H920 V42" class="hpb2"/>
+<line x1="70" y1="66" x2="920" y2="66" class="hpl hpw"/>
+${HP_RN.map(([x, t]) => `<circle cx="${x}" cy="66" r="9" class="hprn"/><text x="${x}" y="100" text-anchor="middle" class="hpt">${t}</text>`).join('')}
+<text x="450" y="122" text-anchor="middle" class="hps">資料、頁面、權限、規格</text>
+<path d="M920 110 V150 H260 V116" class="hpb2"/><path d="M260 108 l-6 10 h12 z" class="hpah2"/><text x="590" y="172" text-anchor="middle" class="hpt hpq2">加功能</text>
 </svg>`;
-// 每站一張表：步、人做什麼、AI 做什麼、留下什麼、照著說。照著說那幾句是方法的脊椎，AGENTS.md、intents/README.md、課程只認同一組
+// 三段各一格：路段、驅動、AI 做、留下、人說。跟 skill 開頭那張表、AGENTS.md、投影片同一組話
+const hpSegs = `<div class="hp-three hp-segs">${[
+  ['想法 → 功能', '設計由意圖驅動', '問出意圖三樣：誰來使用、想解決的痛點、明確的產出；推論出功能，人確認清單', '意圖.md、原話', ['我想做一個〔…〕，先陪我把它收斂']],
+  ['功能 → 系統架構 → MVP', '開發由架構驅動', '每條功能展開成資料、頁面、權限、規格；拿不定主意的列在決策頁問人；一次做一條，寫程式和同名測試', '系統架構、程式、同名測試', ['建立系統架構', '做功能 N']],
+  ['MVP → 定版本', '進版由驗收驅動', '貼驗收案例，過上線關卡，打版本號', '已驗收的功能、v1、v2…', ['驗收功能 N', '定版本', '上線']],
+].map(([seg, drive, ai, left, say]) => `<div><p class="hp-segk">${seg}</p><b>${drive}</b><p><span class="hp-k">AI 做</span>${ai}</p><p><span class="hp-k">留下</span>${left}</p>${say.map(hpSay).join('')}</div>`).join('')}</div>`;
+// 每段一張表：步、人做什麼、AI 做什麼、留下什麼、照著說。照著說那幾句是方法的脊椎，AGENTS.md、intents/README.md、課程只認同一組
 const hpSt = rows => `<table class="dtbl hp-st"><colgroup><col class="c-step"><col class="c-you"><col class="c-ai"><col class="c-left"><col class="c-say2"></colgroup><thead><tr><th>步</th><th>人做什麼</th><th>AI 做什麼</th><th>留下什麼</th><th>照著說</th></tr></thead><tbody>
 ${rows.map(r => `<tr><td><b>${r[0]}</b></td><td data-h="人做什麼">${r[1]}</td><td data-h="AI 做什麼">${r[2]}</td><td data-h="留下什麼">${r[3]}</td><td class="hp-sayc" data-h="照著說">${r[4]}</td></tr>`).join('\n')}
 </tbody></table>`;
 const hpNext = t => `<p class="hp-next"><b>什麼時候往下走</b>${t}</p>`;
-const hpSay = s => `<span class="hp-q">${s}</span>`;
 const hpUl = xs => `<ul class="hp-ul">${xs.map(x => `<li>${x}</li>`).join('')}</ul>`;
 // 網頁七頁各答什麼
 const hpPages = `<table class="dtbl hp-pg"><colgroup><col class="c-pgn"><col><col class="c-pgw"></colgroup><thead><tr><th>頁</th><th>答什麼</th><th>什麼時候看</th></tr></thead><tbody>
@@ -1974,42 +1982,21 @@ const helpView = `<section class="view" data-view="help" data-title="方法" hid
 <div><b>進版由驗收驅動</b><p>改得多，就會改到已經好的東西；以前改得慢，靠人記就夠，現在靠人記不住，上線又跟以前一樣貴。AI 讓改幾乎免費，改和上線才真的分得開，平常想怎麼改就怎麼改，上線另外算；版本不先規劃，是驗收算出來的。對一個不看程式的人，走一遍案例是他唯一能守的關卡，所以上線的關卡是驗收。</p><p>驗收有兩種：AI 驗的是每條業務邏輯的同名測試，人驗的是案例。驗收案例是基準：AI 寫，用誰的帳號、去哪一頁、一步一步做什麼、應該看到什麼；人照著在本機用 seed 走過說對，那條功能才算已驗收。走案例時人看到推論做出來的樣子，覺得不對就走回饋，那一條改成人決定的。</p><p>一批驗收完定一版，之後改了什麼碰到哪幾條，產生器算，那幾條變回待驗收，對著基準重走才能上。一批功能做好了，或有要上線的日子，才停下來把這一批驗收完，它們的案例和測試就是這一版的基準，一次上線就是一版；改了再對著基準重走，這就是回歸測試，不靠人記。新需求、回饋都走同一條路：先回到系統架構，再改程式，再驗收，再進版。第二個問題到這裡。</p></div>
 </div>
 <p class="hp-lead"><b>為什麼叫意圖驅動設計。</b>產品經理在整條路上只做三個動作：定義問題、評估決策、驗收功能。三個動作各對一個驅動。系統的設計由人的意圖驅動、AI 推出來，這是整套的前提；後兩段是讓這個前提站得住的做法：推論有地方管，改了有基準驗。所以叫意圖驅動設計。三樣做法各自都有人做過，不是發明；新的是把它們組給一種人用：一個懂業務、不看程式的人，做自己的系統。</p></article>
-${hpCard('四站，之後一圈', `${hpStations}<div class="hp-two hp-lead2">
-<div class="hp-lead"><h4>人做的事</h4><ul>
-<li><b>講</b>想做的系統幫誰解決什麼事、痛點是什麼；AI 帶著一步一步走時，照上一次實際怎麼發生的答。</li>
-<li><b>決定</b>要哪些功能、關鍵的業務邏輯怎麼定、哪天上線。</li>
-<li><b>驗收</b>照案例在本機走一遍，一步一回「對」或「不對：哪裡不對」。</li></ul></div>
-<div class="hp-lead"><h4>Claude Code／Codex 做的事</h4><ul>
-<li><b>問</b>只有這個人才知道的事，一次一題；人講的話照抄存著。</li>
-<li><b>改系統架構</b>人講過的記錄下來。人沒講的先推論、標出來，重要的拿來問。</li>
-<li><b>寫程式</b>先算這條功能還差什麼，照它做；每條業務邏輯一個同名測試；每次改完全部跑一遍。</li>
-<li><b>記</b>誰決定的、為什麼、做到哪、改了什麼要重驗。人問就答。</li></ul></div>
-</div>`)}
-${hpCard('站一・意圖收斂：意圖、功能', `${hpSt([
+${hpCard('一條路，三段', `${hpRoad}${hpSegs}<p class="hp-note1">每一段人說的那幾句，就是叫 AI 往下走的話。每一段的每一步，人做什麼、AI 做什麼、留下什麼，在下面三張表。</p>`)}
+${hpCard('第一段・想法 → 功能：設計由意圖驅動', `${hpSt([
   ['① 意圖', '講一段想做什麼。AI 對著三樣聽，沒講到的一樣一樣追問：誰來使用、想解決的痛點、明確的產出。一件事一段，改到點頭。', '只問三樣，都是 AI 推不出來、只有人知道的，問到明確的產出就停。誰來使用：主要做這件事的人和他要做的工作（業務｜管理報價單），一件事只寫一個人，其他人交給權限；講到兩個人或兩件事就拆成兩件。想解決的痛點：發生過、具體到一次的事；說不出不擋，驗收只對著產出。明確的產出：使用者最後拿到手的那份資料，一件事一個。不問以後怎麼做、每一頁、每條業務邏輯，也不問預測。每輪把人講的話照抄存進原話。', '意圖.md 的意圖、原話', hpSay('我想做一個〔…〕，先陪我把它收斂')],
   ['② 功能', '看清單對不對、少了哪條；不要的拿掉，之後再做的說一聲。', '從意圖推論出功能，一句一條「誰｜資料：動作」：先列每套都有的（新增、修改、刪除、匯出），再列這件意圖才有的（從痛點和產出推）。一種資料的新增、修改、刪除一條，改狀態、產生別的資料、系統自己做的各一條；期限、提醒天數是那條功能的業務邏輯。好幾件意圖一起整合：同一種資料只列一次，被選來用的資料要有人維護，算出來的產出要有系統做的那條。不分第一版：清單上的全部做完就是 MVP。', '意圖.md 的功能、先不做、還沒回答的、記著的數字', hpSay('對') + hpSay('加〔…〕') + hpSay('〔…〕先不做：原因')],
-])}${hpNext('意圖每一件三樣都講到、功能人說對。AI 會說一句「下一步是建立系統架構」，不自動做。還沒回答的不用問完，留著，下一站 AI 推論、標出來。')}`)}
-${hpCard('站二・系統架構：建立，然後確認關鍵決定', `${hpSt([
+])}${hpNext('意圖每一件三樣都講到、功能人說對。AI 會說一句「下一步是建立系統架構」，不自動做。還沒回答的不用問完，留著，下一段 AI 推論、標出來。')}`)}
+${hpCard('第二段・功能 → 系統架構 → MVP：開發由架構驅動', `${hpSt([
   ['③ 建立系統架構', '說「建立系統架構」。打開網頁，讀功能頁和資料頁，十分鐘。還有什麼要決定，看決策頁。', '從意圖.md 的功能找出資料：被處理的是主要資料，被選取的是引用的資料，排出每種主要資料經過哪些動作；每種資料答六題定出它的頁面，每條功能是頁上的一顆按鈕。每條功能展開成資料、頁面、權限、規格：業務邏輯、工程做法、驗收案例。人沒講的推論、標出來；數字不編。工程做法只收後端，標出來、寫為什麼和另一種做法。', '系統架構：正本給 AI，網頁給人', hpSay('建立系統架構')],
-  ['④ 確認關鍵決定', '做一條功能前，看 AI 拿出來的題。一題一答：照你的、選另一個做法、我要的是…、先不決定。用得到的數字也在這時候定。', '把這條功能上人沒講過、沒有依據的業務邏輯拿出來問，影響大的先，三題一批。每題講推論、原因、另一個做法，附驗它的那一步。人答了寫回系統架構，記誰、哪天、為什麼；人說先做就照推論做。', '決定紀錄；那一項從' + STATE.ask + '變成' + STATE.ok, '按功能那一列的「問 AI」貼過去，接著' + hpSay('實作這個功能。動手前，先把需要我決定的問我。') + '答' + hpSay('照你的') + hpSay('選另一個做法') + hpSay('先不決定') + hpSay('先做')],
-])}${hpNext('人讀資料頁、功能頁答得出三題：誰做什麼、每種資料停在哪些階段、新需求會動到哪種資料。主要資料二到五種；超過五種就分模組。')}`)}
+  ['④ 確認關鍵決定', '做一條功能前，看 AI 拿出來的題。一題一答：照你的、選另一個做法、我要的是…、先不決定。用得到的數字也在這時候定。', '把這條功能上人沒講過、沒有依據的業務邏輯拿出來問，影響大的先，三題一批。每題講推論、原因、另一個做法，附驗它的那一步。人答了寫回系統架構，記誰、哪天、為什麼；人說先做就照推論做，那一項還是' + STATE.ask + '。', '決定紀錄；那一項從' + STATE.ask + '變成' + STATE.ok, '按功能那一列的「問 AI」貼過去，接著' + hpSay('實作這個功能。動手前，先把需要我決定的問我。') + '答' + hpSay('照你的') + hpSay('選另一個做法') + hpSay('先不決定') + hpSay('先做')],
+  ['⑤ 程式實作', '看實作計畫，同意再讓 AI 動手。', '先算這條功能還差什麼：哪幾頁還沒接後端、哪條業務邏輯還沒有同名測試、還沒有驗收案例、哪個數值還沒定。照它排成計畫：資料、業務邏輯和它的測試、接頁；計畫裡不准有清單以外的項目。一次做一項。同名測試要真的走到那條業務邏輯，不准把被測的換成假的；只有外部系統和時間、亂數可以換。做完再算一次，清空才算做完；每次改完跑全部測試。', '做好的功能、每條業務邏輯的測試', hpSay('做功能 N') + hpSay('好，動手')],
+])}${hpNext('人讀資料頁、功能頁答得出三題：誰做什麼、每種資料停在哪些階段、新需求會動到哪種資料。主要資料二到五種；超過五種就分模組。人沒指定先做哪條時，AI 建議：別的功能要用到的資料，它的新增、修改、刪除那條先做。清單上的功能都做完，就是 MVP。')}`)}
 ${hpCard('功能是唯一的單位', `${hpHub}<div class="hp-note"><p>業務邏輯有同名的<b>自動測試</b>，AI 每次改完就跑。功能有<b>驗收案例</b>，人在定版本時走。兩個都掛在功能的名字上，所以改了什麼，就知道該重跑哪些。跟外面接的東西（寄信、檔案空間、AI 模型）也掛在用它的功能上，關係圖底下看得到它不通時怎麼辦。</p>${hpEx}</div>`)}
 ${hpCard('一件事一個詞', `${hpWord}<p class="hp-note1">功能、按鈕、狀態、業務邏輯、畫面上的字、錯誤訊息，同一件事用同一個詞。所以畫面上出現的那句話，就找得到是哪一條業務邏輯、誰定的、為什麼。</p>`)}
 ${hpCard('兩種狀態', `${hpStates}<p class="hp-note1">每一項都掛在它的功能底下，功能表的兩欄就是各有幾項。做那條功能前，AI 把要問人的拿出來，三題一批。人回「照你的」或「改成…」，那一項就變成${STATE.ok}。驗收驗的是程式有沒有照做，不改是誰定的。人決定的越多，系統越穩。</p>`)}
-${hpCard('站三・一條功能一圈：實作，然後驗收', `${hpLoop}${hpSt([
-  ['⑤ 程式實作', '看實作計畫，同意再讓 AI 動手。', '先算這條功能還差什麼：哪幾頁還沒接後端、哪條業務邏輯還沒有同名測試、還沒有驗收案例、哪個數值還沒定。照它排成計畫：資料、業務邏輯和它的測試、接頁；計畫裡不准有清單以外的項目。一次做一項。同名測試要真的走到那條業務邏輯，不准把被測的換成假的；只有外部系統和時間、亂數可以換。做完再算一次，清空才算做完；每次改完跑全部測試。', '做好的功能、每條業務邏輯的測試', hpSay('做功能 N') + hpSay('好，動手')],
+${hpCard('第三段・MVP → 定版本：進版由驗收驅動', `${hpLine}${hpSt([
   ['⑥ 驗收', '在本機照案例走，一步一回「對」或「不對：…」。案例是 AI 寫的，人走過說對才算定；人不自己改案例。', '貼出那條功能的驗收案例：用誰的帳號、去哪一頁、先準備什麼、一步一步做什麼、應該看到什麼、驗哪條。數字打在業務邏輯的邊界上。都對，記下已驗收；之後它用到的東西改了，自動變回待驗收。不對，先判是哪一種（見下面），再動手。', '驗收紀錄', hpSay('驗收功能 N') + hpSay('對') + hpSay('不對：〔哪裡〕')],
-])}<table class="dtbl hp-say"><colgroup><col class="c-say"><col></colgroup><thead><tr><th>人說</th><th>AI 做</th></tr></thead><tbody>
-<tr><td>做功能 N</td><td>先問需要人決定的事，三題一批。再把「還差什麼」排成計畫，人同意才動手；清空了才算做完</td></tr>
-<tr><td>照你的</td><td>照 AI 的推論做，記成${STATE.ok}</td></tr>
-<tr><td>先做</td><td>照 AI 的推論做，還是 ${STATE.ask}</td></tr>
-<tr><td>驗收功能 N</td><td>貼出那條功能的案例</td></tr>
-<tr><td>功能 N 我用到〔什麼〕覺得不對</td><td>先判是程式錯還是系統架構錯，再改</td></tr>
-<tr><td>定版本</td><td>貼出所有待驗收的案例，提一個版本名。從這時起只修驗收找到的問題</td></tr>
-<tr><td>上線</td><td>過了關卡才部署，成功打版本號</td></tr>
-</tbody></table>${hpNext('平常照常改，要定版本時再驗收。人想先驗哪條也可以。人沒指定先做哪條時，AI 建議：別的功能要用到的資料，它的新增、修改、刪除那條先做。')}`)}
-${hpCard('驗收沒過，只有三種', `<div class="hp-judgewrap">${hpJudge}<p class="hp-rule">案例的預期結果是人決定過的事：要改它，系統架構裡它驗的那幾條一定先有改動。為了讓它過去改案例，產生器擋。</p></div>`)}
-${hpCard('站四・版本：定版本，然後上線', `${hpLine}${hpSt([
   ['⑦ 定版本', '一批功能做好了，或有要上線的日子，說「定版本」。走完這一批的案例；給版本一個名字；最後花 20 分鐘照探索題亂用一遍，怪的記下來。', '貼出所有待驗收的案例。這一版改到的功能上還沒問過的推論、跟它們有關的待決定，一起問。看改到的功能提一個版本名請人改。案例都走完，出一句探索題：一個目標、三個試法（數量 0、1、很多；順序打亂；做到一半離開）。從這時起只修驗收找到的問題；新需求先寫進系統架構，程式等上線後再做。', '這一版的基準：驗收案例和自動測試', hpSay('定版本') + hpSay('先不上')],
   ['⑧ 上線', '說「上線」。正式環境出錯，走同一條路：修好、驗那幾條、再上線。', '先過上線關卡：每條功能都已驗收或先不上，後端測試全過；沒過就停下來，不繞過。部署成功打版本號，重出系統架構網頁。', '線上那一版，版本號', hpSay('上線')],
 ])}<div class="hp-two hp-gate">
@@ -2022,7 +2009,8 @@ ${hpCard('站四・版本：定版本，然後上線', `${hpLine}${hpSt([
 <li><b>上線</b>每條功能都已驗收或先不上，後端測試全過，才部署。一次上線一個版本，AI 助理照這一版回答。</li>
 <li><b>出錯</b>正式環境出錯，走同一條路：修好、驗收那幾條、上線。跳過關卡只有人能做。</li>
 </ol>`)}
-${hpCard('之後每一次修改：三條路都回到系統架構', `<div class="hp-three">
+${hpCard('驗收沒過，只有三種', `<div class="hp-judgewrap">${hpJudge}<p class="hp-rule">案例的預期結果是人決定過的事：要改它，系統架構裡它驗的那幾條一定先有改動。為了讓它過去改案例，產生器擋。</p></div>`)}
+${hpCard('之後每一次修改：三條路都回到系統架構', `${hpLoop}<div class="hp-three">
 <div><b>新需求</b><p>一句話講功能。AI 先說它用到哪種資料、哪一頁、撞到哪條業務邏輯；新的頁先做只有頁面的給人看；人同意，先改系統架構，再回到確認關鍵決定。新的資料、頁、角色、狀態、外部系統、詞，一定先進系統架構。</p>${hpSay('我要加一個功能：〔…〕。先改系統架構。')}</div>
 <div><b>回饋</b><p>驗收說不對、用了覺得不對、bug，三種同一句話。AI 先判：程式沒照做，修程式；系統架構寫錯或漏了，先改系統架構、寫決定，再改程式；人說「找不到那一頁」，是側欄排錯。</p>${hpSay('功能 N 我用到〔什麼〕覺得不對')}</div>
 <div><b>問狀況</b><p>AI 就是這套系統的專案經理：記得全貌、記得每個決定為什麼、知道做到哪。網頁上每一條都有「問 AI」，貼過去就是那一條。</p>${hpSay('現在做到哪？') + hpSay('這一條當初為什麼這樣決定？') + hpSay('加這個會撞到什麼？')}</div>
@@ -2041,7 +2029,7 @@ ${hpCard('紅線', `<ul class="hp-lines">
 </ul>`)}
 ${hpCard('方法的詞彙表', hpGloss)}
 ${hpCard('版本紀錄', `<ul class="hp-ul hp-ver">
-<li><b>v1.3（2026-10-21）</b>照投影片：意圖只問三樣，誰來使用、想解決的痛點、明確的產出，問到產出就停；AI 從意圖推論出功能，人確認清單，交出意圖.md（意圖和功能）。以後的做法不再一步一步問、不先做畫面和頁面清單：資料、頁面、權限、規格在建立系統架構時推論，業務邏輯 AI 拿不定主意的列在決策頁，頁在做那條功能時才做出來。不分第一版，全部做完就是 MVP。功能展開成資料、頁面、權限、規格；權限是共用的一層，程式的角色檢查跟系統架構對不上就不出頁。</li>
+<li><b>v1.3（2026-10-21）</b>照投影片：意圖只問三樣，誰來使用、想解決的痛點、明確的產出，問到產出就停；AI 從意圖推論出功能，人確認清單，交出意圖.md（意圖和功能）。以後的做法不再一步一步問、不先做畫面和頁面清單：資料、頁面、權限、規格在建立系統架構時推論，業務邏輯 AI 拿不定主意的列在決策頁，頁在做那條功能時才做出來。不分第一版，全部做完就是 MVP。功能展開成資料、頁面、權限、規格；權限是共用的一層，程式的角色檢查跟系統架構對不上就不出頁。方法頁照路上三段排，取代四站：想法 → 功能、功能 → 系統架構 → MVP、MVP → 定版本，八步照段分。</li>
 <li><b>v1.2（2026-10-16）</b>人唯一要講清楚的是意圖：一個人一件事，一句一個，一套系統可以有幾個。情境併進來：AI 從意圖排出以後的做法，一步一步問現在怎麼做、出過錯嗎，業務邏輯從這裡問出來，出過什麼錯不單獨問，釘在它發生的那一步上；走完問「然後呢」「現在還有哪一步沒講到」。第一版是以後的做法從頭走到交出東西最少要的幾條。方法頁開頭的故事照兩個問題排：根是人當產品經理、AI 扮演系統分析師、UI/UX 設計師、工程師和專案經理，放在兩個問題前面；想法怎麼收斂成 MVP 由設計由意圖驅動解，MVP 之後每一天都在改，要記得為什麼由開發由架構驅動解，改 A 不能壞 B 由進版由驗收驅動解；名字的理由改成「設計由意圖驅動是前提，後兩段是讓前提站得住的做法」。</li>
 <li><b>v1.1（2026-10-15）</b>站一改四步：一句意圖、情境（特殊規則和一定不能錯併成「出過什麼錯」）、功能清單與第一版（主流程走得完的最少幾條）、資料與畫面（每種資料六題定頁）。意圖清單改名功能清單；只有頁面的頁改叫畫面；加「已經有系統」的入口和「沒做過先手做一次」。</li>
 <li><b>v1.0（2026-10-15）</b>四站九步加一圈。只有頁面的頁取代原型；兩種狀態取代三種標記；驗收改成案例一步一回、定版本時驗；加第四站（定版本、先不上、上線關卡、一次上線一版）；加還差什麼、同名測試不換假、外部系統、模組、詞彙表、AI 讀切片。</li>
@@ -2401,7 +2389,7 @@ if (OPT.method) { const mo = POS[1] || path.join(path.dirname(src), '意圖驅�
   const body = helpView.replace(/^<section[^>]*>/, '').replace(/<\/section>\s*$/, '').replace(/<a class="ovlk"[^>]*>([\s\S]*?)<\/a>/g, '$1');
   fs.writeFileSync(mo, `<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>意圖驅動設計 v1.2</title>
+<title>意圖驅動設計 v1.3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>${CSS}.doc main{max-width:1240px;margin:0 auto;width:100%}.doc .ptitle p{margin:6px 0 0;font-size:14px;color:var(--muted-foreground)}</style></head>
 <body class="doc">
