@@ -27,6 +27,8 @@ const RAW = fs.readFileSync(src, 'utf8');
 const J = JSON.parse(RAW);
 // 專案根：從資料檔所在的資料夾往上找，有 apps/ 的那一層
 const ROOT = (() => { let dir = path.resolve(path.dirname(src)); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(dir, 'apps'))) return dir; dir = path.dirname(dir); } return null; })();
+// 意圖.md「沒討論好的」：講過但還沒想清楚、還沒進系統架構的，一行一件；數進地圖，不對 json（2026-10-21 使用者定：意圖.md 分討論好的、沒討論好的）
+const UNSETTLED = (() => { const f = path.join(path.dirname(src), '意圖.md'); if (!fs.existsSync(f)) return 0; const ls = fs.readFileSync(f, 'utf8').split('\n'), a = ls.findIndex(l => /^##\s*沒討論好的\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < ls.length && !/^##?\s/.test(ls[k]); k++) if (/^\s*[-*]\s+\S/.test(ls[k])) n++; return n; })();
 // 程式在哪：系統架構.json 的 code，路徑都相對專案根；沒寫的照 lean-stack 的位置。
 //   front：前端原始碼（@/ 指到這裡）；back：後端；back_apps：後端照功能分區段的模組（預設 back/apps）；
 //   api：前端照功能分區段的檔（相對 front，資料夾結尾寫 /）；shared：前端共用的資料夾或檔（相對 front，改了不自動要重驗）；
@@ -462,15 +464,14 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   [...(J.pages || []), ...(J.data || [])].forEach(x => { if (x.built !== undefined) dup.push(`${x.id} 的 built 不再使用：頁做到哪（尚無頁面、只有頁面、接好後端）由產生器從程式算，把它拿掉`); });
   // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段
   (J.data || []).forEach(d => { if (!d.life) return; const miss = (d.states || []).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
-  // 意圖.md（舊專案是功能清單.md）「先不做」「還沒回答的」每一項都要進 json：網頁才帶得出來，不只活在 md 裡
+  // 意圖.md（舊專案是功能清單.md）：討論好的底下「先不做」每一項都要進 json（system.out），網頁才帶得出來；「沒討論好的」還沒進系統架構，不對 json，只數進地圖（UNSETTLED）
   { const dir = path.dirname(src), cands = ['意圖.md', '功能清單.md', '意圖清單.md'].map(x => path.join(dir, x)), f = cands.find(x => fs.existsSync(x)), nm = f ? path.basename(f, '.md') : '';
     if (f) { const lines = fs.readFileSync(f, 'utf8').split('\n');
       const count = hs => { const i = lines.findIndex(l => hs.some(h => new RegExp('^#{2,3}\\s*' + h + '\\s*$').test(l))); if (i < 0) return 0; let n = 0; for (let k = i + 1; k < lines.length && !/^#{1,3}\s/.test(lines[k]); k++) if (/^\s*[-*]\s+\S/.test(lines[k])) n++; return n; };
-      const nOut = count(['先不做', '先不做的']), nOpen = count(['還沒回答的']);
+      const nOut = count(['先不做', '先不做的']);
       if (nOut !== (SYS.out || []).length) dup.push(`${nm}「先不做」有 ${nOut} 項，system.out 有 ${(SYS.out || []).length} 項：每一項都要進 out（text、why）`);
-      if (nOpen !== (SYS.open || []).length) dup.push(`${nm}「還沒回答的」有 ${nOpen} 項，system.open 有 ${(SYS.open || []).length} 項：每一題都要進 open（text、for、ask）`);
-      // 意圖：意圖.md 的每一件（「## 誰｜工作」）都要在 system.intents
-      if (nm === '意圖') { const ni = (() => { const a = lines.findIndex(l => /^#\s*意圖\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < lines.length && !/^#\s/.test(lines[k]); k++) if (/^##\s+\S+[｜|]/.test(lines[k])) n++; return n; })();
+      // 意圖：意圖.md 討論好的每一件（「### 誰｜工作」）都要在 system.intents
+      if (nm === '意圖') { const ni = (() => { const a = lines.findIndex(l => /^##\s*討論好的\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < lines.length && !/^##\s/.test(lines[k]); k++) if (/^###\s+\S+[｜|]/.test(lines[k])) n++; return n; })();
         if (ni !== (SYS.intents || []).length) dup.push(`意圖.md 有 ${ni} 件意圖，system.intents 有 ${(SYS.intents || []).length} 件：每一件都要進 intents（who、job、pain、output）`); } } }
   // system.intents：誰來使用要是角色、三樣都要寫
   (SYS.intents || []).forEach((x, i) => { const n = `system.intents 第 ${i + 1} 件`; if (!(J.roles || []).some(r => r.id === x.who)) dup.push(`${n} 的 who 寫 ${x.who || '（沒寫）'}，不是角色 id`);
@@ -1065,7 +1066,7 @@ if (OPT.gate) {
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
   const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
   console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }
-// 待決定（獨立一張卡；2026-10-15 使用者定，原本叫還沒回答的）：意圖.md「還沒回答的」、手冊和程式對不上要人決定的。答了 AI 寫回系統架構，那一題就拿掉。
+// 待決定（獨立一張卡；2026-10-15 使用者定，原本叫還沒回答的）：意圖.md 沒討論好的裡該進系統架構的題、手冊和程式對不上要人決定的。答了 AI 寫回系統架構，那一題就拿掉。
 //   每題的 about 指到它牽涉的功能、業務邏輯或按鈕，點了打開那一條；分了模組就照模組分段、上面可以只看一塊，問誰預設是那一塊的負責人。表在卡片裡捲、表頭固定
 const askName = w => w === 'pm' ? '產品經理' : roleName(w);
 const OPEN = (J.system && J.system.open) || [];
@@ -1985,8 +1986,8 @@ const helpView = `<section class="view" data-view="help" data-title="方法" hid
 ${hpCard('一條路，三段', `${hpRoad}${hpSegs}<p class="hp-note1">每一段人說的那幾句，就是叫 AI 往下走的話。每一段的每一步，人做什麼、AI 做什麼、留下什麼，在下面三張表。</p>`)}
 ${hpCard('第一段・想法 → 功能：設計由意圖驅動', `${hpSt([
   ['① 意圖', '講一段想做什麼。AI 對著三樣聽，沒講到的一樣一樣追問：誰來使用、想解決的痛點、明確的產出。一件事一段，改到點頭。', '只問三樣，都是 AI 推不出來、只有人知道的，問到明確的產出就停。誰來使用：主要做這件事的人和他要做的工作（業務｜管理報價單），一件事只寫一個人，其他人交給權限；講到兩個人或兩件事就拆成兩件。想解決的痛點：發生過、具體到一次的事；說不出不擋，驗收只對著產出。明確的產出：使用者最後拿到手的那份資料，一件事一個。不問以後怎麼做、每一頁、每條業務邏輯，也不問預測。每輪把人講的話照抄存進原話。', '意圖.md 的意圖、原話', hpSay('我想做一個〔…〕，先陪我把它收斂')],
-  ['② 功能', '看清單對不對、少了哪條；不要的拿掉，之後再做的說一聲。', '從意圖推論出功能，一句一條「誰｜資料：動作」：先列每套都有的（新增、修改、刪除、匯出），再列這件意圖才有的（從痛點和產出推）。一種資料的新增、修改、刪除一條，改狀態、產生別的資料、系統自己做的各一條；期限、提醒天數是那條功能的業務邏輯。好幾件意圖一起整合：同一種資料只列一次，被選來用的資料要有人維護，算出來的產出要有系統做的那條。不分第一版：清單上的全部做完就是 MVP。', '意圖.md 的功能、先不做、還沒回答的、記著的數字', hpSay('對') + hpSay('加〔…〕') + hpSay('〔…〕先不做：原因')],
-])}${hpNext('意圖每一件三樣都講到、功能人說對。AI 會說一句「下一步是建立系統架構」，不自動做。還沒回答的不用問完，留著，下一段 AI 推論、標出來。')}`)}
+  ['② 功能', '看清單對不對、少了哪條；不要的拿掉，之後再做的說一聲。', '從意圖推論出功能，一句一條「誰｜資料：動作」：先列每套都有的（新增、修改、刪除、匯出），再列這件意圖才有的（從痛點和產出推）。一種資料的新增、修改、刪除一條，改狀態、產生別的資料、系統自己做的各一條；期限、提醒天數是那條功能的業務邏輯。好幾件意圖一起整合：同一種資料只列一次，被選來用的資料要有人維護，算出來的產出要有系統做的那條。不分第一版：清單上的全部做完就是 MVP。', '意圖.md 討論好的：功能、先不做；沒討論好的：還沒答的、記著的數字', hpSay('對') + hpSay('加〔…〕') + hpSay('〔…〕先不做：原因')],
+])}${hpNext('意圖每一件三樣都講到、功能人說對。AI 會說一句「下一步是建立系統架構」，不自動做。沒討論好的不用問完，留著，下一段 AI 推論、標出來。')}`)}
 ${hpCard('第二段・功能 → 系統架構 → MVP：開發由架構驅動', `${hpSt([
   ['③ 建立系統架構', '說「建立系統架構」。打開網頁，讀功能頁和資料頁，十分鐘。還有什麼要決定，看決策頁。', '從意圖.md 的功能找出資料：被處理的是主要資料，被選取的是引用的資料，排出每種主要資料經過哪些動作；每種資料答六題定出它的頁面，每條功能是頁上的一顆按鈕。每條功能展開成資料、頁面、權限、規格：業務邏輯、工程做法、驗收案例。人沒講的推論、標出來；數字不編。工程做法只收後端，標出來、寫為什麼和另一種做法。', '系統架構：正本給 AI，網頁給人', hpSay('建立系統架構')],
   ['④ 確認關鍵決定', '做一條功能前，看 AI 拿出來的題。一題一答：照你的、選另一個做法、我要的是…、先不決定。用得到的數字也在這時候定。', '把這條功能上人沒講過、沒有依據的業務邏輯拿出來問，影響大的先，三題一批。每題講推論、原因、另一個做法，附驗它的那一步。人答了寫回系統架構，記誰、哪天、為什麼；人說先做就照推論做，那一項還是' + STATE.ask + '。', '決定紀錄；那一項從' + STATE.ask + '變成' + STATE.ok, '按功能那一列的「問 AI」貼過去，接著' + hpSay('實作這個功能。動手前，先把需要我決定的問我。') + '答' + hpSay('照你的') + hpSay('選另一個做法') + hpSay('先不決定') + hpSay('先做')],
@@ -2029,6 +2030,7 @@ ${hpCard('紅線', `<ul class="hp-lines">
 </ul>`)}
 ${hpCard('方法的詞彙表', hpGloss)}
 ${hpCard('版本紀錄', `<ul class="hp-ul hp-ver">
+<li><b>v1.4（2026-10-21）</b>地圖常駐：產生器每次出頁把地圖寫進專案的 AGENTS.md，AI 打開專案就是這套系統的 PM，不用先跑 --map。意圖.md 分兩段：討論好的（意圖、功能、先不做）、沒討論好的（講過還沒想清楚的、還沒答的、記著的數字），任何一句話進來先落沒討論好的，不會丟。AI 的動作併成兩個：改系統架構（想法、新功能、決定、回饋都走這裡）和做（照系統架構寫程式、驗收、上線）；人走的三段路沒變。</li>
 <li><b>v1.3（2026-10-21）</b>照投影片：意圖只問三樣，誰來使用、想解決的痛點、明確的產出，問到產出就停；AI 從意圖推論出功能，人確認清單，交出意圖.md（意圖和功能）。以後的做法不再一步一步問、不先做畫面和頁面清單：資料、頁面、權限、規格在建立系統架構時推論，業務邏輯 AI 拿不定主意的列在決策頁，頁在做那條功能時才做出來。不分第一版，全部做完就是 MVP。功能展開成資料、頁面、權限、規格；權限是共用的一層，程式的角色檢查跟系統架構對不上就不出頁。方法頁照路上三段排，取代四站：想法 → 功能、功能 → 系統架構 → MVP、MVP → 定版本，八步照段分。</li>
 <li><b>v1.2（2026-10-16）</b>人唯一要講清楚的是意圖：一個人一件事，一句一個，一套系統可以有幾個。情境併進來：AI 從意圖排出以後的做法，一步一步問現在怎麼做、出過錯嗎，業務邏輯從這裡問出來，出過什麼錯不單獨問，釘在它發生的那一步上；走完問「然後呢」「現在還有哪一步沒講到」。第一版是以後的做法從頭走到交出東西最少要的幾條。方法頁開頭的故事照兩個問題排：根是人當產品經理、AI 扮演系統分析師、UI/UX 設計師、工程師和專案經理，放在兩個問題前面；想法怎麼收斂成 MVP 由設計由意圖驅動解，MVP 之後每一天都在改，要記得為什麼由開發由架構驅動解，改 A 不能壞 B 由進版由驗收驅動解；名字的理由改成「設計由意圖驅動是前提，後兩段是讓前提站得住的做法」。</li>
 <li><b>v1.1（2026-10-15）</b>站一改四步：一句意圖、情境（特殊規則和一定不能錯併成「出過什麼錯」）、功能清單與第一版（主流程走得完的最少幾條）、資料與畫面（每種資料六題定頁）。意圖清單改名功能清單；只有頁面的頁改叫畫面；加「已經有系統」的入口和「沒做過先手做一次」。</li>
@@ -2281,29 +2283,31 @@ if (OPT.ask) {
   if (OPEN.length) { put('', '## 待決定'); OPEN.forEach(x => put(`- 第 ${openNo.get(x)} 題：${x.text}${x.for ? `（答了會決定：${x.for}）` : ''}｜問誰：${askName(openAsk(x))}`)); }
   if (todoNums.length) { put('', '## 還沒定的數值（先用暫用的值做，那一筆留著）'); todoNums.forEach(x => { const n = (J.numbers || []).find(o => o.id === x.code) || {}; put(`- ${x.code}：${x.name}｜問誰：${askName(n.ask || 'pm')}`); }); }
   console.log(L.join('\n')); process.exit(0); }
+// 地圖：--map 印的那份，也是每次出頁寫進 AGENTS.md 的那段（2026-10-21 使用者定：系統架構的地圖常駐在專案裡，AI 打開就看到，不用先跑 --map）
+const mapLines = () => { const L = [], put = (...xs) => L.push(...xs);
+  const stLine = st => `功能 ${st.n} ${st.id}｜${roleName(st.role)}｜${fnLabel(st)}｜${fnStage(st)}`;
+  put(`# ${J.system.name} 系統架構全貌（給 AI 讀；一條功能的細節跑 --feature <功能 id 或編號>）`, '', J.system.purpose || '');
+  (J.system.intents || []).forEach(x => put(`意圖：${roleName(x.who)}｜${x.job}｜痛點：${x.pain || '（說不出）'}｜產出：${x.output}`));
+  if (J.system.problem) put(`現在的痛：${J.system.problem}`);
+  put('', `角色：${J.roles.map(r => `${r.name} ${r.id}`).join('、')}`);
+  put(`版本：線上 ${LIVE ? LIVE.name : 'v0'}；下一版 ${NEXT_V}；已驗收 ${okOf(ST)} / ${ST.length} 條${HOLDS.length ? `；先不上 ${HOLDS.length} 條` : ''}`);
+  put(`待決定 ${OPEN.length} 題；AI 推論的 ${nState('ask')} 項、人決定的 ${nState('ok')} 項；沒討論好的 ${UNSETTLED} 件（intents/意圖.md）`);
+  const groups = MODS.length ? [...MODS.map(m => ({ m, sts: ST.filter(st => modOf(featureData(st)) === m), ds: J.data.filter(d => modOf(d) === m) })), { m: null, sts: ST.filter(st => !modOf(featureData(st))), ds: J.data.filter(d => !modOf(d)) }].filter(g => g.sts.length || g.ds.length) : [{ m: null, sts: ST, ds: J.data }];
+  groups.forEach(g => { put('', g.m ? `## ${g.m.name} ${g.m.id}${g.m.owner ? `（負責：${ownerName(g.m)}）` : ''}` : (MODS.length ? '## 不屬於模組的' : '## 資料與功能'));
+    put('資料：');
+    g.ds.forEach(d => put(`- ${d.name} ${d.id}（${DCLASS_NAME[DCLASS[d.id]] || '從屬'}）${d.life ? `：${d.life}` : ''}`));
+    if (g.sts.length) { put('功能：'); g.sts.forEach(st => put(`- ${stLine(st)}`)); } });
+  if (EXTS.length) { put('', '## 外部系統（這套系統跟外面接的）'); EXTS.forEach(x => put(`- ${x.name} ${x.id}：${x.does}｜用到它的功能：${(x.features || []).map(id => { const f = byId(J.features, id); return f ? `功能 ${f.n}` : id; }).join('、')}｜不通時：${x.down}｜程式：${(x.code || []).join('、')}`)); }
+  const tg = GLOSS.filter(g => g.term || g.aliases.length);
+  if (tg.length) { put('', '## 詞彙（資料、狀態、角色、模組的名字見上面；這裡是另外的詞和別名）'); tg.forEach(g => put(`- ${g.w}${g.term && g.term.means ? `：${g.term.means}` : ''}${g.aliases.length ? `（別名，不要說成：${g.aliases.join('、')}）` : ''}`)); }
+  return L; };
 if (OPT.map || OPT.feature) {
   const L = [], put = (...xs) => L.push(...xs);
   const cnt = xs => xs.length;
   const stOf = q => { q = String(q).trim(); return byId(J.features, q) || ST.find(st => String(st.n) === q.replace(/^功能\s*/, '')) || null; };
-  const stLine = st => `功能 ${st.n} ${st.id}｜${roleName(st.role)}｜${fnLabel(st)}｜${fnStage(st)}`;
   const sName = (d, id) => { const o = d ? statesOf(d).find(o => o.id === id) : null; return o ? o.text : (id || ''); };
   const userOf = id => byId(J.roles, id) ? roleName(id) : id;
-  if (OPT.map) {
-    put(`# ${J.system.name} 系統架構全貌（給 AI 讀；一條功能的細節跑 --feature <功能 id 或編號>）`, '', J.system.purpose || '');
-    (J.system.intents || []).forEach(x => put(`意圖：${roleName(x.who)}｜${x.job}｜痛點：${x.pain || '（說不出）'}｜產出：${x.output}`));
-    if (J.system.problem) put(`現在的痛：${J.system.problem}`);
-    put('', `角色：${J.roles.map(r => `${r.name} ${r.id}`).join('、')}`);
-    put(`版本：線上 ${LIVE ? LIVE.name : 'v0'}；下一版 ${NEXT_V}；已驗收 ${okOf(ST)} / ${ST.length} 條${HOLDS.length ? `；先不上 ${HOLDS.length} 條` : ''}`);
-    put(`待決定 ${OPEN.length} 題；AI 推論的 ${nState('ask')} 項、人決定的 ${nState('ok')} 項`);
-    const groups = MODS.length ? [...MODS.map(m => ({ m, sts: ST.filter(st => modOf(featureData(st)) === m), ds: J.data.filter(d => modOf(d) === m) })), { m: null, sts: ST.filter(st => !modOf(featureData(st))), ds: J.data.filter(d => !modOf(d)) }].filter(g => g.sts.length || g.ds.length) : [{ m: null, sts: ST, ds: J.data }];
-    groups.forEach(g => { put('', g.m ? `## ${g.m.name} ${g.m.id}${g.m.owner ? `（負責：${ownerName(g.m)}）` : ''}` : (MODS.length ? '## 不屬於模組的' : '## 資料與功能'));
-      put('資料：');
-      g.ds.forEach(d => put(`- ${d.name} ${d.id}（${DCLASS_NAME[DCLASS[d.id]] || '從屬'}）${d.life ? `：${d.life}` : ''}`));
-      if (g.sts.length) { put('功能：'); g.sts.forEach(st => put(`- ${stLine(st)}`)); } });
-    if (EXTS.length) { put('', '## 外部系統（這套系統跟外面接的）'); EXTS.forEach(x => put(`- ${x.name} ${x.id}：${x.does}｜用到它的功能：${(x.features || []).map(id => { const f = byId(J.features, id); return f ? `功能 ${f.n}` : id; }).join('、')}｜不通時：${x.down}｜程式：${(x.code || []).join('、')}`)); }
-    const tg = GLOSS.filter(g => g.term || g.aliases.length);
-    if (tg.length) { put('', '## 詞彙（資料、狀態、角色、模組的名字見上面；這裡是另外的詞和別名）'); tg.forEach(g => put(`- ${g.w}${g.term && g.term.means ? `：${g.term.means}` : ''}${g.aliases.length ? `（別名，不要說成：${g.aliases.join('、')}）` : ''}`)); }
-    console.log(L.join('\n')); process.exit(0); }
+  if (OPT.map) { console.log(mapLines().join('\n')); process.exit(0); }
   const bad = OPT.feature.filter(q => !stOf(q)); if (!OPT.feature.length || bad.length) { console.error(`找不到這條功能：${bad.join('、') || '（沒給）'}。功能 id 或編號，跑 --map 看全部`); process.exit(1); }
   OPT.feature.map(stOf).forEach((st, k) => { if (k) put('', '---', '');
     const c = chkOf(st), m = modOf(featureData(st)), pgs = featurePages(st);
@@ -2406,13 +2410,13 @@ if (OPT.method) { const mo = POS[1] || path.join(path.dirname(src), '意圖驅�
   const body = helpView.replace(/^<section[^>]*>/, '').replace(/<\/section>\s*$/, '').replace(/<a class="ovlk"[^>]*>([\s\S]*?)<\/a>/g, '$1');
   fs.writeFileSync(mo, `<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>意圖驅動設計 v1.3</title>
+<title>意圖驅動設計 v1.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>${CSS}.doc main{max-width:1240px;margin:0 auto;width:100%}.doc .ptitle p{margin:6px 0 0;font-size:14px;color:var(--muted-foreground)}</style></head>
 <body class="doc">
 <!-- 由 build.cjs --method 產生；正本是產生器裡的方法頁，不手改這個檔 -->
 <div class="shell"><div class="right"><main>
-<div class="ptitle"><h1>意圖驅動設計</h1><p>v1.3・2026-10-21。帶 AI 做出第一版商業系統，上線，再每一天讓它更穩、更好用。照著做的參考：每個用這套方法的專案，系統架構網頁側欄最後一項「方法」就是這一頁。</p></div>
+<div class="ptitle"><h1>意圖驅動設計</h1><p>v1.4・2026-10-21。帶 AI 做出第一版商業系統，上線，再每一天讓它更穩、更好用。照著做的參考：每個用這套方法的專案，系統架構網頁側欄最後一項「方法」就是這一頁。</p></div>
 ${body}
 </main></div></div>
 </body></html>
@@ -2422,6 +2426,14 @@ const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
 console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
 console.log(`線上：${LIVE ? LIVE.name + ' ' + LIVE.date : 'v0'}${LIVE ? `；上線之後改了 ${CHANGED.length} 條功能` : ''}；已驗收 ${ST.filter(st => !st.hold && chkOf(st).k === 'ok').length} / ${ST.length} 條${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好、驗收，或拿掉`));
+// 地圖寫進 AGENTS.md（2026-10-21 使用者定：系統架構常駐在專案裡）：AGENTS.md 每次都載入，AI 打開專案就是這套系統的 PM，不用先跑 --map。
+//   只動兩個標記之間，標記外的不碰；沒有標記就接在檔尾。找不到 AGENTS.md（ROOT 沒有 apps/，或沒這個檔）就不寫，印一句。地圖的標題降成 ###，不跟 AGENTS.md 自己的段搶。
+{ const ag = ROOT ? path.join(ROOT, 'AGENTS.md') : null, S = '<!-- 地圖：產生器寫的，不手改 -->', E = '<!-- /地圖 -->';
+  if (!ag || !fs.existsSync(ag)) console.log(`地圖沒寫進 AGENTS.md：${ag ? '沒有這個檔' : '找不到專案根（有 apps/ 的那一層）'}。要常駐就加一個 AGENTS.md，裡面放 ${S} 和 ${E}`);
+  else { const body = `${S}\n## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）\n\n${mapLines().map(l => /^#{1,2} /.test(l) ? '### ' + l.replace(/^#+ /, '') : l).join('\n')}\n${E}`, old = fs.readFileSync(ag, 'utf8');
+    const i = old.indexOf(S), j = old.indexOf(E);
+    const next = i >= 0 && j > i ? old.slice(0, i) + body + old.slice(j + E.length) : old.replace(/\s*$/, '\n\n') + body + '\n';
+    if (next !== old) { fs.writeFileSync(ag, next); console.log(`地圖寫進 ${path.relative(process.cwd(), ag) || 'AGENTS.md'}（跟 json、html 一起 commit）`); } } }
 // 頁對到程式：路由載入、沒寫頁 id 的檔（code.skip 的骨架不用寫）；程式一個標記都還沒有，就提醒從哪裡開始
 // 別名用在句子裡：業務邏輯、功能、按鈕、欄位、驗收案例（待決定不掃，題目常常就是在問用詞）。總數印一行；
 //   不整批替換（換了可能變意思），做到那條功能時照 --feature 的「用到的詞」改那條功能的句子
