@@ -16,7 +16,7 @@ const routes = [
   // meta.roles：哪些角色進得去；管理員哪頁都進得去。
   // 人事：員工只有老闆（列表＋對話框，照 top-admin）
   { path: '/employees', name: 'employees', component: () => import('@/views/EmployeeListView.vue'), meta: { roles: ['boss'] } },
-  // 新頁面路由加在這（照 intents/ 的頁面清單逐頁長出來）
+  // 新頁面路由加在這（照系統架構的頁面，做那條功能時逐頁長出來）
 ]
 
 const router = createRouter({

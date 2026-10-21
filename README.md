@@ -11,7 +11,7 @@
 ## 這裡有什麼
 
 ```
-intents/            知識層：意圖收斂做出來的意圖清單、頁面清單、原型放這裡（先有這個）
+intents/            知識層：意圖收斂交出的意圖.md（意圖和功能）、原話，和系統架構放這裡（先有這個）
 apps/lean-backend   Django-Ninja 後端：登入（accounts）、員工（staff）、背景任務（progress）、存活檢查（health）
 apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、空的儀表板、員工、背景任務頁
 infra/              本機 docker compose、正式環境 compose + Caddy、Terraform

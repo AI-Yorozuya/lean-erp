@@ -841,7 +841,7 @@ if (OPT.pass) { const bad = []; if (!String(OPT.by || '').trim()) { console.erro
 ST.forEach(st => { const c = chkOf(st); st.checked = c.k === 'ok' ? c.date : undefined; });
 
 // ── AI 推論的：人讀的每一張卡都是一句話（一條功能或一條原則）。
-//    功能帶出來的資料、欄位、頁面不各自成卡，掛在那條功能底下（cons）。沒有功能清單的舊資料，照舊每項一張卡 ──
+//    功能帶出來的資料、欄位、頁面不各自成卡，掛在那條功能底下（cons）。沒有功能的舊資料，照舊每項一張卡 ──
 const fieldSay = (d, c) => { const opts = (c.options || []).map(o => typeof o === 'object' ? o.text : o); const t = c.ref ? byId(J.data, c.ref) : null;
   return `${d.name}的資料要記「${c.text}」` + (opts.length ? `，分成：${opts.join('、')}` : t ? `，從${t.name}裡選` : ''); };
 const whyOf = c => String(c.reason || '');
@@ -867,7 +867,7 @@ J.principles.forEach(p => { if (p.mark === 'dec') doneRows.push({ st: featureOf(
 // 工程決定：AI 先做、標出來，人去看、去驗、去記
 const ENG = J.principles.filter(p => p.mark === 'eng');
 J.principles.forEach(p => { if (p.mark === 'ai') todoRows.push(tRow(p, { d: p.data ? byId(J.data, p.data) : null, where: '原則', name: p.text, href: `#/rule/rule-${p.id}`, code: p.id })); });
-// 排法：有功能清單就照功能的順序，功能本身排在它的原則前面；沒有就照資料的順序（還沒做的排前面）
+// 排法：有功能就照功能的順序，功能本身排在它的原則前面；沒有就照資料的順序（還沒做的排前面）
 const urgency = r => { const i = r.d ? J.data.indexOf(r.d) : 999; return (r.d && dataBuilt(r.d) ? 1000 : 0) + i; };
 const stIdx = r => r.st ? ST.indexOf(r.st) : 999;
 const byUrgency = HAS_ST ? (a, b) => (stIdx(a) - stIdx(b)) || ((b.top ? 1 : 0) - (a.top ? 1 : 0)) || ((b.heavy ? 1 : 0) - (a.heavy ? 1 : 0)) : (a, b) => urgency(a) - urgency(b);
@@ -1065,7 +1065,7 @@ if (OPT.gate) {
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
   const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
   console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }
-// 待決定（獨立一張卡；2026-10-15 使用者定，原本叫還沒回答的）：功能清單「還沒回答的」、手冊和程式對不上要人決定的。答了 AI 寫回系統架構，那一題就拿掉。
+// 待決定（獨立一張卡；2026-10-15 使用者定，原本叫還沒回答的）：意圖.md「還沒回答的」、手冊和程式對不上要人決定的。答了 AI 寫回系統架構，那一題就拿掉。
 //   每題的 about 指到它牽涉的功能、業務邏輯或按鈕，點了打開那一條；分了模組就照模組分段、上面可以只看一塊，問誰預設是那一塊的負責人。表在卡片裡捲、表頭固定
 const askName = w => w === 'pm' ? '產品經理' : roleName(w);
 const OPEN = (J.system && J.system.open) || [];
@@ -1940,8 +1940,8 @@ const hpStuck = `<div class="hp-stuck">
 </div>`;
 // 方法的詞彙表：這個詞是什麼、不要說成什麼
 const hpGloss = `<table class="dtbl hp-gl"><colgroup><col class="c-glw"><col><col class="c-gla"></colgroup><thead><tr><th>詞</th><th>是什麼</th><th>不要說成</th></tr></thead><tbody>
-<tr><td><b>意圖</b></td><td data-h="是什麼">人講的那一段：誰來使用（主要做這件事的人和他要做的工作）、想解決的痛點（發生過、具體到一次的事）、明確的產出（最後拿到手的那份資料）。一件事一段，一套系統可以有好幾件；寫在意圖.md</td><td data-h="不要說成">需求文件、PRD、意圖清單、功能清單</td></tr>
-<tr><td><b>MVP</b></td><td data-h="是什麼">最小可行產品（Minimum Viable Product）。意圖推論出的功能清單全部做完，就是 MVP</td><td data-h="不要說成"></td></tr>
+<tr><td><b>意圖</b></td><td data-h="是什麼">人講的那一段：誰來使用（主要做這件事的人和他要做的工作）、想解決的痛點（發生過、具體到一次的事）、明確的產出（最後拿到手的那份資料）。一件事一段，一套系統可以有好幾件；寫在意圖.md</td><td data-h="不要說成">需求文件、PRD、意圖清單</td></tr>
+<tr><td><b>MVP</b></td><td data-h="是什麼">最小可行產品（Minimum Viable Product）。意圖推論出的功能全部做完，就是 MVP</td><td data-h="不要說成"></td></tr>
 <tr><td><b>原話</b></td><td data-h="是什麼">人講過的句子，照抄、不整理。人講過的東西都指得回一句</td><td data-h="不要說成"></td></tr>
 <tr><td><b>畫面</b></td><td data-h="是什麼">做那條功能時在後台做出來的頁；資料寫死、後端還沒接的叫只有頁面，接上後端就是真的頁</td><td data-h="不要說成">原型、mockup、只有頁面的頁</td></tr>
 
@@ -1988,7 +1988,7 @@ ${hpCard('四站，之後一圈', `${hpStations}<div class="hp-two hp-lead2">
 ${hpCard('站一・意圖收斂：意圖、功能', `${hpSt([
   ['① 意圖', '講一段想做什麼。AI 對著三樣聽，沒講到的一樣一樣追問：誰來使用、想解決的痛點、明確的產出。一件事一段，改到點頭。', '只問三樣，都是 AI 推不出來、只有人知道的，問到明確的產出就停。誰來使用：主要做這件事的人和他要做的工作（業務｜管理報價單），一件事只寫一個人，其他人交給權限；講到兩個人或兩件事就拆成兩件。想解決的痛點：發生過、具體到一次的事；說不出不擋，驗收只對著產出。明確的產出：使用者最後拿到手的那份資料，一件事一個。不問以後怎麼做、每一頁、每條業務邏輯，也不問預測。每輪把人講的話照抄存進原話。', '意圖.md 的意圖、原話', hpSay('我想做一個〔…〕，先陪我把它收斂')],
   ['② 功能', '看清單對不對、少了哪條；不要的拿掉，之後再做的說一聲。', '從意圖推論出功能，一句一條「誰｜資料：動作」：先列每套都有的（新增、修改、刪除、匯出），再列這件意圖才有的（從痛點和產出推）。一種資料的新增、修改、刪除一條，改狀態、產生別的資料、系統自己做的各一條；期限、提醒天數是那條功能的業務邏輯。好幾件意圖一起整合：同一種資料只列一次，被選來用的資料要有人維護，算出來的產出要有系統做的那條。不分第一版：清單上的全部做完就是 MVP。', '意圖.md 的功能、先不做、還沒回答的、記著的數字', hpSay('對') + hpSay('加〔…〕') + hpSay('〔…〕先不做：原因')],
-])}${hpNext('意圖每一件三樣都講到、功能清單人說對。AI 會說一句「下一步是建立系統架構」，不自動做。還沒回答的不用問完，留著，下一站 AI 推論、標出來。')}`)}
+])}${hpNext('意圖每一件三樣都講到、功能人說對。AI 會說一句「下一步是建立系統架構」，不自動做。還沒回答的不用問完，留著，下一站 AI 推論、標出來。')}`)}
 ${hpCard('站二・系統架構：建立，然後確認關鍵決定', `${hpSt([
   ['③ 建立系統架構', '說「建立系統架構」。打開網頁，讀功能頁和資料頁，十分鐘。還有什麼要決定，看決策頁。', '從意圖.md 的功能找出資料：被處理的是主要資料，被選取的是引用的資料，排出每種主要資料經過哪些動作；每種資料答六題定出它的頁面，每條功能是頁上的一顆按鈕。每條功能展開成資料、頁面、權限、規格：業務邏輯、工程做法、驗收案例。人沒講的推論、標出來；數字不編。工程做法只收後端，標出來、寫為什麼和另一種做法。', '系統架構：正本給 AI，網頁給人', hpSay('建立系統架構')],
   ['④ 確認關鍵決定', '做一條功能前，看 AI 拿出來的題。一題一答：照你的、選另一個做法、我要的是…、先不決定。用得到的數字也在這時候定。', '把這條功能上人沒講過、沒有依據的業務邏輯拿出來問，影響大的先，三題一批。每題講推論、原因、另一個做法，附驗它的那一步。人答了寫回系統架構，記誰、哪天、為什麼；人說先做就照推論做。', '決定紀錄；那一項從' + STATE.ask + '變成' + STATE.ok, '按功能那一列的「問 AI」貼過去，接著' + hpSay('實作這個功能。動手前，先把需要我決定的問我。') + '答' + hpSay('照你的') + hpSay('選另一個做法') + hpSay('先不決定') + hpSay('先做')],
