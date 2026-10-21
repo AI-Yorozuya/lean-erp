@@ -777,14 +777,14 @@ const askN = st => INF.filter(r => r.st === st && askQ(r)).length;
 const fnChip = st => { const n = askN(st); return n ? `<small class="fnask">AI 會問 ${n} 件</small>` : ''; };
 const featureRules = st => J.principles.filter(p => p.feature === st.id);
 const featureOf = x => x && x.feature ? byId(J.features, x.feature) : null;
-// 顯示的順序：先照模組；同一種資料裡動作照 json 的順序（就是人確認功能清單的順序，投影片、對話都用同一組編號），不照角色排（2026-10-21 使用者定：網頁照投影片）；編號照這個順序，給人指著講用
+// 顯示的順序：先照模組、資料照輕重；同一種資料裡完全照 json 的順序（就是人確認功能清單的順序，投影片、對話都用同一組編號），不照角色、也不分建立和動作（2026-10-21 使用者定：網頁照投影片；系統自己做的功能沒有按鈕，分建立和動作會把它排錯）；編號照這個順序，給人指著講用
 const roleIdx = id => { const i = J.roles.findIndex(r => r.id === id); return i < 0 ? 999 : i; };
 // 功能屬於哪種資料：自己寫了 data 就照寫的；沒寫就看它用到的第一個列表頁或詳細頁管哪種資料
 const featureData = st => dataById(st.data) || (() => { const ps = featurePages(st), p = ps.find(x => x.kind !== 'widget') || ps[0]; return (p && dataById(p.data)) || J.data[0]; })();
-// 功能的順序（也是編號）：照系統總覽，資料照輕重排；同一種資料先建立和修改，再動作（會改狀態或只產生紀錄的），動作之間照 json 寫的順序
+// 功能的順序（也是編號）：照系統總覽，資料照輕重排；同一種資料裡照 json 寫的順序。isActFeature 只拿來分種類（建立 vs 動作），不排序
 // 有建立鈕的（turns 沒有 from）就是建立那條，它順便轉的狀態不算
 const isActFeature = st => !bizActs().some(({ a }) => a.feature === st.id && (a.turns || []).some(t => !t.from)) && bizActs().some(({ a }) => a.feature === st.id && ((a.turns || []).some(t => t.from && t.from !== t.to) || (a.makes || []).length));
-const ST = J.features.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(featureData(a.st)) - DATA_ORDER.indexOf(featureData(b.st))) || ((isActFeature(a.st) ? 1 : 0) - (isActFeature(b.st) ? 1 : 0)) || (a.i - b.i)).map(x => x.st);
+const ST = J.features.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(featureData(a.st)) - DATA_ORDER.indexOf(featureData(b.st))) || (a.i - b.i)).map(x => x.st);
 ST.forEach((st, i) => { st.n = i + 1; });
 // ── 驗收：一條功能只有驗收、待驗收；人決定這一版先不給人用的，寫先不上（hold）──
 //   已驗收＝驗收紀錄裡有它，而且它用到的東西跟驗收那時一樣；驗收之後有改，就變回待驗收（驗收頁籤寫改了什麼）。
