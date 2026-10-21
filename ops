@@ -250,11 +250,14 @@ release_gate() {
     warn "跳過上線關卡：$REL_FORCE"
     return
   fi
+  # 關卡算的是這裡的檔，上線的是 GitHub 上那一版：系統架構、驗收紀錄、程式有沒 commit 的改動，兩邊就不是同一版
+  [ -z "$(git -C "$ROOT" status --porcelain -- apps intents)" ] || die "apps/ 或 intents/ 有還沒 commit 的改動（驗收紀錄也算）：關卡算的是你這裡的檔，上線的是 GitHub 上的版本。先 commit、push，再 ./ops deploy"
   if has_overview; then
     need_tools node
     say "上線關卡：每條功能都已驗收，或標了先不上"
     local rc=0
     node "$OVERVIEW" "$INTENTS" --gate || rc=$?
+    [ "$rc" = "0" ] || [ "$rc" = "3" ] || die "系統架構有錯（上面列的），產生器算不出關卡：先修好系統架構或程式，再 ./ops deploy"
     [ "$rc" = "0" ] || pause_for_human "上線關卡沒過。照上面列的去驗（AI 會給驗收案例），或把這一版不上的標成先不上；真的要跳過，請在你自己的終端機跑：./ops deploy --force \"原因\""
   fi
   say "上線關卡：後端測試（約 1 分鐘）"
