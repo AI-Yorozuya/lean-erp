@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 系統架構產生器：讀 系統架構.json，出 系統架構.html（一頁式、自足、不載函式庫）。
-// 用法：node build.cjs <json 檔或專案資料夾> [輸出 html] [--pass 功能,功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--impact id] [--perms] [--method]
+// 用法：node build.cjs <json 檔或專案資料夾> [輸出 html] [--pass 功能,功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--cases [功能]] [--impact id] [--perms] [--method]
 //   node build.cjs 專案/                → 專案/系統架構.html
 //   node build.cjs 範例.json 範例.html
 //   node build.cjs intents/ --pass feature_quote   人驗收那條功能：把它現在用到的東西記進 驗收紀錄.json（只能這樣寫，不手改）
@@ -16,9 +16,9 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 
 const ARGV = process.argv.slice(2), POS = [], OPT = {};
-for (let i = 0; i < ARGV.length; i++) { const a = ARGV[i]; if (a === '--pass') OPT.pass = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a === '--feature') OPT.feature = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a === '--by' || a === '--impact') OPT[a.slice(2)] = ARGV[++i] || ''; else if (a.startsWith('--')) OPT[a.slice(2)] = true; else POS.push(a); }
+for (let i = 0; i < ARGV.length; i++) { const a = ARGV[i]; if (a === '--pass') OPT.pass = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a === '--feature') OPT.feature = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a === '--by' || a === '--impact') OPT[a.slice(2)] = ARGV[++i] || ''; else if (a === '--cases') OPT.cases = ARGV[i + 1] && !ARGV[i + 1].startsWith('--') ? (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean) : []; else if (a.startsWith('--')) OPT[a.slice(2)] = true; else POS.push(a); }
 const arg = POS[0];
-if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案資料夾> [輸出.html] [--pass 功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--impact id] [--perms] [--method]'); process.exit(1); }
+if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案資料夾> [輸出.html] [--pass 功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--cases [功能]] [--impact id] [--perms] [--method]'); process.exit(1); }
 const isDir = fs.existsSync(arg) && fs.statSync(arg).isDirectory();
 const src = isDir ? path.join(arg, '系統架構.json') : arg;
 if (isDir && !fs.existsSync(src) && fs.existsSync(path.join(arg, '系統總覽.json'))) { console.error('找到舊檔名 系統總覽.json：請改名成 系統架構.json 再跑'); process.exit(1); }
@@ -472,10 +472,11 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     if (f) { const lines = fs.readFileSync(f, 'utf8').split('\n');
       const count = hs => { const i = lines.findIndex(l => hs.some(h => new RegExp('^#{2,3}\\s*' + h + '\\s*$').test(l))); if (i < 0) return 0; let n = 0; for (let k = i + 1; k < lines.length && !/^#{1,3}\s/.test(lines[k]); k++) if (/^\s*[-*]\s+\S/.test(lines[k])) n++; return n; };
       const nOut = count(['先不做', '先不做的']);
-      if (nOut !== (SYS.out || []).length) dup.push(`${nm}「先不做」有 ${nOut} 項，system.out 有 ${(SYS.out || []).length} 項：每一項都要進 out（text、why）`);
+      const hasOut = lines.some(l => /^#{2,3}\s*先不做(的)?\s*$/.test(l));
+      if (hasOut && nOut !== (SYS.out || []).length) dup.push(`${nm}「先不做」有 ${nOut} 項，system.out 有 ${(SYS.out || []).length} 項：每一項都要進 out（text、why）`);
       // 意圖：意圖.md 討論好的每一件（「### 誰｜工作」）都要在 system.intents
       if (nm === '意圖') { const ni = (() => { const a = lines.findIndex(l => /^##\s*討論好的\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < lines.length && !/^##\s/.test(lines[k]); k++) if (/^###\s+\S+[｜|]/.test(lines[k])) n++; return n; })();
-        if (ni !== (SYS.intents || []).length) dup.push(`意圖.md 有 ${ni} 件意圖，system.intents 有 ${(SYS.intents || []).length} 件：每一件都要進 intents（who、job、pain、output）`); } } }
+        if (ni > 0 && ni !== (SYS.intents || []).length) dup.push(`意圖.md 有 ${ni} 件意圖，system.intents 有 ${(SYS.intents || []).length} 件：每一件都要進 intents（who、job、pain、output）`); } } }
   // system.intents：誰來使用要是角色、三樣都要寫
   (SYS.intents || []).forEach((x, i) => { const n = `system.intents 第 ${i + 1} 件`; if (!(J.roles || []).some(r => r.id === x.who)) dup.push(`${n} 的 who 寫 ${x.who || '（沒寫）'}，不是角色 id`);
     ['job', 'pain', 'output'].forEach(k => { if (!String(x[k] || '').trim() && !(k === 'pain' && x.pain === null)) dup.push(`${n} 沒寫 ${k}（${{ job: '他要做的工作', pain: '想解決的痛點；說不出就寫 null', output: '明確的產出' }[k]}）`); }); });
@@ -2273,6 +2274,13 @@ if (OPT.impact !== undefined) { const id = String(OPT.impact).trim(), hit = k =>
 // --ask（2026-10-21 實測：定版本時要把沒問過人的 AI 推論一起問，但沒有指令列得出來，AI 自己 jq 數出來的數跟整份出頁印的不一樣）：
 //   要問人的每一項，跟整份出頁「要問人 N 項」、功能頁「AI 會問 N 件」同一個算法（askQ），照功能分段、影響大的在前；再列待決定的題和還沒定的數值。
 //   做那條功能前看它那一段；定版本時只看待驗收的那幾條。
+// --cases（2026-10-21 實測：定版本要「把待驗收的案例一次貼出來」，17 條要跑 17 次 --feature 再剪）：印貼給人走的案例文字，
+//   不帶功能就是全部待驗收的，跟版本頁「複製待驗收的驗收案例」同一份；帶功能 id 或編號就那幾條。
+if (OPT.cases) {
+  if (!OPT.cases.length) { console.log(VERIFY_TEXT); process.exit(0); }
+  const stOf = q => { q = String(q).trim(); return byId(J.features, q) || ST.find(st => String(st.n) === q.replace(/^功能\s*/, '')) || null; };
+  const bad = OPT.cases.filter(q => !stOf(q)); if (bad.length) { console.error(`找不到這條功能：${bad.join('、')}。功能 id 或編號，跑 --map 看全部`); process.exit(1); }
+  console.log(OPT.cases.map(stOf).map(st => casesOf(st).length ? fnCasesText(st) : `功能 ${st.n}〈${fnLabel(st)}〉\n（還沒有驗收案例）`).join('\n\n')); process.exit(0); }
 if (OPT.ask) {
   const L = [], put = (...xs) => L.push(...xs);
   put('# 要問人的（給 AI 讀；做那條功能前三題一批問，人說「先做」就照推論做）', '');
