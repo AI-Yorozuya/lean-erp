@@ -17,6 +17,7 @@ const UNSETTLED = (() => { const f = path.join(path.dirname(src), '意圖.md'); 
 //   skip：路由載入、不用寫頁 id 的檔（登入這種骨架，相對 front）；url：「打開」連到哪一台（跑產生器時設 APP_URL 優先）
 const CODE = (() => { const c = J.code || {}, front = c.front || 'apps/lean-admin/src', back = c.back || 'apps/lean-backend';
   return { front, back, backApps: c.back_apps || back + '/apps', api: c.api || ['api/index.js'], router: c.router || 'router/',
+    sharedBack: c.shared_back || ['_common/', 'accounts/', 'progress/', 'health/', 'staff/permissions.py'],
     shared: c.shared || ['components/ui/', 'components/base/', 'components/layout/', 'lib/', 'composables/', 'router/', 'api/', 'assets/', 'main.js', 'App.vue', 'session.js'],
     queue: c.queue || [], nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue', 'views/DashboardView.vue'], url: c.url || 'http://localhost:5174' }; })();
 const inFront = f => f.startsWith(CODE.front + '/'), frontRel = f => f.slice(CODE.front.length + 1);
@@ -25,3 +26,5 @@ const listHas = (list, rel) => list.some(x => x.endsWith('/') ? rel.startsWith(x
 const backApp = f => f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1).split('/')[0] : null;
 // 有沒有根據：basis 寫了至少一句
 const hasBasis = x => Array.isArray(x.basis) ? x.basis.length > 0 : !!String(x.basis || '').trim();
+// 後端共用的程式（骨架的 app、權限小工具）：指紋不順著呼叫找進去，改了不讓用到它的功能都變回待驗收（AI 的測試管；2026-10-22 稽核：改一行 require_role 十條功能全回待驗收，跟文件不合）
+const isSharedBack = f => { const rel = f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1) : null; return !!rel && CODE.sharedBack.some(s => s.endsWith('/') ? rel.startsWith(s) : rel === s); };

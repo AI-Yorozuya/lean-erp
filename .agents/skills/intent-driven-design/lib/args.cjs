@@ -31,7 +31,7 @@ const dataProblems = xs => { if (OPT.wiki && !OPT['wiki-here'] && (OPT.tag || (t
   if (!READONLY) { console.error('資料檔有問題，不出頁：\n  ' + xs.join('\n  ')); process.exit(1); }
   console.log(`⚠ 系統架構和程式有 ${xs.length} 個地方對不上（網頁不出、關卡不過，先改這些）：\n  ${xs.join('\n  ')}\n`); };
 const arg = POS[0];
-if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案資料夾> [輸出.html] [--pass 功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--cases [功能]] [--impact id] [--perms] [--method]'); process.exit(1); }
+if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案資料夾> [輸出.html] [--pass 功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--cases [功能]] [--impact id] [--perms] [--method] [--wiki [--tag vN]]'); process.exit(1); }
 const isDir = fs.existsSync(arg) && fs.statSync(arg).isDirectory();
 const src = isDir ? path.join(arg, '系統架構.json') : arg;
 if (isDir && !fs.existsSync(src) && fs.existsSync(path.join(arg, '系統總覽.json'))) { console.error('找到舊檔名 系統總覽.json：請改名成 系統架構.json 再跑'); process.exit(1); }

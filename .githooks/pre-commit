@@ -6,7 +6,8 @@
 ROOT="$(git rev-parse --show-toplevel)"
 G="$ROOT/.agents/skills/intent-driven-design/build.cjs"
 # 改到產生器本身（build.cjs、lib/、modes/、web/）：先跑它的回歸測試和 --selfcheck，沒過不 commit
-if git diff --cached --name-only | grep -qE '^\.agents/skills/intent-driven-design/(build\.cjs|lib/|modes/|web/|test/|[^/]+\.md$)'; then
+# 中文檔名（設計.md、職位/…）要原樣列出來才比得到：core.quotePath=false（2026-10-22 稽核：預設會印成 \350… 開頭的跳脫字，幾乎都沒跑到）
+if git -c core.quotePath=false diff --cached --name-only | grep -qE '^\.agents/skills/intent-driven-design/'; then
   command -v node >/dev/null 2>&1 || { echo "沒有 node：跑不了產生器的回歸測試" >&2; exit 1; }
   node "$G" --selfcheck >&2 || { echo "✗ skill 的文件跟產生器對不上（--selfcheck）" >&2; exit 1; }
   node "$ROOT/.agents/skills/intent-driven-design/test/run.cjs" >&2 || { echo "✗ 產生器的回歸測試沒過：node .agents/skills/intent-driven-design/test/run.cjs；輸出是刻意改的就看過差異、加 --update" >&2; exit 1; }

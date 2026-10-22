@@ -4,7 +4,7 @@ if (OPT.pass) { const bad = []; if (!String(OPT.by || '').trim()) { console.erro
   OPT.pass = OPT.pass.map(q => (stOf(q) || { id: q }).id);
   OPT.pass.forEach(id => { const st = byId(J.features, id); if (!st) return bad.push(`${id} 不是功能（功能 id 或編號，跑 --map 看全部）`);
     // 程式還沒照規則做完的不能記：規則還沒有同名測試，或同名測試標了 expectedFailure（測出程式沒照做）
-    { const rs = (J.principles || []).filter(p => p.feature === id), no = TEST_NAMES ? rs.filter(p => !guardOf(p)) : [], xf = rs.filter(p => guardOf(p) && TEST_XFAIL.has(`test_${p.id}`));
+    { const rs = (J.principles || []).filter(p => p.feature === id), no = TEST_NAMES ? rs.filter(p => !guardOf(p) && needsTest(p)) : [], xf = rs.filter(p => guardOf(p) && TEST_XFAIL.has(`test_${p.id}`));
       if (no.length) return bad.push(`${id} 還有規則沒有同名測試（${no.map(p => p.id).join('、')}）：照 --feature 的「還差什麼」做完再驗收`);
       if (xf.length) return bad.push(`${id} 的同名測試測出程式沒照做（${xf.map(p => p.id).join('、')} 標了 expectedFailure）：修好、拿掉標記再驗收`); } if (!featureBuilt(st)) return bad.push(`${id} 還沒接好後端（${stuckPages(st)}），不能記成已驗收`); if (!casesOf(st).length) return bad.push(`${id} 還沒有驗收案例：先寫案例，請人照著驗`);
     const bent = bentSteps(st, REC[id]); if (bent.length) return bad.push(`${id} 驗${bent.map(x => x.id === id ? '這條功能本身' : x.id).join('、')}的步驟（應該看到改了、少了、或整則拿掉了），但它們在系統架構裡都沒變：新版本來就要這樣，就先改系統架構（寫決定）；不是的話，把案例改回來、修程式`);

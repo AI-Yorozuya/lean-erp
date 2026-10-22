@@ -278,14 +278,24 @@ version_gate() {
   fi
   rm -f "$log"
 }
-# 產生器出的檔：網頁、AGENTS.md 的地圖、知識庫。定版本之後要重出再 commit，那個 commit 跟版本那一刻只差這些，是同一版
-GENERATED_EXCLUDE=(':(exclude)intents/系統架構.html' ':(exclude)AGENTS.md' ':(exclude)intents/知識庫')
+# 產生器出的檔：網頁、AGENTS.md 的地圖、知識庫（位置照系統架構的 code.wiki）。定版本之後要重出再 commit，那個 commit 跟版本那一刻只差這些，是同一版
+generated_exclude() {
+  local wiki="intents/知識庫"
+  if [ -f "$INTENTS/系統架構.json" ] && command -v node >/dev/null 2>&1; then
+    wiki="$(node -e 'const J=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write((J.code&&J.code.wiki)||"intents/知識庫")' "$INTENTS/系統架構.json" 2>/dev/null || echo "intents/知識庫")"
+  fi
+  printf '%s\n' ':(exclude)intents/系統架構.html' ':(exclude)AGENTS.md' ":(exclude)$wiki"
+}
+# 版本號只認 v 加整數（v1、v2…；跟產生器一樣）：v1.1、v2.0-rc 這種不算，算了會讓 $(( )) 出錯、ops 中途停掉
+versions() { git -C "$ROOT" tag -l 'v*' | grep -E '^v[0-9]+$' | sed 's/^v//' | sort -n; }
+latest_version() { versions | tail -1; }
 head_version() { # 印出 HEAD 是哪一版（vN）；跟最新那一版只差產生器出的檔也算；不是任何一版就不印
-  local last
-  last="$(git -C "$ROOT" tag -l 'v[0-9]*' | sed s/^v// | sort -n | tail -1)"
+  local last l ex=()
+  last="$(latest_version)"
   [ -n "$last" ] || return 0
   git -C "$ROOT" merge-base --is-ancestor "v$last" HEAD 2>/dev/null || return 0
-  git -C "$ROOT" diff --quiet "v$last" HEAD -- . "${GENERATED_EXCLUDE[@]}" && echo "v$last"
+  while IFS= read -r l; do ex+=("$l"); done < <(generated_exclude)
+  git -C "$ROOT" diff --quiet "v$last" HEAD -- . "${ex[@]}" && echo "v$last"
   return 0
 }
 release_tag() {
@@ -295,7 +305,10 @@ release_tag() {
   cur="$(head_version)"
   if [ -n "$cur" ]; then say "這一版已經是 $cur，不另打版本號"; return 0; fi
   local last n name notes msg
-  last="$(git -C "$ROOT" tag -l v[0-9]* | sed s/^v// | sort -n | tail -1)"
+  last="$(latest_version)"
+  if [ -n "$last" ] && ! git -C "$ROOT" merge-base --is-ancestor "v$last" HEAD 2>/dev/null; then
+    die "這裡的程式不在最新的版本 v$last 之後（比它舊，或岔開了）：切到包含 v$last 的那一版、改好再定版本"
+  fi
   n=$(( ${last:-0} + 1 ))
   name="${REL_NAME:-v$n}"
   notes=""
@@ -397,8 +410,9 @@ cmd_launch() {
 
   # 4. 機器上產生機密 → 部署 → 每日備份
   remote env-init "$IP" "$(tf_out backup_bucket_name)" "$(tf_out aws_region)"
+  need_version
   remote deploy
-  release_tag
+  mark_online
   remote install-timer
 
   echo
@@ -442,7 +456,13 @@ cmd_domain() {
   say "上線了：https://$d"
 }
 
-cmd_deploy() { parse_release_args "$@"; check_guards; need_pushed; release_gate; target; need_ssh; remote deploy; release_tag; mark_online; }
+# 上線的一定是定過版本的那一版（它的知識庫、驗收都跟著同一版）；跳過關卡（--force）才在部署之前順手打版本號。版本號在部署之前打好，部署了卻沒打的情況不會有
+need_version() {
+  if [ -n "$(head_version)" ]; then return 0; fi
+  if [ -n "$REL_FORCE" ]; then release_tag; return 0; fi
+  die "這一版還沒定版本：先 ./ops release（打版本號），重出網頁和知識庫、commit、push，再 ./ops deploy"
+}
+cmd_deploy() { parse_release_args "$@"; check_guards; need_pushed; release_gate; need_version; target; need_ssh; remote deploy; mark_online; }
 cmd_status() { target; need_ssh; remote status; }
 cmd_backup() { target; need_ssh; remote backup; }
 cmd_restore() {

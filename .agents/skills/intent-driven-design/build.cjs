@@ -8,6 +8,7 @@
 //   node build.cjs intents/ --notes              這一版的版本說明：上線之後改到哪些功能（./ops deploy 打 tag 用）
 //   node build.cjs intents/ --map                給 AI 讀的全貌：模組、每條功能一行、每種資料一行（不出頁）
 //   node build.cjs intents/ --feature 27         給 AI 讀的一條功能：寫程式要的那一塊（功能 id 或編號；不出頁）
+//   node build.cjs intents/ --wiki [--tag vN]   知識庫：定版本那一版，一個角色一份（給 AI 知識助理和員工；不出頁）
 //   node build.cjs --selfcheck   改了這支就跑：skill 的 .md 跟產生器對不對得上（不用專案資料夾）
 //   node build.cjs intents/ [出到哪.html] --method   方法頁單獨出成一頁〈意圖驅動設計〉（預設 intents/意圖驅動設計.html），內容跟側欄「方法」同一份
 // 正本是 json：AI 改 json、重跑；人看 html，html 不手改。

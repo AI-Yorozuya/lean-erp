@@ -6,9 +6,10 @@ if (OPT.gate) { const out = [], held = new Set(HOLDS.map(st => st.id));
   Object.values(ENDPOINTS).flat().filter(e => e.region && !API_USED.has(e.fn) && !(e.region.ids || []).every(id => held.has(id))).forEach(e => out.push(`- 端點 ${e.fn}（${shortCode(e.f)}:${e.line}）沒對到系統架構的頁或按鈕：在用它的頁或按鈕寫 api，權限才比得到`));
   RULE_BROKEN.filter(p => !held.has(p.feature)).forEach(p => out.push(`- ${ruleKind(p)} ${p.id}：${p.text}（同名測試標了 expectedFailure：程式沒照做，修好拿掉標記）`));
   UNVER.forEach(st => { const c = chkOf(st); out.push(`- 功能 ${st.n}〈${fnLabel(st)}〉${!c.built ? `${STAGE[c.show]}：${stuckPages(st)}，做好再驗，或標成先不上` : '待驗收：' + (!casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗收之後改了：' + c.since.join('；') : '還沒驗收')}`); });
-  if (out.length) { console.log('上線關卡沒過：\n' + out.join('\n')); process.exit(3); }   // 3＝關卡沒過（人要去驗、AI 要修程式）；1＝系統架構本身有錯（AI 修）
+  // 人要知道的（不擋）：產出的案例都在先不上的功能裡、一定不能錯的規定在先不上的功能裡。關卡過不過都印（2026-10-22 稽核：原本只在過了才印）
   const warn = [...OUTPUT_CASES.filter(o => o.cs.length && o.cs.every(c => held.has(c.feature))).map(o => `- 意圖 ${o.n}〈${roleName(o.x.who)}｜${o.x.job}〉的產出（${o.x.output}）這一版上不了：走到產出的案例都在先不上的功能裡`),
     ...(J.principles || []).filter(p => p.core && held.has(p.feature)).map(p => `- 一定不能錯的「${p.text}」在先不上的功能裡，這一版不會照它做`)];
+  if (out.length) { console.log('上線關卡沒過：\n' + out.join('\n') + (warn.length ? '\n人要知道的（不擋）：\n' + warn.join('\n') : '')); process.exit(3); }   // 3＝關卡沒過（人要去驗、AI 要修程式）；1＝系統架構本身有錯（AI 修）
   console.log(`上線關卡過了（系統架構這一關；後端測試由 ./ops 另外跑）：這一版上線 ${SHIP.length} 條功能${HOLDS.length ? `，先不上 ${HOLDS.length} 條` : ''}${warn.length ? '\n人要知道的（不擋）：\n' + warn.join('\n') : ''}`); process.exit(0); }
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
   const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));

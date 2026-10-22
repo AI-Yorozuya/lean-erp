@@ -103,7 +103,7 @@ if (OPT.map || OPT.feature) {
               if (a.feature === st.id && !(e.region && e.region.kind === '功能' && e.region.ids.includes(st.id))) gaps.push(`後端 ${fn}（${shortCode(e.f)}:${e.line}）不在「系統架構・功能 ${st.id}」的區段：按鈕「${a.label}」是這條功能的`); });
             if (APP && !labelOnScreen(p, a.label)) gaps.push(`畫面上找不到按鈕「${a.label}」（${p.name}）：照系統架構的名字做出來`); }); });
         Object.values(ENDPOINTS).flat().filter(e => e.region && e.region.kind === '功能' && e.region.ids.includes(st.id) && !API_USED.has(e.fn)).forEach(e => gaps.push(`後端 ${e.fn}（${shortCode(e.f)}:${e.line}）沒對到系統架構的頁或按鈕：在用它的頁或按鈕寫 api`)); }
-      [...mineR, ...permR.filter(p => p.feature === st.id)].filter(p => !guardOf(p)).forEach(p => gaps.push(`${ruleKind(p)} ${p.id} 還沒有同名測試 test_${p.id}${TEST_EMPTY.has(`test_${p.id}`) ? '（有這個名字，但它沒有檢查任何東西）' : ''}`));
+      [...mineR, ...permR.filter(p => p.feature === st.id)].filter(p => !guardOf(p) && needsTest(p)).forEach(p => gaps.push(`${ruleKind(p)} ${p.id} 還沒有同名測試 test_${p.id}${TEST_EMPTY.has(`test_${p.id}`) ? '（有這個名字，但它沒有檢查任何東西）' : ''}`));
       [...mineR, ...permR.filter(p => p.feature === st.id)].filter(p => guardOf(p) && TEST_XFAIL.has(`test_${p.id}`)).forEach(p => gaps.push(`${ruleKind(p)} ${p.id} 的同名測試標了 expectedFailure：程式還沒照這條做，修好拿掉標記`));
       if (!cs.length) gaps.push('還沒寫驗收案例');
       nums.forEach(x => gaps.push(`數值 ${x.id} 還沒定：先用畫面上暫用的值做，那一筆留著`));

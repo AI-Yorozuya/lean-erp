@@ -76,14 +76,26 @@ const blockers = dir => { for (const [title, mutate, args, rc, must, mustNot] of
 // ── 三、知識庫：看不到的不准寫進去；只照版本號那一版產生 ──
 const wikiChecks = dir => {
   reset(dir); jedit(dir, J => { const c = J.data.find(d => d.id === 'product').fields.find(f => f.text === '成本價'); c.roles = ['boss']; });
-  { const r = run(dir, '--wiki'), t = fs.readFileSync(path.join(dir, 'intents', '知識庫', '角色', '業務.md'), 'utf8');
+  { const r = run(dir, '--wiki'), t = fs.readFileSync(path.join(dir, 'intents', '知識庫', '角色', 'sales.md'), 'utf8');
     if (r.rc !== 0 || t.includes('〔rule_product_cost_roles〕') || !t.includes('〔perm_product.cost〕') || t.includes('〔employee〕') || t.includes('〔rule_employee_roles〕')) fail(`知識庫：業務那一份不准有看不到的欄位的規定、看不到的資料（exit ${r.rc}）`); else ok(); }
+  // 稽核（2026-10-22 第二輪）找到的洩漏，各一則：改壞一個地方，業務那一份不准出現不該有的
+  const LEAKS = [
+    ['看不到的資料上的功能不寫', J => { J.features.push({ id: 'feature_employee_view', name: '查看', role: 'sales', text: '看員工名單', pages: ['employee_list'], data: 'employee', mark: 'ai', reason: 'x' }); }, ['〔feature_employee_view〕']],
+    ['母資料看不到，從屬資料的規定也不寫', J => { J.data.find(d => d.id === 'quote').roles = ['boss', 'admin']; delete J.data.find(d => d.id === 'quote_item').roles; }, ['〔rule_quote_item_price〕', '〔quote_item〕']],
+    ['寫了 roles 的規定只給那些角色', J => { J.data.find(d => d.id === 'product').fields.find(f => f.text === '成本價').roles = ['boss']; const r = J.principles.find(p => p.id === 'rule_product_cost_roles'); r.roles = ['boss']; r.text = '進貨成本只有老闆知道'; }, ['〔rule_product_cost_roles〕', '進貨成本']],
+    ['講到看不到欄位的詞彙不寫', J => { J.data.find(d => d.id === 'product').fields.find(f => f.text === '成本價').roles = ['boss']; J.principles.find(p => p.id === 'rule_product_cost_roles').roles = ['boss']; (J.terms = J.terms || []).push({ text: '底價', means: '成本價加一成', data: 'product' }); }, ['底價']],
+    ['沒寫 feature 的按鈕不算進整頁的功能', J => { J.pages.find(p => p.id === 'product_list').actions.push({ label: '匯出 Excel', roles: ['sales', 'boss'], api: [] }); }, ['〔feature_product〕商品：新增、修改、刪除\n']],
+  ];
+  for (const [title, mut, mustNot] of LEAKS) { reset(dir); jedit(dir, mut); const r = run(dir, '--wiki'), f = path.join(dir, 'intents', '知識庫', '角色', 'sales.md'), t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    const doing = (t.split('## 怎麼做')[1] || '').split('\n## ')[0], hit = mustNot.filter(x => x.endsWith('\n') ? doing.includes('### ' + x.trim()) : t.includes(x));
+    if (r.rc !== 0 || hit.length) fail(`知識庫：${title}（exit ${r.rc}${hit.length ? `，業務那一份出現 ${hit.join('、')}` : ''}：${r.out.slice(0, 160)}）`); else ok(); }
+  { reset(dir); jedit(dir, J => { J.roles.push({ id: 'guest', name: '客人', outside: true }); }); const r = run(dir, '--wiki'); if (r.rc !== 0 || fs.existsSync(path.join(dir, 'intents', '知識庫', '角色', 'guest.md'))) fail('知識庫：系統外的角色不出員工的知識庫'); else ok(); }
   reset(dir);
   gitQuiet(dir, 'tag', '-a', 'v1', '-m', '第一版'); jedit(dir, J => { const r = J.principles.find(p => p.id === 'rule_quote_remind'); r.text = r.text.replace('3 天', '5 天'); r.decided = { date: '2026-10-25', who: 'boss', reason: '三天太趕' }; });
   gitQuiet(dir, 'commit', '-qam', 'v2'); gitQuiet(dir, 'tag', '-a', 'v2', '-m', '跟進天數改 5 天');
   jedit(dir, J => { J.principles.find(p => p.id === 'rule_quote_remind').text = '工作目錄還沒 commit 的改動'; });
-  { const r = run(dir, '--wiki'), kb = path.join(dir, 'intents', '知識庫'), t = fs.readFileSync(path.join(kb, '角色', '業務.md'), 'utf8'), ch = fs.existsSync(path.join(kb, '變更紀錄.md')) ? fs.readFileSync(path.join(kb, '變更紀錄.md'), 'utf8') : '';
-    if (r.rc !== 0 || !t.includes('版本 v2') || !t.includes('5 天') || t.includes('工作目錄還沒 commit') || !ch.includes('〔rule_quote_remind〕')) fail(`知識庫：要照 v2 那一版產生、變更紀錄要有改的那條（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
+  { const r = run(dir, '--wiki'), kb = path.join(dir, 'intents', '知識庫'), t = fs.readFileSync(path.join(kb, '角色', 'sales.md'), 'utf8'), ch = (t.split('## 這一版改了什麼')[1] || '').split('\n## ')[0];
+    if (r.rc !== 0 || !t.includes('版本 v2') || !t.includes('5 天') || t.includes('工作目錄還沒 commit') || !ch.includes('〔rule_quote_remind〕') || fs.readdirSync(require('os').tmpdir()).some(f => f.startsWith('ids-wiki-') && fs.statSync(path.join(require('os').tmpdir(), f)).mtimeMs > Date.now() - 60000)) fail(`知識庫：要照 v2 那一版產生、「這一版改了什麼」要有改的那條、暫存資料夾要清掉（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
   gitQuiet(dir, 'tag', '-d', 'v1', 'v2'); gitQuiet(dir, 'reset', '-q', '--hard', 'HEAD~1'); reset(dir); };
 
 // ── 跑 ──

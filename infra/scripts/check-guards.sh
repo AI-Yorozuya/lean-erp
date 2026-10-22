@@ -27,7 +27,7 @@ need "$TF/user_data.sh.tftpl" 'RequiresMountsFor=/data' 'docker 要等資料碟�
 need "$TF/variables.tf" 'var.ssh_cidr != "0.0.0.0/0"' 'SSH 不准對全世界開放'
 need "$ROOT/apps/lean-backend/core/settings.py" "DEBUG=False 但 DJANGO_SECRET_KEY 沒設" '正式環境缺 SECRET_KEY 就拒絕啟動'
 need "$ROOT/apps/lean-backend/core/settings.py" "DEBUG=False 但 ALLOWED_HOSTS 是空的" '正式環境缺 ALLOWED_HOSTS 就拒絕啟動'
-need "$ROOT/ops" 'check_guards; need_pushed; release_gate; target' '上線前先過關卡（功能都驗過、測試全過）'
+need "$ROOT/ops" 'check_guards; need_pushed; release_gate; need_version; target' '上線前先過關卡（功能都驗過、測試全過）、上線的是定過版本的那一版'
 need "$ROOT/ops" '"$OVERVIEW" "$INTENTS" --gate' '上線關卡要問系統架構產生器每條功能驗過沒'
 need "$ROOT/.githooks/pre-commit" '--gate' 'commit 前檢查系統架構和程式對得上'
 

@@ -84,7 +84,7 @@ const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap
   const regs = {}; Object.entries(F).forEach(([f, t]) => { if (regionFile(f)) regs[f] = regionsOf(t); });
   // 後端每個最外層的 def／class（連同裝飾器）：端點、共用的小工具（檔頭的 balance_of、別的區段的 _check_allocations）都在這。
   //   一條功能的程式＝它的區段、它的頁和按鈕打的端點，再順著呼叫找下去（2026-10-21：區段放錯、小工具放檔頭，改了一樣算到用它的功能）
-  const DEFS = {}; Object.entries(F).forEach(([f, t]) => { if (!backApp(f) || /\/management\//.test(f) || !/\.py$/.test(f)) return; const ls = String(t).split('\n'), starts = [];
+  const DEFS = {}; Object.entries(F).forEach(([f, t]) => { if (!backApp(f) || isSharedBack(f) || /\/management\//.test(f) || !/\.py$/.test(f)) return; const ls = String(t).split('\n'), starts = [];
     ls.forEach((l, i) => { const m = l.match(/^(?:async\s+)?(?:def|class)\s+(\w+)/) || l.match(/^([A-Z][A-Z0-9_]*)\s*=/); if (!m) return; let s0 = i; while (s0 > 0 && /^@/.test(ls[s0 - 1])) s0--; starts.push({ name: m[1], s0, i }); });
     starts.forEach((d, n) => { let e = d.i + 1; while (e < ls.length && !(ls[e].trim() && /^[^\s)\]]/.test(ls[e]))) e++; (DEFS[d.name] = DEFS[d.name] || []).push({ f, text: ls.slice(d.s0, e).join('\n') }); }); });
   const callsIn = text => new Set([...[...String(text).matchAll(/\b([A-Za-z_]\w*)\s*\(/g)].map(m => m[1]), ...[...String(text).matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)].map(m => m[1])]);
@@ -122,7 +122,8 @@ const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap
 // 兩份指紋比出來，照種類寫成人話
 const PART_ORD = ['功能', '頁', '資料', '欄位', '規則', '數值', '畫面', '程式'];
 // 每一項：s 人話、pre 種類、id 哪一樣（頁 id、資料.欄位、規則 id、檔名…），首頁拿來算影響到哪幾頁
-const diffItems = (a, b) => { a = a || {}; b = b || {}; if (!a['功能']) return [{ s: '新功能', pre: '新功能', id: '' }];
+const dropShared = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !(k.startsWith('程式:') && k.includes(':def:') && isSharedBack(k.split(':')[1]))));
+const diffItems = (a, b) => { a = dropShared(a); b = dropShared(b); if (!a['功能']) return [{ s: '新功能', pre: '新功能', id: '' }];
   const out = [], keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort((x, y) => PART_ORD.indexOf(x.split(':')[0]) - PART_ORD.indexOf(y.split(':')[0]));
   keys.forEach(k => { const A = a[k], B = b[k]; if (A && B && A[0] === B[0]) return; const pre = k.split(':')[0], id = k.slice(pre.length + 1), L = (B || A)[1], push = s => out.push({ s, pre, id });
     if (pre === '功能') push('功能的說法改了');

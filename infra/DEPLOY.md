@@ -6,7 +6,8 @@
 ./ops launch            第一次上線（可重跑，從斷點接）           AI 可跑
 ./ops apply             改雲端：plan → 打專案名確認 → apply        人親手跑
 ./ops domain <網域>     綁網域、開 HTTPS                          AI 可跑
-./ops deploy [--name 版本名]  上線：過了關卡才部署，成功打版本號 vN  AI 可跑
+./ops release [--name 版本名] 定版本：過了關卡就打版本號 vN（不用機器）   AI 可跑
+./ops deploy            上線：再過一次關卡，部署定版本的那一版         AI 可跑
 ./ops deploy --force 原因     跳過上線關卡（原因寫進版本）          人親手跑
 ./ops status            看正式環境狀態                            AI 可跑
 ./ops backup            立刻備份                                  AI 可跑
@@ -30,7 +31,7 @@
 
 ## 上線
 
-跟 AI 說「幫我上線」，或自己跑：
+第一次上線前要先定版本（下面「日常」的第一點）。跟 AI 說「上線」，或自己跑：
 
 ```bash
 ./ops launch                  # 中途會停下來請你在終端機跑 ./ops apply 確認（開始計費）
@@ -41,13 +42,14 @@ private repo 會多一步：`./ops launch` 印出一把 deploy key，貼到 GitH
 
 ## 日常
 
-- 要上線：`git push` → `./ops deploy --name "這一版叫什麼"`。migrate 失敗會自動退回上一版，正在跑的服務不受影響。
-- **一次上線就是一個版本。** `./ops deploy`（和 `./ops launch` 第一次部署）先過上線關卡，過了才部署：
-  1. 要在伺服器部署的那個 branch 上，GitHub 上沒有你這裡沒有的 commit。
-  2. 每條功能都已驗收，或標了先不上（`intents/系統架構.json` 存在才檢查；沒驗收的停下來，exit 10，請人驗）。
+- **定版本**（跟 AI 說「定版本」）：`./ops release --name "這一版叫什麼"`。先過關卡，過了打 git tag `vN`（只認 v 加整數）：第一行是版本名，後面是這一版的功能。沒有伺服器也能定版本。接著重出系統架構網頁和這一版的知識庫（`node .agents/skills/intent-driven-design/build.cjs intents/`、再加 `--wiki`），一起 commit：只差這些產生出來的檔，算同一版，不會多打一個版本號。
+- **上線**（跟 AI 說「上線」）：`git push` → `./ops deploy`。部署的一定是定過版本的那一版（還沒定版本會停下來請你先 `./ops release`），它的知識庫跟著一起上去；成功把 `online` 標到那一版，系統架構網頁首頁寫「線上：vN」。migrate 失敗會自動退回上一版，正在跑的服務不受影響。
+- **關卡**（`./ops release`、`./ops deploy`、`./ops launch` 都先過）：
+  1. 要在伺服器部署的那個 branch 上，GitHub 上沒有你這裡沒有的 commit；`apps/`、`intents/` 沒有還沒 commit 的改動。
+  2. 每條功能都已驗收，或標了先不上；權限規則都有同名測試；沒有同名測試標著 expectedFailure；業務的端點都對到頁或按鈕（`intents/系統架構.json` 存在才檢查；沒過停下來，exit 10，請人驗）。
   3. 後端測試全過（用本機 docker 跑，約 1 分鐘；docker 要開著）。
-  部署成功打 git tag `vN`：第一行是版本名，後面是這一版上線的功能。同一個 commit 再部署一次不算新版本。系統架構網頁首頁「版本」讀這些 tag。
-- 正式環境出錯要搶修，也走同一條：修好、驗那幾條、`./ops deploy`。真的要跳過關卡，人在自己的終端機跑 `./ops deploy --force "原因"`（要打專案名確認），原因寫進那一版。
+  這裡的程式比最新的版本號還舊（或岔開了）不會打版本號。同一個 commit 再部署一次不算新版本。
+- 正式環境出錯要搶修，也走同一條：修好、驗那幾條、`./ops release`、`./ops deploy`。真的要跳過關卡，人在自己的終端機跑 `./ops deploy --force "原因"`（要打專案名確認）：它在部署之前打版本號，原因寫進那一版。
 - 每天台北時間 03:00 自動備份 DB 與 `.env.prod` 到 S3（保留 30 天）。`./ops status` 看得到最近一次備份。
 - 換了網路（對外 IP 變了）會連不上機器：`./ops status` 會告訴你，在終端機跑 `./ops apply` 更新防火牆。
 

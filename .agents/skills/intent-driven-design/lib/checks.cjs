@@ -42,6 +42,13 @@ const KNOWN_LIBS = [['boto3', 'S3／物件儲存'], ['google.genai', 'Gemini'], 
 const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
 (function checkNames() {
   const seen = new Map(), dup = [], whoOk = w => w === 'pm' || (J.roles || []).some(r => r.id === w);   // 誰定的、去問誰：角色 id，或 pm
+  // 只給某些角色看的欄位（成本價）：講到它的規定、詞彙一定要寫 roles（誰看得到這一條），知識庫才不會把它寫給看不到的人（2026-10-22 稽核：換個說法就漏）
+  { const R_IDS = new Set((J.roles || []).map(r => r.id)), restrictedF = (J.data || []).flatMap(d => (d.fields || []).filter(f => f && typeof f === 'object' && f.text && f.roles).map(f => ({ d, f })));
+    [...(J.principles || []), ...(J.terms || [])].forEach(x => { if (x.roles !== undefined) { if (!Array.isArray(x.roles) || x.roles.some(r => !R_IDS.has(r))) dup.push(`${x.id || x.text} 的 roles 要是角色 id 的陣列`); return; }
+      const hit = restrictedF.filter(({ d, f }) => f.text.length >= 2 && (!x.data || x.data === d.id) && [x.text, x.means, x.reason, x.decided && x.decided.reason, x.alt && x.alt.text, x.alt && x.alt.effect].some(t => String(t || '').includes(f.text)));
+      if (hit.length) dup.push(`${x.id ? '規定 ' + x.id : '詞彙「' + x.text + '」'} 講到只給 ${hit.map(({ f }) => (f.roles || []).join('、')).join('；')} 看的〈${hit.map(({ f }) => f.text).join('、')}〉：寫 roles（誰看得到這一條），知識庫照它給`); });
+    // 從屬的資料不能比母資料開放：知識庫照母資料擋，但畫面和權限要一致
+    (J.data || []).forEach(d => { const pr = (d.refs || []).find(r => r.part), par = pr && (J.data || []).find(x => x.id === pr.to); if (par && d.roles && par.roles && d.roles.some(r => r !== 'admin' && !par.roles.includes(r))) LATE_NOTES.push(`提醒：${d.name}（從屬於${par.name}）的 roles 比${par.name}多了 ${d.roles.filter(r => !par.roles.includes(r)).join('、')}：從屬的資料跟著母資料`); }); }
   // 頁的 data 要是真的資料；按鈕的 id 全站不重名（2026-10-22 稽核：原本只報成誤導的「功能程式名」、按鈕 id 重名不查）
   (J.pages || []).forEach(p => { if (p.data && !(J.data || []).some(d => d.id === p.data)) dup.push(`頁 ${p.id} 的 data 寫 ${p.data}，不是任何一種資料的 id`); });
   { const actSeen = new Map(); (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.id) return; if (actSeen.has(a.id)) dup.push(`按鈕 id ${a.id} 重複：〈${actSeen.get(a.id)}〉和〈${p.name}〉的「${a.label}」，一顆按鈕一個 id`); else actSeen.set(a.id, `${p.name}〉的「${a.label}`); })); }
@@ -176,6 +183,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   (J.data || []).forEach(d => { if (!d.life) return; const miss = (d.states || []).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
   // 意圖.md（舊專案是功能清單.md）：討論好的底下「先不做」每一項都要進 json（system.out），網頁才帶得出來；「沒討論好的」還沒進系統架構，不對 json，只數進地圖（UNSETTLED）
   { const dir = path.dirname(src), cands = ['意圖.md', '功能清單.md', '意圖清單.md'].map(x => path.join(dir, x)), f = cands.find(x => fs.existsSync(x)), nm = f ? path.basename(f, '.md') : '';
+    if (!f && (SYS.intents || []).length) LATE_NOTES.push(`提醒：系統架構寫了 ${(SYS.intents || []).length} 件意圖，intents/ 裡沒有 意圖.md：意圖的正本是 意圖.md，照 設計.md 第 1 步建一份（從 system.intents 抄）`);
     if (f) { const lines = fs.readFileSync(f, 'utf8').split('\n');
       const count = hs => { const i = lines.findIndex(l => hs.some(h => new RegExp('^#{2,3}\\s*' + h + '\\s*$').test(l))); if (i < 0) return 0; let n = 0; for (let k = i + 1; k < lines.length && !/^#{1,3}\s/.test(lines[k]); k++) if (/^\s*[-*]\s+\S/.test(lines[k])) n++; return n; };
       const nOut = count(['先不做', '先不做的']);

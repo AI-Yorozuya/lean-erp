@@ -3,6 +3,9 @@
 //   已驗收＝驗收紀錄裡有它，而且它用到的東西跟驗收那時一樣；驗收之後有改，就變回待驗收（驗收頁籤寫改了什麼）。
 //   頁還沒接好後端的功能（尚無頁面、只有頁面）不算待驗收、不能記成已驗收，要上線就標先不上；功能顯示它卡在哪一種
 const CASES = J.cases || [];
+// 規則要不要同名測試：業務邏輯、權限一定要；工程做法能測的寫測試，只有案例的某一步驗它也算（2026-10-22 稽核：--pass 跟文件對不上）
+const caseVerified = id => CASES.some(c => (c.steps || []).some(s => (s.verifies || []).includes(id)));
+const needsTest = p => !(ruleKind(p) === '工程做法' && caseVerified(p.id));
 // 每件意圖的產出：標了 intent 的那幾則案例從頭走到產出（2026-10-22：產出是系統存在的理由，每件都要有一則端到端的驗收）
 const OUTPUT_CASES = ((J.system || {}).intents || []).map((x, i) => ({ x, n: i + 1, cs: CASES.filter(c => c.intent === i + 1) }));
 // 案例編號（使用者 2026-10-13 定）：每則案例 t1、t2…；預期結果一改就加一，人看得出案例換了一版
