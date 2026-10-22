@@ -38,7 +38,7 @@ const UNSETTLED = (() => { const f = path.join(path.dirname(src), '意圖.md'); 
 const CODE = (() => { const c = J.code || {}, front = c.front || 'apps/lean-admin/src', back = c.back || 'apps/lean-backend';
   return { front, back, backApps: c.back_apps || back + '/apps', api: c.api || ['api/index.js'], router: c.router || 'router/',
     shared: c.shared || ['components/ui/', 'components/base/', 'components/layout/', 'lib/', 'composables/', 'router/', 'api/', 'assets/', 'main.js', 'App.vue', 'session.js'],
-    nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue', 'views/DashboardView.vue'], url: c.url || 'http://localhost:5174' }; })();
+    queue: c.queue || [], nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue', 'views/DashboardView.vue'], url: c.url || 'http://localhost:5174' }; })();
 // 側欄的 logo：code.logo（相對專案根的圖檔），沒寫就是「架」字方塊。圖檔直接嵌進網頁，網頁單獨傳出去也看得到
 const LOGO = (() => { const f = J.code && J.code.logo && ROOT ? path.join(ROOT, J.code.logo) : null; if (!f || !fs.existsSync(f)) return null;
   const ext = path.extname(f).slice(1).toLowerCase(), mime = ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' ? 'image/jpeg' : 'image/' + ext;
@@ -507,11 +507,16 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   //   不准 patch 掉自己專案的 model、計算、檢查。可以換掉的只有外部系統（system.external 的 code）和時間、亂數（那不是業務邏輯）。擋下來不出頁
   //   背景任務的派工（.delay、.apply_async）也可以換：那是骨架的佇列，不是業務邏輯；任務本身的函式不行
   { const OK = ['time', 'datetime', 'timezone', 'now', 'today', 'sleep', 'random', 'uuid', 'uuid4', 'delay', 'apply_async', 'send_task'];
-    const okTarget = t => { const segs = String(t).split('.'); return OK.includes(segs[segs.length - 1]) || OK.includes(segs[0]) || EXTS.some(x => (x.code || []).some(c => t === c || t.startsWith(c + '.') || t.includes('.' + c + '.') || t.endsWith('.' + c) || segs.includes(c.split('.').pop()))); };
+    //   專案自己包的外部系統（S3 的 storage class、client 函式）寫在外部系統的 fakes；專案自己的派工（不是 celery 的 .delay）寫在 code.queue
+    const hit = (t, segs, c) => t === c || t.startsWith(c + '.') || t.includes('.' + c + '.') || t.endsWith('.' + c) || segs.includes(c.split('.').pop());
+    const okTarget = t => { const segs = String(t).split('.'); return OK.includes(segs[segs.length - 1]) || OK.includes(segs[0]) || EXTS.some(x => [...(x.code || []), ...(x.fakes || [])].some(c => hit(t, segs, c))) || (CODE.queue || []).some(c => hit(t, segs, c)); };
     TEST_BODIES.forEach(({ file, text: own, ctx }, name) => { const bad = [], text = own + '\n' + (ctx || '');
       for (const m of text.matchAll(/^\s*(?!self\.)([A-Za-z_][\w.]*\.\w+)\s*=\s*(?:lambda\b|(?:mock\.)?(?:Magic)?Mock\()/gm)) { if (!okTarget(m[1])) bad.push(m[1]); }
       // self.client.patch(…) 是 HTTP 的 PATCH，不算：patch 前面不能是「.」（mock.patch、mocker.patch 整個算一組）
-      for (const m of text.matchAll(/(?<![\w.])(?:(?:unittest\.)?mock\.|mocker\.)?patch(?:\.object)?\(\s*(?:['"]([^'"]+)['"]|([\w.]+))/g)) { const t = m[1] || m[2]; if (!okTarget(t)) bad.push(t); }
+      // 測試自己定義了叫 patch 的函式（打 HTTP PATCH 的小幫手），光寫 patch( 的就是在叫它，不算 mock
+      const ownPatch = /^\s*def patch\(/m.test(text);
+      // patch.object(模組, 'ALL_CAPS') 換的是設定（路徑、金鑰這種常數），不是業務邏輯，不算
+      for (const m of text.matchAll(/(?<![\w.])((?:unittest\.)?mock\.|mocker\.)?patch(\.object)?\(\s*(?:['"]([^'"]+)['"]|([\w.]+))(?:\s*,\s*['"]([A-Za-z_]\w*)['"])?/g)) { if (ownPatch && !m[1]) continue; if (m[2] && m[5] && /^[A-Z][A-Z0-9_]*$/.test(m[5])) continue; const t = m[3] || m[4]; if (!okTarget(t)) bad.push(t); }
       for (const m of text.matchAll(/monkeypatch\.setattr\(\s*(?:['"]([^'"]+)['"]|([\w.]+))/g)) { const t = m[1] || m[2]; if (!okTarget(t)) bad.push(t); }
       if (/\b(MagicMock|Mock)\(/.test(text) && !bad.length && !/patch/.test(text)) bad.push('MagicMock');
       if (bad.length) dup.push(`${file} 的 ${name} 把 ${[...new Set(bad)].join('、')} 換成假的：同名測試要走真的業務邏輯，只能換掉外部系統${EXTS.length ? `（${EXTS.map(x => x.name).join('、')}）` : '（系統架構還沒寫任何外部系統）'}和時間、亂數`); }); }
@@ -1076,8 +1081,10 @@ const SHIP = ST.filter(st => !st.hold && (!LIVE || sinceLive(st).length));
 // 權限有沒有照做（2026-10-22 使用者：權限檢查不該跟框架綁）：每條權限（about: roles）一個同名測試，用各角色的帳號打一次、看擋得住。
 //   測試名照規則 id，python、js 都認，跟用 ninja 還是 DRF 無關。lean-stack 的 ninja 另外把 require_role、路由、側欄跟 roles 靜態比一次，是多的一道
 const PERM_RULES = (J.principles || []).filter(p => p.about === 'roles'), PERM_UNTESTED = TEST_NAMES ? PERM_RULES.filter(p => !guardOf(p)) : [];
+// 測試寫了、但標 expectedFailure：測出程式沒照做（已知的 bug），不算守著
+const PERM_BROKEN = PERM_RULES.filter(p => guardOf(p) && /expectedFailure/.test((TEST_BODIES.get(`test_${p.id}`) || {}).text || ''));
 if (OPT.gate) {
-  if (PERM_UNTESTED.length) { console.log('上線關卡沒過：這幾條權限沒有同名測試守著，誰能做什麼沒人驗過：'); PERM_UNTESTED.forEach(p => console.log(`- ${p.id}：${p.text}（寫 test_${p.id}：每個角色的帳號各打一次）`)); process.exit(3); }
+  if (PERM_UNTESTED.length || PERM_BROKEN.length) { console.log('上線關卡沒過：這幾條權限程式沒照做，或沒人驗過：'); PERM_BROKEN.forEach(p => console.log(`- ${p.id}：${p.text}（同名測試標了 expectedFailure：程式沒照做，修好拿掉標記）`)); PERM_UNTESTED.forEach(p => console.log(`- ${p.id}：${p.text}（寫 test_${p.id}：每個角色的帳號各打一次）`)); process.exit(3); }
   if (UNVER.length) { console.log('上線關卡沒過：'); UNVER.forEach(st => { const c = chkOf(st); console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉${!c.built ? `${STAGE[c.show]}：${stuckPages(st)}，做好再驗，或標成先不上` : '待驗收：' + (!casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗收之後改了：' + c.since.join('；') : '還沒驗收')}`); }); process.exit(3); }   // 3＝關卡沒過（人要去驗）；1＝系統架構本身有錯（AI 修）
   console.log(`上線關卡過了：這一版上線 ${SHIP.length} 條功能${HOLDS.length ? `，先不上 ${HOLDS.length} 條` : ''}`); process.exit(0); }
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
@@ -2336,7 +2343,7 @@ const mapLines = () => { const L = [], put = (...xs) => L.push(...xs);
   put('', `角色：${J.roles.map(r => `${r.name} ${r.id}`).join('、')}`);
   put(`版本：線上 ${ONLINE ? ONLINE.name : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}；下一版 ${NEXT_V}；已驗收 ${okOf(ST)} / ${ST.length} 條${HOLDS.length ? `；先不上 ${HOLDS.length} 條` : ''}`);
   put(`待決定 ${OPEN.length} 題；AI 推論的 ${nState('ask')} 項、人決定的 ${nState('ok')} 項；沒討論好的 ${UNSETTLED} 件（intents/意圖.md）`);
-  if (PERM_RULES.length && TEST_NAMES) put(`權限 ${PERM_RULES.length} 條，有同名測試 ${PERM_RULES.length - PERM_UNTESTED.length} 條`);
+  if (PERM_RULES.length && TEST_NAMES) put(`權限 ${PERM_RULES.length} 條：同名測試過了 ${PERM_RULES.length - PERM_UNTESTED.length - PERM_BROKEN.length} 條${PERM_BROKEN.length ? `，測出程式沒照做 ${PERM_BROKEN.length} 條（${PERM_BROKEN.map(p => p.id).join('、')}）` : ''}${PERM_UNTESTED.length ? `，沒有測試 ${PERM_UNTESTED.length} 條` : ''}`);
   const groups = MODS.length ? [...MODS.map(m => ({ m, sts: ST.filter(st => modOf(featureData(st)) === m), ds: J.data.filter(d => modOf(d) === m) })), { m: null, sts: ST.filter(st => !modOf(featureData(st))), ds: J.data.filter(d => !modOf(d)) }].filter(g => g.sts.length || g.ds.length) : [{ m: null, sts: ST, ds: J.data }];
   groups.forEach(g => { put('', g.m ? `## ${g.m.name} ${g.m.id}${g.m.owner ? `（負責：${ownerName(g.m)}）` : ''}` : (MODS.length ? '## 不屬於模組的' : '## 資料與功能'));
     put('資料：');
@@ -2470,7 +2477,7 @@ fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
 console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
 console.log(`線上：${ONLINE ? ONLINE.name + ' ' + ONLINE.date : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}${LIVE ? `；定版本之後改了 ${CHANGED.length} 條功能` : ''}；已驗收 ${ST.filter(st => !st.hold && chkOf(st).k === 'ok').length} / ${ST.length} 條${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
-if (PERM_RULES.length && TEST_NAMES) console.log(`權限：${PERM_RULES.length} 條，有同名測試守著 ${PERM_RULES.length - PERM_UNTESTED.length} 條${PERM_UNTESTED.length ? `（沒有的 ${PERM_UNTESTED.length} 條，上線關卡擋）` : ''}`);
+if (PERM_RULES.length && TEST_NAMES) console.log(`權限：${PERM_RULES.length} 條，同名測試過了 ${PERM_RULES.length - PERM_UNTESTED.length - PERM_BROKEN.length} 條${PERM_BROKEN.length ? `、測出程式沒照做 ${PERM_BROKEN.length} 條（${PERM_BROKEN.map(p => p.id).join('、')}）` : ''}${PERM_UNTESTED.length ? `、沒有測試 ${PERM_UNTESTED.length} 條` : ''}${PERM_UNTESTED.length || PERM_BROKEN.length ? '；上線關卡擋' : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好、驗收，或拿掉`));
 // 地圖寫進 AGENTS.md（2026-10-21 使用者定：系統架構常駐在專案裡）：AGENTS.md 每次都載入，AI 打開專案就是這套系統的 PM，不用先跑 --map。
 //   只動兩個標記之間，標記外的不碰；沒有標記就接在檔尾。找不到 AGENTS.md（ROOT 沒有 apps/，或沒這個檔）就不寫，印一句。地圖的標題降成 ###，不跟 AGENTS.md 自己的段搶。
