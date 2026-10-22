@@ -28,3 +28,5 @@ const backApp = f => f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.l
 const hasBasis = x => Array.isArray(x.basis) ? x.basis.length > 0 : !!String(x.basis || '').trim();
 // 後端共用的程式（骨架的 app、權限小工具）：指紋不順著呼叫找進去，改了不讓用到它的功能都變回待驗收（AI 的測試管；2026-10-22 稽核：改一行 require_role 十條功能全回待驗收，跟文件不合）
 const isSharedBack = f => { const rel = f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1) : null; return !!rel && CODE.sharedBack.some(s => s.endsWith('/') ? rel.startsWith(s) : rel === s); };
+// 骨架帶的 id（skill 的 骨架.json）：從 lean-stack 拉更新、骨架多了規則時，錯誤訊息講得出是骨架帶的
+const SKELETON_IDS = (() => { try { const S = JSON.parse(fs.readFileSync(path.join(GEN_DIR, '骨架.json'), 'utf8')); return new Set([...(S.principles || []), ...(S.features || []), ...(S.data || []), ...(S.pages || [])].map(x => x.id).filter(Boolean)); } catch (e) { return new Set(); } })();
