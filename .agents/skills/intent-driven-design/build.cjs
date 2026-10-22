@@ -104,17 +104,18 @@ const APP = (() => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.front))) r
     idsOf[rel] = ids; ids.forEach(id => { files[id] = files[id] || []; if (!files[id].includes(rel)) files[id].push(rel); }); } };
   walk(srcDir);
   // 路由裡每一筆的 path、name 和它載入的檔（直接 import 的，或先存在變數裡的）；同一個檔有好幾個網址，取第一個不帶參數的
-  const routes = {}, names = {}, rp = path.join(srcDir, CODE.router), rts = [];
+  const routes = {}, names = {}, nurl = {}, rp = path.join(srcDir, CODE.router), rts = [];
   const walkR = d => { if (!fs.existsSync(d)) return; if (fs.statSync(d).isFile()) return rts.push(d); for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walkR(f); else if (/\.js$/.test(e.name)) rts.push(f); } };
   walkR(rp);
   rts.forEach(rt => { const t = fs.readFileSync(rt, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), vars = {};  // 註解裡的例子不算
     for (const m of t.matchAll(/const\s+(\w+)\s*=\s*\(\)\s*=>\s*import\(['"]@\/([^'"]+)['"]\)/g)) vars[m[1]] = m[2];
     for (const m of t.matchAll(/\bpath:\s*['"]([^'"]*)['"]((?:(?!\bpath:)[\s\S])*?)\bcomponent:\s*(?:\(\)\s*=>\s*import\(['"]@\/([^'"]+)['"]\)|(\w+))/g)) {
       const v = m[3] || vars[m[4]]; if (!v || idsOf[CODE.front + '/' + v] === undefined) continue; const file = CODE.front + '/' + v, url = m[1].startsWith('/') ? m[1] : '/' + m[1], nm = (m[2].match(/\bname:\s*['"]([^'"]+)['"]/) || [])[1];
+      nurl[file] = (nurl[file] || 0) + 1;
       if (!routes[file] || (routes[file].includes(':') && !url.includes(':'))) { routes[file] = url; if (nm) names[file] = nm; } } });
   // 路由載入的檔就是一頁的程式；沒寫頁 id 的要提醒
   const views = Object.keys(routes).map(rel => ({ rel, ids: idsOf[rel] || [] }));
-  return { files, views, routes, names };
+  return { files, views, routes, names, nurl };
 })();
 // 「打開」連到哪一台：code.url（預設 lean-admin 的 vite port）；要連別台，跑產生器時設 APP_URL
 const APP_URL = (process.env.APP_URL || CODE.url).replace(/\/$/, '');
@@ -985,13 +986,16 @@ const verifier = st => { if (!st) return ''; if (st.role && st.role !== 'system'
 const pageUrl = pg => { const r = pg ? pagePath(pg) : null; return r ? APP_URL + r : ''; };
 const verLink = id => INF.some(r => r.code === id && r.kind !== '功能') ? `<a class="lnk" href="#" data-open="${esc(id)}">${esc(itemLabel(id))}</a>` : esc(itemLabel(id));
 const stepVer = s => (s.verifies || []).map(verLink).join('、');
-const caseHtml = (c, k) => { const pg = pageById(c.page);
+// 一個檔管好幾個網址的頁（新增、看一張、改一張同一頁），網址印第一個不帶參數的（/quotes/new）不一定是案例要的那一張：改成從同一種資料的列表頁點進去（2026-10-22 代走撞到）
+const caseVia = pg => pageFiles(pg).some(f => (APP.nurl || {})[f] > 1) && J.pages.find(q => q.kind === 'list' && q.data === pg.data && pageUrl(q)) || null;
+const caseWhere = pg => { const lst = caseVia(pg); return lst ? `${pg.name}（從${lst.name} ${pageUrl(lst)} 點進去）` : `${pg.name}${pageUrl(pg) ? ' ' + pageUrl(pg) : ''}`; };
+const caseHtml = (c, k) => { const pg = pageById(c.page), lst = caseVia(pg), go = lst || pg;
   return `<li class="case"><div class="caseh"><span class="caseno">${k + 1}</span><b>${esc(c.title)}</b><span class="crev">${tOf(c)}</span></div>
-<dl class="idl"><dt>用誰的帳號</dt><dd>${esc(verifier(byId(J.features, c.feature)))}</dd><dt>去哪一頁</dt><dd>${esc(pg.name)}${openLink(pg) ? `　${openLink(pg, '打開')}` : ''}</dd><dt>先準備</dt><dd>${esc(c.given)}</dd></dl>
+<dl class="idl"><dt>用誰的帳號</dt><dd>${esc(verifier(byId(J.features, c.feature)))}</dd><dt>去哪一頁</dt><dd>${esc(pg.name)}${lst ? `（從${esc(lst.name)}點進去）` : ''}${openLink(go) ? `　${openLink(go, '打開')}` : ''}</dd><dt>先準備</dt><dd>${esc(c.given)}</dd></dl>
 <table class="csteps"><colgroup><col class="c-sno"><col class="c-sdo"><col class="c-ssee"><col></colgroup><thead><tr><th></th><th>做什麼</th><th>應該看到</th><th>驗的是</th></tr></thead><tbody>${c.steps.map((s, i) => `<tr><td class="c-no">${i + 1}</td><td>${esc(s.do)}</td><td>${esc(s.see)}</td><td>${stepVer(s) || '<span class="dim2">這條功能</span>'}</td></tr>`).join('')}</tbody></table></li>`; };
 // 複製出去的驗收案例：人照著做、一步一個結果，貼回對話；也可以直接傳給要驗的那個人
-const caseText = (c, k) => { const pg = pageById(c.page), url = pageUrl(pg);
-  return [`${k + 1}. ${c.title}（${tOf(c)}）`, `   用誰的帳號：${verifier(byId(J.features, c.feature))}`, `   去哪一頁：${pg.name}${url ? ' ' + url : ''}`, `   先準備：${c.given}`, ...c.steps.map((s, i) => `   (${i + 1}) ${s.do}\n       應該看到：${s.see}\n       結果：`)].join('\n'); };
+const caseText = (c, k) => { const pg = pageById(c.page);
+  return [`${k + 1}. ${c.title}（${tOf(c)}）`, `   用誰的帳號：${verifier(byId(J.features, c.feature))}`, `   去哪一頁：${caseWhere(pg)}`, `   先準備：${c.given}`, ...c.steps.map((s, i) => `   (${i + 1}) ${s.do}\n       應該看到：${s.see}\n       結果：`)].join('\n'); };
 const fnCasesText = st => `功能 ${st.n}〈${fnLabel(st)}〉\n${casesOf(st).map(caseText).join('\n')}`;
 const VERIFY_TEXT = `驗收（每一步的結果寫「對」，或「不對：哪裡不對」；驗完一條功能、驗下一條前請 AI 重建 seed）：\n\n${UNVER.filter(st => casesOf(st).length).map(fnCasesText).join('\n\n')}`;
 // 改了什麼分兩張表（使用者 2026-10-12 定）：
@@ -1021,10 +1025,11 @@ const CHG = (() => { const m = new Map(), add = (s, cs, pgs) => { if (!m.has(s))
     caseDiff(st, REC[st.id]).forEach(x => add(x.s, [x.c].filter(Boolean), x.c ? [pageById(x.c.page)].filter(Boolean) : [])); });
   return [...m.entries()].map(([s, x]) => ({ s, cs: CASES.filter(c => x.cs.has(c)), pgs: J.pages.filter(p => x.pgs.has(p)) })).sort((a, b) => chgRank(a.s) - chgRank(b.s)); })();
 const SHARED_CHG = BASEP ? [...new Set([...Object.keys(BASEP.shared), ...Object.keys(NOWP.shared)])].filter(f => BASEP.shared[f] !== NOWP.shared[f]) : [];
+// 已驗收又改到的頁，功能上的改動那張卡已經寫了「〈頁〉的畫面改了」、也列了要重走的案例：畫面上的改動不再列一次（2026-10-22 代走看到同一個改動列兩遍；那張卡又寫「不擋」，列在這裡會讓人以為不用重走）
+const SCR_PIDS = (P0, P1, from) => diffItems(P0, P1).filter(it => it.pre === '畫面').flatMap(it => [...(NOWP.filePages[it.id] || []), ...((from && from.filePages[it.id]) || [])]);
+const REDO_PIDS = new Set(REDO.flatMap(st => SCR_PIDS(REC[st.id].parts, NOWP.S[st.id], null)));
 const SCREENS = (() => { const m = new Map(), add = (pid, why) => { const p = pageById(pid); if (!p) return; if (!m.has(p)) m.set(p, new Set()); m.get(p).add(why); };
-  const fromItems = (P0, P1, from) => diffItems(P0, P1).forEach(it => { if (it.pre === '畫面') [...new Set([...(NOWP.filePages[it.id] || []), ...((from && from.filePages[it.id]) || [])])].forEach(pid => add(pid, '這一頁的畫面改了')); });
-  CHANGED.forEach(st => fromItems(BASEP.S[st.id], NOWP.S[st.id], BASEP));
-  REDO.forEach(st => fromItems(REC[st.id].parts, NOWP.S[st.id], null));
+  CHANGED.forEach(st => SCR_PIDS(BASEP.S[st.id], NOWP.S[st.id], BASEP).filter(pid => !REDO_PIDS.has(pid)).forEach(pid => add(pid, '這一頁的畫面改了')));
   SHARED_CHG.filter(f => inFront(f) && !regionFile(f)).forEach(f => (NOWP.usedBy[f] || []).forEach(pid => add(pid, `共用元件〈${path.posix.basename(f).replace(/\.(vue|js)$/, '')}〉改了`)));
   return J.pages.filter(p => m.has(p)).map(p => ({ p, why: [...m.get(p)] })); })();
 const SCR_WHY = (() => { const m = new Map(); SCREENS.forEach(x => x.why.forEach(w => { if (!m.has(w)) m.set(w, []); m.get(w).push(x.p); })); return [...m.entries()].map(([why, pgs]) => ({ why, pgs })).sort((a, b) => (a.why.startsWith('共用') ? 1 : 0) - (b.why.startsWith('共用') ? 1 : 0)); })();
@@ -2349,7 +2354,7 @@ if (OPT.cases) {
 if (OPT.ask) {
   const L = [], put = (...xs) => L.push(...xs);
   put('# 要問人的（給 AI 讀；做那條功能前三題一批問，人說「先做」就照推論做）', '');
-  put(`要問人 ${ASKS.length} 項；待決定 ${OPEN.length} 題；還沒定的數值 ${todoNums.length} 個`);
+  put(`要問人 ${ASKS.length} 項${ASKS.some(r => r.defer) ? `（其中人說過先不決定的 ${ASKS.filter(r => r.defer).length} 項，不再問）` : ''}；待決定 ${OPEN.length} 題；還沒定的數值 ${todoNums.length} 個`);
   const byF = new Map(); ASKS.forEach(r => { const k = r.st || null; if (!byF.has(k)) byF.set(k, []); byF.get(k).push(r); });
   [...ST, null].forEach(st => { const rs = byF.get(st); if (!rs || !rs.length) return;
     put('', st ? `## 功能 ${st.n}〈${fnLabel(st)}〉 ${st.id}｜${fnStage(st)}` : '## 整套系統（沒掛在功能上的）');
@@ -2501,7 +2506,7 @@ ${body}
 `); console.log(`出 ${mo}`); process.exit(0); }
 fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
-console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
+console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項${INF.some(r => askQ(r) && r.defer) ? `（其中先不決定 ${INF.filter(r => askQ(r) && r.defer).length} 項，不再問）` : ''}、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
 console.log(`線上：${ONLINE ? ONLINE.name + ' ' + ONLINE.date : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}${LIVE ? `；定版本之後改了 ${CHANGED.length} 條功能` : ''}；已驗收 ${ST.filter(st => !st.hold && chkOf(st).k === 'ok').length} / ${ST.length} 條${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
 if (PERM_RULES.length && TEST_NAMES) console.log(`權限：${PERM_RULES.length} 條，同名測試過了 ${PERM_RULES.length - PERM_UNTESTED.length - PERM_BROKEN.length} 條${PERM_BROKEN.length ? `、測出程式沒照做 ${PERM_BROKEN.length} 條（${PERM_BROKEN.map(p => p.id).join('、')}）` : ''}${PERM_UNTESTED.length ? `、沒有測試 ${PERM_UNTESTED.length} 條` : ''}${PERM_UNTESTED.length || PERM_BROKEN.length ? '；上線關卡擋' : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好、驗收，或拿掉`));
