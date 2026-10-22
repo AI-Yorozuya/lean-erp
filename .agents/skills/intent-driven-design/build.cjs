@@ -1237,17 +1237,26 @@ function relMapAll(own = J.data.slice()) {
 <div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
 <div class="relpanel" hidden>${info}</div></div>`;
 }
+// 整體圖（2026-10-22 使用者定，借 C4 第一層）：關係頁打開先看這張，答「誰在用、這套系統做什麼、接了哪些外面的」。
+//   上面一排角色（有功能的才列，管理員、系統不列），線連到他們的功能動的那一塊、線上寫動到哪幾種資料；
+//   中間分了模組是一塊一個框、線是交接，沒分模組就一個框（這套系統）；底下一排外部系統。點進一塊（或「資料關係」）看資料怎麼引用。
+const BLKS = MODS.length ? MODS : [{ id: 'sys', name: (J.system || {}).name || '這套系統', sys: true }];
+const blkOf = st => MODS.length ? modOf(featureData(st)) : BLKS[0];
 function modMap() {
   const W = 250, LH = 19, HEAD = 58, PAD = 14, MAXL = 7;
-  const own = m => MAIN.filter(d => modOf(d) === m), stsOf = m => ST.filter(st => modOf(featureData(st)) === m);
+  const own = m => m.sys ? MAIN : MAIN.filter(d => modOf(d) === m), stsOf = m => ST.filter(st => blkOf(st) === m);
+  const RL = J.roles.filter(r => r.id !== 'system' && ST.some(st => st.role === r.id)), RH = 44, RGAP = 130;
   const E = []; HANDOFFS.forEach(h => { let e = E.find(x => x.f === h.from.id && x.t === h.to.id); if (!e) E.push(e = { f: h.from.id, t: h.to.id, acts: [] }); if (!e.acts.includes(h.a.label)) e.acts.push(h.a.label); });
   const hOf = m => HEAD + Math.min(own(m).length, MAXL + 1) * LH + PAD;
   // 排成格子：照模組的順序一列排滿再換列（四塊以上一列四個），線照兩塊的相對位置從側邊或上下接
-  const nc = MODS.length <= 3 ? MODS.length : MODS.length <= 6 ? 3 : 4, GX = 130, GY = 110;
-  const rows = []; MODS.forEach((m, i) => { (rows[Math.floor(i / nc)] = rows[Math.floor(i / nc)] || []).push(m); });
-  const box = {}; let y = 40 + 40 + Math.max(0, nc - 2) * 26;
-  rows.forEach(r => { const rh = Math.max(...r.map(hOf)); r.forEach((m, c) => { box[m.id] = { x: 40 + c * (W + GX), y, w: W, h: hOf(m) }; }); y += rh + GY; });
-  let VH = y - GY + 40, VW = 40 + nc * (W + GX) - GX + 40; const mk = 'rm' + (++MK);
+  const nc = BLKS.length <= 3 ? BLKS.length : BLKS.length <= 6 ? 3 : 4, GX = 130, GY = 110;
+  const rows = []; BLKS.forEach((m, i) => { (rows[Math.floor(i / nc)] = rows[Math.floor(i / nc)] || []).push(m); });
+  // 角色那一排和格子哪個寬，另一個就在它底下置中
+  const RW = r => Math.max(120, cjkW(r.name, 14) + 84), rtot = RL.reduce((t, r) => t + RW(r), 0) + Math.max(RL.length - 1, 0) * 40, gridW = nc * (W + GX) - GX;
+  const X0 = 40 + Math.max(0, (rtot - gridW) / 2);
+  const box = {}; let y = 40 + (RL.length ? RH + RGAP : 0) + 40 + Math.max(0, nc - 2) * 26;
+  rows.forEach(r => { const rh = Math.max(...r.map(hOf)); r.forEach((m, c) => { box[m.id] = { x: X0 + c * (W + GX), y, w: W, h: hOf(m) }; }); y += rh + GY; });
+  let VH = y - GY + 40, VW = 80 + Math.max(gridW, rtot); const mk = 'rm' + (++MK);
   const mid = (p0, p1, p2, p3) => (p0 + 3 * p1 + 3 * p2 + p3) / 8;
   let el = '', lb = '';
   E.forEach((e, i) => { const a = box[e.f], b = box[e.t], k = (i % 3) * 12; let P;
@@ -1261,16 +1270,29 @@ function modMap() {
     el += `<path class="ed" data-f="${e.f}" data-t="${e.t}" d="${d}" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#${mk})"/>`;
     const t = e.acts.slice(0, 3).join('、') + (e.acts.length > 3 ? ` 等 ${e.acts.length} 個` : ''), tw = cjkW(t, 12) + 16;
     lb += `<g class="el" data-f="${e.f}" data-t="${e.t}"><rect x="${mx - tw / 2}" y="${my - 11}" width="${tw}" height="22" rx="11" fill="#fff" stroke="#cbd5e1"/><text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="12" fill="#0f172a">${esc(t)}</text></g>`; });
+  // 角色：一排置中在最上面；一個角色連到每一塊一條線，線上寫他在那一塊動哪幾種資料（線多時點了角色才出字）
+  const rbox = {}; { let rx = 40 + Math.max(0, (gridW - rtot) / 2); RL.forEach(r => { rbox[r.id] = { x: rx, y: 40, w: RW(r), h: RH }; rx += RW(r) + 40; }); }
+  const RE = []; RL.forEach(r => BLKS.forEach(m => { const sts = stsOf(m).filter(st => st.role === r.id); if (sts.length) RE.push({ r, m, sts }); }));
+  const showRL = RE.length <= 6;   // 線少就全畫、都寫字；線多（大系統）平常每個角色只畫他功能最多的那一塊，點了角色或那一塊才出其他的線和字
+  RL.forEach(r => { const mine = RE.filter(e => e.r === r); mine.sort((p, q) => q.sts.length - p.sts.length); mine.forEach((e, i) => { e.side = !showRL && i > 0; }); });
+  RE.forEach(e => { const a = rbox[e.r.id], b = box[e.m.id], into = RE.filter(x => x.m === e.m), k = into.indexOf(e);
+    const x1 = a.x + a.w / 2, y1 = a.y + a.h, x2 = b.x + b.w / 2 + (k - (into.length - 1) / 2) * Math.min(28, (b.w - 40) / Math.max(into.length, 1)), y2 = b.y, P = [x1, y1, x1, y1 + 60, x2, y2 - 60, x2, y2 - 2];
+    el += `<path class="ed${e.side ? ' rx' : ''}" data-f="r:${esc(e.r.id)}" data-t="${esc(e.m.id)}" d="M${P[0]} ${P[1]} C${P[2]} ${P[3]} ${P[4]} ${P[5]} ${P[6]} ${P[7]}" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#${mk})"/>`;
+    const ds = [...new Set(e.sts.map(st => featureData(st)))].sort((p, q) => MAIN.indexOf(p) - MAIN.indexOf(q)), t = ds.slice(0, 3).map(d => d.name).join('、') + (ds.length > 3 ? ` 等 ${ds.length} 種` : ''), tw = cjkW(t, 12) + 16;
+    const mx = mid(P[0], P[2], P[4], P[6]), my = mid(P[1], P[3], P[5], P[7]);
+    lb += `<g class="el${showRL ? '' : ' rl'}" data-f="r:${esc(e.r.id)}" data-t="${esc(e.m.id)}"><rect x="${mx - tw / 2}" y="${my - 11}" width="${tw}" height="22" rx="11" fill="#fff" stroke="#cbd5e1"/><text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="12" fill="#0f172a">${esc(t)}</text></g>`; });
   let bx = '';
-  MODS.forEach(m => { const b = box[m.id], ds = own(m), n = stsOf(m).length;
+  RL.forEach(r => { const b = rbox[r.id], n = ST.filter(st => st.role === r.id).length;
+    bx += `<g class="bx" data-id="r:${esc(r.id)}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="22" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.5"/><text x="${b.x + 18}" y="${b.y + 27}" font-size="15" font-weight="700" fill="#0f172a">${esc(r.name)}</text><text x="${b.x + b.w - 16}" y="${b.y + 27}" text-anchor="end" font-size="12" fill="#64748b">${n} 條功能</text></g>`; });
+  BLKS.forEach(m => { const b = box[m.id], ds = own(m), n = stsOf(m).length;
     bx += `<g class="bx" data-id="${m.id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="#fff" stroke="#0f172a" stroke-width="1.5"/><text x="${b.x + 14}" y="${b.y + 24}" font-size="16" font-weight="700" fill="#0f172a">${esc(m.name)}</text><text x="${b.x + 14}" y="${b.y + 44}" font-size="12" fill="#64748b">${esc([m.owner ? '負責：' + ownerName(m) : '', `${ds.length} 種資料`, `${n} 條功能`].filter(Boolean).join('　'))}</text>`;
     ds.slice(0, MAXL).forEach((d, i) => { bx += `<text x="${b.x + 14}" y="${b.y + HEAD + 12 + i * LH}" font-size="13" fill="#0f172a">${esc(d.name)}</text>`; });
     if (ds.length > MAXL) bx += `<text x="${b.x + 14}" y="${b.y + HEAD + 12 + MAXL * LH}" font-size="12" fill="#64748b">還有 ${ds.length - MAXL} 種</text>`;
     bx += `</g>`; });
   // 外部系統（C4 最上面那層）：虛線框排在模組底下一列，虛線連到用它的功能所屬的模組；滑過看它不通時怎麼辦
-  let ex = ''; if (EXTS.length) { const EW = 200, EH = 56, EGX = 40, y0 = VH - 40 + 70; let x = 40;
+  let ex = ''; if (EXTS.length) { const EW = 200, EH = 56, EGX = 40, y0 = VH - 40 + 70; let x = Math.max(40, (VW - (EXTS.length * (EW + EGX) - EGX)) / 2);
     EXTS.forEach(e => { const b = { x, y: y0, w: EW, h: EH }; x += EW + EGX;
-      const mods = [...new Set(ST.filter(st => (e.features || []).includes(st.id)).map(st => modOf(featureData(st))).filter(Boolean))];
+      const mods = [...new Set(ST.filter(st => (e.features || []).includes(st.id)).map(blkOf).filter(Boolean))];
       mods.forEach(m => { const a = box[m.id]; if (!a) return; const x1 = a.x + a.w / 2, y1 = a.y + a.h, x2 = b.x + b.w / 2, y2 = b.y; ex += `<path d="M${x1} ${y1} C${x1} ${y1 + 40} ${x2} ${y2 - 40} ${x2} ${y2 - 2}" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>`; });
       const does = String(e.does || ''), does2 = does.length > 15 ? does.slice(0, 14) + '…' : does;
       ex += `<g class="bx ext" data-id="${esc(e.id)}"><title>${esc(e.name)}：${esc(does)}。不通時：${esc(e.down || '')}</title><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${b.x + 14}" y="${b.y + 23}" font-size="14" font-weight="700" fill="#0f172a">${esc(e.name)}</text><text x="${b.x + 14}" y="${b.y + 42}" font-size="12" fill="#64748b">${esc(does2)}</text></g>`; });
@@ -1278,18 +1300,22 @@ function modMap() {
   const svg = `<svg class="relsvg" data-w="${VW}" data-h="${VH}" data-small="1" xmlns="http://www.w3.org/2000/svg"><defs><marker id="${mk}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>${el}${ex}${bx}${lb}</svg>`;
   const xref = m => { const ids = new Set(J.data.filter(d => modOf(d) === m).map(d => d.id)), out = new Map();
     J.data.filter(d => ids.has(d.id)).forEach(d => [...(d.refs || []).filter(r => !r.part).map(r => r.to), ...(d.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => { const td = dataById(t); if (td && !ids.has(t) && modOf(td)) out.set(t, td); })); return [...out.values()]; };
+  const fli = st => `<li><a href="#/feature/${esc(st.id)}">${esc(featureShort(st))}</a></li>`;
+  const rinfo = RL.map(r => `<div class="info" data-info="r:${esc(r.id)}" hidden><h4>${esc(r.name)}<code>${esc(r.id)}</code></h4>${BLKS.map(m => { const sts = stsOf(m).filter(st => st.role === r.id); return sts.length ? `${MODS.length ? `<h5>${esc(m.name)}</h5>` : ''}<ul>${sts.map(fli).join('')}</ul>` : ''; }).join('')}</div>`).join('');
+  const xinfo = EXTS.map(x => { const sts = ST.filter(st => (x.features || []).includes(st.id)); return `<div class="info" data-info="${esc(x.id)}" hidden><h4>${esc(x.name)}<code>${esc(x.id)}</code></h4><p class="note">${esc(x.does || '')}</p>${x.down ? `<h5>不通時</h5><p class="note">${esc(x.down)}</p>` : ''}${sts.length ? `<h5>用到它的功能</h5><ul>${sts.map(fli).join('')}</ul>` : ''}</div>`; }).join('');
   const hli = (h, dir) => `<li>${esc(h.p.name)}按「${esc(h.a.label)}」${dir === 'out' ? `→ ${esc(h.to.name)}的${esc(h.data.name)}` : `（${esc(h.from.name)}）→ ${esc(h.data.name)}`}</li>`;
-  const info = MODS.map(m => { const outs = HANDOFFS.filter(h => h.from === m), ins = HANDOFFS.filter(h => h.to === m), xr = xref(m);
+  const info = rinfo + xinfo + BLKS.map(m => { if (m.sys) return `<div class="info" data-info="sys" hidden><h4>${esc(m.name)}</h4><p class="note"><a data-mod="sys">看資料關係</a></p><h5>資料</h5><ul>${own(m).map(d => `<li><a href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul></div>`;
+    const outs = HANDOFFS.filter(h => h.from === m), ins = HANDOFFS.filter(h => h.to === m), xr = xref(m);
     return `<div class="info" data-info="${m.id}" hidden><h4>${esc(m.name)}<code>${esc(m.id)}</code></h4>${m.owner ? `<p class="note">負責：${esc(ownerName(m))}</p>` : ''}<p class="note"><a data-mod="${m.id}">看這一塊的資料關係</a></p><h5>資料</h5><ul>${own(m).map(d => `<li><a href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul>${outs.length ? `<h5>交給別塊（${outs.length}）</h5><ul>${outs.map(h => hli(h, 'out')).join('')}</ul>` : ''}${ins.length ? `<h5>別塊交進來（${ins.length}）</h5><ul>${ins.map(h => hli(h, 'in')).join('')}</ul>` : ''}${xr.length ? `<h5>引用別塊的資料</h5><ul>${xr.map(d => `<li>${esc(d.name)}（${esc(modOf(d).name)}）</li>`).join('')}</ul>` : ''}</div>`; }).join('');
   return `<div class="relwrap" data-mp="all">${svg}
 <div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
 <div class="relpanel" hidden>${info}</div></div>`;
 }
 // 關係頁：分了模組，先看模組圖（一塊一個框、線是交接），點進一塊再看它的資料；沒分模組照舊一張圖
-const relPane = () => MODS.length ? `<div class="relbox" data-pane="rel" hidden><div class="mchips"><a href="#/data/rel" data-mc="all">全部模組</a>${MODS.map(m => `<a href="#/data/rel/${esc(m.id)}" data-mc="${esc(m.id)}">${esc(m.name)}</a>`).join('')}</div>
+// 關係頁兩層：先看整體圖（角色、模組或這套系統、外部系統），點進一塊再看它的資料；沒分模組的第二層就是整套的「資料關係」
+const relPane = () => `<div class="relbox" data-pane="rel" hidden><div class="mchips"><a href="#/data/rel" data-mc="all">整體</a>${MODS.length ? MODS.map(m => `<a href="#/data/rel/${esc(m.id)}" data-mc="${esc(m.id)}">${esc(m.name)}</a>`).join('') : '<a href="#/data/rel/sys" data-mc="sys">資料關係</a>'}</div>
 ${modMap()}
-${MODS.map(m => relMapAll(J.data.filter(d => modOf(d) === m)).replace('<div class="relwrap">', `<div class="relwrap" data-mp="${esc(m.id)}" hidden>`)).join('\n')}</div>`
-  : (EXTS.length ? `<div class="extstrip" data-pane="rel" hidden>外部系統：${EXTS.map(x => `<b>${esc(x.name)}</b>${esc(x.does)}<small class="dim2">（不通時：${esc(x.down)}）</small>`).join('；')}</div>\n` : '') + relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-pane="rel" hidden>');   // 沒分模組就沒有模組圖，外部系統列成一行
+${MODS.length ? MODS.map(m => relMapAll(J.data.filter(d => modOf(d) === m)).replace('<div class="relwrap">', `<div class="relwrap" data-mp="${esc(m.id)}" hidden>`)).join('\n') : relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-mp="sys" hidden>')}</div>`;
 // ── 五頁同一個版型：一列一項，照資料分段，點列開對話框 ──
 const secRow = (name, id, n) => `<tr class="mh"><td colspan="${n}">${esc(name)}${id ? `<code>${esc(id)}</code>` : ''}</td></tr>`;
 const byData = (items, keyOf, rowFn, ncol) => { let lastM = null; return [...DATA_ORDER, null].map(d => { const its = items.filter(x => keyOf(x) === d); if (!its.length) return '';
@@ -1741,7 +1767,7 @@ svg.relsvg{width:100%;height:100%;display:block;cursor:grab;user-select:none}svg
 .relwrap.dim{display:none}
 .view.fill>.relbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}.relbox[hidden]{display:none!important}.relbox>.relwrap{flex:1;min-height:0;height:auto}.relbox>.relwrap[hidden]{display:none}
 .mchips{flex:none;display:flex;flex-wrap:wrap;gap:6px}.mchips a{padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:13px;color:var(--foreground);text-decoration:none}.mchips a:hover{background:var(--nav-hover)}.mchips a.on{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
-svg.relsvg .bx{cursor:pointer}
+svg.relsvg .bx{cursor:pointer}svg.relsvg .el.rl,svg.relsvg .ed.rx{display:none}svg.relsvg.focus .el.rl.on,svg.relsvg.focus .ed.rx.on{display:inline}
 svg.relsvg[data-small="0"] .el{display:none}
 svg.relsvg.focus .bx,svg.relsvg.focus .cl{opacity:.18}svg.relsvg.focus .ed{opacity:.06}
 svg.relsvg.focus .bx.on,svg.relsvg.focus .ed.on{opacity:1}svg.relsvg.focus .ed.on{stroke:#0f172a;stroke-width:2}
@@ -2181,7 +2207,7 @@ ${openDlgs()}
       svg.querySelectorAll('.bx').forEach(x=>{if(nb.has(x.dataset.id))x.classList.add('on'); if(x.dataset.id===id)x.classList.add('sel');});
     }
     svg.addEventListener('click',e=>{if(moved)return; const b=e.target.closest('.bx'); focus(b?b.dataset.id:null);});
-    if(wrap.dataset.mp==='all') svg.addEventListener('dblclick',e=>{const b=e.target.closest('.bx'); if(b) location.hash='#/data/rel/'+b.dataset.id;});
+    if(wrap.dataset.mp==='all') svg.addEventListener('dblclick',e=>{const b=e.target.closest('.bx'); if(b&&wrap.parentNode.querySelector('[data-mc="'+b.dataset.id+'"]')) location.hash='#/data/rel/'+b.dataset.id;});
     panel.addEventListener('click',e=>{const mo=e.target.closest('[data-mod]'); if(mo){location.hash='#/data/rel/'+mo.dataset.mod; return;} const a=e.target.closest('[data-go]'); if(!a)return; const id=a.dataset.go; if(svg.querySelector('.bx[data-id="'+id+'"]')) focus(id); else location.hash='#/data/d-row-'+id;});
     relInits.push(()=>{ if(!wrap.classList.contains('dim') && !vb) requestAnimationFrame(fit); });
   });
