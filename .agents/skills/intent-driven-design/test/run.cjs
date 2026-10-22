@@ -39,6 +39,14 @@ const snapshot = (name, dir) => {
     if (UPDATE || !fs.existsSync(f)) { fs.mkdirSync(SNAP, { recursive: true }); fs.writeFileSync(f, text); ok(); continue; }
     const want = fs.readFileSync(f, 'utf8'); if (want === text) ok(); else { const a = want.split('\n'), b = text.split('\n'), i = a.findIndex((l, k) => l !== b[k]);
       fail(`快照 ${name} ${args.join(' ') || '出頁'} 不一樣（第 ${i + 1} 行）：\n    原本：${(a[i] || '').slice(0, 160)}\n    現在：${(b[i] || '').slice(0, 160)}`); } }
+  // 知識庫：README、每個角色那一份、評測題數
+  { reset(dir); const r = run(dir, '--wiki'), kb = path.join(dir, 'intents', '知識庫'); let text = `${r.out}\nrc=${r.rc}\n`;
+    if (fs.existsSync(kb)) { text += '\n--- README.md ---\n' + fs.readFileSync(path.join(kb, 'README.md'), 'utf8');
+      fs.readdirSync(path.join(kb, '角色')).sort().forEach(f => { text += `\n--- 角色/${f} ---\n` + fs.readFileSync(path.join(kb, '角色', f), 'utf8'); });
+      const ev = JSON.parse(fs.readFileSync(path.join(kb, '評測.json'), 'utf8')); text += `\n--- 評測.json ---\n${ev.questions.length} 題：${[...new Set(ev.questions.map(q => q.type))].join('、')}\n`; }
+    const f = path.join(SNAP, `${name}.wiki.txt`);
+    if (UPDATE || !fs.existsSync(f)) { fs.mkdirSync(SNAP, { recursive: true }); fs.writeFileSync(f, text); ok(); }
+    else if (fs.readFileSync(f, 'utf8') === text) ok(); else fail(`快照 ${name} --wiki 不一樣：跑 node test/run.cjs --update 前先看差異（git diff test/snapshots）`); }
   reset(dir); };
 
 // ── 二、擋得住：稽核（2026-10-22）找到的洞，各一則 ──
@@ -65,11 +73,24 @@ const blockers = dir => { for (const [title, mutate, args, rc, must, mustNot] of
     if (r.rc !== rc || (must && !r.out.includes(must)) || (mustNot && r.out.includes(mustNot))) fail(`擋得住：${title}（要 exit ${rc}${must ? `、出現「${must}」` : ''}；實際 exit ${r.rc}：${r.out.split('\n').slice(0, 3).join(' / ').slice(0, 240)}）`); else ok(); }
   reset(dir); };
 
+// ── 三、知識庫：看不到的不准寫進去；只照版本號那一版產生 ──
+const wikiChecks = dir => {
+  reset(dir); jedit(dir, J => { const c = J.data.find(d => d.id === 'product').fields.find(f => f.text === '成本價'); c.roles = ['boss']; });
+  { const r = run(dir, '--wiki'), t = fs.readFileSync(path.join(dir, 'intents', '知識庫', '角色', '業務.md'), 'utf8');
+    if (r.rc !== 0 || t.includes('〔rule_product_cost_roles〕') || !t.includes('〔perm_product.cost〕') || t.includes('〔employee〕') || t.includes('〔rule_employee_roles〕')) fail(`知識庫：業務那一份不准有看不到的欄位的規定、看不到的資料（exit ${r.rc}）`); else ok(); }
+  reset(dir);
+  gitQuiet(dir, 'tag', '-a', 'v1', '-m', '第一版'); jedit(dir, J => { const r = J.principles.find(p => p.id === 'rule_quote_remind'); r.text = r.text.replace('3 天', '5 天'); r.decided = { date: '2026-10-25', who: 'boss', reason: '三天太趕' }; });
+  gitQuiet(dir, 'commit', '-qam', 'v2'); gitQuiet(dir, 'tag', '-a', 'v2', '-m', '跟進天數改 5 天');
+  jedit(dir, J => { J.principles.find(p => p.id === 'rule_quote_remind').text = '工作目錄還沒 commit 的改動'; });
+  { const r = run(dir, '--wiki'), kb = path.join(dir, 'intents', '知識庫'), t = fs.readFileSync(path.join(kb, '角色', '業務.md'), 'utf8'), ch = fs.existsSync(path.join(kb, '變更紀錄.md')) ? fs.readFileSync(path.join(kb, '變更紀錄.md'), 'utf8') : '';
+    if (r.rc !== 0 || !t.includes('版本 v2') || !t.includes('5 天') || t.includes('工作目錄還沒 commit') || !ch.includes('〔rule_quote_remind〕')) fail(`知識庫：要照 v2 那一版產生、變更紀錄要有改的那條（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
+  gitQuiet(dir, 'tag', '-d', 'v1', 'v2'); gitQuiet(dir, 'reset', '-q', '--hard', 'HEAD~1'); reset(dir); };
+
 // ── 跑 ──
 if (!REPO) { console.log('不在 git repo 裡，略過'); process.exit(0); }
 fs.mkdirSync(WORK, { recursive: true });
 const cf = fixture('course-final', 'course/final', d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); });
-if (cf) { snapshot('course-final', cf); blockers(cf); } else console.log('略過 course/final：這個 repo 沒有 course/final 分支');
+if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); } else console.log('略過 course/final：這個 repo 沒有 course/final 分支');
 // 骨架用這個 checkout 現在的程式（還沒 commit 的改動也算），只拿 apps/、intents/、AGENTS.md
 const sk = (() => { const dir = path.join(WORK, 'skeleton'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const files = sh('git', ['ls-files', '-z', '-co', '--exclude-standard', '--', 'apps', 'intents', 'AGENTS.md'], REPO).split('\0').filter(Boolean);

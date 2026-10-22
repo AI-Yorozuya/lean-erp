@@ -28,9 +28,11 @@ const FRONT_PERMS = (() => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.fr
   if (fs.existsSync(navF)) { const t = fs.readFileSync(navF, 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/[^'"\n]*$/gm, ''), s = t.search(/const\s+nav\s*=\s*\[/);
     const close = (txt, at) => { let dep = 0, q = null; for (let i = at; i < txt.length; i++) { const ch = txt[i]; if (q) { if (ch === q && txt[i - 1] !== '\\') q = null; continue; } if (ch === '"' || ch === "'" || ch === '`') q = ch; else if (ch === '[' || ch === '{') dep++; else if (ch === ']' || ch === '}') { dep--; if (!dep) return i; } } return -1; };
     const objs = txt => { const out = []; let i = 0; while ((i = txt.indexOf('{', i)) >= 0) { const e = close(txt, i); if (e < 0) break; out.push(txt.slice(i, e + 1)); i = e + 1; } return out; };
-    const walkN = (txt, inherit) => objs(txt).forEach(o => { const ch = o.search(/children:\s*\[/); let own = o, kids = null;
+    const walkN = (txt, inherit, group) => objs(txt).forEach(o => { const ch = o.search(/children:\s*\[/); let own = o, kids = null;
       if (ch >= 0) { const a = o.indexOf('[', ch), e = close(o, a); kids = o.slice(a + 1, e); own = o.slice(0, ch) + o.slice(e + 1); }
       const r = own.match(/\broles:\s*(\[[^\]]*\])/), roles = r ? arr(r[1]) : inherit, to = own.match(/\bto:\s*['"]([^'"]+)['"]/);
-      if (to) nav.push({ to: to[1], roles }); if (kids) walkN(kids, roles); });
+      // 選單上的字（label）和它在哪一組底下：知識庫寫「側欄〈人事〉→〈員工〉」用
+      const label = (own.match(/\blabel:\s*['"]([^'"]+)['"]/) || [])[1] || null;
+      if (to) nav.push({ to: to[1], roles, label, group: group || null }); if (kids) walkN(kids, roles, label); });
     if (s >= 0) { const a = t.indexOf('[', s), e = close(t, a); walkN(t.slice(a + 1, e), null); } }
   return { routes, nav }; })();

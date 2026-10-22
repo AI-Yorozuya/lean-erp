@@ -278,8 +278,8 @@ version_gate() {
   fi
   rm -f "$log"
 }
-# 產生器每次出頁都會改的兩個檔。定版本、上線之後都要重出網頁再 commit，那個 commit 跟版本那一刻只差這兩個檔，是同一版
-GENERATED_EXCLUDE=(':(exclude)intents/系統架構.html' ':(exclude)AGENTS.md')
+# 產生器出的檔：網頁、AGENTS.md 的地圖、知識庫。定版本之後要重出再 commit，那個 commit 跟版本那一刻只差這些，是同一版
+GENERATED_EXCLUDE=(':(exclude)intents/系統架構.html' ':(exclude)AGENTS.md' ':(exclude)intents/知識庫')
 head_version() { # 印出 HEAD 是哪一版（vN）；跟最新那一版只差產生器出的檔也算；不是任何一版就不印
   local last
   last="$(git -C "$ROOT" tag -l 'v[0-9]*' | sed s/^v// | sort -n | tail -1)"
@@ -311,7 +311,7 @@ release_tag() {
     warn "這一版的 commit 還沒推上 GitHub，版本號 v$n 先留在本機。合回 main、git push 之後，再跑 git push origin v$n"
   fi
   say "這一版是 v$n（$name）"
-  if has_overview; then say "下一步：重出系統架構網頁並 commit：node .agents/skills/intent-driven-design/build.cjs intents/"; fi
+  if has_overview; then say "下一步：重出系統架構網頁和這一版的知識庫，一起 commit：node .agents/skills/intent-driven-design/build.cjs intents/ && node .agents/skills/intent-driven-design/build.cjs intents/ --wiki"; fi
 }
 mark_online() {
   # 上線成功：online 這個 tag 標到這一版，產生器照它寫「線上：vN」

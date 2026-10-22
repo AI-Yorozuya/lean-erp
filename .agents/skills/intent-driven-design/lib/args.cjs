@@ -3,9 +3,9 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 
 const ARGV = process.argv.slice(2), POS = [], OPT = {};
-for (let i = 0; i < ARGV.length; i++) { const a = ARGV[i]; if (a === '--pass') OPT.pass = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a === '--feature') OPT.feature = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a === '--by' || a === '--impact') OPT[a.slice(2)] = ARGV[++i] || ''; else if (a === '--cases') OPT.cases = ARGV[i + 1] && !ARGV[i + 1].startsWith('--') ? (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean) : []; else if (a.startsWith('--')) OPT[a.slice(2)] = true; else POS.push(a); }
+for (let i = 0; i < ARGV.length; i++) { const a = ARGV[i]; if (a === '--pass') OPT.pass = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a === '--feature') OPT.feature = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (['--by', '--impact', '--tag', '--wiki-out', '--wiki-label', '--wiki-date', '--wiki-commit', '--wiki-prev'].includes(a)) OPT[a.slice(2)] = ARGV[++i] || ''; else if (a === '--cases') OPT.cases = ARGV[i + 1] && !ARGV[i + 1].startsWith('--') ? (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean) : []; else if (a.startsWith('--')) OPT[a.slice(2)] = true; else POS.push(a); }
 // 打錯的旗標（--feaure 3）不准悄悄變成預設出頁、把網頁寫到 ./3（2026-10-22 稽核）
-{ const KNOWN = ['pass', 'feature', 'by', 'impact', 'cases', 'gate', 'notes', 'map', 'ask', 'perms', 'method', 'selfcheck'], bad = Object.keys(OPT).filter(k => !KNOWN.includes(k));
+{ const KNOWN = ['pass', 'feature', 'by', 'impact', 'cases', 'gate', 'notes', 'map', 'ask', 'perms', 'method', 'selfcheck', 'wiki', 'tag', 'wiki-here', 'wiki-out', 'wiki-label', 'wiki-date', 'wiki-commit', 'wiki-prev'], bad = Object.keys(OPT).filter(k => !KNOWN.includes(k));
   if (bad.length) { console.error(`不認得的參數：${bad.map(k => '--' + k).join('、')}。認得的：${KNOWN.map(k => '--' + k).join(' ')}`); process.exit(2); }
   if (POS.length > 2 || (POS[1] && !/\.html?$/i.test(POS[1]))) { console.error(`多出來的參數：${POS.slice(1).join(' ')}。第二個位置只能是輸出的 .html（--feature、--impact 後面的值要緊跟在旗標後面）`); process.exit(2); } }
 // --selfcheck（2026-10-22：skill 的文件一再跟不上產生器，example、方法頁版本都漂過）：改完 build.cjs 跑這個，不用專案資料夾。
@@ -18,15 +18,17 @@ if (ARGV.includes('--selfcheck')) {
   // 職位/ 底下的檔一起查（2026-10-22：skill 照三段路 × 六頂帽子分檔）
   const mds = [...fs.readdirSync(__dirname).filter(f => f.endsWith('.md')), ...(fs.existsSync(path.join(__dirname, '職位')) ? fs.readdirSync(path.join(__dirname, '職位')).filter(f => f.endsWith('.md')).map(f => '職位/' + f) : [])];
   // 檔跟檔之間的指引：寫了 `職位/x.md`、`x.md` 就要有這個檔
-  mds.forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(/`((?:職位\/)?[^`\/\s]+\.md)`/g)) if (!['意圖.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'DEPLOY.md', '功能清單.md', '頁面清單.md', '意圖清單.md'].includes(m[1]) && !fs.existsSync(path.join(__dirname, m[1]))) bad.push(`${f} 第 ${i + 1} 行指到 ${m[1]}，skill 裡沒有這個檔`); }));
+  mds.forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(/`((?:職位\/)?[^`\/\s]+\.md)`/g)) if (!['意圖.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'DEPLOY.md', '功能清單.md', '頁面清單.md', '意圖清單.md', '變更紀錄.md'].includes(m[1]) && !fs.existsSync(path.join(__dirname, m[1]))) bad.push(`${f} 第 ${i + 1} 行指到 ${m[1]}，skill 裡沒有這個檔`); }));
   mds.forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => {
     gone.forEach(k => { if (l.includes('`' + k + '`') && !/不再使用|舊的/.test(l)) bad.push(`${f} 第 ${i + 1} 行還在用 ${k}（產生器不再收它）`); });
     for (const m of l.matchAll(/〈意圖驅動設計〉(v[\d.]+)/g)) if (ver && m[1] !== ver) bad.push(`${f} 第 ${i + 1} 行寫方法頁是 ${m[1]}，產生器出的是 ${ver}`); }));
   console.log(bad.length ? bad.join('\n') : `skill 的文件跟產生器對得上（不再使用的欄位 ${gone.length} 個、方法頁 ${ver}）`); process.exit(bad.length ? 1 : 0); }
 // 系統架構和程式對不上：出頁、關卡、驗收、版本說明一律停（exit 1）。只讀的模式（--map、--feature、--ask、--cases、--impact、--perms）照樣印，
 //   問題列在最前面：不然加一條規則、還沒補案例之前，連那條功能的工單都看不到（2026-10-22 稽核）
-const READONLY = !!(OPT.map || OPT.feature || OPT.ask || OPT.cases || OPT.impact || OPT.perms) && !OPT.pass && !OPT.gate && !OPT.notes;
-const dataProblems = xs => { if (!READONLY) { console.error('資料檔有問題，不出頁：\n  ' + xs.join('\n  ')); process.exit(1); }
+// --wiki 也算：舊版本照現在的檢查可能有新的提醒，知識庫照樣要出得來
+const READONLY = !!(OPT.map || OPT.feature || OPT.ask || OPT.cases || OPT.impact || OPT.perms || OPT.wiki) && !OPT.pass && !OPT.gate && !OPT.notes;
+const dataProblems = xs => { if (OPT.wiki && !OPT['wiki-here'] && (OPT.tag || (typeof TAGS !== 'undefined' && TAGS.length))) return;   // --wiki 要在版本上產生：工作目錄的問題不關這份知識庫的事，那一版的問題由產生它的那一趟印
+  if (!READONLY) { console.error('資料檔有問題，不出頁：\n  ' + xs.join('\n  ')); process.exit(1); }
   console.log(`⚠ 系統架構和程式有 ${xs.length} 個地方對不上（網頁不出、關卡不過，先改這些）：\n  ${xs.join('\n  ')}\n`); };
 const arg = POS[0];
 if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案資料夾> [輸出.html] [--pass 功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--cases [功能]] [--impact id] [--perms] [--method]'); process.exit(1); }
@@ -36,5 +38,5 @@ if (isDir && !fs.existsSync(src) && fs.existsSync(path.join(arg, '系統總覽.j
 if (!fs.existsSync(arg)) { console.error(`找不到 ${arg}：專案資料夾（例 intents/）或 系統架構.json 的路徑打錯了`); process.exit(2); }
 if (!fs.existsSync(src)) { const msg = `還沒有系統架構：${isDir ? arg : src} 裡沒有 系統架構.json。人講想做什麼，先收斂意圖（設計.md 第 1、2 步，職位/系統分析師.md「意圖三樣」）；第一次建從 skill 的 骨架.json 起`;
   // 只看地圖、出頁的照常回 0（空專案跑不要炸）；要它判斷的（關卡、驗收、一條功能的工單）沒有系統架構就是沒過
-  if (OPT.gate || OPT.pass || OPT.feature || OPT.cases || OPT.impact || OPT.perms || OPT.notes) { console.error(msg); process.exit(1); }
+  if (OPT.gate || OPT.pass || OPT.feature || OPT.cases || OPT.impact || OPT.perms || OPT.notes || OPT.wiki) { console.error(msg); process.exit(1); }
   console.log(msg); process.exit(0); }
