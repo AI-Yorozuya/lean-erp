@@ -1073,7 +1073,11 @@ const scrCard = SCR_WHY.length ? `<article class="card ovbox"><h3>畫面上的�
 // --gate：上線關卡。每條功能都已驗收，或標了先不上；待驗收的擋下來。不出頁
 // --notes：這一版的版本說明（./ops deploy 寫進 tag）：上線之後改到、這一版真的上線的功能（先不上的不算）。不出頁
 const SHIP = ST.filter(st => !st.hold && (!LIVE || sinceLive(st).length));
+// 權限有沒有照做（2026-10-22 使用者：權限檢查不該跟框架綁）：每條權限（about: roles）一個同名測試，用各角色的帳號打一次、看擋得住。
+//   測試名照規則 id，python、js 都認，跟用 ninja 還是 DRF 無關。lean-stack 的 ninja 另外把 require_role、路由、側欄跟 roles 靜態比一次，是多的一道
+const PERM_RULES = (J.principles || []).filter(p => p.about === 'roles'), PERM_UNTESTED = TEST_NAMES ? PERM_RULES.filter(p => !guardOf(p)) : [];
 if (OPT.gate) {
+  if (PERM_UNTESTED.length) { console.log('上線關卡沒過：這幾條權限沒有同名測試守著，誰能做什麼沒人驗過：'); PERM_UNTESTED.forEach(p => console.log(`- ${p.id}：${p.text}（寫 test_${p.id}：每個角色的帳號各打一次）`)); process.exit(3); }
   if (UNVER.length) { console.log('上線關卡沒過：'); UNVER.forEach(st => { const c = chkOf(st); console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉${!c.built ? `${STAGE[c.show]}：${stuckPages(st)}，做好再驗，或標成先不上` : '待驗收：' + (!casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗收之後改了：' + c.since.join('；') : '還沒驗收')}`); }); process.exit(3); }   // 3＝關卡沒過（人要去驗）；1＝系統架構本身有錯（AI 修）
   console.log(`上線關卡過了：這一版上線 ${SHIP.length} 條功能${HOLDS.length ? `，先不上 ${HOLDS.length} 條` : ''}`); process.exit(0); }
 if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
@@ -2330,6 +2334,7 @@ const mapLines = () => { const L = [], put = (...xs) => L.push(...xs);
   put('', `角色：${J.roles.map(r => `${r.name} ${r.id}`).join('、')}`);
   put(`版本：線上 ${ONLINE ? ONLINE.name : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}；下一版 ${NEXT_V}；已驗收 ${okOf(ST)} / ${ST.length} 條${HOLDS.length ? `；先不上 ${HOLDS.length} 條` : ''}`);
   put(`待決定 ${OPEN.length} 題；AI 推論的 ${nState('ask')} 項、人決定的 ${nState('ok')} 項；沒討論好的 ${UNSETTLED} 件（intents/意圖.md）`);
+  if (PERM_RULES.length && TEST_NAMES) put(`權限 ${PERM_RULES.length} 條，有同名測試 ${PERM_RULES.length - PERM_UNTESTED.length} 條`);
   const groups = MODS.length ? [...MODS.map(m => ({ m, sts: ST.filter(st => modOf(featureData(st)) === m), ds: J.data.filter(d => modOf(d) === m) })), { m: null, sts: ST.filter(st => !modOf(featureData(st))), ds: J.data.filter(d => !modOf(d)) }].filter(g => g.sts.length || g.ds.length) : [{ m: null, sts: ST, ds: J.data }];
   groups.forEach(g => { put('', g.m ? `## ${g.m.name} ${g.m.id}${g.m.owner ? `（負責：${ownerName(g.m)}）` : ''}` : (MODS.length ? '## 不屬於模組的' : '## 資料與功能'));
     put('資料：');
@@ -2463,6 +2468,7 @@ fs.writeFileSync(out, htmlOut);
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
 console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
 console.log(`線上：${ONLINE ? ONLINE.name + ' ' + ONLINE.date : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}${LIVE ? `；定版本之後改了 ${CHANGED.length} 條功能` : ''}；已驗收 ${ST.filter(st => !st.hold && chkOf(st).k === 'ok').length} / ${ST.length} 條${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);
+if (PERM_RULES.length && TEST_NAMES) console.log(`權限：${PERM_RULES.length} 條，有同名測試守著 ${PERM_RULES.length - PERM_UNTESTED.length} 條${PERM_UNTESTED.length ? `（沒有的 ${PERM_UNTESTED.length} 條，上線關卡擋）` : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好、驗收，或拿掉`));
 // 地圖寫進 AGENTS.md（2026-10-21 使用者定：系統架構常駐在專案裡）：AGENTS.md 每次都載入，AI 打開專案就是這套系統的 PM，不用先跑 --map。
 //   只動兩個標記之間，標記外的不碰；沒有標記就接在檔尾。找不到 AGENTS.md（ROOT 沒有 apps/，或沒這個檔）就不寫，印一句。地圖的標題降成 ###，不跟 AGENTS.md 自己的段搶。
@@ -2500,4 +2506,4 @@ if (J.docs && ROOT) { const files = []; const walkD = f => { const a = path.join
 MODS.forEach(m => { const ds = J.data.filter(d => modOf(d) === m && !parentOf(d)); if (ds.length < 2) return; const ids = new Set(ds.map(d => d.id)), linked = new Set();
   ds.forEach(d => [...(d.refs || []).map(r => r.to), ...(d.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => { const tp = dataById(t), top = tp && parentOf(tp) ? parentOf(tp).id : t; if (ids.has(top) && top !== d.id) { linked.add(d.id); linked.add(top); } }));
   J.data.filter(k => parentOf(k) && ids.has(parentOf(k).id)).forEach(k => [...(k.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => { if (ids.has(t) && t !== parentOf(k).id) { linked.add(parentOf(k).id); linked.add(t); } }));
-  const lone = ds.filter(d => !linked.has(d.id)); if (lone.length) console.log(`提醒：模組「${m.name}」裡這幾種資料跟同一塊的其他資料沒有引用：${lone.map(d => d.name).join('、')}（漏寫了引用，或它不屬於這一塊）`); });
+  const lone = ds.filter(d => !linked.has(d.id) && !String(d.module_why || '').trim()); /* 人定過就留在這一塊的，寫 module_why */ if (lone.length) console.log(`提醒：模組「${m.name}」裡這幾種資料跟同一塊的其他資料沒有引用：${lone.map(d => d.name).join('、')}（漏寫了引用，或它不屬於這一塊）`); });
