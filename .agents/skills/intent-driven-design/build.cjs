@@ -8,6 +8,7 @@
 //   node build.cjs intents/ --notes              這一版的版本說明：上線之後改到哪些功能（./ops deploy 打 tag 用）
 //   node build.cjs intents/ --map                給 AI 讀的全貌：模組、每條功能一行、每種資料一行（不出頁）
 //   node build.cjs intents/ --feature 27         給 AI 讀的一條功能：寫程式要的那一塊（功能 id 或編號；不出頁）
+//   node build.cjs --selfcheck   改了這支就跑：skill 的 .md 跟產生器對不對得上（不用專案資料夾）
 //   node build.cjs intents/ [出到哪.html] --method   方法頁單獨出成一頁〈意圖驅動設計〉（預設 intents/意圖驅動設計.html），內容跟側欄「方法」同一份
 // 正本是 json：AI 改 json、重跑；人看 html，html 不手改。
 // 版面 token 照 lean-admin（shadcn neutral、Inter、圓角 6px、卡片 border＋shadow-sm、頁標題 18px semibold），
@@ -17,6 +18,17 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 
 
 const ARGV = process.argv.slice(2), POS = [], OPT = {};
 for (let i = 0; i < ARGV.length; i++) { const a = ARGV[i]; if (a === '--pass') OPT.pass = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a === '--feature') OPT.feature = (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean); else if (a === '--by' || a === '--impact') OPT[a.slice(2)] = ARGV[++i] || ''; else if (a === '--cases') OPT.cases = ARGV[i + 1] && !ARGV[i + 1].startsWith('--') ? (ARGV[++i] || '').split(/[,，、\s]+/).filter(Boolean) : []; else if (a.startsWith('--')) OPT[a.slice(2)] = true; else POS.push(a); }
+// --selfcheck（2026-10-22：skill 的文件一再跟不上產生器，example、方法頁版本都漂過）：改完 build.cjs 跑這個，不用專案資料夾。
+//   一、這支產生器說「不再使用」的欄位，skill 的 .md 還在某一行用 `欄位` 寫、那一行又沒說它不再使用或是舊的 → 列出來；
+//   二、方法頁的版本（<title>意圖驅動設計 vX>）跟 .md 裡寫的〈意圖驅動設計〉vY 對不上 → 列出來。
+if (ARGV.includes('--selfcheck')) {
+  const me = fs.readFileSync(__filename, 'utf8'), bad = [];
+  const gone = [...new Set([...me.matchAll(/([a-z_]+)`? 不再使用/g)].map(m => m[1]))];
+  const ver = (me.match(/<title>意圖驅動設計 (v[\d.]+)<\/title>/) || [])[1];
+  fs.readdirSync(__dirname).filter(f => f.endsWith('.md')).forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => {
+    gone.forEach(k => { if (l.includes('`' + k + '`') && !/不再使用|舊的/.test(l)) bad.push(`${f} 第 ${i + 1} 行還在用 ${k}（產生器不再收它）`); });
+    for (const m of l.matchAll(/〈意圖驅動設計〉(v[\d.]+)/g)) if (ver && m[1] !== ver) bad.push(`${f} 第 ${i + 1} 行寫方法頁是 ${m[1]}，產生器出的是 ${ver}`); }));
+  console.log(bad.length ? bad.join('\n') : `skill 的文件跟產生器對得上（不再使用的欄位 ${gone.length} 個、方法頁 ${ver}）`); process.exit(bad.length ? 1 : 0); }
 const arg = POS[0];
 if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案資料夾> [輸出.html] [--pass 功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--cases [功能]] [--impact id] [--perms] [--method]'); process.exit(1); }
 const isDir = fs.existsSync(arg) && fs.statSync(arg).isDirectory();
