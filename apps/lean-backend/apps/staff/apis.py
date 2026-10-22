@@ -73,7 +73,7 @@ def list_employees(request, q: str = '', status: str = 'active', page: int = 1, 
     return {'items': list(qs[start:start + page_size]), 'count': count}
 
 
-@router.get('/{emp_id}', response=EmployeeOut)
+@router.get('/{int:emp_id}', response=EmployeeOut)
 def get_employee(request, emp_id: int):
     require_role(request, Employee.Role.BOSS)
     return get_object_or_404(Employee.objects.select_related('user'), pk=emp_id)
@@ -98,7 +98,7 @@ def create_employee(request, data: EmployeeCreate):
 
 
 # 系統架構・功能 feature_employee、feature_employee_leave
-@router.patch('/{emp_id}', response=EmployeeOut)
+@router.patch('/{int:emp_id}', response=EmployeeOut)
 def update_employee(request, emp_id: int, data: EmployeeUpdate):
     require_role(request, Employee.Role.BOSS)
     emp = get_object_or_404(Employee.objects.select_related('user'), pk=emp_id)

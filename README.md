@@ -2,7 +2,7 @@
 
 一個商業系統起手就該有、但跟你的業務邏輯無關的東西，先做好放在這裡：**登入、員工、背景任務、部署**。你的資料與頁面從這裡長出來。
 
-這個 repo 同時是一份教材。它自己照著「意圖驅動設計」做：先把判斷寫成文件（`intents/`），程式再照著文件長出來。你現在看到的順序，就是我們主張的順序。
+這個 repo 同時是一份教材。它自己照著「意圖驅動設計」做：人講意圖，AI 推論出系統架構（`intents/`），程式再照著它長出來。系統架構先改，程式後改。
 
 ## 第一次來？
 
@@ -11,7 +11,7 @@
 ## 這裡有什麼
 
 ```
-intents/            知識層：意圖收斂交出的意圖.md（意圖和功能）、原話，和系統架構放這裡（先有這個）
+intents/            判斷放這裡：意圖.md（意圖和功能）、原話、系統架構（先有這個，程式才長）
 apps/lean-backend   Django-Ninja 後端：登入（accounts）、員工（staff）、背景任務（progress）、存活檢查（health）
 apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、空的儀表板、員工、背景任務頁
 infra/              本機 docker compose、正式環境 compose + Caddy、Terraform
@@ -24,12 +24,12 @@ infra/              本機 docker compose、正式環境 compose + Caddy、Terra
 - 背景任務：前端按按鈕 → 後端派工 → worker 背景跑 → 前端輪詢看進度，一張 Job 表就懂；要每天自動跑，在 settings 的排程表（`CELERY_BEAT_SCHEDULE`）加一筆
 - 部署：本機一個指令全起；正式環境 Caddy 自動 HTTPS；Terraform 開機器
 
-**骨架裡沒有的**：任何業務的資料與頁面。客戶、商品、報價單這些，是你拿意圖收斂做出來的清單，一頁一頁做出來的。想看做好的樣子，切到分支 [`course/final`](https://github.com/AI-Yorozuya/lean-stack/tree/course/final)（課程的報價＋財務系統，從這個骨架長出來的）。
+**骨架裡沒有的**：任何業務的資料與頁面。客戶、商品、報價單這些，是你講意圖、AI 推論出系統架構之後，一條功能一條功能做出來的。想看做好的樣子，切到分支 [`course/final`](https://github.com/AI-Yorozuya/lean-stack/tree/course/final)（課程的跟進報價系統，從這個骨架長出來的）。
 
 ## 紅線
 
 - **這個 repo 零真實資料**。所有資料都是 seed 出來的假資料，`.env` 永不進 repo。
-- 它是種子，不是成品——**跑得起來，但不會剛好是你家的樣子**。要改成你家的，需要的不是這份 code，是收斂與設計的方法。
+- 它是種子，不是成品——**跑得起來，但不會剛好是你家的樣子**。要改成你家的，需要的不是這份 code，是意圖驅動設計這個方法：打開 Claude Code，說「我要做一個〔…〕」。
 
 ---
 

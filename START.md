@@ -50,22 +50,17 @@ git --version
 ```bash
 git clone https://github.com/AI-Yorozuya/lean-stack.git
 cd lean-stack
-docker compose -f infra/docker-compose.local.yml up --build
+git config core.hooksPath .githooks
+docker compose -f infra/docker-compose.local.yml up --build -d
 ```
 
-第一次會下載一堆東西，慢是正常的。跑完之後另開一個終端機：
+後端、資料庫、背景任務、前端一次全起。第一次會下載一堆東西，慢是正常的。等一兩分鐘：
 
 ```bash
 curl -s localhost:8000/api/v1/health
 ```
 
-看到 `{"status": "ok"}` 就是成功了。前端：
-
-```bash
-cd apps/lean-admin && npm install && npm run dev
-```
-
-瀏覽器開它印出來的網址（預設 <http://localhost:5174>），用 `admin / admin1234`（管理員）登入。這組帳號只在本機開發自動建立，正式環境不會有。
+看到 `{"status": "ok"}` 就是成功了。瀏覽器開 <http://localhost:5174>，用 `admin / admin1234`（管理員）或 `boss / boss1234`（老闆）登入。這些帳號只在本機開發自動建立，正式環境不會有。
 
 ## 過關檢查
 
