@@ -22,7 +22,7 @@ const caseText = (c, k) => { const pg = pageById(c.page);
 const fnCasesText = st => `功能 ${st.n}〈${fnLabel(st)}〉\n${casesOf(st).map(caseText).join('\n')}`;
 // 跟版本面板的「待驗收」同一個範圍：程式做好了、還沒驗收（或驗收之後改了）的；還沒做好的（尚無頁面、只有頁面、按鈕還沒做、尚無後端）不遞給人走（2026-10-22 稽核）
 const READY = UNVER.filter(st => chkOf(st).built && casesOf(st).length);
-const VERIFY_TEXT = READY.length ? `驗收（每一步的結果寫「對」，或「不對：哪裡不對」；驗完一條功能、驗下一條前請 AI 重建 seed）：\n\n${READY.map(fnCasesText).join('\n\n')}` : '沒有待驗收的功能（程式還沒做好的不算：先做完再驗）';
+const VERIFY_TEXT = READY.length ? `驗收（每一步的結果寫「對」，或「不對：哪裡不對」；每一則案例走之前請 AI 重建 seed）：\n\n${READY.map(fnCasesText).join('\n\n')}` : '沒有待驗收的功能（程式還沒做好的不算：先做完再驗）';
 // 已驗收、又被改到的（先不上的這一版不上，不用現在重走）
 const REDO = ST.filter(st => !st.hold && REC[st.id] && chkOf(st).since.length);
 const SHARED_CHG = BASEP ? [...new Set([...Object.keys(BASEP.shared), ...Object.keys(NOWP.shared)])].filter(f => BASEP.shared[f] !== NOWP.shared[f]) : [];
@@ -43,7 +43,7 @@ const NEXT_V = `v${(LIVE ? parseInt(String(LIVE.name).replace(/^v/, ''), 10) || 
 const SHIP = ST.filter(st => !st.hold && (!LIVE || sinceLive(st).length));
 // 權限有沒有照做（2026-10-22 使用者：權限檢查不該跟框架綁）：每條權限（about: roles）一個同名測試，用各角色的帳號打一次、看擋得住。
 //   測試名照規則 id，python、js 都認，跟用 ninja 還是 DRF 無關。lean-stack 的 ninja 另外把 require_role、路由、側欄跟 roles 靜態比一次，是多的一道
-const PERM_RULES = (J.principles || []).filter(p => p.about === 'roles'), PERM_UNTESTED = TEST_NAMES ? PERM_RULES.filter(p => !guardOf(p)) : [];
+const PERM_RULES = (J.principles || []).filter(p => p.about === 'roles'), PERM_UNTESTED = TEST_NAMES ? PERM_RULES.filter(p => !guardOf(p) && !(p.feature && (byId(J.features, p.feature) || {}).hold)) : [];   // 先不上的功能這一版沒有，它的權限規則不擋
 // 測試寫了、但標 expectedFailure：測出程式沒照做（已知的 bug），不算守著
 const PERM_BROKEN = PERM_RULES.filter(p => guardOf(p) && TEST_XFAIL.has(`test_${p.id}`));
 // 業務邏輯、工程做法的同名測試標了 expectedFailure 一樣是測出程式沒照做，上線關卡擋（2026-10-22 稽核：原本只擋權限）

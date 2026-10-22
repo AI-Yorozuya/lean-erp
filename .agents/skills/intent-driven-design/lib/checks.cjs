@@ -47,6 +47,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     [...(J.principles || []), ...(J.terms || [])].forEach(x => { if (x.roles !== undefined) { if (!Array.isArray(x.roles) || x.roles.some(r => !R_IDS.has(r))) dup.push(`${x.id || x.text} 的 roles 要是角色 id 的陣列`); return; }
       const hit = restrictedF.filter(({ d, f }) => f.text.length >= 2 && (!x.data || x.data === d.id) && [x.text, x.means, x.reason, x.decided && x.decided.reason, x.alt && x.alt.text, x.alt && x.alt.effect].some(t => String(t || '').includes(f.text)));
       if (hit.length) dup.push(`${x.id ? '規定 ' + x.id : '詞彙「' + x.text + '」'} 講到只給 ${hit.map(({ f }) => (f.roles || []).join('、')).join('；')} 看的〈${hit.map(({ f }) => f.text).join('、')}〉：寫 roles（誰看得到這一條），知識庫照它給`); });
+    // 個資、錢的欄位（電話、地址、薪資、成本…），每個能用那種資料的角色都看得到：提醒想一次要不要只給某些角色看（2026-10-22 走一遍：教練看得到所有會員的電話，沒人發現）
+    { const SENSITIVE = /電話|手機|地址|身分證|生日|信箱|email|薪資|薪水|底薪|成本|進價|利潤|帳號|密碼/i;
+      (J.data || []).forEach(d => { const rs = (d.roles || (J.roles || []).map(r => r.id)).filter(r => r !== 'admin' && !((J.roles || []).find(x => x.id === r) || {}).outside); if (rs.length < 2) return;
+        (d.fields || []).filter(f => f && typeof f === 'object' && f.text && !f.roles && SENSITIVE.test(f.text) && !/^(帳號)$/.test(f.text) && !(J.principles || []).some(p => p.data === d.id && p.about === 'roles' && String(p.text).includes(f.text))).forEach(f => LATE_NOTES.push(`提醒：〈${d.name}〉的〈${f.text}〉${rs.map(r => ((J.roles || []).find(x => x.id === r) || {}).name || r).join('、')}都看得到：要只給某些角色看就在欄位寫 roles；大家都看得到也寫一條權限規則講清楚（寫了就不再提醒）`)); }); }
     // 從屬的資料不能比母資料開放：知識庫照母資料擋，但畫面和權限要一致
     (J.data || []).forEach(d => { const pr = (d.refs || []).find(r => r.part), par = pr && (J.data || []).find(x => x.id === pr.to); if (par && d.roles && par.roles && d.roles.some(r => r !== 'admin' && !par.roles.includes(r))) LATE_NOTES.push(`提醒：${d.name}（從屬於${par.name}）的 roles 比${par.name}多了 ${d.roles.filter(r => !par.roles.includes(r)).join('、')}：從屬的資料跟著母資料`); }); }
   // 頁的 data 要是真的資料；按鈕的 id 全站不重名（2026-10-22 稽核：原本只報成誤導的「功能程式名」、按鈕 id 重名不查）
@@ -323,6 +327,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       if (eps.length > 1) return dup.push(`後端有 ${eps.length} 支端點都叫 ${fn}（${eps.map(e => shortCode(e.f)).join('、')}）：改成不同的名字，api 才對得到`);
       const e = eps[0], need = norm([...set]), at = `${shortCode(e.f)} 第 ${e.line} 行的 ${fn}`;
       if (e.public) return dup.push(`權限對不上：${at} 不用登入就能打，系統架構的${who[fn].join('、')}只給 ${nm(need)}`);
+      if (e.unread) return dup.push(`讀不出 ${at} 的 require_role 給哪些角色：寫成 require_role(request, Employee.Role.X)、一個大寫常數（BOSS = Employee.Role.BOSS）、*TUPLE 或 'boss'`);
       const have = norm(e.roles || all); PERM_ROWS.push({ k: '後端', at, have, need, by: who[fn] }); if (!same(have, need)) dup.push(`權限對不上：${at} 讓 ${nm(have)} 打；系統架構的${who[fn].join('、')}寫 ${nm(need)}。照系統架構改程式；要改的是權限，先改系統架構`); });
     // 前端：一頁的路由（同一個檔有好幾個網址就合起來）、側欄那一項，跟頁的 roles 一樣。對話框跟著打開它的頁，不另外比
     if (APP && FRONT_PERMS) { const skip = f => CODE.skip.some(s => f === CODE.front + '/' + s), pagesIn = f => (J.pages || []).filter(p => p.kind !== 'widget' && (APP.files[p.id] || []).includes(f));

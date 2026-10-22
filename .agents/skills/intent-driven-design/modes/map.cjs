@@ -42,7 +42,7 @@ if (OPT.map || OPT.feature) {
     refd.forEach(d => { const cf = (d.fields || []).map(cell).filter(f => f.calc); put(`### ${d.name} ${d.id}（引用到的，不改）`); cf.forEach(f => put(`- ${f.text} ${f.id || ''}：${f.type || ''}；算法：${f.calc}`)); });
     // 業務邏輯、權限、工程做法
     const rLine = p => { const r = INF.find(x => x.code === p.id) || {}, alt = altOf(p), dec = p.decided, basis = Array.isArray(p.basis) ? p.basis : p.basis ? [p.basis] : [];
-      const sub = [basis.length ? `依據：${basis.join('；')}` : '', !basis.length && p.reason ? `AI 的理由：${p.reason}` : '', alt ? `另一個做法：${[alt.text, alt.effect].filter(Boolean).join('；選它會：')}` : '', dec ? `決定：${whoName(dec.who)} ${dec.date || ''} ${dec.reason || ''}`.trim() : '', p.kp ? `觀念：${p.kp}` : '', `測試：test_${p.id}${guardOf(p) ? (TEST_XFAIL.has(guardOf(p)) ? '（有，標了 expectedFailure：測出程式沒照做）' : '（有）') : '（還沒有）'}`].filter(Boolean);
+      const sub = [basis.length ? `依據：${basis.join('；')}` : '', !basis.length && p.reason ? `AI 的理由：${p.reason}` : '', alt ? `另一個做法：${[alt.text, alt.effect].filter(Boolean).join('；選它會：')}` : '', dec ? `決定：${whoName(dec.who)} ${dec.date || ''} ${dec.reason || ''}`.trim() : '', p.defer ? `先不決定：${[p.defer.date, p.defer.reason].filter(Boolean).join(' ')}（照推論做，不再問）` : '', p.kp ? `觀念：${p.kp}` : '', `測試：test_${p.id}${guardOf(p) ? (TEST_XFAIL.has(guardOf(p)) ? '（有，標了 expectedFailure：測出程式沒照做）' : '（有）') : '（還沒有）'}`].filter(Boolean);
       return [`- [${STATE[r.state] || ''}｜${ruleKind(p)}${p.core ? '｜一定不能錯' : ''}] ${p.id}：${p.text}`, ...sub.map(x => `  ${x}`)]; };
     // 權限（2026-10-21：跟資料、頁面一樣是共用的一層）：這條功能用到的資料、欄位、頁、按鈕誰能用，和管這些資料的權限規則（不管掛在哪條功能）
     const ownIds = new Set(own.map(d => d.id)), isRole = p => p.about === 'roles';

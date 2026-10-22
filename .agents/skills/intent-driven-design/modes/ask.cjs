@@ -10,7 +10,8 @@ if (OPT.ask) {
     const isAct = r => r.kind === '頁面動作', label = r => (String(r.text).match(/按「([^」]+)」/) || [])[1];
     //   對得上的說法：規則裡有那顆鈕的名字，或「撤銷成交」這種往回轉的鈕，規則裡有「撤銷」（2026-10-22 稽核：撤銷成交對不上「按錯了可以撤銷」）
     const keys = l => [l, ...(/^(撤銷|取消|復)/.test(l) ? [l.match(/^(撤銷|取消|復)/)[1]] : [])];
-    const under = new Map(); rs.filter(isAct).forEach(a => { const l = label(a), host = l && rs.find(x => !isAct(x) && keys(l).some(k => String(x.text).includes(k))); if (host) { if (!under.has(host)) under.set(host, []); under.get(host).push(a); } });
+    const tok = id => String(id).replace(/^(act|rule)_/, '').split('_'), near = (a, x) => { const A = tok(a.code); return tok(x.code).filter(t => A.includes(t)).length; };
+    const under = new Map(); rs.filter(isAct).forEach(a => { const l = label(a), cands = l ? rs.filter(x => !isAct(x) && keys(l).some(k => String(x.text).includes(k))) : [], host = cands.sort((x, y) => near(a, y) - near(a, x))[0]; if (host) { if (!under.has(host)) under.set(host, []); under.get(host).push(a); } });
     const merged = new Set([...under.values()].flat());
     rs.filter(r => !merged.has(r)).sort((a, b) => ((b.heavy ? 1 : 0) - (a.heavy ? 1 : 0))).forEach(r => { put(`- [${r.kind}｜${r.heavy ? '重' : '輕'}] ${r.code}：${r.text}｜問誰：${askWhoOf(r)}`);
       (under.get(r) || []).forEach(a => put(`  同一題一起定：${a.code}：${a.text}`));

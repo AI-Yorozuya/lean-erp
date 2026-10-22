@@ -6,7 +6,7 @@ const guardOf = p => TEST_NAMES && TEST_NAMES.has(`test_${p.id}`) ? `test_${p.id
 const API_ON = (J.pages || []).some(p => p.api);
 const API_USED = new Set((J.pages || []).flatMap(p => [...(p.api || []), ...(p.actions || []).flatMap(a => typeof a === 'object' ? a.api || [] : [])]));
 // 畫面上有沒有這顆按鈕：頁的檔、它 import 的自己的元件（不含共用的元件庫）裡找得到按鈕的名字
-const labelOnScreen = (p, label) => { const seen = new Set(), todo = [...pageFiles(p)]; while (todo.length) { const f = todo.shift(); if (seen.has(f) || NOWS.files[f] === undefined) continue; seen.add(f); if (String(NOWS.files[f]).includes(label)) return true;
+const labelOnScreen = (p, label) => { const seen = new Set(), todo = [...pageFiles(p)]; while (todo.length) { const f = todo.shift(); if (seen.has(f) || NOWS.files[f] === undefined) continue; seen.add(f); if (String(NOWS.files[f]).replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1').includes(label)) return true;
   importsOf(f, NOWS.files[f], NOWS.files).forEach(c => { if (!isSharedFE(c)) todo.push(c); }); } return false; };
 // 一頁做到哪，從程式算（2026-10-15 使用者定，拿掉手標的 built）：
 //   尚無頁面＝前端找不到開頭寫了「系統架構・頁面 <id>」的檔；只有頁面＝有檔，但它和它引入的自己的檔都沒用到前端的 api 檔（code.api），資料是寫死的；接好後端＝有用到

@@ -4,7 +4,7 @@
 - GET   /employees/{id}       一筆
 - POST  /employees            新增（同時開登入帳號，老闆設初始密碼）
 - PATCH /employees/{id}       改名字、角色；離職（active=false，帳號一起停用）、復職（active=true）
-沒有刪除：走了就離職、不刪（規則 rule_employee_login）。全部只有老闆能用（規則 rule_employee_roles）；不能把自己離職（rule_employee_leave_self）。
+沒有刪除：走了就離職、不刪（規則 rule_employee_no_delete）。全部只有老闆能用（規則 rule_employee_roles）；不能把自己離職（rule_employee_leave_self）。
 """
 from django.contrib.auth import get_user_model
 from django.db import transaction

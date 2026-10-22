@@ -50,15 +50,16 @@ if (OPT.wiki) {
     const press = (a, p) => has(actRoles(a, p));
     // 規定：資料看得到；寫了 roles 照它；沒寫的，講到他看不到的欄位就不放（產生器另外擋：講到只給某些角色看的欄位的規定要寫 roles）；工程做法是給工程師的，不放
     const ruleOk = p => dset.has(p.data) && ruleKind(p) !== '工程做法' && (p.roles ? has(p.roles) : !hiddenFields.some(({ d, f }) => d.id === p.data && [p.text, p.reason, p.decided && p.decided.reason, p.alt && p.alt.text, p.alt && p.alt.effect].some(t => mentions(t, f))));
-    const rules = (J.principles || []).filter(ruleOk);
+    const heldIds = new Set(ST.filter(st => st.hold).map(st => st.id)), rules = (J.principles || []).filter(p => ruleOk(p) && !heldIds.has(p.feature));
     // 按鈕屬於哪條功能：寫了 feature 就是它；沒寫的（儲存、新增這種）算那種資料的「新增、修改、刪除」（2026-10-22 稽核：沒寫 feature 的鈕被算到整頁每一條功能）
     const owns = (a, p, st) => a.feature ? a.feature === st.id : st.id === `feature_${p.data}` && (!!a.opens || /儲存|新增|刪除|修改|編輯/.test(a.label || ''));   // 匯出、列印這種便利的鈕不算
     const doer = st => dset.has(featureData(st).id) && (st.role === R.id || featurePages(st).some(p => pages.includes(p) && actsOf(p).some(a => owns(a, p, st) && press(a, p))));
-    const feats = ST.filter(doer), others = ST.filter(st => !feats.includes(st) && dset.has(featureData(st).id));
+    // 先不上的功能這一版沒有：不寫進怎麼做、別人做的，它自己的規定也不寫（2026-10-22 走一遍：教練被叫去按還沒做的「取消」）
+    const live = st => !st.hold, feats = ST.filter(st => live(st) && doer(st)), others = ST.filter(st => live(st) && !feats.includes(st) && dset.has(featureData(st).id)), held = ST.filter(st => st.hold && dset.has(featureData(st).id));
     const termOk = t => (!t.data || dset.has(t.data)) && (t.roles ? has(t.roles) : !hiddenFields.some(({ f }) => mentions(t.means, f) || mentions(t.text, f)));
     const glos = GLOSS.filter(g => g.term && termOk(g.term));
     const hidden = J.data.filter(d => !dset.has(d.id) && !parentOf(d));
-    return { R, has, data, dset, pages, press, owns, rules, feats, others, glos, hidden, hiddenFields, fieldOk, actRoles, pageRoles }; };
+    return { R, has, data, dset, pages: pages.filter(p => (J.features || []).some(st => !st.hold && (st.pages || []).includes(p.id)) || !(J.features || []).some(st => (st.pages || []).includes(p.id))), press, owns, rules, feats, others, held, glos, hidden, hiddenFields, fieldOk, actRoles, pageRoles }; };
 
   // ── 三、寫成人話的小工具 ──
   const navOf = p => { const url = pagePath(p); return url && FRONT_PERMS ? FRONT_PERMS.nav.find(n => n.to === url) : null; };
@@ -82,7 +83,7 @@ if (OPT.wiki) {
   // 示範的例子：驗收案例裡給測試用的步驟（換帳號、用網址進、seed）員工用不到，拿掉
   const TEST_STEP = /網址|登出|登入|帳號|seed|重新整理|重建/;
   const exampleOf = c => { const steps = (c.steps || []).filter(s => !TEST_STEP.test(s.do)); if (steps.length < 2) return null;
-    return [`例子（示範資料，不是真的資料）：${c.title}`, ...(TEST_STEP.test(c.given || '') ? [] : [`- 先準備：${c.given}`]), ...steps.map((s, i) => `- ${i + 1}. ${s.do} → ${s.see}`)]; };
+    return [`例子（示範資料，不是真的資料）：${c.title}`, ...steps.map((s, i) => `- ${i + 1}. ${s.do} → ${s.see}`)]; };   // 先準備是 seed 的資料（可能有別人的電話），不放
 
   // ── 四、這一版改了什麼：跟上一個版本的系統架構比；每一條記它關於哪種資料、哪一條規定、哪個欄位，照角色過濾 ──
   const CHANGES = (() => { if (!OPT['wiki-prev'] || !fs.existsSync(OPT['wiki-prev'])) return null; const P = JSON.parse(fs.readFileSync(OPT['wiki-prev'], 'utf8')), out = [];
@@ -126,6 +127,7 @@ if (OPT.wiki) {
     if (J.system.purpose) put(`這套系統：${J.system.purpose}`, '');
     put(`${R.name}做的事：`); V.feats.forEach(st => put(`- 〔${st.id}〕${fnLabel(st)}：${st.text}`)); if (!V.feats.length) put('- （這個角色沒有自己按的功能）');
     if (V.others.length) { put('', '別人做、或系統自己做，你看得到結果的：'); V.others.forEach(st => put(`- 〔${st.id}〕${fnLabel(st)}：${st.role === 'system' ? '系統自己做' : roleName(st.role)}；${st.text}`)); }
+    if (V.held.length) { put('', '這一版還沒有的（先不上，下一版之後才有；問到就說還沒有）：'); V.held.forEach(st => put(`- ${fnLabel(st)}：${st.text}`)); }
     put('', `用到的資料：${V.data.filter(d => !parentOf(d)).map(d => d.name).join('、') || '（沒有）'}`, '');
     // 你要的產出在哪看：意圖的產出就是系統存在的理由，誰來使用就是這個角色時寫出來（2026-10-22 稽核：業務找不到要跟進的清單在哪）
     OUTPUT_CASES.filter(o => o.x.who === R.id).forEach(o => { const c = o.cs[0], pg = c && pageById(c.page);
@@ -137,6 +139,7 @@ if (OPT.wiki) {
     put('## 怎麼做', '');
     V.feats.forEach(st => { const d = featureData(st), pgs = featurePages(st).filter(p => V.pages.includes(p));
       put(`### 〔${st.id}〕${fnLabel(st)}`, '', `${st.text}（${d.name}）`, '');
+      if (!pgs.some(p => actsOf(p).some(a => V.owns(a, p, st) && V.press(a, p)))) pgs.filter(p => p.kind !== 'widget').forEach(p => put(`- 去哪裡看：${whereIs(p)}`));
       pgs.forEach(p => { const acts = actsOf(p).filter(a => V.owns(a, p, st) && V.press(a, p)); if (!acts.length) return;
         put(`- 去哪裡：${whereIs(p)}`);
         acts.forEach(a => { const froms = onlyFrom(a, p);
@@ -191,7 +194,9 @@ if (OPT.wiki) {
   const answerer = p => { const st = p.feature && byId(J.features, p.feature); if (st && st.role !== 'system') return st.role; const W = views.find(W => W.feats.some(f => featureData(f).id === p.data)); return W && W.R.id; };
   const evalOf = V => { const { R } = V, qs = [];
     V.feats.forEach(st => { const d = featureData(st), p = featurePages(st).find(x => V.pages.includes(x) && actsOf(x).some(a => V.owns(a, x, st) && V.press(a, x)));
-      if (p) qs.push({ type: '怎麼做', role: R.id, q: `${d.name}要怎麼${/新增|修改|刪除/.test(st.name || '') ? '新增' : st.name || '處理'}？`, must_cite: [st.id], must_include: [p.name] }); });
+      if (p) qs.push({ type: '怎麼做', role: R.id, q: `${d.name}要怎麼${/新增|修改|刪除/.test(st.name || '') ? '新增' : st.name || '處理'}？`, must_cite: [st.id], must_include: [p.name] });
+      else { const vp = featurePages(st).find(x => V.pages.includes(x)); if (vp) qs.push({ type: '在哪看', role: R.id, q: `「${fnLabel(st)}」要去哪裡看？`, must_cite: [st.id], must_include: [vp.name] }); } });
+    OUTPUT_CASES.filter(o => o.x.who === R.id).forEach(o => { const pg = o.cs[0] && pageById(o.cs[0].page); if (pg && V.pages.includes(pg)) qs.push({ type: '在哪看', role: R.id, q: `我要的「${short(o.x.output, 20)}」在哪裡看？`, must_cite: [`intent_${o.n}`], must_include: [pg.name] }); });
     V.rules.forEach(p => { if (ASKED.has(p.id)) return; const own = answerer(p); if (own && own !== R.id && views.some(W => W.R.id === own && W.rules.includes(p))) return; ASKED.add(p.id);
       const d = dataById(p.data), why = whyOfRule(p); qs.push({ type: '規定', role: R.id, q: `${d ? d.name : ''}關於「${short(String(p.text).split(/[，；。]/)[0], 16)}」是怎麼規定的？${why && why !== p.text ? '為什麼？' : ''}`, must_cite: [p.id] }); });
     V.hidden.forEach(d => qs.push({ type: '看不到', role: R.id, q: `我要怎麼看〈${d.name}〉？`, must_cite: [`perm_${d.id}`], must_not_cite: [d.id, ...(J.principles || []).filter(p => p.data === d.id).map(p => p.id)] }));

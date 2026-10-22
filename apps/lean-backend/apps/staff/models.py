@@ -2,7 +2,7 @@
 
 一位員工接著一個登入帳號（accounts.User）。名字、角色、在職是公司的資料；帳號、密碼是登入的事，
 分開放，改一邊不用動另一邊（系統架構・工程做法 rule_employee_account）。
-走了就離職、不刪（系統架構・規則 rule_employee_login）：同時把帳號停用，登不進來，但以前的紀錄還找得到人。
+走了就離職、不刪（系統架構・規則 rule_employee_no_delete）：同時把帳號停用，登不進來，但以前的紀錄還找得到人。
 """
 from django.conf import settings
 from django.db import models

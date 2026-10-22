@@ -1,4 +1,4 @@
-"""員工的規則有同名測試守著（系統架構・規則 rule_employee_login、rule_employee_roles、rule_employee_account、rule_employee_leave_self）。"""
+"""員工的規則有同名測試守著（系統架構・規則 rule_employee_login、rule_employee_no_delete、rule_employee_roles、rule_employee_account、rule_employee_leave_self）。"""
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -23,22 +23,30 @@ class EmployeeLoginRuleTests(TestCase):
         return r.status_code
 
     def test_rule_employee_login(self):
-        """老闆、業務各用自己的帳號登入，只做得到自己角色的事；員工不刪，走了就離職。"""
+        """老闆、業務各用自己的帳號登入，只做得到自己角色的事。"""
         # 1. 各自登入，系統認得是誰、什麼角色
         self.assertEqual(self.login('xiaomei'), 200)
         me = self.client.get('/api/v1/auth/me').json()
         self.assertEqual((me['display_name'], me['role']), ('小美', 'sales'))
-        # 2. 業務碰不到員工名單
+        # 2. 業務碰不到老闆才做得到的事（員工名單）
         self.assertEqual(self.client.get('/api/v1/employees').status_code, 403)
         self.client.post('/api/v1/auth/logout')
-        # 3. 老闆讓小陳離職 → 登不進來，但名單裡還在
+        # 3. 老闆登入，做得到
+        self.assertEqual(self.login('boss'), 200)
+        me = self.client.get('/api/v1/auth/me').json()
+        self.assertEqual(me['role'], 'boss')
+        self.assertEqual(self.client.get('/api/v1/employees').status_code, 200)
+
+    def test_rule_employee_no_delete(self):
+        """員工不刪：走了就離職，名單裡還在、登不進來；沒有刪除這個動作。"""
+        # 1. 老闆讓小陳離職 → 登不進來，但名單裡還在
         self.assertEqual(self.login('boss'), 200)
         r = self.client.patch(f'/api/v1/employees/{self.other.id}', {'active': False}, content_type='application/json')
         self.assertEqual(r.status_code, 200)
         self.client.post('/api/v1/auth/logout')
         self.assertEqual(self.login('xiaochen'), 401)
         self.assertTrue(Employee.objects.filter(pk=self.other.id, active=False).exists())
-        # 4. 沒有刪除這個動作
+        # 2. 沒有刪除這個動作
         self.login('boss')
         self.assertEqual(self.client.delete(f'/api/v1/employees/{self.other.id}').status_code, 405)
 
