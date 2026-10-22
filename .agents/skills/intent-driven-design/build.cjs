@@ -34,7 +34,7 @@ if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案�
 const isDir = fs.existsSync(arg) && fs.statSync(arg).isDirectory();
 const src = isDir ? path.join(arg, '系統架構.json') : arg;
 if (isDir && !fs.existsSync(src) && fs.existsSync(path.join(arg, '系統總覽.json'))) { console.error('找到舊檔名 系統總覽.json：請改名成 系統架構.json 再跑'); process.exit(1); }
-if (!fs.existsSync(src)) { console.log(`還沒有系統架構：${isDir ? arg : src} 裡沒有 系統架構.json。人講想做什麼，先收斂意圖（改系統架構.md 第 1、2 步）；第一次建從 skill 的 骨架.json 起`); process.exit(0); }   // 空專案跑 --map 不要炸 stack trace（2026-10-22 乾跑）
+if (!fs.existsSync(src)) { console.log(`還沒有系統架構：${isDir ? arg : src} 裡沒有 系統架構.json。人講想做什麼，先收斂意圖（設計.md 第 1、2 步）；第一次建從 skill 的 骨架.json 起`); process.exit(0); }   // 空專案跑 --map 不要炸 stack trace（2026-10-22 乾跑）
 const out = POS[1] || (isDir ? path.join(arg, '系統架構.html') : src.replace(/\.json$/, '.html'));
 const RAW = fs.readFileSync(src, 'utf8');
 const J = JSON.parse(RAW);
@@ -412,7 +412,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   (J.principles || []).forEach(p => { if (p.about && !ABOUT.includes(p.about)) dup.push(`原則 ${p.id} 的 about 只能是 roles`); if (p.about && !p.data) dup.push(`原則 ${p.id} 標了 about 就要寫 data`);
     if (p.check) dup.push(`原則 ${p.id} 的 check 不再使用：工程做法有同名測試就夠了，人走得到的寫一步案例`); noEx(p, `原則 ${p.id}`); });
   (J.features || []).forEach(st => noEx(st, `功能 ${st.id}`));
-  { const allRoles = (J.roles || []).filter(r => r.id !== 'admin').map(r => r.id);   // 管理員是系統帳號，什麼都能做，不算在「全部角色」裡（參考.md 權限那節；2026-10-22 乾跑）
+  { const allRoles = (J.roles || []).filter(r => r.id !== 'admin').map(r => r.id);   // 管理員是系統帳號，什麼都能做，不算在「全部角色」裡（系統架構欄位.md 權限那節；2026-10-22 乾跑）
     (J.data || []).forEach(d => { const has = k => (J.principles || []).some(p => p.about === k && p.data === d.id);
       if (d.roles && allRoles.some(r => !d.roles.includes(r)) && !has('roles')) dup.push(`資料 ${d.id} 不是全部角色都能用，要有一條 about: "roles" 的原則講權限：誰看得到、誰做得到`);
     }); }
