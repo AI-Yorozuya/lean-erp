@@ -1,0 +1,62 @@
+# 功能 7〈客戶：新增、修改、刪除〉 feature_customer
+誰：業務 sales
+做什麼：維護客戶名單：公司名、聯絡人、電話；開報價單時從這裡選
+驗收：10/22 已驗收
+要不要有這條功能：人決定的；理由：報價單要開給一家客戶，客戶名單要有人維護；意圖沒講誰管，推論是業務，他最常接到新客戶。
+
+## 頁
+### 客戶列表 customer_list（列表頁）
+做到哪：接好後端｜網址：/customers｜程式：views/CustomerListView.vue
+這條功能的按鈕：
+- 「新增客戶」（業務、老闆）
+- 「刪除」（業務、老闆）
+### 客戶對話框 customer_detail（互動元件）
+做到哪：接好後端｜網址：/customers｜程式：views/CustomerListView.vue
+在哪幾頁打開：客戶列表
+這條功能的按鈕：
+- 「儲存」（業務、老闆）
+
+## 資料
+### 客戶 customer（被選來用的）
+誰能用：業務、老闆、管理員
+欄位：
+- 公司名 name：文字，必填，不重複
+- 聯絡人 contact：文字
+- 電話 phone：文字
+
+## 權限
+- 客戶：業務、老闆、管理員能用
+- 頁〈客戶列表〉：業務、老闆、管理員看得到；「新增客戶」業務、老闆能按；「刪除」業務、老闆能按
+- 頁〈客戶對話框〉：業務、老闆、管理員看得到；「儲存」業務、老闆能按
+
+## 業務邏輯、工程做法
+### 這條功能的
+- [人決定的｜業務邏輯] rule_customer_delete：開過報價單的客戶不能刪；沒開過的可以
+  AI 的理由：刪了客戶，他的報價單就不知道開給誰。
+  另一個做法：有報價單也能刪，報價單一起刪；選它會：名單乾淨；代價是報價紀錄跟著消失。
+  決定：產品經理 2026-10-21 照你的：刪了客戶，他的報價單就不知道開給誰
+  觀念：停用不刪
+  測試：test_rule_customer_delete（有）
+
+## 驗收案例
+### 1. 新增、修改、刪除客戶；開過單的刪不了 case_customer（t1）
+用誰的帳號：業務｜去哪一頁：客戶列表｜先準備：用小美的帳號。晨光設計有限公司開過 Q-001；還沒有叫「遠望科技股份有限公司」的客戶
+1. 做：新增客戶：遠望科技股份有限公司、鄭經理、02-8792-6650，儲存 → 應該看到：客戶列表看得到遠望科技股份有限公司
+2. 做：再新增一個公司名也叫「遠望科技股份有限公司」的客戶 → 應該看到：存不起來，說這家已經有了（驗：customer.name）
+3. 做：把遠望科技的電話改成 02-8792-6651，儲存 → 應該看到：列表上是新電話
+4. 做：刪掉遠望科技股份有限公司 → 應該看到：列表上沒有了
+5. 做：刪晨光設計有限公司 → 應該看到：刪不了：刪除鈕是灰的，滑鼠移過去寫「開過報價單的客戶不能刪」（驗：rule_customer_delete）
+6. 做：用老闆的帳號新增一個客戶「綠野診所」 → 應該看到：也存得起來
+
+## 程式在哪
+區段：api/index.js:88（功能 feature_customer）；apps/lean-backend/apps/sales/customers.py:22（功能 feature_customer）；apps/lean-backend/apps/sales/models.py:7（資料 customer）
+頁的檔：views/CustomerListView.vue
+指紋算進來的程式（改了這些，這條功能就回待驗收）：api/index.js（功能 feature_customer）；apps/lean-backend/apps/sales/customers.py（功能 feature_customer）；apps/lean-backend/apps/sales/models.py（資料 customer）；apps/lean-backend/apps/sales/customers.py list_customers；apps/lean-backend/apps/sales/customers.py delete_customer；apps/lean-backend/apps/sales/customers.py get_customer；apps/lean-backend/apps/sales/customers.py create_customer；apps/lean-backend/apps/sales/customers.py update_customer；apps/lean-backend/apps/sales/customers.py CustomerOut；apps/lean-backend/apps/sales/customers.py CustomerPage；apps/lean-backend/apps/sales/customers.py CustomerIn；apps/lean-backend/apps/sales/customers.py CustomerUpdate；apps/lean-backend/apps/sales/customers.py _qs；apps/lean-backend/apps/sales/customers.py _clean_name；apps/lean-backend/apps/staff/permissions.py require_role；apps/lean-backend/apps/sales/models.py Customer；apps/lean-backend/apps/staff/permissions.py role_of；apps/lean-backend/apps/staff/permissions.py ADMIN
+
+## 前後手
+（沒有）
+
+## 還差什麼
+（都齊了，也已驗收）
+
+rc=0

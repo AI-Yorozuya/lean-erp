@@ -1,0 +1,6 @@
+上線的功能：
+- 功能 1〈員工：新增、修改〉
+- 功能 2〈員工：離職〉
+功能：feature_employee feature_employee_leave
+
+rc=0

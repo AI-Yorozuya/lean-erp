@@ -1,0 +1,18 @@
+# 改 rule_quote_remind_show 會影響的功能（6 條）
+- 功能 1〈報價單：新增、修改、刪除〉 feature_quote｜10/22 已驗收
+- 功能 2〈報價單：匯出 PDF〉 feature_quote_export｜10/22 已驗收
+- 功能 3〈報價單：送出〉 feature_quote_send｜10/22 已驗收
+- 功能 4〈報價單：到期提醒〉 feature_quote_remind｜10/22 已驗收
+- 功能 5〈報價單：成交〉 feature_quote_accept｜10/22 已驗收
+- 功能 6〈報價單：沒成交〉 feature_quote_lose｜10/22 已驗收
+
+## 要重走的驗收案例
+- 開一張報價單，改單價和數量，再刪掉 case_quote（功能 1）
+- 業務只看自己的單，老闆看全部 case_quote_visibility（功能 1）
+- 匯出 PDF，改過再匯出一次，送出後也能匯出 case_quote_export（功能 2）
+- 送出一張單，出現在要跟進的清單上；改了退回草稿、再送出 case_quote_send（功能 3）
+- 到期提醒：超過 3 天的標成到期、排最前面，剛好 3 天的不算 case_quote_remind（功能 4）：直接驗它的是第 1、4 步
+- 客戶答應了，成交；按錯了撤銷 case_quote_accept（功能 5）
+- 客戶跟別家買了，沒成交；按錯了撤銷 case_quote_lose（功能 6）
+
+rc=0
