@@ -269,7 +269,10 @@ version_gate() {
   docker info >/dev/null 2>&1 || die "docker 沒開：打開 Docker Desktop 再跑一次"
   local log
   log="$(mktemp)"
-  if ! docker compose -f "$ROOT/infra/docker-compose.local.yml" run --rm -T backend uv run python manage.py test >"$log" 2>&1; then
+  # 本機那套已經用別的專案名起著（同一個 repo 開了好幾個 worktree，各用 -p 起一套），就跑在那一套裡；不然 compose 檔固定的 lean-stack 會另外起一組容器
+  local proj
+  proj="$(docker ps --filter "label=com.docker.compose.project.working_dir=$ROOT/infra" --format '{{.Label "com.docker.compose.project"}}' | head -1)"
+  if ! docker compose ${proj:+-p "$proj"} -f "$ROOT/infra/docker-compose.local.yml" run --rm -T backend uv run python manage.py test >"$log" 2>&1; then
     tail -40 "$log"; rm -f "$log"
     die "後端測試沒全過（上面是最後幾行）。修好、commit，再跑一次"
   fi
@@ -286,13 +289,15 @@ release_tag() {
   notes=""
   if has_overview; then notes="$(node "$OVERVIEW" "$INTENTS" --notes 2>/dev/null || true)"; fi
   msg="$name"
-  [ -z "$notes" ] || msg="$msg"$
-
-"$notes"
-  [ -z "$REL_FORCE" ] || msg="$msg"$
-"跳過關卡：$REL_FORCE"
+  [ -z "$notes" ] || msg="$(printf '%s\n\n%s' "$msg" "$notes")"
+  [ -z "$REL_FORCE" ] || msg="$(printf '%s\n%s' "$msg" "跳過關卡：$REL_FORCE")"
   git -C "$ROOT" tag -a "v$n" -m "$msg" HEAD
-  git -C "$ROOT" push -q origin "v$n" || warn "版本號 v$n 推不上 GitHub：之後跑 git push origin v$n"
+  # 這一版的 commit 還不在 GitHub 上（branch 沒 push，或還沒合回 main）：版本號先留在本機，推 tag 會連 commit 一起公開出去
+  if [ -n "$(git -C "$ROOT" branch -r --contains HEAD 2>/dev/null)" ]; then
+    git -C "$ROOT" push -q origin "v$n" || warn "版本號 v$n 推不上 GitHub：之後跑 git push origin v$n"
+  else
+    warn "這一版的 commit 還沒推上 GitHub，版本號 v$n 先留在本機。合回 main、git push 之後，再跑 git push origin v$n"
+  fi
   say "這一版是 v$n（$name）"
   if has_overview; then say "下一步：重出系統架構網頁並 commit：node .agents/skills/intent-driven-design/build.cjs intents/"; fi
 }
