@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# 系統架構先改，程式後改：每次 commit 前跑一次系統架構產生器的檢查。
+# 系統架構和程式對不上（頁 id、區段標記、權限、同名測試換了假的……產生器會說「不出頁」的那些）就不讓 commit。
+# 還沒驗收不擋：那是上線關卡（./ops release、./ops deploy）的事。
+# 啟用一次就好：git config core.hooksPath .githooks（START.md、設計.md 第 3 步都有寫）
+ROOT="$(git rev-parse --show-toplevel)"
+G="$ROOT/.agents/skills/intent-driven-design/build.cjs"
+# 改到產生器本身（build.cjs、lib/、modes/、web/）：先跑它的回歸測試和 --selfcheck，沒過不 commit
+if git diff --cached --name-only | grep -qE '^\.agents/skills/intent-driven-design/(build\.cjs|lib/|modes/|web/|test/|[^/]+\.md$)'; then
+  command -v node >/dev/null 2>&1 || { echo "沒有 node：跑不了產生器的回歸測試" >&2; exit 1; }
+  node "$G" --selfcheck >&2 || { echo "✗ skill 的文件跟產生器對不上（--selfcheck）" >&2; exit 1; }
+  node "$ROOT/.agents/skills/intent-driven-design/test/run.cjs" >&2 || { echo "✗ 產生器的回歸測試沒過：node .agents/skills/intent-driven-design/test/run.cjs；輸出是刻意改的就看過差異、加 --update" >&2; exit 1; }
+fi
+{ [ -f "$ROOT/intents/系統架構.json" ] && [ -f "$G" ]; } || exit 0
+command -v node >/dev/null 2>&1 || { echo "沒有 node：這次略過系統架構檢查" >&2; exit 0; }
+out="$(node "$G" "$ROOT/intents" --gate 2>&1)"; rc=$?
+if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then exit 0; fi
+printf '%s\n' "$out" >&2
+echo "✗ 系統架構和程式對不上，這次不 commit。照上面改：系統架構先改，程式後改。" >&2
+exit 1

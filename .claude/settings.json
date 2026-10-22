@@ -12,7 +12,11 @@
       "Bash(./ops deploy*--force*)",
       "Bash(./ops launch*--force*)",
       "Read(infra/.env.prod)",
-      "Read(infra/.ops/**)"
+      "Read(infra/.ops/**)",
+      "Bash(git commit*--no-verify*)",
+      "Bash(git commit*-n *)",
+      "Bash(git -c core.hooksPath*)",
+      "Bash(git config core.hooksPath /dev/null*)"
     ]
   }
 }

@@ -278,10 +278,22 @@ version_gate() {
   fi
   rm -f "$log"
 }
+# 產生器每次出頁都會改的兩個檔。定版本、上線之後都要重出網頁再 commit，那個 commit 跟版本那一刻只差這兩個檔，是同一版
+GENERATED_EXCLUDE=(':(exclude)intents/系統架構.html' ':(exclude)AGENTS.md')
+head_version() { # 印出 HEAD 是哪一版（vN）；跟最新那一版只差產生器出的檔也算；不是任何一版就不印
+  local last
+  last="$(git -C "$ROOT" tag -l 'v[0-9]*' | sed s/^v// | sort -n | tail -1)"
+  [ -n "$last" ] || return 0
+  git -C "$ROOT" merge-base --is-ancestor "v$last" HEAD 2>/dev/null || return 0
+  git -C "$ROOT" diff --quiet "v$last" HEAD -- . "${GENERATED_EXCLUDE[@]}" && echo "v$last"
+  return 0
+}
 release_tag() {
-  # 部署成功才打版本號。這個 commit 已經是某一版就不再打（重跑 launch、同一版再部署一次）
-  [ -z "$(git -C "$ROOT" tag --points-at HEAD -l v[0-9]*)" ] || return 0
+  # 這個 commit 已經是某一版就不再打（定版本後重出網頁、重跑 launch、同一版再部署一次）
   git -C "$ROOT" fetch -q origin --tags 2>/dev/null || true
+  local cur
+  cur="$(head_version)"
+  if [ -n "$cur" ]; then say "這一版已經是 $cur，不另打版本號"; return 0; fi
   local last n name notes msg
   last="$(git -C "$ROOT" tag -l v[0-9]* | sed s/^v// | sort -n | tail -1)"
   n=$(( ${last:-0} + 1 ))
@@ -303,9 +315,12 @@ release_tag() {
 }
 mark_online() {
   # 上線成功：online 這個 tag 標到這一版，產生器照它寫「線上：vN」
-  git -C "$ROOT" tag -f online HEAD >/dev/null
+  # 標在版本那一個 commit 上（不是後來只重出網頁的 commit），產生器才認得出線上是哪一版
+  local v
+  v="$(head_version)"
+  git -C "$ROOT" tag -f online "${v:-HEAD}^{commit}" >/dev/null
   git -C "$ROOT" push -q -f origin online 2>/dev/null || warn "online 標記推不上 GitHub：之後跑 git push -f origin online"
-  say "線上現在是 $(git -C "$ROOT" tag --points-at HEAD -l 'v[0-9]*' | sed s/^v// | sort -n | tail -1 | sed s/^/v/)"
+  say "線上現在是 ${v:-（沒有版本號的 commit）}"
 }
 cmd_release() {
   parse_release_args "$@"
