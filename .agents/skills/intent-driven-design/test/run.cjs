@@ -54,7 +54,7 @@ const CASES = [
   ['改了案例的預期結果、規則只多一個字（沒有新的決定），--pass 不讓記', d => jedit(d, J => { const c = J.cases.find(c => c.id === 'case_quote_send'); c.steps[2].see = '存不起來'; c.rev = (c.rev || 1) + 1; J.principles.find(p => p.id === 'rule_quote_sent_lock').text += '喔'; }), ['--pass', 'feature_quote_send', '--by', '老闆'], 1, '都沒變'],
   ['打錯的參數不准當成輸出路徑', null, ['--feaure', '3'], 2, '不認得的參數'],
   ['--impact 打錯的 id 要報錯', null, ['--impact', 'nope'], 1, '找不到 nope'],
-  ['同一個中文動作用兩個英文字，不出頁', d => jedit(d, J => { const f = J.features.find(f => f.id === 'feature_quote_accept'); J.features.push({ ...f, id: 'feature_quote_deal', text: f.text + '（重複）', said: undefined, mark: 'ai', reason: 'x' }); }), [], 1, '英文用了兩個字'],
+  ['同一個中文動作用兩個英文字，出頁時提醒', d => jedit(d, J => { const f = J.features.find(f => f.id === 'feature_quote_accept'); J.features.push({ ...f, id: 'feature_quote_deal', text: f.text + '（重複）', said: undefined, mark: 'ai', reason: 'x' }); }), [], 0, '英文用了兩個字'],
   ['按鈕 id 重複，不出頁', d => jedit(d, J => { const p = J.pages.find(p => (p.actions || []).filter(a => a.id).length >= 2), as = p.actions.filter(a => a.id); as[1].id = as[0].id; }), [], 1, '重複'],
   ['頁的 data 寫了不存在的資料，不出頁', d => jedit(d, J => { J.pages[0].data = 'nope'; }), [], 1, '不是任何一種資料'],
   ['資料沒寫 fields 不准讓產生器當掉', d => jedit(d, J => { delete J.data[J.data.length - 1].fields; }), ['--map'], 0, null, 'TypeError'],

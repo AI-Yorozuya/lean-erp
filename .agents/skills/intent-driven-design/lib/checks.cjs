@@ -60,9 +60,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     (J.features || []).forEach(st => { const ps = (st.pages || []).map(id => (J.pages || []).find(p => p.id === id)).filter(Boolean), pg = ps.find(p => p.kind !== 'widget') || ps[0], d = st.data || (pg && pg.data);
       if (!d) return dup.push(`功能 ${st.id} 歸不到任何一種資料：寫 data（它處理哪種資料），或在 pages 寫它用到的頁`);
       const m = st.id.match(new RegExp('^feature_' + d + '((?:_[a-z]+)*)$')); if (!m) return dup.push(`功能 ${st.id} 的程式名要叫 feature_${d}（新增、修改、刪除）或 feature_${d}_<動作>`);
-      const verb = m[1].split('_').filter(Boolean)[0], name = String(st.name || '').trim(); if (!verb || !name) return;
-      if (verbOf.has(name) && verbOf.get(name).verb !== verb) dup.push(`動作「${name}」英文用了兩個字：${verbOf.get(name).id} 是 ${verbOf.get(name).verb}、${st.id} 是 ${verb}。一個動作整套系統用同一個字`); else if (!verbOf.has(name)) verbOf.set(name, { verb, id: st.id });
-      if (nameOf.has(verb) && nameOf.get(verb).name !== name) dup.push(`英文字 ${verb} 對到兩個動作：${nameOf.get(verb).id} 叫「${nameOf.get(verb).name}」、${st.id} 叫「${name}」。一個字只對到一個動作`); else if (!nameOf.has(verb)) nameOf.set(verb, { name, id: st.id }); }); }
+      // 只比「一個動作」的功能：名字裡有「、」的（新增、修改、刪除；結清、重新收款）和查看（報表各有各的名詞）不比；子資料的增刪改（feature_deliver_log_work）也不比
+      const verb = m[1].split('_').filter(Boolean)[0], name = String(st.name || '').trim(); if (!verb || !name || /[、，,]/.test(name) || name === '查看') return;
+      if (verbOf.has(name) && verbOf.get(name).verb !== verb) LATE_NOTES.push(`提醒：動作「${name}」英文用了兩個字：${verbOf.get(name).id} 是 ${verbOf.get(name).verb}、${st.id} 是 ${verb}。一個動作整套系統用同一個字`); else if (!verbOf.has(name)) verbOf.set(name, { verb, id: st.id });
+      if (nameOf.has(verb) && nameOf.get(verb).name !== name) LATE_NOTES.push(`提醒：英文字 ${verb} 對到兩個動作：${nameOf.get(verb).id} 叫「${nameOf.get(verb).name}」、${st.id} 叫「${name}」。一個字只對到一個動作`); else if (!nameOf.has(verb)) nameOf.set(verb, { name, id: st.id }); }); }
   // 模組（2026-10-15 使用者定）：一塊由同一群人決定業務邏輯的範圍。資料大到一張表、一張圖讀不完才分；一種資料屬於決定它業務邏輯的那一塊
   if (J.modules) { const mids = new Set();
     J.modules.forEach((m, i) => { if (!m.id || !m.name) dup.push(`modules 第 ${i + 1} 個要有 id 和 name`); else if (mids.has(m.id)) dup.push(`模組 ${m.id} 重複`); mids.add(m.id); if (m.owner && !whoOk(m.owner)) dup.push(`模組 ${m.id} 的 owner 寫 ${m.owner}，不是角色 id 或 pm`); });
