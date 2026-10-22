@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 產生器的回歸測試：node test/run.cjs（改了 build.cjs、lib/、modes/、web/ 就跑；全過才 commit）
 //   一、快照：拿兩套真的系統當基準專案，跑每一種模式，輸出跟 test/snapshots/ 存的一字不差。
-//       course/final：lean-stack 的 course/final 分支（課程的跟進報價，10 條功能、程式、驗收紀錄都有）
+//       course/final：lean-stack 的 course/final 分支上釘住的那個 commit（CF_REF；課程的跟進報價，10 條功能、程式、驗收紀錄都有）
 //       skeleton：lean-stack 這一版的骨架程式＋這份 skill 的 骨架.json（新專案的第一步）
 //       輸出改了是刻意的，就看過差異、跑 node test/run.cjs --update 更新快照，跟程式一起 commit。
 //   二、擋得住：稽核找到的每個洞各一則，把基準專案改壞一個地方，產生器一定要擋下來（exit code 和訊息都要對）。
@@ -89,8 +89,10 @@ const wikiChecks = dir => {
 // ── 跑 ──
 if (!REPO) { console.log('不在 git repo 裡，略過'); process.exit(0); }
 fs.mkdirSync(WORK, { recursive: true });
-const cf = fixture('course-final', 'course/final', d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); });
-if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); } else console.log('略過 course/final：這個 repo 沒有 course/final 分支');
+// 基準專案釘在一個 commit：範例（course/final）之後怎麼改都不會讓產生器的回歸測試亂跳；要換基準就改這裡、看過差異、--update
+const CF_REF = '4d8a417a46358b24897b6c0a9b148bf852c0d3fa';   // course/final：方法 v1.5 的跟進報價範例
+const cf = fixture('course-final', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); });
+if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); } else console.log(`略過 course/final：這個 repo 沒有 ${CF_REF}（git fetch origin course/final）`);
 // 骨架用這個 checkout 現在的程式（還沒 commit 的改動也算），只拿 apps/、intents/、AGENTS.md
 const sk = (() => { const dir = path.join(WORK, 'skeleton'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const files = sh('git', ['ls-files', '-z', '-co', '--exclude-standard', '--', 'apps', 'intents', 'AGENTS.md'], REPO).split('\0').filter(Boolean);
