@@ -1,13 +1,13 @@
 'use strict';
 // 進度面板（2026-10-12 使用者定）：一個面板＝標題、幾／幾的大數字、進度條、圖例。
 //   推論：幾項是人決定的（兩種狀態各幾項）。驗收：功能幾條已驗收（待驗收、只有頁面、尚無頁面、先不上各幾條）。兩個面板並排放在進度頁最上面；總數只在這裡，功能頁只放每條功能自己的數字
-const pgPanel = (title, big, total, unit, parts) => { const sum = parts.reduce((s, p) => s + p.n, 0) || 1;
-  return `<div class="pg"><div class="pgh"><span class="pgt">${title}</span><span class="pgn"><b>${big}</b><span class="pgs">/ ${total} ${unit}</span></span><span class="pgp">${Math.round(big / (total || 1) * 100)}%</span></div>
+const pgPanel = (title, big, total, parts) => { const sum = parts.reduce((s, p) => s + p.n, 0) || 1;
+  return `<div class="pg"><div class="pgh"><span class="pgt">${title}</span><span class="pgn"><b>${big}</b></span><span class="pgp">${Math.round(big / (total || 1) * 100)}%</span></div>
 <div class="pbar">${parts.filter(p => p.n).map(p => `<i class="pseg pseg-${p.k}" style="width:${(p.n / sum * 100).toFixed(1)}%" title="${p.l} ${p.n}"></i>`).join('')}</div>
 <div class="pgleg">${parts.filter(p => p.n || p.keep).map(p => `<span class="pgi${p.n ? '' : ' dim'}"><i class="pdot pseg-${p.k}"></i>${p.l}<b>${p.n}</b></span>`).join('')}</div></div>`; };
 const PG_CHECK = (() => { const ok = ST.filter(st => !st.hold && chkOf(st).k === 'ok').length, ui = UNVER.filter(st => chkOf(st).show === 'ui').length, btn = UNVER.filter(st => chkOf(st).show === 'btn').length, todo = UNVER.filter(st => chkOf(st).show === 'todo').length, nb = UNVER.filter(st => chkOf(st).show === 'noback').length;
-  return pgPanel('驗收', ok, ST.length, '條功能已驗收', [{ k: 'ok', l: '已驗收', n: ok, keep: true }, { k: 'need', l: '待驗收', n: UNVER.length - ui - btn - todo - nb, keep: true }, { k: 'ui', l: STAGE.ui, n: ui }, { k: 'btn', l: STAGE.btn, n: btn }, { k: 'todo', l: STAGE.todo, n: todo }, { k: 'noback', l: STAGE.noback, n: nb }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
-const PG_INFER = pgPanel('推論', CERT.ok, CERT.ask + CERT.ok, '項是人決定的', [{ k: 'okc', l: STATE.ok, n: CERT.ok, keep: true }, { k: 'ask', l: STATE.ask, n: CERT.ask, keep: true }]);
+  return pgPanel('驗收', ok, ST.length, [{ k: 'ok', l: '已驗收', n: ok, keep: true }, { k: 'need', l: '待驗收', n: UNVER.length - ui - btn - todo - nb, keep: true }, { k: 'ui', l: STAGE.ui, n: ui }, { k: 'btn', l: STAGE.btn, n: btn }, { k: 'todo', l: STAGE.todo, n: todo }, { k: 'noback', l: STAGE.noback, n: nb }, { k: 'hold', l: '先不上', n: HOLDS.length }]); })();
+const PG_INFER = pgPanel('推論', CERT.ok, CERT.ask + CERT.ok, [{ k: 'okc', l: STATE.ok, n: CERT.ok, keep: true }, { k: 'ask', l: STATE.ask, n: CERT.ask, keep: true }]);
 const pgCard = panel => `<article class="card ovbox pgcard"><div class="pgone">${panel}</div></article>`;
 // 案例驗的那一條，寫成人看得懂的一句：功能寫「資料：功能名」、規則寫那一句、按鈕寫「頁：按「…」」
 const itemLabel = id => { const st = byId(J.features, id); if (st) return `功能 ${st.n}〈${fnLabel(st)}〉`; const p = byId(J.principles, id); if (p) return p.text;
