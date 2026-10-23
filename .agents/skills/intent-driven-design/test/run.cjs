@@ -102,12 +102,14 @@ const wikiChecks = dir => {
   gitQuiet(dir, 'tag', '-d', 'v1', 'v2'); gitQuiet(dir, 'reset', '-q', '--hard', 'HEAD~1'); reset(dir); };
 
 // ── 四、分了模組（2026-10-23）：course/final 分成兩塊再 --split。拆了再合跟沒拆一樣、放錯檔擋、模組卡缺東西擋、搬模組不讓已驗收的變回待驗收 ──
-const MODS_FIX = J => {
+const MODS_FIX = J => {   // 每個專案預設兩塊：這套系統的業務、lean-stack 帶的員工（照 骨架.json 的 mod_staff）
+  const SK = JSON.parse(fs.readFileSync(path.join(SKILL, '骨架.json'), 'utf8'));
   J.modules = [
-    { id: 'mod_quote', name: '報價', kind: 'core', owner: 'sales', purpose: '業務開報價單、追跟進、記成交或沒成交', mark: 'ai', reason: '報價單、客戶的業務邏輯都是業務在講' },
-    { id: 'mod_master', name: '價目與員工', kind: 'supporting', owner: 'boss', purpose: '老闆維護商品的價錢和員工帳號' }];
-  const at = { quote: 'mod_quote', customer: 'mod_quote', product: 'mod_master', employee: 'mod_master' };
-  J.data.forEach(d => { if (at[d.id]) d.module = at[d.id]; }); };
+    { id: 'mod_quote', name: '報價', kind: 'core', owner: 'sales', purpose: '業務開報價單、追跟進、記成交或沒成交', mark: 'ai', reason: '報價單、客戶、商品的業務邏輯都是業務在講' },
+    ...SK.modules];
+  const at = { quote: 'mod_quote', customer: 'mod_quote', product: 'mod_quote', employee: 'mod_staff' };
+  J.data.forEach(d => { if (at[d.id]) d.module = at[d.id]; });
+  const emp = J.data.find(d => d.id === 'employee'), ske = SK.data.find(d => d.id === 'employee'); emp.mark = ske.mark; emp.decided = ske.decided; };   // 從骨架起的專案，員工帶著「骨架帶的」
 const archFile = (dir, mod) => path.join(dir, 'intents', mod ? path.join('系統架構', `${mod}.json`) : '系統架構.json');
 const aedit = (dir, mod, fn) => { const f = archFile(dir, mod), J = JSON.parse(fs.readFileSync(f, 'utf8')); fn(J); fs.writeFileSync(f, JSON.stringify(J, null, 2)); };
 // 搬一種資料到別塊：合回一個檔、改 module、再拆一次（AI 照產生器的訊息一項一項搬，結果跟這個一樣）
@@ -116,16 +118,18 @@ const remod = (dir, did, to) => { const ad = path.join(dir, 'intents', '系統�
   J.data.find(d => d.id === did).module = to; fs.rmSync(ad, { recursive: true, force: true }); fs.writeFileSync(archFile(dir), JSON.stringify(J, null, 2)); run(dir, '--split'); };
 const strip = t => t.replace(/^⚠ [^\n]*\n(  [^\n]*\n)*\n/, '');
 const MOD_CASES = [
-  ['功能放在別塊的檔，不出頁', d => { let f; aedit(d, 'mod_quote', J => { f = J.features.find(x => x.id === 'feature_quote'); J.features = J.features.filter(x => x !== f); }); aedit(d, 'mod_master', J => { J.features = [...(J.features || []), f]; }); }, [], 1, '應該在 系統架構/mod_quote.json'],
-  ['同一項寫在兩個檔，不出頁', d => { let c; aedit(d, 'mod_quote', J => { c = J.data.find(x => x.id === 'customer'); }); aedit(d, 'mod_master', J => { J.data.push(c); }); }, [], 1, '一項只住一個檔'],
+  ['功能放在別塊的檔，不出頁', d => { let f; aedit(d, 'mod_quote', J => { f = J.features.find(x => x.id === 'feature_quote'); J.features = J.features.filter(x => x !== f); }); aedit(d, 'mod_staff', J => { J.features = [...(J.features || []), f]; }); }, [], 1, '應該在 系統架構/mod_quote.json'],
+  ['同一項寫在兩個檔，不出頁', d => { let c; aedit(d, 'mod_quote', J => { c = J.data.find(x => x.id === 'customer'); }); aedit(d, 'mod_staff', J => { J.data.push(c); }); }, [], 1, '一項只住一個檔'],
   ['模組檔對不到 modules，不出頁', d => fs.writeFileSync(archFile(d, 'mod_x'), '{}'), [], 1, '對不到 modules'],
   ['模組沒寫 purpose，不出頁', d => aedit(d, null, J => { delete J.modules[1].purpose; }), [], 1, '沒寫 purpose'],
   ['模組的 kind 寫錯，不出頁', d => aedit(d, null, J => { J.modules[1].kind = 'main'; }), [], 1, '的 kind 寫 main'],
   ['核心的一塊還沒有負責人、又沒標成 AI 推論的，不出頁', d => aedit(d, null, J => { Object.assign(J.modules[1], { kind: 'core', owner: 'pm' }); }), [], 1, '負責人還沒定'],
-  ['從屬的資料歸到別塊，不出頁', d => aedit(d, 'mod_quote', J => { J.data.find(x => x.id === 'quote_item').module = 'mod_master'; }), [], 1, '從屬於 quote'],
+  ['從屬的資料歸到別塊，不出頁', d => aedit(d, 'mod_quote', J => { J.data.find(x => x.id === 'quote_item').module = 'mod_staff'; }), [], 1, '從屬於 quote'],
   ['拆過了再拆，不准', null, ['--split'], 1, '已經拆過了'],
-  ['資料多半是別塊的按鈕在改，出頁時提醒', d => { remod(d, 'customer', 'mod_master'); aedit(d, 'mod_quote', J => { J.pages.find(p => p.id === 'quote_detail').actions.find(a => a.id === 'act_quote_save').makes = ['customer']; }); aedit(d, 'mod_master', J => { J.data.find(x => x.id === 'customer').life = '業務存報價單時順便建起來，之後在客戶列表維護'; }); }, [], 0, '多半是別塊的按鈕在改：客戶（「報價」的按鈕改它 1 處、這一塊 0 處）'],
-  ['一塊裡的資料彼此沒有引用，出頁時提醒', null, [], 0, '跟同一塊的其他資料沒有引用：商品、員工'],
+  ['資料多半是別塊的按鈕在改，出頁時提醒', d => { remod(d, 'customer', 'mod_staff'); aedit(d, 'mod_quote', J => { J.pages.find(p => p.id === 'quote_detail').actions.find(a => a.id === 'act_quote_save').makes = ['customer']; }); aedit(d, 'mod_staff', J => { J.data.find(x => x.id === 'customer').life = '業務存報價單時順便建起來，之後在客戶列表維護'; }); }, [], 0, '多半是別塊的按鈕在改：客戶（「報價」的按鈕改它 1 處、這一塊 0 處）'],
+  ['一塊裡的資料彼此沒有引用，出頁時提醒', d => remod(d, 'product', 'mod_staff'), [], 0, '跟同一塊的其他資料沒有引用：商品、員工'],
+  ['員工跟這套系統的資料混在同一塊，出頁時提醒', d => remod(d, 'product', 'mod_staff'), [], 0, '混了 lean-stack 帶的員工'],
+  ['還沒分模組的舊專案，出頁時提醒預設分兩塊', d => { const ad = path.join(d, 'intents', '系統架構'), J = JSON.parse(fs.readFileSync(archFile(d), 'utf8')); fs.readdirSync(ad).forEach(f => Object.entries(JSON.parse(fs.readFileSync(path.join(ad, f), 'utf8'))).forEach(([k, xs]) => { J[k] = [...(J[k] || []), ...xs]; })); delete J.modules; J.data.forEach(x => { delete x.module; }); fs.rmSync(ad, { recursive: true, force: true }); fs.writeFileSync(archFile(d), JSON.stringify(J, null, 2)); }, [], 0, '預設分兩塊'],
   ['AI 推論的模組沒有根據，--ask 會問', null, ['--ask'], 0, '分出「報價」一塊（核心）'],
 ];
 const modChecks = dir => {
@@ -133,18 +137,23 @@ const modChecks = dir => {
   const VIEWS = [['--map'], ['--ask'], ['--cases'], ['--perms'], ['--feature', '1'], ['--feature', '4']];
   { const r = run(dir); if (r.rc !== 1 || !r.out.includes('--split')) fail(`分了模組沒拆，出頁要擋、叫人跑 --split（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
   const before = VIEWS.map(a => strip(run(dir, ...a).out));
-  { const r = run(dir, '--split'); if (r.rc !== 0 || !fs.existsSync(archFile(dir, 'mod_quote')) || !fs.existsSync(archFile(dir, 'mod_master'))) fail(`--split 沒拆成兩個模組檔（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
+  { const r = run(dir, '--split'); if (r.rc !== 0 || !fs.existsSync(archFile(dir, 'mod_quote')) || !fs.existsSync(archFile(dir, 'mod_staff'))) fail(`--split 沒拆成兩個模組檔（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
   gitQuiet(dir, 'add', '-A'); gitQuiet(dir, 'commit', '-qm', 'split');
   VIEWS.forEach((a, i) => { const now = run(dir, ...a).out; if (now !== before[i]) { const x = before[i].split('\n'), y = now.split('\n'), k = x.findIndex((l, j) => l !== y[j]); fail(`拆了再合要跟沒拆一樣：${a.join(' ')} 第 ${k + 1} 行\n    沒拆：${(x[k] || '').slice(0, 160)}\n    拆了：${(y[k] || '').slice(0, 160)}`); } else ok(); });
   snapshot('modular', dir);
   for (const [title, mutate, args, rc, must] of MOD_CASES) { reset(dir); if (mutate) mutate(dir); const r = run(dir, ...args);
     if (r.rc !== rc || (must && !r.out.includes(must))) fail(`分了模組：${title}（要 exit ${rc}、出現「${must}」；實際 exit ${r.rc}：${r.out.split('\n').slice(0, 4).join(' / ').slice(0, 260)}）`); else ok(); }
+  // 網頁：側欄有「模組」那一頁、整體圖在那一頁；資料頁的「關係」一塊一個頁籤，沒有整體
+  { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
+    const mv = (h.split('data-view="module"')[1] || '').split('<section')[0], dv = (h.split('data-view="data"')[1] || '').split('<section')[0];
+    if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>負責</th>') || dv.includes('data-mp="all"') || !dv.includes('data-mc="mod_quote"') || !dv.includes('data-mc="mod_staff"')) fail(`網頁：模組頁有整體圖和模組表，關係頁一塊一個頁籤、沒有整體（exit ${r.rc}）`); else ok(); }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
-  { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'product', 'mod_quote'); const g1 = run(dir, '--gate');
+  { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
   // 知識庫照模組指人：規定是那一塊的負責人決定
-  { reset(dir); const r = run(dir, '--wiki'), f = path.join(dir, 'intents', '知識庫', '角色', 'sales.md'), t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
-    if (r.rc !== 0 || !t.includes('報價的規定是業務決定') || !t.includes('價目與員工的規定是老闆決定')) fail(`知識庫：分了模組，規定照那一塊的負責人指人（exit ${r.rc}）`); else ok(); }
+  { reset(dir); const r = run(dir, '--wiki'), rd = id => { const f = path.join(dir, 'intents', '知識庫', '角色', `${id}.md`); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''; }, sales = rd('sales'), boss = rd('boss');
+    // 業務看不到員工，他那一份只講報價那一塊；老闆兩塊都看得到
+    if (r.rc !== 0 || !sales.includes('報價的規定是業務決定') || sales.includes('員工的規定') || !boss.includes('員工的規定是老闆決定')) fail(`知識庫：分了模組，規定照那一塊的負責人指人、只講看得到的那幾塊（exit ${r.rc}）`); else ok(); }
   reset(dir); };
 
 // ── 跑 ──
@@ -161,6 +170,7 @@ const sk = (() => { const dir = path.join(WORK, 'skeleton'); fs.rmSync(dir, { re
   files.forEach(f => { const to = path.join(dir, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(REPO, f), to); });
   if (!fs.existsSync(path.join(dir, 'intents'))) fs.mkdirSync(path.join(dir, 'intents'));
   fs.copyFileSync(path.join(SKILL, '骨架.json'), path.join(dir, 'intents', '系統架構.json'));
+  run(dir, '--split');   // 新專案的第一步：從骨架起，員工自己一塊、一塊一個檔
   gitQuiet(dir, 'init', '-q'); gitQuiet(dir, 'add', '-A'); gitQuiet(dir, 'commit', '-qm', 'fixture'); return dir; })();
 snapshot('skeleton', sk);
 console.log(`${failed ? '✗' : '✓'} 回歸測試：過 ${passed} 項${failed ? `，沒過 ${failed} 項` : ''}${UPDATE ? '（--update：快照已更新）' : ''}`);

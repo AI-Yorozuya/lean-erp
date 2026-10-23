@@ -12,7 +12,9 @@
     // 功能和原則沒有自己的對話框：帶程式名就到帳本那一列（功能＝篩那個功能）
     if(p[0]==='rule'){ const c=(p[1]||'').replace(/^rule-/,''); history.replaceState(null,'','#/infer'+(c?'/'+c:'')); p=['infer',c]; }
     if(p[0]==='infer'&&p[1]) p[1]=p[1].replace(/^feature-/,'');
-    const relMod=p[0]==='data'&&relHash?(p[2]||'all'):'';
+    // 關係頁只剩資料：沒帶模組就開第一塊（整體圖搬到模組頁；舊網址 #/data/rel/all 也開第一塊）
+    const firstMc=(document.querySelector('[data-mc]')||{dataset:{mc:'sys'}}).dataset.mc;
+    const relMod=p[0]==='data'&&relHash?(p[2]&&p[2]!=='all'?p[2]:firstMc):'';
     if(p[0]==='data'&&(relHash||termHash)) p[1]='';   // #/data 表、#/data/rel 圖；帶程式名的網址（#/data/quote）開那種資料的對話框
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
     ptitle.textContent=v.dataset.title||'';
@@ -48,12 +50,12 @@
       svg.querySelectorAll('.bx').forEach(x=>{if(nb.has(x.dataset.id))x.classList.add('on'); if(x.dataset.id===id)x.classList.add('sel');});
     }
     svg.addEventListener('click',e=>{if(moved)return; const b=e.target.closest('.bx'); focus(b?b.dataset.id:null);});
-    if(wrap.dataset.mp==='all') svg.addEventListener('dblclick',e=>{const b=e.target.closest('.bx'); if(b&&wrap.parentNode.querySelector('[data-mc="'+b.dataset.id+'"]')) location.hash='#/data/rel/'+b.dataset.id;});
+    if(wrap.dataset.mp==='all') svg.addEventListener('dblclick',e=>{const b=e.target.closest('.bx'); if(!b) return; const id=b.dataset.id; if(document.querySelector('[data-mc="'+id+'"]')) location.hash='#/data/rel/'+id; else if(id==='sys') location.hash='#/data/rel';});
     panel.addEventListener('click',e=>{const mo=e.target.closest('[data-mod]'); if(mo){location.hash='#/data/rel/'+mo.dataset.mod; return;} const a=e.target.closest('[data-go]'); if(!a)return; const id=a.dataset.go; if(svg.querySelector('.bx[data-id="'+id+'"]')) focus(id); else location.hash='#/data/d-row-'+id;});
     relInits.push(()=>{ if(!wrap.classList.contains('dim') && !vb) requestAnimationFrame(fit); });
   });
   window.relFit=()=>relInits.forEach(f=>f());
-  { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); if(v.dataset.view==='data'&&!v.querySelector('[data-pane="rel"]').hidden) window.relFit();}; }
+  { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); if((v.dataset.view==='data'&&!v.querySelector('[data-pane="rel"]').hidden)||v.dataset.view==='module') window.relFit();}; }
   document.querySelectorAll('[data-dtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.dtab==='rel'?'#/data/rel':b.dataset.dtab==='term'?'#/data/term':'#/data'; }));
   const setThh=()=>document.querySelectorAll('.view:not([hidden]) .tbl').forEach(t=>{const th=t.querySelector('th'); if(th&&th.offsetHeight)t.style.setProperty('--thh',th.offsetHeight+'px');});
   { const r2=route; route=function(){r2(); requestAnimationFrame(setThh);}; }

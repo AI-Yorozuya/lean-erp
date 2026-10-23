@@ -1,5 +1,6 @@
 'use strict';
 const ICON = {
+  blocks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="8.5" y="14" width="7" height="7" rx="1"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg>',
   tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
   help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>',
@@ -16,7 +17,7 @@ const ICON = {
 };
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
 // 選單七項，一層，都不掛數字（2026-10-15 使用者定：數字在各頁裡看）：版本（首頁）看線上哪一版、下一版有什麼、還差幾條驗收、能不能上線；決策看還有什麼要決定（推論、待決定）（2026-10-15 進度拆成這兩頁）；功能看規格（業務邏輯、權限、工程做法收在功能對話框，2026-10-13 拿掉規則頁）；資料看結構；頁面、權限各管各的（2026-10-12 使用者定）
-const NAV = [['ver', '版本', 'tag'], ['mod', '決策', 'todo'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['help', '方法', 'help']];
+const NAV = [['ver', '版本', 'tag'], ['mod', '決策', 'todo'], ['module', '模組', 'blocks'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['help', '方法', 'help']];
 
 // 瀏覽器端的程式原樣放在 client.js，整份嵌進網頁
 const CLIENT_JS = fs.readFileSync(path.join(GEN_DIR, 'web', 'client.js'), 'utf8');
@@ -41,6 +42,7 @@ ${NAV.map(([id, name, icon]) => `    <a class="navtop" href="#/${id}" data-nav="
   <main>
 <div class="ptitle"><h1 id="ptitle"></h1></div>
 ${modView}
+${moduleView()}
 ${dataView}
 ${pageView}
 ${permView}

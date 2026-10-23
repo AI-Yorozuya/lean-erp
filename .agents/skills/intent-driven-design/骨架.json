@@ -22,6 +22,21 @@
       "name": "管理員"
     }
   ],
+  "modules": [
+    {
+      "id": "mod_staff",
+      "name": "員工",
+      "kind": "generic",
+      "owner": "boss",
+      "purpose": "員工帳號、登入、離職：lean-stack 帶的，規則和測試跟著 lean-stack 更新",
+      "mark": "dec",
+      "decided": {
+        "date": "2026-10-23",
+        "who": "pm",
+        "reason": "骨架帶的：lean-stack 自帶員工，自己一塊"
+      }
+    }
+  ],
   "features": [
     {
       "id": "feature_employee",
@@ -66,6 +81,7 @@
     {
       "id": "employee",
       "name": "員工",
+      "module": "mod_staff",
       "kind": "人員",
       "roles": [
         "boss"

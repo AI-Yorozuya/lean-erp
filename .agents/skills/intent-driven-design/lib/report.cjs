@@ -31,7 +31,11 @@ if (APP && MARKED) { const miss = APP.views.filter(v => !v.ids.length).map(v => 
 // 狀態名是階段：兩到四個字、不帶「了」。超過或帶了就提醒（不擋，名字要人定）
 { const bad = J.data.flatMap(d => (d.states || []).filter(o => [...o.text].length > 4 || /了/.test(o.text)).map(o => `${d.name}「${o.text}」`)); if (bad.length) console.log(`提醒：這些狀態名不像階段，問人這一行叫什麼：${bad.join('、')}`); }
 // 系統總覽的上限：一套簡易後台二到五種主要資料。超過就提醒：先問是不是該切成兩套系統（功能條數不設上限）
-if (!MODS.length && nCls('main') > 5) console.log(`提醒：主要資料 ${nCls('main')} 種，一張表、一張圖讀不完：分模組（modules），一種資料歸給決定它業務邏輯的那群人；不共用資料、不共用人的才切成兩套系統`);
+// 每個專案預設兩塊（2026-10-23 使用者定）：lean-stack 帶的員工一塊、這套系統的業務一塊。還沒分的舊專案提醒（不擋，舊的照樣跑）
+if (!MODS.length) console.log(`提醒：lean-stack 的專案預設分兩塊：員工（lean-stack 帶的，跟著 lean-stack 更新）一塊、這套系統的業務一塊${nCls('main') > 5 ? `；主要資料 ${nCls('main')} 種，業務那一塊再照誰決定拆` : ''}。modules 寫出來、每種資料寫 module，再跑 --split（職位/系統分析師.md「大系統分模組」）`);
+// 員工是 lean-stack 帶的：跟這套系統的業務放在同一塊，拉 lean-stack 的更新時就分不開
+else { const sk = J.data.filter(d => SKELETON_IDS.has(d.id) && /骨架帶的/.test(String((d.decided || {}).reason || '')) && modOf(d)), mixed = [...new Set(sk.map(d => modOf(d)))].filter(m => J.data.some(d => modOf(d) === m && !SKELETON_IDS.has(d.id) && !parentOf(d)));
+  if (mixed.length) console.log(`提醒：模組「${mixed.map(m => m.name).join('、')}」裡混了 lean-stack 帶的員工和這套系統自己的資料：員工自己一塊（照 骨架.json 的 mod_staff），拉 lean-stack 的更新才只動那一塊`); }
 // 人寫的規則文件（json 的 docs：相對專案根的檔或資料夾）：每一份都要有業務邏輯的 basis 引用到它；引用太少的列出來（一條平均管超過 25 行）。
 //   系統架構要當 AI 助理回答員工問題的依據，手冊上的規則漏寫，助理就答不出來
 if (J.docs && ROOT) { const files = []; const walkD = f => { const a = path.join(ROOT, f); if (!fs.existsSync(a)) return console.log(`提醒：docs 寫的 ${f} 找不到`); if (fs.statSync(a).isDirectory()) fs.readdirSync(a).filter(x => !x.startsWith('.')).forEach(x => walkD(path.posix.join(f, x))); else if (/\.md$/.test(f) && !/(^|\/)(_index|index|README)\.md$/i.test(f)) files.push(f); };

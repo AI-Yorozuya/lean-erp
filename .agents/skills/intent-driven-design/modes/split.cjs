@@ -6,7 +6,7 @@ if (OPT.split) {
   if (!ARCH_DIR) { console.error('--split 要給專案資料夾（例 intents/）或 系統架構.json'); process.exit(2); }
   if (ARCH_PARTS.length) { console.error(`已經拆過了：系統架構/ 裡有 ${ARCH_PARTS.length} 個檔。放錯檔的，照產生器的訊息搬`); process.exit(1); }
   const idx = parseArch(fs.readFileSync(src, 'utf8'), path.basename(src)), mids = (idx.modules || []).map(m => m && m.id).filter(Boolean);
-  if (!mids.length) { console.error('沒有 modules：沒分模組就不用拆（主要資料超過五種才分，職位/系統分析師.md「大系統分模組」）'); process.exit(1); }
+  if (!mids.length) { console.error('沒有 modules：先寫出模組（每個專案預設兩塊：員工、這套系統的業務；職位/系統分析師.md「大系統分模組」）再拆'); process.exit(1); }
   const home = archHome(idx), out = Object.fromEntries(mids.map(m => [m, {}])), rest = { ...idx }, stay = [];
   ARCH_KEYS.forEach(k => { if (!Array.isArray(idx[k])) return; const keep = [];
     idx[k].forEach(x => { const h = home(k, x); if (h && out[h]) (out[h][k] = out[h][k] || []).push(x); else { keep.push(x); if (h) stay.push(`${k} ${(x && x.id) || '?'}（module 寫 ${h}，沒有這一塊）`); } });
