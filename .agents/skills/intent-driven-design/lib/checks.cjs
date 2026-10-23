@@ -20,6 +20,8 @@ const ruleKind = p => p.about === 'roles' ? '權限' : (p.mark === 'eng' || p.en
 // 過程中產生的：某個動作 makes 它。被選來用的：其餘的，只有維護。從屬的（refs 有 part）跟著母資料。
 const DCLASS_NAME = { main: '主要資料', made: '過程中產生的', pick: '被選來用的', part: '從屬' };
 const bizActs = () => { const r = []; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a === 'object' && ((a.turns || []).length || (a.makes || []).length)) r.push({ a, p }); })); return r; };
+// 帳戶型的明細記在誰底下：{ 明細 id: 帳戶 id }（交易明細 → 沖銷餘額）；切功能時拿來判掛錯資料
+const ACCT_OF = {};
 const DCLASS = (() => { const main = new Set(), made = new Set();
   const off = (did, id) => { const d = (J.data || []).find(x => x.id === did); const o = d && (d.states || []).find(o => o.id === id); return !!(o && o.off); };
   bizActs().forEach(({ a, p }) => { const turns = (a.turns || []).map(t => ({ ...t, data: t.data || p.data })), makes = a.makes || [];
@@ -31,7 +33,7 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
   // 那顆動作就是在改它，跟改狀態一樣算主要資料。「從明細算出來」看欄位的 calc：寫到那種明細的名字、而且是加總（「這個錢包全部交易明細的金額加總」）
   const byId_ = id => (J.data || []).find(x => x.id === id);
   made.forEach(x => { const xd = byId_(x); if (!xd || !xd.name) return; (xd.refs || []).filter(r => !r.part).forEach(r => { const d = byId_(r.to);
-    if (d && (d.fields || []).some(f => f && typeof f === 'object' && f.calc && String(f.calc).includes(xd.name) && /加總|合計|總和/.test(f.calc))) main.add(d.id); }); });
+    if (d && (d.fields || []).some(f => f && typeof f === 'object' && f.calc && String(f.calc).includes(xd.name) && /加總|合計|總和/.test(f.calc))) { main.add(d.id); ACCT_OF[x] = d.id; } }); });
   const c = {}; (J.data || []).forEach(d => { c[d.id] = (d.refs || []).some(r => r.part) ? 'part' : main.has(d.id) ? 'main' : made.has(d.id) ? 'made' : 'pick'; }); return c; })();
 
 // ── 一個東西一個名字：資料、頁、步驟、原則的 id 全站不重名，重了不出頁 ──

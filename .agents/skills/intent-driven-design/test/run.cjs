@@ -170,6 +170,21 @@ const modChecks = dir => {
     reset(dir); aedit(dir, 'mod_quote', acct('這家客戶全部往來明細的金額加總')); const m1 = run(dir, '--map').out;
     reset(dir); aedit(dir, 'mod_quote', acct('最後一筆往來明細的日期')); const m2 = run(dir, '--map').out;
     if (!m1.includes('客戶 customer（主要資料）') || !m1.includes('資料 customer 是主要資料，要寫 life') || m2.includes('客戶 customer（主要資料）')) fail(`帳戶型要算主要資料、不是加總的不算（加總：${(m1.match(/客戶 customer（[^）]*）/) || [''])[0]}；不是加總：${(m2.match(/客戶 customer（[^）]*）/) || [''])[0]}）`); else ok(); }
+  // 切功能的檢查（2026-10-23 使用者定：一個角色、一次做完、一個結果）：沒弄壞一條都不出；每一種故意弄壞一次，一定要提醒
+  { const CUTS = /^提醒：(一條功能塞了|同名的功能|這幾條多半是|功能沒掛在|「查看」帶了|不存資料的按鈕)/m;
+    reset(dir); const r0 = run(dir); if (r0.rc !== 0 || CUTS.test(r0.out)) fail(`沒弄壞的專案不該有切功能的提醒：${(r0.out.match(CUTS) || [''])[0]}`); else ok();
+    const F = (J, id) => J.features.find(f => f.id === id), A = (J, id) => J.pages.flatMap(p => p.actions || []).find(a => a.id === id);
+    const cases = [
+      ['兩個動作塞一條', J => { A(J, 'act_quote_send').feature = 'feature_quote_accept'; }, '一條功能塞了幾個動作', '〈報價單：成交〉'],
+      ['名字串兩個動作', J => { F(J, 'feature_quote_export').name = '匯出 PDF、寄信'; }, '一條功能塞了幾個動作', '名字串了「匯出 PDF」「寄信」'],
+      ['同名', J => { F(J, 'feature_quote_lose').name = '成交'; }, '同名的功能', '都叫〈報價單：成交〉'],
+      ['一模一樣', J => { J.features.push({ id: 'feature_product_a', name: '甲', role: 'sales', text: '測試甲', pages: ['product_list'], data: 'product', mark: 'ai', reason: '測試' }, { id: 'feature_product_b', name: '乙', role: 'sales', text: '測試乙', pages: ['product_list'], data: 'product', mark: 'ai', reason: '測試' }); }, '這幾條多半是', '〈商品：甲〉'],
+      ['掛錯資料', J => { J.features.push({ id: 'feature_customer_accept', name: '成交', role: 'sales', text: '測試成交', pages: ['quote_detail'], data: 'customer', mark: 'ai', reason: '測試' }); ['act_quote_accept', 'act_quote_accept_undo'].forEach(id => { A(J, id).feature = 'feature_customer_accept'; }); }, '功能沒掛在', '轉的是報價單，不是客戶'],
+      ['查看帶按鈕', J => { J.features.push({ id: 'feature_customer_view', name: '查看', role: 'sales', text: '測試查看', pages: ['customer_list'], data: 'customer', mark: 'ai', reason: '測試' }); J.pages.find(p => p.id === 'customer_list').actions.find(a => a.label === '刪除').feature = 'feature_customer_view'; }, '「查看」帶了', '「刪除」'],
+      ['試算', J => { J.pages.find(p => p.id === 'quote_detail').actions.push({ label: '試算折扣', feature: 'feature_quote' }); }, '不存資料的按鈕', '「試算折扣」'],
+    ];
+    for (const [t, mut, head, must] of cases) { reset(dir); aedit(dir, 'mod_quote', mut); const r = run(dir), line = r.out.split('\n').find(l => l.includes(head)) || '';
+      if (!line.includes(must)) fail(`切功能的檢查：${t}要提醒「${head}…${must}」（exit ${r.rc}：${(line || r.out.split('\n').slice(0, 3).join(' / ')).slice(0, 240)}）`); else ok(); } }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
   { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
