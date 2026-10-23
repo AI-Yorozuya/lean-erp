@@ -59,6 +59,9 @@ const CUT = { role: [], many: [], name: [], dup: [], same: [], twin: [], where: 
 // 按鈕誰能按：自己寫的 roles，沒寫就是那一頁的，再沒寫就是那種資料的（跟 scan-perms 同一個規則）；管理員是系統帳號，不算
 const actRoles = (p, a) => (a.roles || p.roles || dataRoles(dataById(p.data) || {})).filter(r => r !== 'admin');
 // 建立的鈕（turns 沒有 from）和儲存、刪除這類增刪改的鈕；它們順便轉的狀態（改了就回到草稿）不算動作
+// 一顆按鈕做的事：轉哪些狀態、記哪些資料（判兩顆按鈕是不是同一個動作）
+const actKey = (p, a) => { const ts = (a.turns || []).map(t => `${t.data || p.data}|${t.from || ''}>${t.to}`).sort(), ms = (a.makes || []).slice().sort(); return ts.length || ms.length ? ts.join(',') + '#' + ms.join(',') : null; };
+const actKeys = (p, a) => [...(a.turns || []).map(t => `${t.data || p.data}|${t.from || ''}>${t.to}`), ...(a.makes || []).map(m => '#' + m)];   // 有一個轉換或記的資料一樣，就是同一個動作
 const isCrudAct = a => (a.turns || []).some(t => !t.from) || /^(新增|建立|儲存|確認|更新|刪除|修改|編輯|取消)/.test(a.label || '');
 // 同一種資料從同一個狀態到同一個狀態，哪幾條功能的按鈕在做（只算功能自己那種資料的轉換）
 const TURN_BY = {}; ST.filter(st => !isSysFeature(st)).forEach(st => { const d = featureData(st); ownActs(st).forEach(({ p, a }) => (a.turns || []).filter(t => t.from && (t.data || p.data) === d.id).forEach(t => { const k = `${d.id}|${t.from}|${t.to}`; (TURN_BY[k] = TURN_BY[k] || new Set()).add(st); })); });
@@ -67,7 +70,8 @@ const byKey = {}; ST.filter(st => st.name).forEach(st => { const k = `${featureD
 ST.forEach(st => { if (isSysFeature(st)) return; const gs = turnGroups(st), parts = String(st.name || '').split('、').map(x => x.trim()).filter(Boolean), isCrud = parts.length > 0 && parts.every(x => CRUD_VERB.has(x)), other = [...new Map(parts.filter(x => !CRUD_VERB.has(x)).map(x => [DOC_VERB.test(x) && !docOf(x) ? '文件' : x, x])).values()];
   const docs = [...new Set(ownActs(st).map(({ a }) => docOf(a.label || '')).filter(x => x !== null).map(x => x || featureData(st).name))];
   // 一個角色：功能的 role 是做這件事的人；一顆按鈕他按不到，就是別的角色在做，是另一條功能（送出是業務的，審核是財務的）
-  if (st.role !== 'system') { const notMine = ownActs(st).filter(({ p, a }) => { const rs = actRoles(p, a); return rs.length && !rs.includes(st.role); });
+  if (st.role !== 'system') { const notMine = ownActs(st).filter(({ p, a }) => { const rs = actRoles(p, a); if (!rs.length || rs.includes(st.role)) return false;
+      const k = actKeys(p, a); return !(k.length && ownActs(st).some(o => o.a !== a && actRoles(o.p, o.a).includes(st.role) && actKeys(o.p, o.a).some(x => k.includes(x)))); });   // 同一個動作在另一頁給另一種人按（工務在站上掃、業助在產線管理點）：是權限，不是另一條
     if (notMine.length) CUT.role.push(`${fnName_(st)}是${roleName(st.role)}做的，${notMine.map(({ p, a }) => `〈${p.name}〉「${a.label}」是${actRoles(p, a).map(roleName).join('、')}在按`).join('、')}`); }
   // 一個結果：帶 turns 的按鈕分成兩組以上，是幾個動作塞在一條；名字串了兩個不是增刪改的動詞，按鈕卻只有一組（撤銷、決定），是名字沒照一條一個動詞
   if (gs.length > 1) CUT.many.push(`${fnName_(st)}（${gs.map(l => l.map(x => `「${x}」`).join('')).join('、')}）`);
