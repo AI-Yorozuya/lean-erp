@@ -5,7 +5,7 @@ const GLOSS = (() => { const m = new Map(), get = w => { if (!m.has(w)) m.set(w,
   J.data.forEach(d => { const g = get(d.name), fs_ = (d.fields || []).map(cell); g.kinds.push('資料'); g.means.push(d.life || `${({ main: '主要資料', made: '過程中產生的資料', pick: '被選來用的資料' })[DCLASS[d.id]] || '從屬的資料'}；欄位：${fs_.slice(0, 6).map(f => f.text).join('、')}${fs_.length > 6 ? '…' : ''}`); g.mod = g.mod || modOf(d); g.href = g.href || `#/data/${d.id}`; });
   const S = new Map(); J.data.forEach(d => statesOf(d).forEach(o => { if (!S.has(o.text)) S.set(o.text, []); S.get(o.text).push(d); }));
   S.forEach((ds, w) => { const g = get(w); g.kinds.push('狀態'); g.means.push(`${ds.map(d => d.name).join('、')}的狀態`); g.mod = g.mod || modOf(ds[0]); });
-  MODS.forEach(mo => { const g = get(mo.name); g.kinds.push('模組'); g.means.push(`${mo.purpose ? `${mo.purpose}；` : ''}${mo.owner ? `${ownerName(mo)}負責；` : ''}資料：${J.data.filter(d => modOf(d) === mo).map(d => d.name).join('、')}`); g.mod = g.mod || mo; });
+  MODS.forEach(mo => { const g = get(mo.name); g.kinds.push('模組'); g.means.push(`${mo.purpose ? `${mo.purpose}；` : ''}資料：${J.data.filter(d => modOf(d) === mo).map(d => d.name).join('、')}`); g.mod = g.mod || mo; });
   J.roles.forEach(r => { const g = get(r.name), n = J.features.filter(st => st.role === r.id).length; g.kinds.push('角色'); g.means.push(n ? `做 ${n} 條功能` : '系統的使用者'); });
   TERMS.forEach(t => { const g = get(t.text); if (!g.kinds.length) g.kinds.push('詞'); if (t.means) g.means.push(t.means); g.aliases.push(...(t.aliases || [])); g.basis.push(...(Array.isArray(t.basis) ? t.basis : t.basis ? [t.basis] : [])); if (t.data && !g.mod) g.mod = modOf(dataById(t.data)); g.term = t; });
   const KO = ['資料', '詞', '狀態', '模組', '角色'];

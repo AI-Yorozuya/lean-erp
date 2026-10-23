@@ -27,7 +27,6 @@
       "id": "mod_staff",
       "name": "員工",
       "kind": "generic",
-      "owner": "boss",
       "purpose": "員工帳號、登入、離職：lean-stack 帶的，規則和測試跟著 lean-stack 更新",
       "mark": "dec",
       "decided": {

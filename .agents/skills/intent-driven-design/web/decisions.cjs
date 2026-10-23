@@ -1,7 +1,7 @@
 'use strict';
 const openCopy = (x, abs) => `待決定第 ${openNo.get(x)} 題：${x.text}${x.for ? `\n答了會決定：${x.for}` : ''}${abs.length ? `\n關於：${abs.map(a => a.title).join('；')}` : ''}\n我的回答：`;
 const openSum = g => { const sts = ST.filter(st => modOf(featureData(st)) === g.m), rs = INF.filter(r => r.ans && r.st && sts.includes(r.st)), ok = rs.filter(r => r.state === 'ok').length;
-    return `<span>負責：<b>${esc(ownerName(g.m)) || '—'}</b></span><span>人決定的 <b>${ok} / ${rs.length}</b> 項</span><span>待決定 <b>${g.xs.length}</b> 題</span>`; };
+    return `<span>人決定的 <b>${ok} / ${rs.length}</b> 項</span><span>待決定 <b>${g.xs.length}</b> 題</span>`; };
 const openCard = tabCard({ bare: true, notabs: true, h3: `待決定<small>${OPEN.length} 題</small>`, groups: modGroups(OPEN, openMod), pill: xs => xs.length, sum: openSum,
   cols: ['c-no', '', 'c-ask', 'c-ocp'], head: ['#', '問題', '問誰', ''],
   row: (x, n, mid) => { const abs = (x.about || []).map(aboutOf).filter(Boolean);

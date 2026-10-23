@@ -46,7 +46,7 @@ if (J.docs && ROOT) { const files = []; const walkD = f => { const a = path.join
 // 模組切得對不對（2026-10-23）：Service Cutter 的耦合準則裡，業務系統用得到的三條。誰決定（Shared Owner）是模組的定義；
 //   一起建立、一起刪（Identity & Lifecycle）就是從屬跟著母資料，checks.cjs 擋；常一起被動到（Semantic Proximity）在這裡量。
 //   被選來用的共用資料（客戶、商品、員工）被別塊引用是正常的：歸給維護它的那一塊，別塊只引用。所以「該不該在這一塊」不看引用，看誰的按鈕在改它、產生它；
-//   「跟這一塊有沒有關係」才看引用。照 Bounded Context Canvas 的 Verification Metrics，只提醒、不擋：判斷交給人，拿不定的寫進 system.open 問那一塊的負責人
+//   「跟這一塊有沒有關係」才看引用。照 Bounded Context Canvas 的 Verification Metrics，只提醒、不擋：判斷交給人，拿不定的寫進 system.open 問人
 if (MODS.length) {
   const top = d => d && parentOf(d) ? parentOf(d) : d, refTie = new Map(), changedBy = new Map();
   const tie = (a, b) => { a = top(a); b = top(b); if (!a || !b || a === b) return; [[a, b], [b, a]].forEach(([x, y]) => { if (!refTie.has(x)) refTie.set(x, new Set()); refTie.get(x).add(y); }); };

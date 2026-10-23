@@ -13,7 +13,7 @@ const archHome = R => { const D = new Map(), F = new Map(), P = new Map(); (R.da
     if (k === 'cases') return ofFeature(F.get(x.feature));
     if (k === 'principles' || k === 'numbers') return x.data ? ofData(x.data) : ofFeature(F.get(x.feature));
     if (k === 'terms') return x.data ? ofData(x.data) : null; return null; }; };
-// 模組的分類（Bounded Context Canvas 的 Strategic Classification）：核心的、支援的負責人一定要是決定業務邏輯的人；通用的（帳號、基本設定）可以是產品經理
+// 模組的分類（Bounded Context Canvas 的 Strategic Classification）：核心（這套系統為它而存在）、支援（核心要用、不是差異所在）、通用（帳號、批次任務這類每家都一樣的）
 const MOD_KINDS = { core: '核心', supporting: '支援', generic: '通用' };
 const archWhere = m => m ? `系統架構/${m}.json` : '系統架構.json';
 // index：系統架構.json；parts：[{ mod, name, json }] 每個模組檔。回 { R：合起來的一份, problems：放錯檔、對不到模組 }

@@ -9,8 +9,7 @@ const INF = [];
 // 功能、原則沒寫 basis 就當沒根據（skill 定的）；資料、欄位、頁、按鈕是跟著功能的東西，不單獨問
 // 資料、欄位、頁是功能的連帶物：有標記、看得到為什麼這樣推，但不單獨答、不算進數字
 const OBJ_KINDS = ['資料', '欄位', '頁'];
-// 模組是地圖層的推論（2026-10-23）：沒有人定過的劃分可依據、或核心／支援的那一塊還沒有負責人，都要問人
-const unsureOf = (x, kind) => OBJ_KINDS.includes(kind) ? false : kind === '模組' ? isUnsure(x) || (x.owner === 'pm' && x.kind !== 'generic') : isUnsure(x);
+const unsureOf = (x, kind) => OBJ_KINDS.includes(kind) ? false : isUnsure(x);   // 模組也一樣：沒有人定過的劃分可依據，就要問人
 const stateOf = (x, st, num) => num ? 'ask' : (!x.mark || x.mark === 'src' || x.mark === 'dec') ? 'ok' : 'ask';
 const originOf = x => (!x.mark || x.mark === 'src') ? 'src' : 'dec';
 const KIND_ORD = ['模組', '功能', '資料', '欄位', '頁', '頁面動作', '權限', '業務邏輯', '工程做法', '數值'];
@@ -18,8 +17,8 @@ const KIND_ORD = ['模組', '功能', '資料', '欄位', '頁', '頁面動作',
 const pushInf = (x, o) => { const st = o.st !== undefined ? o.st : featureOf(x); const state = stateOf(x, st, o.num, o.kind);
   INF.push({ ...o, obj: x, st, state, ans: !OBJ_KINDS.includes(o.kind), origin: state === 'ok' ? originOf(x) : null, eng: x.mark === 'eng', heavy: isHeavy(x), unsure: unsureOf(x, o.kind), why: o.num ? x.text : whyOf(x), alt: altOf(x), defer: isDeferTag(x), guard: ['業務邏輯', '工程做法', '權限', '動作'].includes(o.kind) ? guardOf(x) : null }); };
 const isMarked = x => x && typeof x === 'object' && x.mark && x.mark !== 'src';
-// 模組：這一塊為什麼存在、管哪些資料、誰負責。掛在整套系統（不屬於哪條功能），網頁上照它自己那一塊分段
-const modSay = m => `分出「${m.name}」一塊（${MOD_KINDS[m.kind] || '還沒分類'}）：${m.purpose || ''}${m.purpose ? '；' : ''}資料：${J.data.filter(d => modOf(d) === m && !parentOf(d)).map(d => d.name).join('、') || '—'}；負責：${ownerSay(m)}`;
+// 模組：這一塊為什麼存在、管哪些資料。掛在整套系統（不屬於哪條功能），網頁上照它自己那一塊分段
+const modSay = m => `分出「${m.name}」一塊（${MOD_KINDS[m.kind] || '還沒分類'}）：${m.purpose || ''}${m.purpose ? '；' : ''}資料：${J.data.filter(d => modOf(d) === m && !parentOf(d)).map(d => d.name).join('、') || '—'}`;
 MODS.forEach(m => { if (isMarked(m)) pushInf(m, { kind: '模組', st: null, d: null, name: m.name, text: modSay(m), code: m.id, href: `#/data/rel/${m.id}` }); });
 const infMod = r => r.kind === '模組' ? r.obj : r.st ? modOf(featureData(r.st)) : null;
 J.features.forEach(st => { if (isMarked(st)) pushInf(st, { kind: '功能', st, d: featureData(st), name: st.name || '', text: featureText(st), code: st.id, href: '#/feature' }); });

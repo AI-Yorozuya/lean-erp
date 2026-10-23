@@ -7,8 +7,8 @@ const cjkW = (s, px) => { let w = 0; for (const ch of String(s)) w += /[⺀-﫿�
 const KIND = { list: '列表頁', detail: '詳細頁', widget: '對話框', report: '報表頁' };
 const pagesOfData = d => J.pages.filter(p => p.data === d.id);
 const prinOfData = d => J.principles.filter(p => p.data === d.id);
-// 模組分段的那一列：模組名、負責人
-const modRow = (m, n) => `<tr class="mh mod"><td colspan="${n}">${esc(m.name)}${m.owner ? `<small>負責：${esc(ownerName(m))}</small>` : ''}</td></tr>`;
+// 模組分段的那一列：模組名
+const modRow = (m, n) => `<tr class="mh mod"><td colspan="${n}">${esc(m.name)}</td></tr>`;
 // 交接：一個模組的頁上的按鈕，改到（turns）或產生（makes）別的模組的資料。模組圖上的線就是它們
 const HANDOFFS = MODS.length ? J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object').flatMap(a => { const from = modOf(dataById(p.data));
   return [...new Set([...(a.turns || []).map(t => t.data || p.data), ...(a.makes || [])])].map(x => ({ a, p, from, data: dataById(x), to: modOf(dataById(x)) })).filter(h => h.from && h.to && h.from !== h.to); })) : [];

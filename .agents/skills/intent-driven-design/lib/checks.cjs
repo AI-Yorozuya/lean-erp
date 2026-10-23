@@ -77,22 +77,21 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       if (nameOf.has(verb) && nameOf.get(verb).name !== name) LATE_NOTES.push(`提醒：英文字 ${verb} 對到兩個動作：${nameOf.get(verb).id} 叫「${nameOf.get(verb).name}」、${st.id} 叫「${name}」。一個字只對到一個動作`); else if (!nameOf.has(verb)) nameOf.set(verb, { name, id: st.id }); }); }
   // 模組（2026-10-15 使用者定）：一塊由同一群人決定業務邏輯的範圍。資料大到一張表、一張圖讀不完才分；一種資料屬於決定它業務邏輯的那一塊
   if (J.modules) { const mids = new Set();
-    J.modules.forEach((m, i) => { if (!m.id || !m.name) dup.push(`modules 第 ${i + 1} 個要有 id 和 name`); else if (mids.has(m.id)) dup.push(`模組 ${m.id} 重複`); mids.add(m.id); if (m.owner && !whoOk(m.owner)) dup.push(`模組 ${m.id} 的 owner 寫 ${m.owner}，不是角色 id 或 pm`); });
+    J.modules.forEach((m, i) => { if (!m.id || !m.name) dup.push(`modules 第 ${i + 1} 個要有 id 和 name`); else if (mids.has(m.id)) dup.push(`模組 ${m.id} 重複`); mids.add(m.id); });
     (J.data || []).forEach(d => { const part = (d.refs || []).some(r => r.part); if (d.module && !mids.has(d.module)) dup.push(`資料 ${d.id} 的 module 寫 ${d.module}，沒有這個模組`); if (!d.module && !part) dup.push(`資料 ${d.id} 沒寫 module：分了模組，每種資料都要歸一塊（決定它業務邏輯的那群人；從屬的跟著母資料）`);
       const par = part && (J.data || []).find(x => x.id === (d.refs || []).find(r => r.part).to); if (par && d.module && par.module && d.module !== par.module) dup.push(`資料 ${d.id} 從屬於 ${par.id}，模組卻不一樣：從屬的跟著母資料；決定它業務邏輯的是另一群人，它就不是從屬，拿掉 part`); });
     J.modules.forEach(m => { if (!(J.data || []).some(d => d.module === m.id)) dup.push(`模組 ${m.id} 底下沒有資料`); });
-    // 模組卡（2026-10-23，照 Bounded Context Canvas 的 Purpose、Strategic Classification）：這一塊為什麼存在、它是核心、支援還是通用的
+    // 模組卡（2026-10-23，照 Bounded Context Canvas 的 Purpose、Strategic Classification）：這一塊為什麼存在、它是核心、支援還是通用的。不記負責人（owner 不再使用，寫了出頁時提醒拿掉）
     J.modules.forEach(m => { if (!m.id) return;
       if (!String(m.purpose || '').trim()) dup.push(`模組 ${m.id} 沒寫 purpose：這一塊為什麼存在、管什麼，一句`);
       if (!MOD_KINDS[m.kind]) dup.push(`模組 ${m.id} 的 kind 寫 ${m.kind === undefined ? '（沒寫）' : m.kind}：只能是 ${Object.entries(MOD_KINDS).map(([k, v]) => `${k}（${v}）`).join('、')}`);
-      if (!m.owner) dup.push(`模組 ${m.id} 沒寫 owner：決定這一塊業務邏輯的角色 id；還沒定寫 pm`);
-      else if (m.owner === 'pm' && m.kind !== 'generic' && m.mark !== 'ai') dup.push(`模組 ${m.id} 的負責人還沒定（owner 寫 pm），這一塊就還是 AI 推論的：mark 寫 ai、reason 寫為什麼這樣分，問人時一起問誰負責`);
       if (m.mark === 'ai' && !hasBasis(m) && !String(m.reason || '').trim()) dup.push(`模組 ${m.id} 是 AI 推論的，沒寫 basis 也沒寫 reason：人要看得到為什麼這樣分`); });
     // 分了模組就一個模組一個檔（只有這一種放法；跑 --split 換過去）
     if (!ARCH_PARTS.length && !OPT.split) dup.push(`分了模組，一個模組一個檔：跑 node build.cjs ${path.relative(process.cwd(), path.dirname(src)) || '.'}/ --split，把 系統架構.json 照模組拆開（拆了再合跟現在一字不差）`); }
   else { (J.data || []).forEach(d => { if (d.module) dup.push(`資料 ${d.id} 寫了 module，但沒有 modules：要分模組就把 modules 寫出來`); });
     if (ARCH_PARTS.length) dup.push(`有 系統架構/ 資料夾，但沒有 modules：沒分模組就只有 系統架構.json 一個檔`); }
   ARCH_PROBLEMS.forEach(x => dup.push(x));
+  if ((J.modules || []).some(m => m && m.owner !== undefined)) LATE_NOTES.push('提醒：modules 的 owner 不再使用（模組不記負責人：問誰照那一題的 ask，沒寫就問拍板的人），拿掉');
   if (J.flows) dup.push('flows 不再使用：狀態轉換寫在頁面按鈕的 turns，系統自己做的寫在資料的 auto');
   // AI 推的每一項都要寫為什麼這樣推：人沒有原因就判斷不了對不對
   // AI 推的每一項：有根據（basis，照抄人講過的話）或寫 AI 的理由（reason），人才判斷得了
@@ -190,7 +189,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   (SYS.musts || []).forEach(m => (m.rules || []).forEach(id => { if (!(J.principles || []).some(p => p.id === id)) dup.push(`一定不能錯「${m.text}」寫到的原則 ${id} 不存在`); }));
   (SYS.out || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.out 第 ${i + 1} 項沒寫 text`); });
   (SYS.open || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.open 第 ${i + 1} 項沒寫 text`); const ab = x.about || []; ab.forEach(id => { if (!(J.features || []).some(f => f.id === id) && !(J.principles || []).some(r => r.id === id) && !(J.pages || []).some(pg => (pg.actions || []).some(a => typeof a === 'object' && a.id === id)) && !(J.data || []).some(d => d.id === id)) dup.push(`system.open「${x.text}」的 about 寫 ${id}，不是功能、業務邏輯、按鈕或資料`); });
-    if (x.ask ? !whoOk(x.ask) : !(J.modules || []).length || !ab.length) dup.push(`system.open「${x.text}」要寫 ask：去問誰（角色 id，或 pm）${(J.modules || []).length ? '；或寫 about，問那一塊的負責人' : ''}`); });
+    if (!x.ask || !whoOk(x.ask)) dup.push(`system.open「${x.text}」要寫 ask：去問誰（角色 id，或 pm）`); });
   (J.numbers || []).forEach(x => { if (x.ask && !whoOk(x.ask)) dup.push(`numbers 的 ${x.id} 的 ask 寫 ${x.ask}，不是角色 id 或 pm`); });
   // 頁做到哪由產生器從程式算（2026-10-15 使用者定），不手標
   [...(J.pages || []), ...(J.data || [])].forEach(x => { if (x.built !== undefined) dup.push(`${x.id} 的 built 不再使用：頁做到哪（尚無頁面、只有頁面、接好後端）由產生器從程式算，把它拿掉`); });
@@ -304,15 +303,15 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   if (J.code && ROOT) ['front', 'back', 'back_apps', 'nav', 'logo'].forEach(k => { if (J.code[k] && !fs.existsSync(path.join(ROOT, J.code[k]))) dup.push(`code.${k} 寫的 ${J.code[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); });
   if (APP) Object.keys(APP.files).forEach(id => { if (!(J.pages || []).some(p => p.id === id)) dup.push(`程式 ${APP.files[id].join('、')} 寫了頁 ${id}，系統架構沒有這一頁`); });
   // 詞彙（2026-10-15 使用者定）：一件事一個詞、兩件事不共用一個詞。資料、角色、模組、頁彼此不同名；
-  //   不算撞名：頁用它那種資料的名字（「銀行帳號」頁就是銀行帳號的列表）、模組用負責角色或它裡面那種資料的名字、不同資料用同一個狀態名（同一個意思）。
+  //   不算撞名：頁用它那種資料的名字（「銀行帳號」頁就是銀行帳號的列表）、模組用它裡面那種資料的名字、不同資料用同一個狀態名（同一個意思）。
   //   狀態跟別種資料同名擋；跟自己那種資料同名只提醒（看板「待辦」第一欄也叫待辦，詞彙表寫清楚）
   { const own = new Map(), add = (w, o) => { if (!w) return; if (!own.has(w)) own.set(w, []); own.get(w).push(o); };
     (J.roles || []).forEach(r => add(r.name, { k: '角色', id: r.id }));
-    (J.modules || []).forEach(m => add(m.name, { k: '模組', id: m.id, owner: m.owner }));
+    (J.modules || []).forEach(m => add(m.name, { k: '模組', id: m.id }));
     (J.data || []).forEach(d => add(d.name, { k: '資料', id: d.id, mod: d.module }));
     (J.pages || []).forEach(p => add(p.name, { k: '頁', id: p.id, data: p.data }));
     own.forEach((xs, w) => { const ds = xs.filter(x => x.k === '資料');
-      const rest = xs.filter(x => !(x.k === '頁' && ds.length === 1 && x.data === ds[0].id) && !(x.k === '模組' && (xs.some(y => y.k === '角色' && y.id === x.owner) || ds.some(d => d.mod === x.id))));
+      const rest = xs.filter(x => !(x.k === '頁' && ds.length === 1 && x.data === ds[0].id) && !(x.k === '模組' && ds.some(d => d.mod === x.id)));
       if (rest.length > 1) dup.push(`「${w}」同時是${rest.map(x => `${x.k} ${x.id}`).join('、')}：兩件事不共用一個詞，改一個名字，舊的說法寫成別名（terms 的 aliases）`); });
     const stateWords = new Set();
     (J.data || []).forEach(d => (d.states || []).forEach(o => { stateWords.add(o.text); (own.get(o.text) || []).forEach(x => {

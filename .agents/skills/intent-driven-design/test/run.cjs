@@ -105,7 +105,7 @@ const wikiChecks = dir => {
 const MODS_FIX = J => {   // 每個專案預設兩塊：這套系統的業務、lean-stack 帶的員工（照 骨架.json 的 mod_staff）
   const SK = JSON.parse(fs.readFileSync(path.join(SKILL, '骨架.json'), 'utf8'));
   J.modules = [
-    { id: 'mod_quote', name: '報價', kind: 'core', owner: 'sales', purpose: '業務開報價單、追跟進、記成交或沒成交', mark: 'ai', reason: '報價單、客戶、商品的業務邏輯都是業務在講' },
+    { id: 'mod_quote', name: '報價', kind: 'core', purpose: '業務開報價單、追跟進、記成交或沒成交', mark: 'ai', reason: '報價單、客戶、商品的業務邏輯都是業務在講' },
     ...SK.modules];
   const at = { quote: 'mod_quote', customer: 'mod_quote', product: 'mod_quote', employee: 'mod_staff' };
   J.data.forEach(d => { if (at[d.id]) d.module = at[d.id]; });
@@ -123,7 +123,7 @@ const MOD_CASES = [
   ['模組檔對不到 modules，不出頁', d => fs.writeFileSync(archFile(d, 'mod_x'), '{}'), [], 1, '對不到 modules'],
   ['模組沒寫 purpose，不出頁', d => aedit(d, null, J => { delete J.modules[1].purpose; }), [], 1, '沒寫 purpose'],
   ['模組的 kind 寫錯，不出頁', d => aedit(d, null, J => { J.modules[1].kind = 'main'; }), [], 1, '的 kind 寫 main'],
-  ['核心的一塊還沒有負責人、又沒標成 AI 推論的，不出頁', d => aedit(d, null, J => { Object.assign(J.modules[1], { kind: 'core', owner: 'pm' }); }), [], 1, '負責人還沒定'],
+  ['模組還寫著 owner（不再使用），出頁時提醒拿掉', d => aedit(d, null, J => { J.modules[0].owner = 'sales'; }), [], 0, 'owner 不再使用'],
   ['從屬的資料歸到別塊，不出頁', d => aedit(d, 'mod_quote', J => { J.data.find(x => x.id === 'quote_item').module = 'mod_staff'; }), [], 1, '從屬於 quote'],
   ['拆過了再拆，不准', null, ['--split'], 1, '已經拆過了'],
   ['資料多半是別塊的按鈕在改，出頁時提醒', d => { remod(d, 'customer', 'mod_staff'); aedit(d, 'mod_quote', J => { J.pages.find(p => p.id === 'quote_detail').actions.find(a => a.id === 'act_quote_save').makes = ['customer']; }); aedit(d, 'mod_staff', J => { J.data.find(x => x.id === 'customer').life = '業務存報價單時順便建起來，之後在客戶列表維護'; }); }, [], 0, '多半是別塊的按鈕在改：客戶（「報價」的按鈕改它 1 處、這一塊 0 處）'],
@@ -146,14 +146,10 @@ const modChecks = dir => {
   // 網頁：側欄有「模組」那一頁、整體圖在那一頁；資料頁的「關係」一塊一個頁籤，沒有整體
   { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const mv = (h.split('data-view="module"')[1] || '').split('<section')[0], dv = (h.split('data-view="data"')[1] || '').split('<section')[0];
-    if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>負責</th>') || !mv.includes('data-mtab="rel"') || !mv.includes('data-pane="list"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp="all"') || !dv.includes('data-mc="mod_quote"') || !dv.includes('data-mc="mod_staff"')) fail(`網頁：模組頁兩個頁籤（模組表、關係圖）、每塊一張模組卡，資料頁的關係一塊一個頁籤、沒有整體（exit ${r.rc}）`); else ok(); }
+    if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>為什麼存在</th>') || mv.includes('<th>負責</th>') || !mv.includes('data-mtab="rel"') || !mv.includes('data-pane="list"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp="all"') || !dv.includes('data-mc="mod_quote"') || !dv.includes('data-mc="mod_staff"')) fail(`網頁：模組頁兩個頁籤（模組表、關係圖）、每塊一張模組卡，資料頁的關係一塊一個頁籤、沒有整體（exit ${r.rc}）`); else ok(); }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
   { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
-  // 知識庫照模組指人：規定是那一塊的負責人決定
-  { reset(dir); const r = run(dir, '--wiki'), rd = id => { const f = path.join(dir, 'intents', '知識庫', '角色', `${id}.md`); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''; }, sales = rd('sales'), boss = rd('boss');
-    // 業務看不到員工，他那一份只講報價那一塊；老闆兩塊都看得到
-    if (r.rc !== 0 || !sales.includes('報價的規定是業務決定') || sales.includes('員工的規定') || !boss.includes('員工的規定是老闆決定')) fail(`知識庫：分了模組，規定照那一塊的負責人指人、只講看得到的那幾塊（exit ${r.rc}）`); else ok(); }
   reset(dir); };
 
 // ── 跑 ──

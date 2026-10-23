@@ -126,7 +126,7 @@ ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class=
 </template>` : '';
 // 排法跟系統總覽一樣（ST 的順序）：分了模組先一列模組標題，再照資料分段，一段一列標題（資料名、主要資料／被選來用的、幾條）
 const iRows = ST.map((st, i) => { const d = featureData(st), m = MODS.length ? modOf(d) : null;
-  const mr = m && (!i || modOf(featureData(ST[i - 1])) !== m) ? `<tr class="qmod" data-m="${esc(m.id)}"><td colspan="8">${esc(m.name)}${m.owner ? `<small>負責：${esc(ownerName(m))}</small>` : ''}</td></tr>` : '';
+  const mr = m && (!i || modOf(featureData(ST[i - 1])) !== m) ? `<tr class="qmod" data-m="${esc(m.id)}"><td colspan="8">${esc(m.name)}</td></tr>` : '';
   const first = !i || featureData(ST[i - 1]) !== d; let n = 0; if (first) while (ST[i + n] && featureData(ST[i + n]) === d) n++;
   const dr = first ? `<tr class="qdat" data-d="${esc(d.id)}" data-m="${esc(m ? m.id : '')}"><td colspan="8"><a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a><small>${esc(DCLASS_NAME[DCLASS[d.id]] || '從屬')}　${n} 條</small></td></tr>` : '';
   return mr + dr + fnRow(st, first ? n : 0); }).join('\n') + '\n' + orphRow;

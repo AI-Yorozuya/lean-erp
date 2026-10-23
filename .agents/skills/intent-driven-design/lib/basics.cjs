@@ -19,9 +19,7 @@ const CLS_ORD = { main: 0, pick: 1, made: 2, part: 3 };
 const MODS = J.modules || [];
 const modOf = d => { if (!d) return null; if (d.module) return byId(MODS, d.module); const p = (d.refs || []).find(r => r.part); return p ? modOf(dataById(p.to)) : null; };
 const modIdx = d => { const m = modOf(d); return m ? MODS.indexOf(m) : -1; };
-const ownerName = m => m.owner ? (m.owner === 'pm' ? '產品經理' : roleName(m.owner)) : '';
-// 這一塊誰負責，給人讀的：通用的一塊（帳號、基本設定）由產品經理管；核心、支援的還寫 pm 就是還沒定
-const ownerSay = m => m.owner && m.owner !== 'pm' ? ownerName(m) : m.kind === 'generic' ? '產品經理' : '還沒定';
+// 模組不記負責人（2026-10-23 使用者：「大系統也沒意義」）：跟 AI 說話的只有產品經理，AI 有事一律問他；公司裡誰定哪一塊的規則，是他自己去問的事
 const MAIN = J.data.filter(d => !parentOf(d)).sort((a, b) => (modIdx(a) - modIdx(b)) || (CLS_ORD[DCLASS[a.id]] - CLS_ORD[DCLASS[b.id]]));          // 主要資料：側欄一種一項；從屬的（報價單品項）收在母資料底下
 const DATA_ORDER = MAIN.flatMap(d => [d, ...J.data.filter(x => parentOf(x) === d)]);
 const PAGES = J.pages.filter(p => p.kind !== 'widget');
