@@ -146,7 +146,7 @@ const modChecks = dir => {
   // 網頁：側欄有「模組」那一頁、整體圖在那一頁；資料頁的「關係」一塊一個頁籤，沒有整體
   { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const mv = (h.split('data-view="module"')[1] || '').split('<section')[0], dv = (h.split('data-view="data"')[1] || '').split('<section')[0];
-    if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>負責</th>') || dv.includes('data-mp="all"') || !dv.includes('data-mc="mod_quote"') || !dv.includes('data-mc="mod_staff"')) fail(`網頁：模組頁有整體圖和模組表，關係頁一塊一個頁籤、沒有整體（exit ${r.rc}）`); else ok(); }
+    if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>負責</th>') || !mv.includes('data-mtab="rel"') || !mv.includes('data-pane="list"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp="all"') || !dv.includes('data-mc="mod_quote"') || !dv.includes('data-mc="mod_staff"')) fail(`網頁：模組頁兩個頁籤（模組表、關係圖）、每塊一張模組卡，資料頁的關係一塊一個頁籤、沒有整體（exit ${r.rc}）`); else ok(); }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
   { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }

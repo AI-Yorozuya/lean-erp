@@ -258,20 +258,40 @@ function modMap() {
 <div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
 <div class="relpanel" hidden>${info}</div></div>`;
 }
-// 模組頁（2026-10-23 使用者：「要不要乾脆獨立在側欄加模組」）：每個專案預設兩塊（lean-stack 帶的員工、這套系統的業務），所以每個專案都有。
-//   上面是模組圖（誰在用、分幾塊、塊和塊怎麼交接、接了哪些外面的），下面是模組表：圖管全貌，表管總量（圖的紀律：大圖不硬塞、圖表相配）。
+// 模組頁（2026-10-23 使用者：「要不要乾脆獨立在側欄加模組」「模組是不是也該要有 tab，一邊字一邊圖」）：每個專案預設兩塊（lean-stack 帶的員工、這套系統的業務），所以每個專案都有。
+//   跟資料頁同一個樣子：兩個頁籤，模組（表，預設，#/module）／關係（圖，#/module/rel）；兩個都撐滿畫面。
+//   表一塊一列，點一列開它的模組卡（對話框，#/module/<模組 id>）；圖是整體圖（誰在用、分幾塊、塊和塊怎麼交接、接了哪些外面的），雙擊一塊到資料頁看它的資料。
 //   還沒分模組的舊專案，整套算一塊（系統名、拍板的人負責）
 const stsOf0 = m => ST.filter(st => blkOf(st) === m);
-const modRowsHtml = () => BLKS.map(m => { const sts = stsOf0(m), ok = okOf(sts), ds = (m.sys ? MAIN : MAIN.filter(d => modOf(d) === m)), ms = ds.filter(d => ['main', 'made'].includes(DCLASS[d.id]));
-    const inf = INF.filter(r => r.ans && (m.sys || infMod(r) === m)), dec = inf.filter(r => r.state === 'ok').length, opn = OPEN.filter(x => m.sys || openMod(x) === m).length;
-    const outs = HANDOFFS.filter(h => h.from === m), ins = HANDOFFS.filter(h => h.to === m), hs = (xs, k) => [...new Set(xs.map(h => h[k].name))].join('、');
-    const ho = [outs.length ? `交給 ${hs(outs, 'to')}` : '', ins.length ? `接自 ${hs(ins, 'from')}` : ''].filter(Boolean).join('；');
-    return `<tr><td class="key"><a class="lnk" href="#/data/rel/${esc(m.id)}">${esc(m.name)}</a>${MOD_KINDS[m.kind] ? `<small class="dim2">${MOD_KINDS[m.kind]}</small>` : ''}</td><td>${esc(m.sys ? (J.system.purpose || '') : (m.purpose || ''))}</td><td>${esc(m.sys ? ((DECIDER[0] && DECIDER[0].name) || '產品經理') : ownerSay(m))}</td><td>${esc((ms.length ? ms : ds).map(d => d.name).join('、'))}<small class="dim2">共 ${ds.length} 種</small></td><td>${sts.length} 條<small class="dim2">已驗收 ${ok}</small></td><td>${dec} / ${inf.length}${opn ? `<small class="dim2">待決定 ${opn} 題</small>` : ''}</td><td>${ho ? esc(ho) : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
-const moduleView = () => `<section class="view" data-view="module" data-title="模組" hidden>
-<div class="modmap">${modMap()}</div>
-<p class="relleg">實線：一塊的按鈕改到或產生另一塊的資料，線上寫按哪顆；灰虛線框：通用的一塊（帳號、批次任務這類），它牽出去的線是系統的管線；上面一排是誰在用，下面一排是接了哪些外面的。點一塊看它的模組卡，雙擊看它的資料怎麼引用。</p>
-${listCard('<th>模組</th><th>為什麼存在</th><th>負責</th><th>資料</th><th>功能</th><th>人決定的</th><th>交接</th>', modRowsHtml(), 7)}
-</section>`;
+const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(d => modOf(d) === m)), ms = ds.filter(d => ['main', 'made'].includes(DCLASS[d.id]));
+  const inf = INF.filter(r => r.ans && (m.sys || infMod(r) === m)), opn = OPEN.filter(x => m.sys || openMod(x) === m);
+  return { sts, ok: okOf(sts), ds, ms, inf, dec: inf.filter(r => r.state === 'ok').length, opn, outs: HANDOFFS.filter(h => h.from === m), ins: HANDOFFS.filter(h => h.to === m),
+    purpose: m.sys ? (J.system.purpose || '') : (m.purpose || ''), owner: m.sys ? ((DECIDER[0] && DECIDER[0].name) || '產品經理') : ownerSay(m) }; };
+const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), hs = (xs, k) => [...new Set(xs.map(h => h[k].name))].join('、');
+    const ho = [f.outs.length ? `交給 ${hs(f.outs, 'to')}` : '', f.ins.length ? `接自 ${hs(f.ins, 'from')}` : ''].filter(Boolean).join('；');
+    return `<tr class="orow" data-code="${esc(m.id)}"><td class="key">${esc(m.name)}${MOD_KINDS[m.kind] ? `<small class="dim2">${MOD_KINDS[m.kind]}</small>` : ''}</td><td>${esc(f.purpose)}</td><td class="nowrap">${esc(f.owner)}</td><td>${esc((f.ms.length ? f.ms : f.ds).map(d => d.name).join('、'))}<small class="dim2">共 ${f.ds.length} 種</small></td><td class="nowrap">${f.sts.length} 條<small class="dim2">已驗收 ${f.ok}</small></td><td class="nowrap">${f.dec} / ${f.inf.length}${f.opn.length ? `<small class="dim2">待決定 ${f.opn.length} 題</small>` : ''}</td><td>${ho ? esc(ho) : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
+// 模組卡（Bounded Context Canvas 的格，除了為什麼存在、分類、負責，其餘從系統架構算）
+const modDialog = m => { const f = modFacts(m), hli = (h, out) => `<li>${esc(h.p.name)}按「${esc(h.a.label)}」→ ${out ? `${esc(h.to.name)}的` : ''}${esc(h.data.name)}${out ? '' : `<span class="dim2">（${esc(h.from.name)}）</span>`}</li>`;
+  const ids = new Set(f.ds.map(d => d.id)), xr = m.sys ? [] : [...new Map(f.ds.flatMap(d => [...(d.refs || []).filter(r => !r.part).map(r => r.to), ...(d.fields || []).filter(c => c && c.ref).map(c => c.ref)]).map(dataById).filter(t => t && !ids.has(t.id) && modOf(t) && modOf(t) !== m).map(t => [t.id, t])).values()];
+  const st = !m.sys && isMarked(m) ? objChip(m, '', m.id) : '';
+  return `<template id="dlg-${esc(m.id)}" data-head="模組：${esc(m.name)}（${esc(m.id)}）">
+<h2 class="ds">${esc(m.name)}</h2>
+<dl class="dmeta">${st ? `<dt>狀態</dt><dd>${st}</dd>` : ''}${f.purpose ? `<dt>為什麼存在</dt><dd>${esc(f.purpose)}</dd>` : ''}${MOD_KINDS[m.kind] ? `<dt>分類</dt><dd>${MOD_KINDS[m.kind]}</dd>` : ''}<dt>負責</dt><dd>${esc(f.owner)}</dd>${!m.sys ? `<dt>檔</dt><dd><code>${esc(archWhere(m.id))}</code></dd>` : ''}</dl>
+${dSec('資料', `<ul class="dlist">${f.ds.map(d => `<li><a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a><span class="dim2">${esc(DCLASS_NAME[DCLASS[d.id]] || '')}</span></li>`).join('')}</ul><p class="dim"><a class="lnk" href="#/data/rel/${esc(m.id)}">看這一塊的資料關係</a></p>`)}
+${dSec('功能', f.sts.length ? `<ul class="dlist">${f.sts.map(s => `<li><a class="lnk" href="#/infer/${esc(s.id)}">${esc(featureShort(s))}</a><span class="dim2">${esc(fnStage(s))}</span></li>`).join('')}</ul>` : '')}
+${dSec('交給別塊', f.outs.length ? `<ul class="dlist">${f.outs.map(h => hli(h, true)).join('')}</ul>` : '')}
+${dSec('別塊交進來', f.ins.length ? `<ul class="dlist">${f.ins.map(h => hli(h, false)).join('')}</ul>` : '')}
+${dSec('引用別塊的資料', xr.length ? `<ul class="dlist">${xr.map(d => `<li><a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a><span class="dim2">${esc(modOf(d).name)}</span></li>`).join('')}</ul>` : '')}
+${dSec('決定到哪', `<p>人決定的 ${f.dec} / ${f.inf.length} 項${f.opn.length ? `，待決定 ${f.opn.length} 題` : ''}。<a class="lnk" href="#/mod">到決策頁</a></p>`)}
+<div class="dft"><code>${esc(m.id)}</code></div>
+</template>`; };
+const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>
+<div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="list">模組</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
+${listCard('<th>模組</th><th>為什麼存在</th><th>負責</th><th>資料</th><th>功能</th><th>人決定的</th><th>交接</th>', modRowsHtml(), 7).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}
+<div class="relbox" data-pane="rel" hidden><p class="relleg">實線：一塊的按鈕改到或產生另一塊的資料，線上寫按哪顆；灰虛線框：通用的一塊（帳號、批次任務這類），它牽出去的線是系統的管線；上面一排是誰在用，下面一排是接了哪些外面的。點一塊看它的模組卡，雙擊看它的資料怎麼引用。</p>
+${modMap()}</div>
+</section>
+${BLKS.map(modDialog).join('\n')}`;
 // 關係頁：只回答「新需求會動到哪種資料」。分了模組一塊一個頁籤；整體圖在模組頁
 const relPane = () => `<div class="relbox" data-pane="rel" hidden>${MODS.length ? `<div class="mchips">${MODS.map(m => `<a href="#/data/rel/${esc(m.id)}" data-mc="${esc(m.id)}">${esc(m.name)}</a>`).join('')}</div>` : ''}
 ${MODS.length ? MODS.map(m => relMapAll(J.data.filter(d => modOf(d) === m)).replace('<div class="relwrap">', `<div class="relwrap" data-mp="${esc(m.id)}" hidden>`)).join('\n') : relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-mp="sys" hidden>')}</div>`;

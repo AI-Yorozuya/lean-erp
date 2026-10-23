@@ -20,6 +20,8 @@
     ptitle.textContent=v.dataset.title||'';
     views.forEach(x=>x.hidden=x!==v);
     if(v.dataset.view==='data'){ const k=relHash?'rel':termHash?'term':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-dtab]').forEach(b=>b.classList.toggle('on',b.dataset.dtab===k)); if(relMod){ v.querySelectorAll('.relbox>.relwrap').forEach(w=>w.hidden=w.dataset.mp!==relMod); v.querySelectorAll('[data-mc]').forEach(a=>a.classList.toggle('on',a.dataset.mc===relMod)); } }
+    // 模組頁：模組（表，#/module）／關係（圖，#/module/rel）；#/module/<模組 id> 開那一塊的模組卡
+    if(v.dataset.view==='module'){ const k=p[1]==='rel'?'rel':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-mtab]').forEach(b=>b.classList.toggle('on',b.dataset.mtab===k)); if(k==='rel') p[1]=''; }
     if(v.dataset.view==='infer'){ if(window.inferRoute) window.inferRoute(p[1],p[2]); } else if(window.openByCode) window.openByCode(p[1],p[2]);
     navs.forEach(a=>a.classList.toggle('on',a.dataset.nav===v.dataset.view));
     document.querySelectorAll('nav .navg').forEach(g=>{const on=!!g.querySelector('a.on'); g.classList.toggle('has-on',on); if(on) g.classList.add('open');});
@@ -31,7 +33,7 @@
   document.querySelectorAll('.relwrap').forEach(wrap=>{
     const svg=wrap.querySelector('svg.relsvg'); const W=+svg.dataset.w, H=+svg.dataset.h; let vb=null;
     const set=()=>svg.setAttribute('viewBox',vb.join(' '));
-    const fit=()=>{const r=svg.getBoundingClientRect(); if(!r.width) return false; const pad=30, side=wrap.dataset.mp==='all'?0:330, aw=Math.max(200,r.width-side), s=Math.max((W+pad*2)/aw,(H+pad*2)/r.height,0.6); vb=[-pad,-pad,r.width*s,r.height*s]; set(); return true;};
+    const fit=()=>{const r=svg.getBoundingClientRect(); if(!r.width) return false; const pad=30, side=wrap.dataset.mp==='all'?0:330, aw=Math.max(200,r.width-side), s=Math.max((W+pad*2)/aw,(H+pad*2)/r.height,0.6), ox=Math.max(pad,(aw*s-W)/2); vb=[-ox,-pad,r.width*s,r.height*s]; set(); return true;};   // 圖比畫面小就在左邊那一塊（右邊留給說明欄）置中
     const zoomAt=(k,cx,cy)=>{const r=svg.getBoundingClientRect(); const px=vb[0]+(cx-r.left)/r.width*vb[2], py=vb[1]+(cy-r.top)/r.height*vb[3]; vb=[px-(px-vb[0])*k,py-(py-vb[1])*k,vb[2]*k,vb[3]*k]; set();};
     svg.addEventListener('wheel',e=>{e.preventDefault(); if(!vb&&!fit())return; zoomAt(e.deltaY>0?1.12:1/1.12,e.clientX,e.clientY);},{passive:false});
     let drag=null, moved=false;
@@ -55,7 +57,8 @@
     relInits.push(()=>{ if(!wrap.classList.contains('dim') && !vb) requestAnimationFrame(fit); });
   });
   window.relFit=()=>relInits.forEach(f=>f());
-  { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); if((v.dataset.view==='data'&&!v.querySelector('[data-pane="rel"]').hidden)||v.dataset.view==='module') window.relFit();}; }
+  { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); if((v.dataset.view==='data'&&!v.querySelector('[data-pane="rel"]').hidden)||(v.dataset.view==='module'&&!v.querySelector('[data-pane="rel"]').hidden)) window.relFit();}; }
+  document.querySelectorAll('[data-mtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.mtab==='rel'?'#/module/rel':'#/module'; }));
   document.querySelectorAll('[data-dtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.dtab==='rel'?'#/data/rel':b.dataset.dtab==='term'?'#/data/term':'#/data'; }));
   const setThh=()=>document.querySelectorAll('.view:not([hidden]) .tbl').forEach(t=>{const th=t.querySelector('th'); if(th&&th.offsetHeight)t.style.setProperty('--thh',th.offsetHeight+'px');});
   { const r2=route; route=function(){r2(); requestAnimationFrame(setThh);}; }
