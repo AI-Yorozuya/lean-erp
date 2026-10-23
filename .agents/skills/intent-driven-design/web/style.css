@@ -300,3 +300,4 @@ td.gc small{display:block;margin-top:2px;font-size:12px;color:var(--muted-foregr
 td.gc{min-width:92px}col.c-pdat{width:240px}col.c-ppg{width:150px}col.c-pact{width:130px}table.perm td.gc small.mhr{display:block;margin-top:6px;font-weight:400;white-space:normal}
 table.perm td.gc small.mhr a{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .dcard .ftool{display:flex;align-items:center;gap:8px;padding-top:12px}.dcard .ftool>.fright{margin-left:auto}
+table th.c-stc,table td.c-stc{text-align:center}

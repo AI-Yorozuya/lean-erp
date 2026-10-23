@@ -61,10 +61,10 @@ const srcChip = '<span class="qst st-ok">' + STATE.ok + '</span>';
 const testTd = r => `<td class="nowrap">${r && r.guard ? `<code>${esc(r.guard)}</code>` : r && !r.num && !OBJ_KINDS.includes(r.kind) ? '<span class="none">還沒有</span>' : ''}</td>`;
 // g：分組那一欄（資料、頁面頁籤的資料名、頁名），每一列都寫，不用縮排的子列（2026-10-23 使用者定）
 const gTd = g => g === undefined ? '' : `<td class="key">${g}</td>`;
-const infRow = (r, text, tc, g) => `<tr data-open="${esc(r.code)}" data-code="${esc(r.code)}" data-say="${esc(r.text)}">${gTd(g)}<td><span class="qst st-${r.state}">${STATE[r.state]}</span></td><td>${text}</td>${tc ? testTd(r) : ''}<td class="c-ops">${r.ans ? askRow(r) : ''}</td></tr>`;
-const srcRow = (text, say, g, tc) => `<tr data-say="${esc(say || '')}">${gTd(g)}<td>${srcChip}</td><td>${text}</td>${tc ? '<td></td>' : ''}<td class="c-ops"></td></tr>`;
+const infRow = (r, text, tc, g) => `<tr data-open="${esc(r.code)}" data-code="${esc(r.code)}" data-say="${esc(r.text)}">${gTd(g)}<td class="c-stc"><span class="qst st-${r.state}">${STATE[r.state]}</span></td><td>${text}</td>${tc ? testTd(r) : ''}<td class="c-ops">${r.ans ? askRow(r) : ''}</td></tr>`;
+const srcRow = (text, say, g, tc) => `<tr data-say="${esc(say || '')}">${gTd(g)}<td class="c-stc">${srcChip}</td><td>${text}</td>${tc ? '<td></td>' : ''}<td class="c-ops"></td></tr>`;
 const TEST_TABS = ['業務邏輯', '權限', '工程做法'], GRP_TABS = { '資料': '資料', '頁面': '頁面', '權限': '資料' };
-const specTbl = (rows, tc, gh) => `<table class="dtbl"><colgroup>${gh ? '<col class="c-fgrp">' : ''}<col class="c-st"><col>${tc ? '<col class="c-test">' : ''}<col class="c-ans2"></colgroup><thead><tr>${gh ? `<th>${gh}</th>` : ''}<th>狀態</th><th>內容</th>${tc ? '<th>測試</th>' : ''}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+const specTbl = (rows, tc, gh) => `<table class="dtbl"><colgroup>${gh ? '<col class="c-fgrp">' : ''}<col class="c-st"><col>${tc ? '<col class="c-test">' : ''}<col class="c-ans2"></colgroup><thead><tr>${gh ? `<th>${gh}</th>` : ''}<th class="c-stc">狀態</th><th>內容</th>${tc ? '<th>測試</th>' : ''}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 // 功能對話框的頁籤：資料、頁面、業務邏輯、工程做法、權限、驗收案例，頁籤之間不另標「規格」（2026-10-23 使用者定）；數字是那一頁 AI 要問你幾件（資料、欄位、頁不單獨答，不算）。數值放在業務邏輯
 const fnTabItems = (st, own) => ({ '頁面': INF.filter(r => r.st === st && r.kind === '頁面動作'), '業務邏輯': [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean), '工程做法': INF.filter(r => r.st === st && r.kind === '工程做法'), '權限': INF.filter(r => r.kind === '權限' && r.st === st) });
 // 這一頁的事問誰：頁面動作問做這個功能的人（功能的 role）；業務邏輯問做這件事的人，最後拍板的人定；權限問拍板的人；數值問寫了 ask 的人；工程做法是 AI 定的
@@ -87,13 +87,14 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   const sc = scopeOf(J, st), fields = INF.filter(r => r.kind === '欄位' && r.st === st), dset = new Set([...DATA_ORDER.filter(d => sc.base.has(d.id)), ...fields.map(r => r.d)]);
   const datas = DATA_ORDER.filter(d => dset.has(d)).flatMap(d => { const r = infOf('資料', d.id), g = `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`;
     return [r ? infRow(r, '要有這種資料', false, g) : srcRow('要有這種資料', `「${d.name}」這種資料`, g), ...fields.filter(x => x.d === d).sort(byState).map(x => infRow(x, esc(x.text), false, g))]; });
-  // 頁面：這條功能用到的每一頁一列（誰看得到），接著是這條功能在那一頁的按鈕（帶 turns 或 makes 的：按了狀態怎麼轉、產生什麼）；頁名自己一欄，每一列都寫
+  // 頁面：這條功能在哪裡做。每一頁一列（要有這一頁；對話框寫從哪一頁打開），接著是這條功能在那一頁的按鈕（帶 turns 或 makes 的：按了狀態怎麼轉、產生什麼，誰能按）；頁名自己一欄，每一列都寫。
+  // 誰看得到一頁不寫在這裡：那是頁自己的事，在頁面頁、權限頁；對話框沒有自己的看得到，跟著打開它的頁（2026-10-23 使用者問「品項對話框為何需要權限」）
   const pages = featurePages(st).flatMap(p => { const r = infOf('頁', p.id), roles = rs => rs.map(roleName).join('、'), pr = p.roles || dataRoles(dataById(p.data));
-    const g = `<a class="lnk" href="#/page/${esc(p.id)}">${esc(p.name)}</a>`, txt = `${esc(roles(pr))}看得到`;
+    const g = `<a class="lnk" href="#/page/${esc(p.id)}">${esc(p.name)}</a>`, from = p.kind === 'widget' ? (p.used_by || []).map(u => (pageById(u) || {}).name || u) : [], txt = from.length ? `從${esc(from.join('、'))}打開` : p.kind === 'widget' ? '要有這個對話框' : '要有這一頁';
     const acts = actsOf(p).filter(a => a.id && a.feature === st.id).map(a => ({ a, r: infOf('頁面動作', a.id) })).sort((x, y) => STATE_ORD[x.r ? x.r.state : 'ok'] - STATE_ORD[y.r ? y.r.state : 'ok']).map(({ a, r: ar }) => { const t = `${ar ? esc(ar.text) : esc(a.label)}（${esc(roles(a.roles || pr))}能按${a.opens ? `，開${esc((pageById(a.opens) || {}).name || a.opens)}` : ''}）`; return ar ? infRow(ar, t, false, g) : srcRow(t, a.label, g); });
-    return [r ? infRow(r, txt, false, g) : srcRow(txt, `「${p.name}」這一頁`, g), ...acts]; });
+    return [r ? infRow(r, txt, false, g) : srcRow(txt, `「${p.name}」${p.kind === 'widget' ? '這個對話框' : '這一頁'}`, g), ...acts]; });
   const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`, true));
-  const ownRow = own ? `<tr data-code="${esc(own.code)}" data-say="要有這個功能"><td><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能${own.why ? `：${esc(own.why)}` : ''}</td>${testTd(null)}<td class="c-ops">${askRow(own)}</td></tr>` : '';
+  const ownRow = own ? `<tr data-code="${esc(own.code)}" data-say="要有這個功能"><td class="c-stc"><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能${own.why ? `：${esc(own.why)}` : ''}</td>${testTd(null)}<td class="c-ops">${askRow(own)}</td></tr>` : '';
   const bizItems = [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean).sort(byState);
   const biz = bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}`, true)), eng = ruleRows('工程做法');
   // 權限：這條功能用到的每種資料一列（誰能用），接著是只給某些角色看的欄位、管這種資料的權限規則（不管掛在哪條功能）。頁、按鈕誰能看能按在頁面頁籤
@@ -118,7 +119,7 @@ const ORPH = INF.filter(r => !r.st);
 const orphState = ORPH.some(r => r.state === 'ask') ? 'ask' : 'ok';
 const orphRow = ORPH.length ? `<tr class="qi st-${orphState}" data-d="_sys" data-m="_" data-code="_sys" data-head="整套系統（_sys）" data-q="${esc(['整套系統', ...ORPH.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">${modCell(null)}${gc('_|_sys', '')}<td class="c-no">—</td><td class="c-fn2"><b>整套系統</b></td><td class="c-role"><span class="none">—</span></td><td class="c-say"><span class="qt">不屬於哪一個功能的原則和工程決定</span></td><td class="c-pg"><span class="none">—</span></td><td class="c-stage"><span class="none">—</span></td>${['ask', 'ok'].map(k => { const n = ORPH.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>` : '';
 const orphDialog = ORPH.length ? `<template id="dlg-_sys" data-head="整套系統（_sys）"><h2 class="ds">整套系統</h2>
-${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-kind"><col><col class="c-ans2"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>種類</th><th>內容</th><th></th></tr></thead><tbody>${ORPH.slice().sort((a, b) => Number(a.no) - Number(b.no)).map(x => `<tr data-open="${esc(x.code)}" data-code="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td class="c-kind">${x.kind}</td><td>${esc(x.text)}</td><td class="c-ops">${askRow(x)}</td></tr>`).join('')}</tbody></table>`)}
+${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-kind"><col><col class="c-ans2"></colgroup><thead><tr><th>編號</th><th class="c-stc">狀態</th><th>種類</th><th>內容</th><th></th></tr></thead><tbody>${ORPH.slice().sort((a, b) => Number(a.no) - Number(b.no)).map(x => `<tr data-open="${esc(x.code)}" data-code="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td class="c-stc"><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td class="c-kind">${x.kind}</td><td>${esc(x.text)}</td><td class="c-ops">${askRow(x)}</td></tr>`).join('')}</tbody></table>`)}
 </template>` : '';
 // 排法跟系統總覽一樣（ST 的順序：模組、資料）；模組、資料各是一欄，每一列都寫（不用分段列）
 const iRows = ST.map(st => fnRow(st)).join('\n') + '\n' + orphRow;
