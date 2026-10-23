@@ -132,3 +132,11 @@ const pageWhat = p => { const dn = (dataById(p.data) || {}).name || '';
 const pageSay = p => { const btns = (p.actions || []).filter(a => typeof a === 'object' && a.label).map(a => `「${a.label}」`); return `〈${p.name}〉${pageWhat(p)}${btns.length ? `，按鈕${btns.join('')}` : ''}`; };
 const dataWhat = d => { const fs_ = (d.fields || []).map(cell).filter(f => f.text); return d.life || `${({ main: '主要資料', made: '過程中產生的資料', pick: '被選來用的資料' })[DCLASS[d.id]] || '從屬的資料'}；欄位：${fs_.slice(0, 6).map(f => f.text).join('、')}${fs_.length > 6 ? '…' : ''}`; };
 const dataSay = d => `〈${d.name}〉${dataWhat(d)}`;
+
+// 單純的按鈕（沒有 turns、makes、opens）按了會怎樣：儲存、刪除、修改、文件、匯入、新增照動詞說；都不是的說不出來，出頁時提醒補 turns、makes 或 opens（2026-10-24 使用者退只寫「按「刪除」」的列）
+const PLAIN_ACT = [[/^(儲存|存檔|確定)$|^確認(編輯|修改|新增|儲存)?$/, d => `存這筆${d}`], [/刪除|刪掉|移除/, d => `刪掉這筆${d}`], [/^(修改|編輯)$|^更新/, d => `改這筆${d}`], [DOC_VERB, () => '產生文件'], [/^匯入/, d => `匯入一批${d}`], [/^(新增|建立|開立|開單|新建)/, d => `新增一筆${d}`]];
+const plainActSay = (p, a) => { const dn = (dataById(p.data) || {}).name || ''; const hit = PLAIN_ACT.find(([re]) => re.test(a.label)); return hit ? hit[1](dn) : null; };
+const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {}).name || a.opens}〉` : '', plain = !((a.turns || []).length || (a.makes || []).length);
+  return `按「${a.label}」：${op || (plain ? (plainActSay(p, a) || '按了會怎樣沒寫（turns、makes、opens）') : '')}`; };
+{ const unknown = J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.label && !a.opens && !((a.turns || []).length || (a.makes || []).length) && !plainActSay(p, a)).map(a => `〈${p.name}〉「${a.label}」`));
+  if (unknown.length) LATE_NOTES.push(`提醒：${unknown.length} 顆按鈕沒寫按了會怎樣（${unknown.slice(0, 6).join('、')}${unknown.length > 6 ? `…等 ${unknown.length} 顆` : ''}）：轉狀態寫 turns、產生資料寫 makes、開對話框寫 opens；儲存、刪除、修改、匯出、匯入、新增這幾個字產生器自己看得懂`); }

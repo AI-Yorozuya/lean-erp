@@ -104,7 +104,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   // 動作：這條功能落在頁上的每一顆按鈕，按了會怎樣（狀態怎麼轉、產生什麼、開哪個對話框）。帶 turns、makes 的是一項推論，有自己的狀態；單純的儲存、刪除跟著功能本身
   const fk = own ? own.state : 'ok', opensOf = a => a.opens ? `開〈${esc((pageById(a.opens) || {}).name || a.opens)}〉` : '';
   const acts = ownActs(st).map(({ p, a }) => ({ p, a, r: a.id ? infOf('動作', a.id) : null })).sort((x, y) => (featurePages(st).indexOf(x.p) - featurePages(st).indexOf(y.p)) || (STATE_ORD[x.r ? x.r.state : fk] - STATE_ORD[y.r ? y.r.state : fk]))
-    .map(({ p, a, r: ar }) => { const op = opensOf(a), t = ar ? `${esc(ar.text)}${op ? `；${op}` : ''}` : `按「${esc(a.label)}」${op ? `：${op}` : ''}`; return ar ? infRow(ar, t, false, pgLink(p)) : srcRow(t, `按「${a.label}」`, pgLink(p), false, fk); });
+    .map(({ p, a, r: ar }) => { const op = opensOf(a), t = ar ? `${esc(ar.text)}${op ? `；${op}` : ''}` : esc(actSay(p, a)); return ar ? infRow(ar, t, false, pgLink(p)) : srcRow(t, `按「${a.label}」`, pgLink(p), false, fk); });
   const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`, true));
   const ownRow = own ? `<tr data-code="${esc(own.code)}" data-say="要有這個功能"><td class="c-stc"><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能：${own.why ? esc(own.why) : hasBasis(st) ? `根據「${esc([].concat(st.basis).join('；'))}」` : st.said ? `人說「${esc(st.said)}」` : own.state === 'ask' ? 'AI 推論的，理由沒寫（reason）' : '人講的那一句沒寫（said）'}</td>${testTd(null)}<td class="c-ops">${askRow(own)}</td></tr>` : '';
   const bizItems = [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean).sort(byState);

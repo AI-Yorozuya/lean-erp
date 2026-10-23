@@ -27,6 +27,7 @@ const run = (dir, ...args) => { const r = spawnSync('node', [GEN, 'intents/', ..
 const jedit = (dir, fn) => { const f = path.join(dir, 'intents', '系統架構.json'), J = JSON.parse(fs.readFileSync(f, 'utf8')); fn(J); fs.writeFileSync(f, JSON.stringify(J, null, 2)); };
 const fedit = (dir, rel, fn) => { const f = path.join(dir, rel); fs.writeFileSync(f, fn(fs.readFileSync(f, 'utf8'))); };
 
+// 句型盤點（不是自動判的，人看）：node test/templates.cjs build.cjs <intents/> <html>
 // ── 一、快照 ──
 // 系統架構合起來讀（分了模組是 系統架構.json 加 系統架構/*.json）
 const archRead = dir => { const J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8')), ad = path.join(dir, 'intents', '系統架構');
@@ -106,6 +107,10 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   const bad = [...h.matchAll(/<td[^>]*>\s*(要有這一頁|要有這種資料|要有這個對話框|要有這個功能|這一頁|這種資料)\s*<\/td>/g)].map(m => m[1]);
   if (bad.length) fail(`網頁有只是佔位句的格子：${[...new Set(bad)].join('、')}`); else ok();
   if (/要有「[^」]+」這一頁|要管「[^」]+」這種資料/.test(h)) fail('項目對話框、複製文字還有「要有「X」這一頁」「要管「X」這種資料」'); else ok();
+  const bare = [...h.matchAll(/<td>(按「[^」]+」)<\/td>/g)].map(m => m[1]); if (bare.length) fail(`動作列只寫了按鈕名、沒寫按了會怎樣：${[...new Set(bare)].slice(0, 5).join('、')}`); else ok();
+  if (!/按「刪除」：刪掉這筆報價單/.test(h)) fail('單純的刪除鈕要寫「刪掉這筆報價單」'); else ok();
+  reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); J.pages.find(p => p.id === 'quote_detail').actions.push({ label: '蓋章', feature: 'feature_quote' }); }); const r3 = run(dir);
+  if (!/提醒：1 顆按鈕沒寫按了會怎樣（〈報價單詳細〉「蓋章」/.test(r3.out)) fail(`動詞不認得的單純按鈕要提醒：${r3.out.split('\n').filter(l => l.includes('按鈕')).join(' / ').slice(0, 200)}`); else ok();
   const dup = [...h.matchAll(/<tr[^>]*>\s*<td[^>]*><a class="lnk"[^>]*>([^<]+)<\/a><\/td><td class="c-stc">[\s\S]*?<\/td><td>([^<]*)<\/td>/g)].filter(m => m[2].trim() === m[1].trim()).map(m => m[1]);
   if (dup.length) fail(`功能對話框的內容欄只重複了名字：${dup.slice(0, 5).join('、')}`); else ok();
   if (!/的狀態：按「成交」從已送出進來，之後不能改、不能刪/.test(h)) fail('詞彙表的狀態要寫按哪顆進來、之後鎖什麼'); else ok();
