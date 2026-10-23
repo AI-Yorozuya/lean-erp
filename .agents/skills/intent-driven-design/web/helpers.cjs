@@ -7,8 +7,8 @@ const cjkW = (s, px) => { let w = 0; for (const ch of String(s)) w += /[⺀-﫿�
 const KIND = { list: '列表頁', detail: '詳細頁', widget: '對話框', report: '報表頁' };
 const pagesOfData = d => J.pages.filter(p => p.data === d.id);
 const prinOfData = d => J.principles.filter(p => p.data === d.id);
-// 表不用分段列（2026-10-23 使用者：「用欄位把同樣模組收一起就好，不要真的有 group row」）：模組、資料、功能這些分組各是一欄，
-//   照順序排好，同一組只有第一列顯示（瀏覽器端照看得到的列重算，篩選之後也對），不合併儲存格。key 要帶上層的 key，換了上層就重新顯示
+// 表不用分段列（2026-10-23 使用者：「用欄位把同樣模組收一起就好，不要真的有 group row」「模組之類的還是每一 row 都出現好了」）：
+//   模組、資料、功能這些分組各是一欄，照順序排好、每一列都寫，不合併儲存格。data-gk 留著當這一組的鍵
 const gc = (key, html) => `<td class="gc" data-gk="${esc(key)}"><span>${html}</span></td>`;
 const modCell = m => MODS.length ? gc(m ? m.id : '_', m ? esc(m.name) : '整套系統') : '';
 const modTh = () => MODS.length ? '<th>模組</th>' : '', modCol = () => MODS.length ? '<col class="c-mod">' : '';

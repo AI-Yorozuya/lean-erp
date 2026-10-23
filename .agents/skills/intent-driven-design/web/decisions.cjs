@@ -5,10 +5,10 @@ const DDEF = OPEN.length ? 0 : 1;
 const dSeg = () => `<div class="fseg" role="group" aria-label="看哪一種">${[['待決定', OPEN.length], ['AI 推論的', AINF.length]].map(([t, n], i) => `<button type="button" class="${i === DDEF ? 'on' : ''}" data-dsec="${i}">${t} ${n}</button>`).join('')}</div>`;
 // 問誰：每一題照它的 ask，沒寫就是拍板的人；全部一樣就不列這一欄（一整欄同一個名字沒有資訊）
 const OPEN_ASK_VARIES = new Set(OPEN.map(x => openAsk(x))).size > 1;
-const openCard = tabCard({ id: 'open', bare: true, h3: `待決定<small>${OPEN.length} 題</small>`, groups: modGroups(OPEN, openMod), right: dSeg(),
+const openCard = tabCard({ id: 'open', bare: true, h3: '待決定', groups: modGroups(OPEN, openMod), right: dSeg(),
   cols: ['c-no', '', ...(OPEN_ASK_VARIES ? ['c-ask'] : []), 'c-ocp'], head: ['#', '問題', ...(OPEN_ASK_VARIES ? ['問誰'] : []), ''],
   row: (x, n, mid) => { const abs = (x.about || []).map(aboutOf).filter(Boolean);
-    return `<tr class="oq orow" data-m="${mid}" data-code="q${n}"><td class="dim2">${n}</td><td>${esc(x.text)}${x.for ? `<small class="ofor">${esc(x.for)}</small>` : ''}</td>${OPEN_ASK_VARIES ? `<td>${esc(whoName(openAsk(x)))}</td>` : ''}<td class="c-ops"><button type="button" class="ib" data-copy="${esc(openCopy(x, abs))}">複製問 AI</button></td></tr>`; },
+    return `<tr class="oq orow" data-m="${mid}" data-code="q${n}"><td>${n}</td><td>${esc(x.text)}</td>${OPEN_ASK_VARIES ? `<td>${esc(whoName(openAsk(x)))}</td>` : ''}<td class="c-ops"><button type="button" class="ib" data-copy="${esc(openCopy(x, abs))}">複製問 AI</button></td></tr>`; },
   empty: '都決定了' });
 // 一題的對話框：問題、問誰、答了會決定什麼、關於（點了在上面再彈一層那一條）
 const openDlgs = () => OPEN.map(x => { const n = openNo.get(x), abs = (x.about || []).map(id => ({ id, a: aboutOf(id) })).filter(o => o.a), m = openMod(x);

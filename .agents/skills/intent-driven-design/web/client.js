@@ -72,15 +72,11 @@
     bw.addEventListener('scroll',()=>{hw.scrollLeft=bw.scrollLeft;}); tbh(w); };
   const tbh=w=>{ const h=w.querySelector('.thw'), b=w.querySelector('.tbw'); if(h&&b) w.style.setProperty('--tbh',(h.offsetHeight+b.firstElementChild.offsetHeight+2)+'px'); };
   window.ovSplit=splitHead;
-  // 分組的欄（模組、資料、功能）：同一組只有第一個看得到的列顯示，換了一組那一列上緣加一條線（不合併儲存格，篩選之後重算）
-  const regroup=t=>{ let prev=null; [...t.querySelectorAll('tr')].filter(tr=>tr.querySelector('td.gc')).forEach(tr=>{ if(tr.hidden||tr.classList.contains('fo')) return; const ks=[...tr.querySelectorAll('td.gc')].map(c=>c.dataset.gk); let same=!!prev; tr.querySelectorAll('td.gc').forEach((c,i)=>{ same=same&&prev[i]===ks[i]; c.classList.toggle('gsame',same); }); tr.classList.toggle('gtop',!!prev&&prev[0]!==ks[0]); prev=ks; }); };
-  window.regroupAll=()=>document.querySelectorAll('table').forEach(regroup);
-  // 下拉篩選（決策頁、版本頁）：每個下拉的 data-key 對到列上的 data-*（m 模組、d 資料、f 功能、k 種類）；不合的列標 fo 藏起來，再重算分組
+  // 下拉篩選（決策頁、版本頁）：每個下拉的 data-key 對到列上的 data-*（m 模組、d 資料、f 功能、k 種類）；不合的列標 fo 藏起來
   document.querySelectorAll('.ftool').forEach(function(tool){ const pane=tool.closest('.dpane')||tool.closest('.ocard')||tool.parentElement, sels={}; const rows=function(){ return [...pane.querySelectorAll('tbody tr')].filter(function(tr){ return tr.querySelector('td'); }); };
-    function filter(){ let n=0; rows().forEach(function(tr){ const ok=Object.keys(sels).every(function(k){ return !sels[k]||tr.dataset[k]===sels[k]; }); tr.classList.toggle('fo',!ok); if(ok&&!tr.hidden) n++; }); pane.querySelectorAll('table').forEach(regroup); const e=pane.querySelector('.dempty'); if(e) e.hidden=!!n; const w=pane.querySelector('.ovscroll.split'); if(w) tbh(w); }
+    function filter(){ let n=0; rows().forEach(function(tr){ const ok=Object.keys(sels).every(function(k){ return !sels[k]||tr.dataset[k]===sels[k]; }); tr.classList.toggle('fo',!ok); if(ok&&!tr.hidden) n++; }); const e=pane.querySelector('.dempty'); if(e) e.hidden=!!n; const w=pane.querySelector('.ovscroll.split'); if(w) tbh(w); }
     tool.querySelectorAll('.sel').forEach(function(s){ const key=s.dataset.key; sels[key]=''; const btn=s.querySelector('.selbtn'), menu=s.querySelector('.menu'), txt=s.querySelector('.seltxt'); btn.addEventListener('click',function(e){ e.stopPropagation(); const open=!menu.hidden; document.querySelectorAll('.sel .menu').forEach(function(m){ m.hidden=true; }); menu.hidden=open; }); menu.querySelectorAll('a').forEach(function(a){ a.addEventListener('click',function(e){ e.stopPropagation(); sels[key]=a.dataset.v; menu.querySelectorAll('a').forEach(function(x){ x.classList.toggle('on',x===a); }); txt.textContent=a.textContent; menu.hidden=true; filter(); }); }); });
     document.addEventListener('click',function(){ tool.querySelectorAll('.sel .menu').forEach(function(m){ m.hidden=true; }); }); });
-  window.regroupAll();
   // 換頁時直接拆看得到的表；之後才出現的（頁籤切過去）等它有寬度再拆
   { const r3=route; route=function(){r3(); document.querySelectorAll('.view:not([hidden]) .qtw, .view.fill:not([hidden])>.tbl, .view:not([hidden]) .ovscroll').forEach(splitHead);}; }
   { const ro=new ResizeObserver(es=>es.forEach(e=>{ if(e.contentRect.width) splitHead(e.target); })); document.querySelectorAll('.qtw, .view.fill>.tbl, .ovscroll').forEach(w=>ro.observe(w)); }
@@ -110,10 +106,10 @@
     try{ localStorage.removeItem(KEY); }catch(e){}   // 以前的「你的回答」不用了
     function mark(){}
     // 表上永遠是全部功能，照裡面沒確定的項數排；只有搜尋（功能和它底下的東西都搜）
-    // 下拉（模組、資料、誰、驗收）跟搜尋一起過濾；模組、資料兩欄同一組只顯示第一列（regroup）
+    // 下拉（模組、資料、誰、驗收）跟搜尋一起過濾
     const sels={}; qcard.querySelectorAll('.sel').forEach(s=>{ sels[s.id]=''; const btn=s.querySelector('.selbtn'), menu=s.querySelector('.menu'), txt=s.querySelector('.seltxt'); btn.addEventListener('click',e=>{ e.stopPropagation(); const open=!menu.hidden; qcard.querySelectorAll('.sel .menu').forEach(m=>m.hidden=true); menu.hidden=open; }); menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{ e.stopPropagation(); sels[s.id]=a.dataset.v; menu.querySelectorAll('a').forEach(x=>x.classList.toggle('on',x===a)); txt.textContent=a.textContent; menu.hidden=true; filter(); })); });
     document.addEventListener('click',()=>qcard.querySelectorAll('.sel .menu').forEach(m=>m.hidden=true));
-    function filter(){ const q=(search.value||'').trim().toLowerCase(), fm=sels['q-mod']||'', fd=sels['q-data']||'', fr=sels['q-role']||'', fs=sels['q-stage']||''; let n=0; rows.forEach(tr=>{ const ok=(!q||tr.dataset.q.indexOf(q)>=0)&&(!fm||tr.dataset.m===fm)&&(!fd||tr.dataset.d===fd)&&(!fr||tr.dataset.role===fr)&&(!fs||tr.dataset.stage===fs); tr.hidden=!ok; if(ok)n++; }); qempty.hidden=!!n; window.regroupAll(); }
+    function filter(){ const q=(search.value||'').trim().toLowerCase(), fm=sels['q-mod']||'', fd=sels['q-data']||'', fr=sels['q-role']||'', fs=sels['q-stage']||''; let n=0; rows.forEach(tr=>{ const ok=(!q||tr.dataset.q.indexOf(q)>=0)&&(!fm||tr.dataset.m===fm)&&(!fd||tr.dataset.d===fd)&&(!fr||tr.dataset.role===fr)&&(!fs||tr.dataset.stage===fs); tr.hidden=!ok; if(ok)n++; }); qempty.hidden=!!n; }
     search.addEventListener('input',filter);
     // 對話框（照 top-admin：標題固定、中間捲、底下鈕）：一項的、功能的、資料的、頁的，都用程式名開
     const onInfer=()=>!root.hidden;

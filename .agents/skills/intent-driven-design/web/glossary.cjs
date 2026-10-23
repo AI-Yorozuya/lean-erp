@@ -1,6 +1,6 @@
 'use strict';
-const glossRow = g => `<tr><td class="key">${g.href ? `<a class="lnk" href="${g.href}">${esc(g.w)}</a>` : esc(g.w)}</td><td>${esc(g.kinds.join('、'))}</td><td>${esc(g.means.join('；'))}${g.basis.length ? `<small class="dim2 gbasis">依據：${esc(g.basis.join('；'))}</small>` : ''}</td><td>${g.aliases.length ? esc(g.aliases.join('、')) : '<span class="none">—</span>'}</td></tr>`;
-const glossRows = () => GLOSS.map(g => withCells(glossRow(g), modCell(g.mod))).join('\n');   // 詞彙：模組一欄，同一塊只顯示第一列
+const glossRow = g => `<tr><td class="key">${g.href ? `<a class="lnk" href="${g.href}">${esc(g.w)}</a>` : esc(g.w)}</td><td>${esc(g.kinds.join('、'))}</td><td>${esc(g.means.join('；'))}</td><td>${g.aliases.length ? esc(g.aliases.join('、')) : '<span class="none">—</span>'}</td></tr>`;
+const glossRows = () => GLOSS.map(g => withCells(glossRow(g), modCell(g.mod))).join('\n');   // 詞彙：模組一欄，每一列都寫
 const dataView = `<section class="view fill" data-view="data" data-title="資料" hidden>
 <div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-dtab="list">資料</button><button type="button" role="tab" class="tab" data-dtab="rel">關係</button><button type="button" role="tab" class="tab" data-dtab="term">詞彙</button></div>
 ${listCard(`${modTh()}<th>資料</th><th>生命週期</th><th>頁面</th><th>功能</th><th>業務邏輯</th><th>欄位</th>`, dataRows(), MODS.length ? 7 : 6).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}

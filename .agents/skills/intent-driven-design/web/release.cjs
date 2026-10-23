@@ -17,7 +17,7 @@ const stepVer = s => (s.verifies || []).map(verLink).join('、');
 const caseHtml = (c, k) => { const pg = pageById(c.page), lst = caseVia(pg), go = lst || pg;
   return `<li class="case"><div class="caseh"><span class="caseno">${k + 1}</span><b>${esc(c.title)}</b><span class="crev">${tOf(c)}</span></div>
 <dl class="idl"><dt>用誰的帳號</dt><dd>${esc(verifier(byId(J.features, c.feature)))}</dd><dt>去哪一頁</dt><dd>${esc(pg.name)}${lst ? `（從${esc(lst.name)}點進去）` : ''}${openLink(go) ? `　${openLink(go, '打開')}` : ''}</dd><dt>先準備</dt><dd>${esc(c.given)}</dd></dl>
-<table class="csteps"><colgroup><col class="c-sno"><col class="c-sdo"><col class="c-ssee"><col></colgroup><thead><tr><th></th><th>做什麼</th><th>應該看到</th><th>驗的是</th></tr></thead><tbody>${c.steps.map((s, i) => `<tr><td class="c-no">${i + 1}</td><td>${esc(s.do)}</td><td>${esc(s.see)}</td><td>${stepVer(s) || '<span class="dim2">這條功能</span>'}</td></tr>`).join('')}</tbody></table></li>`; };
+<table class="csteps"><colgroup><col class="c-sno"><col class="c-sdo"><col class="c-ssee"><col></colgroup><thead><tr><th></th><th>做什麼</th><th>應該看到</th><th>驗的是</th></tr></thead><tbody>${c.steps.map((s, i) => `<tr><td class="c-no">${i + 1}</td><td>${esc(s.do)}</td><td>${esc(s.see)}</td><td>${stepVer(s) || '這條功能'}</td></tr>`).join('')}</tbody></table></li>`; };
 // 改了什麼分兩張表（使用者 2026-10-12 定）：
 //   功能上的改動：已驗收、又被改到的功能（原本會過、現在可能不會過）。照改動列，同一句只寫一次，後面條列要重走的驗收案例和影響的頁面。
 //     比的起點是人驗收那時（驗收紀錄），不是上一版。只動到待驗收的功能的不列：它們本來就在「還要驗 N 條」裡。
@@ -44,10 +44,10 @@ const CHG = (() => { const m = new Map(), add = (s, cs, pgs) => { if (!m.has(s))
   return [...m.entries()].map(([s, x]) => ({ s, cs: CASES.filter(c => x.cs.has(c)), pgs: J.pages.filter(p => x.pgs.has(p)) })).sort((a, b) => chgRank(a.s) - chgRank(b.s)); })();
 const SCR_WHY = (() => { const m = new Map(); SCREENS.forEach(x => x.why.forEach(w => { if (!m.has(w)) m.set(w, []); m.get(w).push(x.p); })); return [...m.entries()].map(([why, pgs]) => ({ why, pgs })).sort((a, b) => (a.why.startsWith('共用') ? 1 : 0) - (b.why.startsWith('共用') ? 1 : 0)); })();
 const ulOf = items => items.length ? `<ul class="vul">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="none">—</span>';
-const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.features, c.feature); return `<a class="ovlk" href="#/ver/${esc(c.feature)}/check">${esc(c.title)}</a><span class="crev">${tOf(c)}</span><span class="dim2">功能 ${st ? st.n : ''}</span>`; }));
+const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.features, c.feature); return `<a class="ovlk" href="#/ver/${esc(c.feature)}/check">${esc(c.title)}</a><span class="crev">${tOf(c)}</span>`; }));
 const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/ver/${esc(p.id)}">${esc(p.name)}</a>`));
 // 一張表的卡（待決定、AI 推論的、下一版）：不用頁籤、不用分段列（2026-10-23 使用者：「tab 不適合，項目太多」「用欄位把同樣模組收一起」）。
-//   分了模組，最前面一欄是模組、表上一個「模組」下拉；o.gh 給的分組（例：AI 推論的照功能收）是第二欄。照 groups 的順序排，同一組只顯示第一列
+//   分了模組，最前面一欄是模組、表上一個「模組」下拉；o.gh 給的分組（例：AI 推論的照功能收）是第二欄。照 groups 的順序排，每一列都寫
 const tabCard = o => { const mc = MODS.length > 0, all = o.groups.flatMap(g => g.xs.map(x => ({ x, m: g.m }))); let n = 0;
   const rows = all.map(({ x, m }) => { const mid = m ? m.id : '_'; return withCells(o.row(x, ++n, mid), (mc ? gc(mid, m ? esc(m.name) : '整套系統') : '') + (o.gh ? (g => gc(`${mid}|${g.key}`, g.html))(o.gh(x)) : '')); }).join('');
   const cols = [...(mc ? ['c-mod'] : []), ...(o.gh ? ['c-grp'] : []), ...o.cols], head = [...(mc ? ['模組'] : []), ...(o.gh ? [o.ghHead || ''] : []), ...o.head];
@@ -63,25 +63,25 @@ const nextStage = st => { const c = chkOf(st); if (st.hold) return `<span class=
   if (!c.built) return `<span class="ovst ovst-${c.show}" title="${esc(stuckPages(st))}">${STAGE[c.show]}</span>`; if (c.k === 'ok') return `<span class="ovst ovst-ok">${esc(mdOf(c.date))} 已驗收</span>`;
   return `<span class="ovst ovst-no"${c.since.length ? ` title="${esc('驗收之後改了：' + c.since.join('；'))}"` : ''}>待驗收</span>`; };
 const verTitle = v => v.title && v.title !== v.name ? `<span>${esc(v.title.startsWith(v.name + ' ') ? v.title.slice(v.name.length).trim() : v.title)}</span>` : '';
-const liveLine = LIVE_ONLINE ? `線上：<b>${esc(LIVE.name)}</b>${verTitle(LIVE)}<small>${esc(LIVE.date)} 上線</small>` : LIVE ? `已定版本 <b>${esc(LIVE.name)}</b>${verTitle(LIVE)}<small>${esc(LIVE.date)} 定版本，還沒上線</small>　線上：<b>${ONLINE ? esc(ONLINE.name) : 'v0'}</b>` : '線上：<b>v0</b>';
+const liveLine = LIVE_ONLINE ? `線上：<b>${esc(LIVE.name)}</b>${verTitle(LIVE)}，${esc(LIVE.date)} 上線` : LIVE ? `已定版本 <b>${esc(LIVE.name)}</b>${verTitle(LIVE)}，${esc(LIVE.date)} 定版本，還沒上線　線上：<b>${ONLINE ? esc(ONLINE.name) : 'v0'}</b>` : '線上：<b>v0</b>';
 // 頂上一行只放線上是哪一版和複製鈕；還差幾條看上面的面板和下面的表，不另外寫一句（2026-10-15 使用者定）
 const verTop = `<div class="vtop"><p class="vline">${liveLine}</p>${UNVER.some(st => casesOf(st).length) ? `<button type="button" class="ib vcopy" data-copy="${esc(VERIFY_TEXT)}">複製待驗收的驗收案例</button>` : ''}</div>`;
 // v1（還沒上線過）全部功能都在裡面，逐條列就跟功能頁一樣：只放各模組的驗收進度，一塊一列（2026-10-15 使用者定）。上線之後才逐條列這一版要上的功能
 const fnList = sts => sts.map(st => `<a class="ovlk" href="#/ver/${esc(st.id)}/check"${st.hold ? ` title="${esc(st.hold)}"` : ''}>功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`).join('、');
 const byShow = (xs, k) => xs.filter(st => chkOf(st).show === k);
 const firstCard = !MODS.length ? (() => { const ui = byShow(ST, 'ui'), btn = byShow(ST, 'btn'), todo = byShow(ST, 'todo'), nb = byShow(ST, 'noback'), line = (l, xs) => xs.length ? `<p><b>${l}</b>${fnList(xs)}</p>` : '';
-  return `<article class="card ovbox"><h3>下一版 ${NEXT_V}<small>${ST.length} 條功能</small></h3>${verTop}${ui.length || btn.length || todo.length || nb.length || HOLDS.length ? `<div class="vnotes">${line(STAGE.todo, todo)}${line(STAGE.ui, ui)}${line(STAGE.btn, btn)}${line(STAGE.noback, nb)}${line('先不上', HOLDS)}</div>` : ''}</article>`; })() : (() => { const gs = modGroups(ST, st => modOf(featureData(st)));
+  return `<article class="card ovbox"><h3>下一版 ${NEXT_V}</h3>${verTop}${ui.length || btn.length || todo.length || nb.length || HOLDS.length ? `<div class="vnotes">${line(STAGE.todo, todo)}${line(STAGE.ui, ui)}${line(STAGE.btn, btn)}${line(STAGE.noback, nb)}${line('先不上', HOLDS)}</div>` : ''}</article>`; })() : (() => { const gs = modGroups(ST, st => modOf(featureData(st)));
   // 欄：待驗收一定有；只有頁面、尚無頁面、尚無後端、先不上整欄都是 0 就不出
   const cols = [['no', '待驗收'], ['ui', STAGE.ui], ['btn', STAGE.btn], ['todo', STAGE.todo], ['noback', STAGE.noback], ['hold', '先不上']].filter(([k], i) => !i || byShow(ST, k).length);
   const rows = gs.map(g => { const ok = okOf(g.xs);
     return `<tr><td class="key">${g.m ? esc(g.m.name) : '整套系統'}</td><td><span class="mprog"><span class="mpbar"><i style="width:${(ok / (g.xs.length || 1) * 100).toFixed(1)}%"></i></span><b>${ok}</b> / ${g.xs.length}</span></td>${cols.map(([k]) => { const n = byShow(g.xs, k).length; return `<td${n ? '' : ' class="z"'}>${n}</td>`; }).join('')}</tr>`; }).join('');
-  return `<article class="card ovbox ocard"><h3>下一版 ${NEXT_V}<small>${ST.length} 條功能</small></h3>${verTop}<div class="otw ovscroll"><table class="dtbl vfirst"><colgroup><col class="c-vmod"><col class="c-vok">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th>模組</th><th>已驗收</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></article>`; })();
-const verCard = !LIVE ? firstCard : tabCard({ id: 'ver', h3: `下一版 ${NEXT_V}<small>${NEXT.length} 條功能</small>`,
+  return `<article class="card ovbox ocard"><h3>下一版 ${NEXT_V}</h3>${verTop}<div class="otw ovscroll"><table class="dtbl vfirst"><colgroup><col class="c-vmod"><col class="c-vok">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th>模組</th><th>已驗收</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></article>`; })();
+const verCard = !LIVE ? firstCard : tabCard({ id: 'ver', h3: `下一版 ${NEXT_V}`,
   top: verTop,
   groups: modGroups(NEXT, st => modOf(featureData(st))), pill: xs => `${okOf(xs)} / ${xs.length}`,
   cols: ['c-no', '', 'c-vwho', 'c-vst', ...(LIVE ? ['c-vchg'] : []), 'c-vcs'], head: ['#', '功能', '誰', '驗收', ...(LIVE ? ['上線之後改了什麼'] : []), '驗收案例'],
   row: (st, n, mid) => { const cs = casesOf(st);
-    return `<tr data-m="${mid}"><td class="dim2">${st.n}</td><td><a class="ovlk" href="#/ver/${esc(st.id)}/check">${esc(fnLabel(st))}</a></td><td>${esc(roleName(st.role))}</td><td>${nextStage(st)}</td>${LIVE ? `<td>${esc(sinceLive(st).join('；')) || '<span class="none">—</span>'}</td>` : ''}<td class="c-ops">${cs.length ? `<span class="dim2">${cs.length} 則</span><button type="button" class="ib" data-copy="${esc(fnCasesText(st))}">複製</button>` : '<span class="none">還沒有</span>'}</td></tr>`; },
+    return `<tr data-m="${mid}"><td>${st.n}</td><td><a class="ovlk" href="#/ver/${esc(st.id)}/check">${esc(fnLabel(st))}</a></td><td>${esc(roleName(st.role))}</td><td>${nextStage(st)}</td>${LIVE ? `<td>${esc(sinceLive(st).join('；')) || '<span class="none">—</span>'}</td>` : ''}<td class="c-ops">${cs.length ? `${cs.length} 則<button type="button" class="ib" data-copy="${esc(fnCasesText(st))}">複製</button>` : '<span class="none">還沒有</span>'}</td></tr>`; },
   empty: '上線之後還沒改過' });
 // 功能上的改動、畫面上的改動：上線前要重走、重看的，有才出現
 const chgCard = CHG.length ? `<article class="card ovbox"><h3>功能上的改動</h3><div class="ovbody"><div class="vtw"><table class="dtbl vchg"><colgroup><col class="c-vwhat"><col><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div></div></article>` : '';
