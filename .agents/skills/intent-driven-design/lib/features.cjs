@@ -77,9 +77,8 @@ ST.forEach(st => { if (isSysFeature(st)) return; const gs = turnGroups(st), part
   if (gs.length > 1) CUT.many.push(`${fnName_(st)}（${gs.map(l => l.map(x => `「${x}」`).join('')).join('、')}）`);
   else if (other.length > 1 && gs.length !== 1) CUT.many.push(`${fnName_(st)}（名字串了${other.map(x => `「${x}」`).join('')}）`);
   else if (other.length > 1) CUT.name.push(`${fnName_(st)}（名字串了${other.map(x => `「${x}」`).join('')}）`);
-  // 產出好幾份不同的文件：一份產出一條（列印、匯出同一份是兩種管道，算一條）；增刪改那條帶了產生文件、改狀態、記別的資料的按鈕：存一張單和做一個動作是兩件事
-  if (docs.length > 1) CUT.many.push(`${fnName_(st)}（產出${docs.map(x => `〈${x}〉`).join('')}好幾份文件）`);
-  else if (docs.length && isCrud) CUT.many.push(`${fnName_(st)}（增刪改帶了產生文件的按鈕${ownActs(st).filter(({ a }) => docOf(a.label || '') !== null).map(({ a }) => `「${a.label}」`).join('')}）`);
+  // 增刪改那條帶了產生文件、改狀態、記別的資料的按鈕：存一張單和做一個動作是兩件事（一條功能印幾份文件不管：同一個人同一個時間點印的一套是一條，產生器看不出時間點）
+  if (docs.length && isCrud) CUT.many.push(`${fnName_(st)}（增刪改帶了產生文件的按鈕${ownActs(st).filter(({ a }) => docOf(a.label || '') !== null).map(({ a }) => `「${a.label}」`).join('')}）`);
   else if (isCrud) { const acts = ownActs(st).filter(({ a }) => !isCrudAct(a) && ((a.turns || []).some(t => t.from) || (a.makes || []).length)); if (acts.length) CUT.many.push(`${fnName_(st)}（增刪改帶了動作的按鈕${acts.map(({ a }) => `「${a.label}」`).join('')}）`); }
   // 建立、開立、開單就是新增：同一種資料已經有增刪改那條，併進去、多一顆按鈕（跟智能助理講的、匯入的，都是另一個管道）
   if (/^(建立|開立|開單|新建)$/.test(st.name || '')) { const crud = ST.find(o => o !== st && featureData(o) === featureData(st) && String(o.name || '').split('、').includes('新增')); if (crud) CUT.create.push(`${fnName_(st)}就是新增：併進${fnName_(crud)}，多一顆按鈕`); }
@@ -103,11 +102,12 @@ const sig = st => (st.pages || []).slice().sort().join(','), labs = st => ownAct
 const seen = new Set(); ST.filter(st => !isSysFeature(st) && st.name !== '查看').forEach((st, i, all) => { if (seen.has(st)) return;
   const twins = all.filter(o => o !== st && !seen.has(o) && featureData(o) === featureData(st) && byKey[`${featureData(st).id}|${st.name}`].indexOf(o) < 0 && ((sig(o) === sig(st) && labs(o).join() === labs(st).join()) || actLabs(o).filter(l => actLabs(st).includes(l)).length >= 2));
   if (twins.length) { [st, ...twins].forEach(x => seen.add(x)); CUT.same.push([st, ...twins].map(fnName_).join('、')); } });
-// 狀態用下拉、拖拉改的：這種資料好幾個狀態沒有一顆按鈕轉到它（只寫了 by），它的功能又沒有一顆帶 turns 的按鈕——改狀態是一個動作，每個階段一條功能、一顆按鈕
+// 狀態用下拉、拖拉改的：有第二個角色或系統接手的資料（狀態是接力的記號），好幾個狀態沒有一顆按鈕轉到它（只寫了 by），它的功能又沒有一顆帶 turns 的按鈕——改狀態是一個動作，每個階段一條功能、一顆按鈕；只有一個人在動的（待辦）是個人標記，不看
 { const turned = new Set(J.pages.flatMap(p => (p.actions || []).flatMap(a => typeof a === 'object' ? (a.turns || []).map(t => `${t.data || p.data}|${t.to}`) : []))); J.data.forEach(d => (d.auto || []).forEach(x => turned.add(`${d.id}|${x.to}`)));
   J.data.forEach(d => { const f = (d.fields || []).find(x => x && x.state && Array.isArray(x.options)); if (!f) return; const dropped = f.options.filter(o => !o.off && !turned.has(`${d.id}|${o.id}`)); if (dropped.length < 2) return;
     const fs = ST.filter(st => !isSysFeature(st) && st.name !== '查看' && featureData(st) === d && ownActs(st).length && !ownActs(st).some(({ a }) => (a.turns || []).some(t => t.from)));
-    if (fs.length) CUT.drop.push(`〈${d.name}〉的${dropped.map(o => `「${o.text}」`).join('')}沒有按鈕轉到它，${fs.map(fnName_).join('、')}的按鈕也沒有 turns`); }); }
+    const parties = new Set([...ST.filter(st => featureData(st) === d).map(st => st.role), ...((d.auto || []).length ? ['system'] : [])]);
+    if (fs.length && parties.size > 1) CUT.drop.push(`〈${d.name}〉的${dropped.map(o => `「${o.text}」`).join('')}沒有按鈕轉到它，${fs.map(fnName_).join('、')}的按鈕也沒有 turns`); }); }
 // 背景跑的機制（批次任務、排程）不是功能：每個批次真正做的事是它自己那條功能的按鈕
 ST.forEach(st => { const d = featureData(st); if (/批次任務|背景任務|排程任務/.test(d.name || '')) CUT.bg.push(`${fnName_(st)}（${d.name}）`); });
 // 不存資料的按鈕（試算、預覽）不是動作
