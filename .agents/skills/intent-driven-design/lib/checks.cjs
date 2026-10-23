@@ -187,7 +187,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   const SYS = J.system || {};
   if (SYS.problem) dup.push('system.problem 不再使用：痛點寫在每句「一定不能錯」的 happened（發生過的事）');
   (SYS.musts || []).forEach(m => (m.rules || []).forEach(id => { if (!(J.principles || []).some(p => p.id === id)) dup.push(`一定不能錯「${m.text}」寫到的原則 ${id} 不存在`); }));
-  (SYS.out || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.out 第 ${i + 1} 項沒寫 text`); });
+  if (SYS.out !== undefined) LATE_NOTES.push('提醒：system.out 不再使用（先不做的正本是 意圖.md「先不做」，json 不抄、網頁不列），拿掉');
   (SYS.open || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.open 第 ${i + 1} 項沒寫 text`); const ab = x.about || []; ab.forEach(id => { if (!(J.features || []).some(f => f.id === id) && !(J.principles || []).some(r => r.id === id) && !(J.pages || []).some(pg => (pg.actions || []).some(a => typeof a === 'object' && a.id === id)) && !(J.data || []).some(d => d.id === id)) dup.push(`system.open「${x.text}」的 about 寫 ${id}，不是功能、業務邏輯、按鈕或資料`); });
     if (x.ask && !whoOk(x.ask)) dup.push(`system.open「${x.text}」的 ask 寫 ${x.ask}，不是角色 id 或 pm（沒寫就是問拍板的人）`); });
   (J.numbers || []).forEach(x => { if (x.ask && !whoOk(x.ask)) dup.push(`numbers 的 ${x.id} 的 ask 寫 ${x.ask}，不是角色 id 或 pm`); });
@@ -195,14 +195,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   [...(J.pages || []), ...(J.data || [])].forEach(x => { if (x.built !== undefined) dup.push(`${x.id} 的 built 不再使用：頁做到哪（尚無頁面、只有頁面、接好後端）由產生器從程式算，把它拿掉`); });
   // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段
   (J.data || []).forEach(d => { if (!d.life) return; const miss = (d.states || []).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
-  // 意圖.md（舊專案是功能清單.md）：討論好的底下「先不做」每一項都要進 json（system.out），網頁才帶得出來；「沒討論好的」還沒進系統架構，不對 json，只數進地圖（UNSETTLED）
+  // 意圖.md（舊專案是功能清單.md）：「先不做」「沒討論好的」都不對 json，只數進地圖（OUT_N、UNSETTLED）
   { const dir = path.dirname(src), cands = ['意圖.md', '功能清單.md', '意圖清單.md'].map(x => path.join(dir, x)), f = cands.find(x => fs.existsSync(x)), nm = f ? path.basename(f, '.md') : '';
     if (!f && (SYS.intents || []).length) LATE_NOTES.push(`提醒：系統架構寫了 ${(SYS.intents || []).length} 件意圖，intents/ 裡沒有 意圖.md：意圖的正本是 意圖.md，照 設計.md 第 1 步建一份（從 system.intents 抄）`);
     if (f) { const lines = fs.readFileSync(f, 'utf8').split('\n');
-      const count = hs => { const i = lines.findIndex(l => hs.some(h => new RegExp('^#{2,3}\\s*' + h + '\\s*$').test(l))); if (i < 0) return 0; let n = 0; for (let k = i + 1; k < lines.length && !/^#{1,3}\s/.test(lines[k]); k++) if (/^\s*[-*]\s+\S/.test(lines[k])) n++; return n; };
-      const nOut = count(['先不做', '先不做的']);
-      const hasOut = lines.some(l => /^#{2,3}\s*先不做(的)?\s*$/.test(l));
-      if (hasOut && nOut !== (SYS.out || []).length) dup.push(`${nm}「先不做」有 ${nOut} 項，system.out 有 ${(SYS.out || []).length} 項：每一項都要進 out（text、why）`);
       // 意圖：意圖.md 討論好的每一件（「### 誰｜工作」）都要在 system.intents
       if (nm === '意圖') { const ni = (() => { const a = lines.findIndex(l => /^##\s*討論好的\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < lines.length && !/^##\s/.test(lines[k]); k++) if (/^###\s+\S+[｜|]/.test(lines[k])) n++; return n; })();
         if ((ni > 0 || (SYS.intents || []).length) && ni !== (SYS.intents || []).length) dup.push(`意圖.md 討論好的有 ${ni} 件意圖（標題寫「### 誰｜工作」才數得到），system.intents 有 ${(SYS.intents || []).length} 件：每一件都要進 intents（who、job、pain、output）`); } } }

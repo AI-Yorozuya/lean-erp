@@ -108,7 +108,7 @@ const MODS_FIX = J => {   // 每個專案預設兩塊：這套系統的業務、
     { id: 'mod_quote', name: '報價', kind: 'core', purpose: '業務開報價單、追跟進、記成交或沒成交', mark: 'ai', reason: '報價單、客戶、商品的業務邏輯都是業務在講' },
     ...SK.modules];
   const at = { quote: 'mod_quote', customer: 'mod_quote', product: 'mod_quote', employee: 'mod_staff' };
-  J.data.forEach(d => { if (at[d.id]) d.module = at[d.id]; });
+  J.data.forEach(d => { if (at[d.id]) d.module = at[d.id]; }); delete J.system.out;   // 先不做只在意圖.md
   const emp = J.data.find(d => d.id === 'employee'), ske = SK.data.find(d => d.id === 'employee'); emp.mark = ske.mark; emp.decided = ske.decided; };   // 從骨架起的專案，員工帶著「骨架帶的」
 const archFile = (dir, mod) => path.join(dir, 'intents', mod ? path.join('系統架構', `${mod}.json`) : '系統架構.json');
 const aedit = (dir, mod, fn) => { const f = archFile(dir, mod), J = JSON.parse(fs.readFileSync(f, 'utf8')); fn(J); fs.writeFileSync(f, JSON.stringify(J, null, 2)); };
@@ -123,6 +123,7 @@ const MOD_CASES = [
   ['模組檔對不到 modules，不出頁', d => fs.writeFileSync(archFile(d, 'mod_x'), '{}'), [], 1, '對不到 modules'],
   ['模組沒寫 purpose，不出頁', d => aedit(d, null, J => { delete J.modules[1].purpose; }), [], 1, '沒寫 purpose'],
   ['模組的 kind 寫錯，不出頁', d => aedit(d, null, J => { J.modules[1].kind = 'main'; }), [], 1, '的 kind 寫 main'],
+  ['json 還寫著 system.out（不再使用），出頁時提醒拿掉', d => aedit(d, null, J => { J.system.out = []; }), [], 0, 'system.out 不再使用'],
   ['模組還寫著 owner（不再使用），出頁時提醒拿掉', d => aedit(d, null, J => { J.modules[0].owner = 'sales'; }), [], 0, 'owner 不再使用'],
   ['從屬的資料歸到別塊，不出頁', d => aedit(d, 'mod_quote', J => { J.data.find(x => x.id === 'quote_item').module = 'mod_staff'; }), [], 1, '從屬於 quote'],
   ['拆過了再拆，不准', null, ['--split'], 1, '已經拆過了'],
@@ -147,10 +148,10 @@ const modChecks = dir => {
   { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const mv = (h.split('data-view="module"')[1] || '').split('<section')[0], dv = (h.split('data-view="data"')[1] || '').split('<section')[0];
     if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>為什麼存在</th>') || mv.includes('<th>負責</th>') || !mv.includes('data-mtab="rel"') || !mv.includes('data-pane="list"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp="all"') || !dv.includes('data-mc="mod_quote"') || !dv.includes('data-mc="mod_staff"')) fail(`網頁：模組頁兩個頁籤（模組表、關係圖）、每塊一張模組卡，資料頁的關係一塊一個頁籤、沒有整體（exit ${r.rc}）`); else ok(); }
-  // 網頁的表（2026-10-23 使用者定）：不用分段列、不用模組頁籤，模組是一欄；先不做在功能頁不在決策頁；不放 AI 用的分類名
-  { reset(dir); aedit(dir, null, J => { J.system.out = [{ text: '客戶自己上網查報價', why: '第一版先給業務用' }]; }); fedit(dir, 'intents/意圖.md', t => t.replace(/(### 先不做\n+)/, '$1- 客戶自己上網查報價：第一版先給業務用\n')); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
+  // 網頁的表（2026-10-23 使用者定）：不用分段列、不用模組頁籤，模組是一欄；先不做不上網頁、件數在地圖；不放 AI 用的分類名
+  { reset(dir); fedit(dir, 'intents/意圖.md', t => t.replace(/(### 先不做\n+)/, '$1- 客戶自己上網查報價：第一版先給業務用\n')); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const view = v => (h.split(`data-view="${v}"`)[1] || '').split('<section')[0], dec = view('mod'), inf = view('infer'), body = h.split('<body')[1] || '';
-    const bad = [/<tr class="(mh|qmod|qdat)/.test(body) && '有分段列', /data-om=/.test(body) && '有模組頁籤', /先不做/.test(dec) && '先不做在決策頁', ((archRead(dir).system || {}).out || []).length && !/先不做/.test(inf) && '功能頁沒有先不做', !/<th>模組<\/th>/.test(inf) && '功能頁沒有模組欄', !/<th>模組<\/th>/.test(dec) && '決策頁沒有模組欄', /被選來用的|過程中產生的/.test(body.split('<template')[0]) && '網頁上有 AI 用的分類名'].filter(Boolean);
+    const bad = [/<tr class="(mh|qmod|qdat)/.test(body) && '有分段列', /data-om=/.test(body) && '有模組頁籤', /先不做/.test(dec) && '先不做在決策頁', /先不做/.test(inf) && '先不做在功能頁', !/先不做 1 件/.test(run(dir, '--map').out) && '地圖沒寫先不做幾件', !/<th>模組<\/th>/.test(inf) && '功能頁沒有模組欄', !/<th>模組<\/th>/.test(dec) && '決策頁沒有模組欄', /被選來用的|過程中產生的/.test(body.split('<template')[0]) && '網頁上有 AI 用的分類名'].filter(Boolean);
     if (r.rc !== 0 || bad.length) fail(`網頁的表：${bad.join('、') || `exit ${r.rc}`}`); else ok(); }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
   { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');

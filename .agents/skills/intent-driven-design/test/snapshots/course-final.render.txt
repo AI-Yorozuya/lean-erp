@@ -2,11 +2,13 @@
 AI 推論的：12 項（要問人 0 項（另有人說過先不決定的 2 項，照推論做、不再問）、工程決定 3 項、數值 0 個）；人決定的：25 項
 線上：v0；已驗收 10 / 10 條
 權限：4 條，找得到同名測試 4 條
+地圖寫進 AGENTS.md（跟 json、html 一起 commit）
 提醒：〈客戶〉的〈電話〉業務、老闆都看得到：要只給某些角色看就在欄位寫 roles；大家都看得到也寫一條權限規則講清楚（寫了就不再提醒）
+提醒：system.out 不再使用（先不做的正本是 意圖.md「先不做」，json 不抄、網頁不列），拿掉
 提醒：lean-stack 的專案預設分兩塊：員工（lean-stack 帶的，跟著 lean-stack 更新）一塊、這套系統的業務一塊。modules 寫出來、每種資料寫 module，再跑 --split（職位/系統分析師.md「大系統分模組」）
 
 rc=0
-html sha256=6bfe605b2a3dee78f1b5ac96ebfaa4dbf0bcecb0efcf1fecd22fffd0d876f4cb
+html sha256=c10153eaf687f5fedf9cd20476eb91438cb91b908b456b0190161ffcb8095d39
 
 --- AGENTS.md 的地圖（產生器寫的那段）---
 ## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）
@@ -18,7 +20,7 @@ html sha256=6bfe605b2a3dee78f1b5ac96ebfaa4dbf0bcecb0efcf1fecd22fffd0d876f4cb
 
 角色：老闆 boss、業務 sales、管理員 admin
 版本：線上 v0；下一版 v1；已驗收 10 / 10 條
-待決定 0 題；AI 推論的 12 項、人決定的 25 項；沒討論好的 1 件（intents/意圖.md）
+待決定 0 題；AI 推論的 12 項、人決定的 25 項；沒討論好的 1 件、先不做 0 件（intents/意圖.md；新需求先對照先不做）
 權限 4 條：找得到同名測試 4 條
 
 ### 資料與功能

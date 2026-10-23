@@ -122,9 +122,8 @@ ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class=
 </template>` : '';
 // 排法跟系統總覽一樣（ST 的順序：模組、資料）；模組、資料各是一欄，同一組只顯示第一列（不用分段列）
 const iRows = ST.map(st => fnRow(st)).join('\n') + '\n' + orphRow;
-//   那一句永遠看得到；一定不能錯、先不做收在底下，項目多（大系統）就先收起來，點開在卡片裡捲，不擠掉功能表
 // 有 system.intents（意圖收斂 v1.3 起）就一件一列：誰｜工作，底下想解決的痛點、明確的產出；沒有就照舊放那一句 purpose
-// 意圖三樣在 意圖.md，網頁不放意圖卡（2026-10-21 使用者定）：標題下只留一句這套系統為誰、做什麼、交出什麼；一定不能錯是規則上的標記；先不做（system.out）收在功能表底下：它是這套系統不做哪些功能，跟功能清單是同一件事的兩面（2026-10-23 從決策頁搬來）
+// 意圖三樣在 意圖.md，網頁不放意圖卡（2026-10-21 使用者定）：標題下只留一句這套系統為誰、做什麼、交出什麼；一定不能錯是規則上的標記；先不做只在 意圖.md（給 AI 收新需求時對照），網頁不列（2026-10-23 使用者定）
 const stageKeys = ['no', 'ok', 'hold', 'ui', 'btn', 'todo', 'noback'].filter(k => ST.some(st => fnStageKey(st) === k));
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
 ${SYS.purpose ? `<p class="ilead">${esc(SYS.purpose)}</p>` : ''}
@@ -135,7 +134,6 @@ ${SYS.purpose ? `<p class="ilead">${esc(SYS.purpose)}</p>` : ''}
 <tbody>${iRows}
 <tr class="qempty" hidden><td colspan="${MODS.length ? 10 : 9}">找不到符合的。</td></tr></tbody></table></div>
 </div>
-${(J.system.out || []).length ? `<article class="card ovbox outcard"><details class="idet"><summary>先不做 ${J.system.out.length} 項</summary><ul class="olist">${J.system.out.map(o => `<li>${esc(o.text)}${o.why ? `<small>${esc(o.why)}</small>` : ''}</li>`).join('')}</ul></details></article>` : ''}
 </section>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgh"><h2 id="dlgt"></h2><button type="button" class="dlgx" id="dlgx" aria-label="關閉">✕</button></div><div class="dlgc" id="dlgc"></div>
 <div class="dlgf"><div class="dlgb" id="dlgb"></div></div></div></div>

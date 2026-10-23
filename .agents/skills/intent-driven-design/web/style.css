@@ -296,7 +296,7 @@ body.noscroll{overflow:hidden}
 @media (max-width:767px){main{padding:16px}.card.certc{padding:16px}.certrow{gap:16px}.certn2{width:100%;justify-content:space-between}.cn{padding:0 12px;align-items:flex-start;border-left:0}.cn small{white-space:normal}.srch{width:100%}.srch input,.qansw textarea{font-size:16px}.qtool{padding:12px 16px}.qtw{margin:0 16px 16px}.tray{margin-left:0}.dlg{padding:0}.dlgbox{max-height:100vh;height:100vh;border-radius:0}.dlgc{padding:20px 16px 8px}.dlgf{padding:12px 16px 16px;border-radius:0}header{display:none}}
 .relleg{flex:none;margin:0 2px;font-size:13px;line-height:1.6;color:var(--muted-foreground)}
 td.gc{font-weight:600;vertical-align:top}td.gc small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--muted-foreground)}td.gc.gsame>span{visibility:hidden}tr.gtop>td{border-top:1px solid #94a3b8}col.c-mod{width:96px}col.c-dat{width:150px}col.c-grp{width:180px}
-.dcard>.dcbar{display:flex;justify-content:flex-end}.dcard .dpane>.ftool{padding-top:4px}.outcard{flex:none;margin-top:12px}
+.dcard>.dcbar{display:flex;justify-content:flex-end}.dcard .dpane>.ftool{padding-top:4px}
 .dcard table.dtbl{min-width:1160px}
 td.gc{min-width:92px}col.c-pdat{width:240px}col.c-ppg{width:150px}col.c-pact{width:130px}table.perm td.gc small.mhr{display:block;margin-top:6px;font-weight:400;white-space:normal}
 table.perm td.gc small.mhr a{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

@@ -5,7 +5,7 @@ AI 推論的：1 項（要問人 0 項、工程決定 1 項、數值 0 個）；
 地圖寫進 AGENTS.md（跟 json、html 一起 commit）
 
 rc=0
-html sha256=7f787e4f6f042e57fd191ab9994d7144e5814f7f6f9db64bd76e709b42916193
+html sha256=eebc7b1c074ca33599f197f88f2407455cb40d6e6375318509df6654b64b71ef
 
 --- AGENTS.md 的地圖（產生器寫的那段）---
 ## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）
@@ -16,7 +16,7 @@ html sha256=7f787e4f6f042e57fd191ab9994d7144e5814f7f6f9db64bd76e709b42916193
 
 角色：老闆 boss、業務 sales、管理員 admin
 版本：線上 v0；下一版 v1；已驗收 0 / 2 條
-待決定 0 題；AI 推論的 1 項、人決定的 9 項；沒討論好的 0 件（intents/意圖.md）
+待決定 0 題；AI 推論的 1 項、人決定的 9 項；沒討論好的 0 件、先不做 0 件（intents/意圖.md；新需求先對照先不做）
 權限 1 條：找得到同名測試 1 條
 
 ### 員工 mod_staff（通用；檔：系統架構/mod_staff.json）
