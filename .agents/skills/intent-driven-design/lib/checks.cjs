@@ -33,7 +33,7 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
   // 那顆動作就是在改它，跟改狀態一樣算主要資料。「從明細算出來」看欄位的 calc：寫到那種明細的名字、而且是加總（「這個錢包全部交易明細的金額加總」）
   const byId_ = id => (J.data || []).find(x => x.id === id);
   made.forEach(x => { const xd = byId_(x); if (!xd || !xd.name) return; (xd.refs || []).filter(r => !r.part).forEach(r => { const d = byId_(r.to);
-    if (d && (d.fields || []).some(f => f && typeof f === 'object' && f.calc && String(f.calc).includes(xd.name) && /加總|合計|總和/.test(f.calc))) { main.add(d.id); ACCT_OF[x] = d.id; } }); });
+    if (d && (d.fields || []).some(f => f && typeof f === 'object' && f.type === '金額' && f.calc && String(f.calc).includes(xd.name) && /加總|合計|總和/.test(f.calc))) { main.add(d.id); ACCT_OF[x] = d.id; } }); });
   const c = {}; (J.data || []).forEach(d => { c[d.id] = (d.refs || []).some(r => r.part) ? 'part' : main.has(d.id) ? 'main' : made.has(d.id) ? 'made' : 'pick'; }); return c; })();
 
 // ── 一個東西一個名字：資料、頁、步驟、原則的 id 全站不重名，重了不出頁 ──
@@ -336,8 +336,8 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const pRoles = p => p.roles || dRoles(p.data), aRoles = (a, p) => a.roles || pRoles(p), norm = rs => [...new Set(rs)].filter(r => r !== 'admin').sort(), same = (a, b) => a.join() === b.join();
     const want = {}, who = {}, add = (fn, rs, by) => { want[fn] = want[fn] || new Set(); rs.forEach(r => want[fn].add(r)); (who[fn] = who[fn] || []).push(by); };
     (J.pages || []).forEach(p => { (p.api || []).forEach(fn => add(fn, pRoles(p), `頁〈${p.name}〉`)); (p.actions || []).forEach(a => { if (typeof a === 'object') (a.api || []).forEach(fn => add(fn, aRoles(a, p), `〈${p.name}〉的「${a.label}」`)); }); });
-    Object.entries(want).forEach(([fn, set]) => { const eps = ENDPOINTS[fn]; if (!eps) return PERM_MISSING.push({ fn, by: who[fn] });
-      if (eps.length > 1) return dup.push(`後端有 ${eps.length} 支端點都叫 ${fn}（${eps.map(e => shortCode(e.f)).join('、')}）：改成不同的名字，api 才對得到`);
+    Object.entries(want).forEach(([fn, set]) => { const eps = epOf(fn); if (!eps) return PERM_MISSING.push({ fn, by: who[fn] });
+      if (eps.length > 1) return dup.push(`後端有 ${eps.length} 支端點都叫 ${fn}（${eps.map(e => shortCode(e.f)).join('、')}）：改成不同的名字，或 api 寫 app.函式名（${eps.map(e => `${backApp(e.f)}.${fn}`).join('、')}）才對得到`);
       const e = eps[0], need = norm([...set]), at = `${shortCode(e.f)} 第 ${e.line} 行的 ${fn}`;
       if (e.public) return dup.push(`權限對不上：${at} 不用登入就能打，系統架構的${who[fn].join('、')}只給 ${nm(need)}`);
       if (e.unread) return dup.push(`讀不出 ${at} 的 require_role 給哪些角色：寫成 require_role(request, Employee.Role.X)、一個大寫常數（BOSS = Employee.Role.BOSS）、*TUPLE 或 'boss'`);

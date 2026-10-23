@@ -19,7 +19,7 @@ const featureStage = st => { const all = featurePages(st), main = all.filter(p =
   return k === 'done' && featureBtnGaps(st).length ? 'btn' : k; };
 // 頁接好後端不等於功能做好：這條功能自己的按鈕要在畫面上、它打的端點要在，不然是「按鈕還沒做」（2026-10-21 走一遍：報價單詳細一接好，成交、沒成交全變待驗收）
 const featureBtnGaps = st => { if (!API_ON) return []; const out = []; featurePages(st).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || a.feature !== st.id) return;
-  if ((a.api || []).some(fn => !ENDPOINTS[fn])) out.push(`按鈕「${a.label}」（${p.name}）打的端點還沒有`); else if (APP && !labelOnScreen(p, a.label)) out.push(`畫面上還沒有按鈕「${a.label}」（${p.name}）`); })); return out; };
+  if ((a.api || []).some(fn => !epOf(fn))) out.push(`按鈕「${a.label}」（${p.name}）打的端點還沒有`); else if (APP && !labelOnScreen(p, a.label)) out.push(`畫面上還沒有按鈕「${a.label}」（${p.name}）`); })); return out; };
 const featureBuilt = st => featureStage(st) === 'done';
 // 卡在哪：滑過去看
 const stuckPages = st => [...(isSysFeature(st) && !BACK_FEATS.has(st.id) ? ['後端找不到「系統架構・功能 ' + st.id + '」的區段'] : []), ...featurePages(st).filter(p => pageStage(p) !== 'done').map(p => `${p.name}：${STAGE[pageStage(p)]}`), ...(featureStage(st) === 'btn' ? featureBtnGaps(st) : [])].join('、');
@@ -44,9 +44,9 @@ const NO_ACT = ST.filter(st => needsAct(st) && !ownActs(st).length);
 if (NO_ACT.length) LATE_NOTES.push(`提醒：${NO_ACT.length} 條功能還沒有動作（每條功能是頁上的一顆按鈕：在它的頁寫 actions、標 feature；只是看的，功能名寫「查看」）：${NO_ACT.map(st => `功能 ${st.n}〈${st.name ? `${featureData(st).name}：${st.name}` : featureText(st)}〉`).join('、')}`);
 // ── 切功能的檢查（2026-10-23 使用者定：照 Larman 的 EBP、Cockburn 的使用者目標層級——一個角色、一次做完、一個結果；職位/系統分析師.md「功能」）。都是提醒，不擋出頁 ──
 const fnName_ = st => `功能 ${st.n}〈${st.name ? `${featureData(st).name}：${st.name}` : featureText(st)}〉`;
-const CRUD_VERB = new Set(['新增', '修改', '刪除']), DOC_VERB = /匯出|列印|下載 ?PDF/;
+const CRUD_VERB = new Set(['新增', '修改', '刪除']), DOC_VERB = /匯出|列印|下載|分享|產圖|截圖/;
 // 產生文件的按鈕：去掉匯出、列印剩下的是哪一份文件（「匯出銷貨單」→ 銷貨單；只寫「匯出」「列印」的是這種資料自己那一份）
-const docOf = l => DOC_VERB.test(l) && !/清除|重設|取消|撤銷/.test(l) ? l.replace(/匯出|列印|下載|PDF|Excel|\s/g, '') : null;
+const docOf = l => DOC_VERB.test(l) && !/清除|重設|取消|撤銷/.test(l) ? l.replace(/匯出|列印|下載|分享|產圖|截圖|PDF|Excel|\s/g, '') : null;
 // 工作台頁：一頁上的按鈕屬於三種以上資料的功能（批次任務頁、訂單詳細），按鈕長在這裡不算掛錯資料
 const HOST_PAGE = new Set(J.pages.filter(p => new Set((p.actions || []).filter(a => typeof a === 'object' && a.feature).map(a => byId(J.features, a.feature)).filter(Boolean).map(st => featureData(st).id)).size >= 3).map(p => p.id));
 // 一條功能裡帶 turns 的按鈕照「是不是同一個動作」分組：互為撤銷（轉換剛好相反）、同一個決定的幾種結果（同一種資料從同一個狀態出發）、同一個轉換、同一個名字，算同一組
@@ -64,13 +64,13 @@ const actKey = (p, a) => { const ts = (a.turns || []).map(t => `${t.data || p.da
 const actKeys = (p, a) => [...(a.turns || []).map(t => `${t.data || p.data}|${t.from || ''}>${t.to}`), ...(a.makes || []).map(m => '#' + m)];   // 有一個轉換或記的資料一樣，就是同一個動作
 const isCrudAct = a => (a.turns || []).some(t => !t.from) || /^(新增|建立|儲存|確認|更新|刪除|修改|編輯|取消)/.test(a.label || '');
 // 同一種資料從同一個狀態到同一個狀態，哪幾條功能的按鈕在做（只算功能自己那種資料的轉換）
-const TURN_BY = {}; ST.filter(st => !isSysFeature(st)).forEach(st => { const d = featureData(st); ownActs(st).forEach(({ p, a }) => (a.turns || []).filter(t => t.from && (t.data || p.data) === d.id).forEach(t => { const k = `${d.id}|${t.from}|${t.to}`; (TURN_BY[k] = TURN_BY[k] || new Set()).add(st); })); });
+const TURN_BY = {}; ST.forEach(st => { const d = featureData(st); ownActs(st).forEach(({ p, a }) => (a.turns || []).filter(t => t.from && (t.data || p.data) === d.id).forEach(t => { const k = `${d.id}|${t.from}|${t.to}`; (TURN_BY[k] = TURN_BY[k] || new Set()).add(st); })); });
 // 同一種資料上兩條功能同名：先算，底下幾個檢查要避開已經報過的
 const byKey = {}; ST.filter(st => st.name).forEach(st => { const k = `${featureData(st).id}|${st.name}`; (byKey[k] = byKey[k] || []).push(st); });
 ST.forEach(st => { if (isSysFeature(st)) return; const gs = turnGroups(st), parts = String(st.name || '').split('、').map(x => x.trim()).filter(Boolean), isCrud = parts.length > 0 && parts.every(x => CRUD_VERB.has(x)), other = [...new Map(parts.filter(x => !CRUD_VERB.has(x)).map(x => [DOC_VERB.test(x) && !docOf(x) ? '文件' : x, x])).values()];
   const docs = [...new Set(ownActs(st).map(({ a }) => docOf(a.label || '')).filter(x => x !== null).map(x => x || featureData(st).name))];
-  // 一個角色：功能的 role 是做這件事的人；一顆按鈕他按不到，就是別的角色在做，是另一條功能（送出是業務的，審核是財務的）
-  if (st.role !== 'system') { const notMine = ownActs(st).filter(({ p, a }) => { const rs = actRoles(p, a); if (!rs.length || rs.includes(st.role)) return false;
+  // 一個角色：功能的 role 是做這件事的人；一顆按鈕他按不到，就是別的角色在做，是另一條功能（送出是業務的，審核是財務的）。增刪改那條的新增、刪除鈕給別的角色按（營運在後台建聯賽）是權限，不另起
+  if (st.role !== 'system') { const notMine = ownActs(st).filter(({ p, a }) => { const rs = actRoles(p, a); if (!rs.length || rs.includes(st.role) || (isCrud && isCrudAct(a))) return false;
       const k = actKeys(p, a); return !(k.length && ownActs(st).some(o => o.a !== a && actRoles(o.p, o.a).includes(st.role) && actKeys(o.p, o.a).some(x => k.includes(x)))); });   // 同一個動作在另一頁給另一種人按（工務在站上掃、業助在產線管理點）：是權限，不是另一條
     if (notMine.length) CUT.role.push(`${fnName_(st)}是${roleName(st.role)}做的，${notMine.map(({ p, a }) => `〈${p.name}〉「${a.label}」是${actRoles(p, a).map(roleName).join('、')}在按`).join('、')}`); }
   // 一個結果：帶 turns 的按鈕分成兩組以上，是幾個動作塞在一條；名字串了兩個不是增刪改的動詞，按鈕卻只有一組（撤銷、決定），是名字沒照一條一個動詞
@@ -81,7 +81,7 @@ ST.forEach(st => { if (isSysFeature(st)) return; const gs = turnGroups(st), part
   if (docs.length && isCrud) CUT.many.push(`${fnName_(st)}（增刪改帶了產生文件的按鈕${ownActs(st).filter(({ a }) => docOf(a.label || '') !== null).map(({ a }) => `「${a.label}」`).join('')}）`);
   else if (isCrud) { const acts = ownActs(st).filter(({ a }) => !isCrudAct(a) && ((a.turns || []).some(t => t.from) || (a.makes || []).length)); if (acts.length) CUT.many.push(`${fnName_(st)}（增刪改帶了動作的按鈕${acts.map(({ a }) => `「${a.label}」`).join('')}）`); }
   // 建立、開立、開單就是新增：同一種資料已經有增刪改那條，併進去、多一顆按鈕（跟智能助理講的、匯入的，都是另一個管道）
-  if (/^(建立|開立|開單|新建)$/.test(st.name || '')) { const crud = ST.find(o => o !== st && featureData(o) === featureData(st) && String(o.name || '').split('、').includes('新增')); if (crud) CUT.create.push(`${fnName_(st)}就是新增：併進${fnName_(crud)}，多一顆按鈕`); }
+  if (/^(建立|開立|開單|新建)$|^匯入/.test(st.name || '')) { const crud = ST.find(o => o !== st && featureData(o) === featureData(st) && String(o.name || '').split('、').includes('新增')); if (crud) CUT.create.push(`${fnName_(st)}就是新增${/^匯入/.test(st.name) ? '的另一個管道' : ''}：併進${fnName_(crud)}，多一顆按鈕`); }
   // 查看只是看，不帶會改資料的按鈕
   if (st.name === '查看' && ownActs(st).length) CUT.view.push(`${fnName_(st)}（${ownActs(st).map(({ a }) => `「${a.label}」`).join('')}）`);
   // 掛在哪種資料：結果那一種。帳戶的明細不掛功能（掛到帳戶）；帶 turns 的按鈕沒有一顆轉到功能自己的資料（那種資料上已經有功能做同一個轉換，就是它的整批、另一個管道）；單純的按鈕長在不相干的資料的頁上
@@ -91,15 +91,15 @@ ST.forEach(st => { if (isSysFeature(st)) return; const gs = turnGroups(st), part
     const home = ownActs(st).some(({ p, a }) => fam.has(p.data) || (a.makes || []).some(x => fam.has(x)));
     if (tds.length && !tds.some(x => fam.has(x)) && !home) { const already = [...new Set(ownActs(st).flatMap(({ p, a }) => (a.turns || []).filter(t => t.from).flatMap(t => [...(TURN_BY[`${t.data || p.data}|${t.from}|${t.to}`] || [])])).filter(o => o !== st))];
       CUT.where.push(`${fnName_(st)}的按鈕轉的是${tds.map(x => (dataById(x) || {}).name || x).join('、')}，不是${d.name}：${already.length ? `${already.map(fnName_).join('、')}已經在做同一個轉換，是它的整批、另一個管道，併進去` : '掛到結果那種資料'}`); }
-    else if (ext.length) CUT.where.push(`${fnName_(st)}的按鈕長在${ext.map(x => (dataById(x) || {}).name || x).join('、')}的頁上：一種資料的事一條，掛到那種資料`); } });
+    else if (ext.length && !isCrud) CUT.where.push(`${fnName_(st)}的按鈕長在${ext.map(x => (dataById(x) || {}).name || x).join('、')}的頁上：一種資料的事一條，掛到那種資料`); } });
 // 同名的功能：同一種資料上兩條同名，多半是同一件事分給兩個角色，誰能按是權限；都叫查看的，是兩份報表，一份報表自己是一種資料
 Object.values(byKey).filter(xs => xs.length > 1).forEach(xs => CUT.dup.push(`${xs.map(st => `功能 ${st.n}`).join('、')}都叫〈${featureData(xs[0]).name}：${xs[0].name}〉${xs[0].name === '查看' ? '（兩份報表：一份報表自己是一種資料，銷售分析：查看）' : ''}`));
 // 同一個轉換兩條功能都在做：一張和整批、手動和匯入、在哪一頁按，都是同一條
 Object.entries(TURN_BY).filter(([, s]) => s.size > 1).forEach(([k, s]) => { const xs = [...s]; if (new Set(xs.map(st => st.name)).size === 1) return;   // 同名的已經報過
   const [did, f, t] = k.split('|'); CUT.twin.push(`${xs.map(st => `功能 ${st.n}`).join('、')}都把${dataById(did).name}從${stateName(did, f)}轉到${stateName(did, t)}`); });
-// 一模一樣的幾條：同一種資料、同一組頁，按鈕一樣（都沒有也算）或重複兩顆不是增刪改的按鈕，多半是同一件事的種類不同（業務邏輯）
+// 一模一樣的幾條：同一種資料、同一組頁，按鈕一樣（都沒有也算）或重複兩顆不是增刪改的按鈕，多半是同一件事的種類不同（業務邏輯）；系統自己做的也比（三支同步切幾條）
 const sig = st => (st.pages || []).slice().sort().join(','), labs = st => ownActs(st).map(({ a }) => a.label), actLabs = st => ownActs(st).filter(({ a }) => !isCrudAct(a)).map(({ a }) => a.label);
-const seen = new Set(); ST.filter(st => !isSysFeature(st) && st.name !== '查看').forEach((st, i, all) => { if (seen.has(st)) return;
+const seen = new Set(); ST.filter(st => st.name !== '查看').forEach((st, i, all) => { if (seen.has(st)) return;
   const twins = all.filter(o => o !== st && !seen.has(o) && featureData(o) === featureData(st) && byKey[`${featureData(st).id}|${st.name}`].indexOf(o) < 0 && ((sig(o) === sig(st) && labs(o).join() === labs(st).join()) || actLabs(o).filter(l => actLabs(st).includes(l)).length >= 2));
   if (twins.length) { [st, ...twins].forEach(x => seen.add(x)); CUT.same.push([st, ...twins].map(fnName_).join('、')); } });
 // 狀態用下拉、拖拉改的：有第二個角色或系統接手的資料（狀態是接力的記號），好幾個狀態沒有一顆按鈕轉到它（只寫了 by），它的功能又沒有一顆帶 turns 的按鈕——改狀態是一個動作，每個階段一條功能、一顆按鈕；只有一個人在動的（待辦）是個人標記，不看

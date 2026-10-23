@@ -101,7 +101,7 @@ if (OPT.map || OPT.feature) {
       if (API_ON) { const mine = a => typeof a === 'object' && (!a.feature || a.feature === st.id);
         pgs.forEach(p => { if (p.api === undefined) gaps.push(`頁「${p.name}」${p.id} 沒寫 api：它讀後端哪幾支端點（只在畫面寫 []）`); (p.api || []).forEach(fn => { if (!ENDPOINTS[fn]) gaps.push(`頁「${p.name}」要讀的 ${fn} 後端還沒有`); });
           (p.actions || []).filter(mine).forEach(a => { if (a.api === undefined) return gaps.push(`按鈕「${a.label}」（${p.name}）沒寫 api：它打後端哪一支（只在畫面寫 []）`);
-            a.api.forEach(fn => { const e = (ENDPOINTS[fn] || [])[0]; if (!e) return gaps.push(`按鈕「${a.label}」（${p.name}）要打的 ${fn} 後端還沒有`);
+            a.api.forEach(fn => { const e = (epOf(fn) || [])[0]; if (!e) return gaps.push(`按鈕「${a.label}」（${p.name}）要打的 ${fn} 後端還沒有`);
               if (a.feature === st.id && !(e.region && e.region.kind === '功能' && e.region.ids.includes(st.id))) gaps.push(`後端 ${fn}（${shortCode(e.f)}:${e.line}）不在「系統架構・功能 ${st.id}」的區段：按鈕「${a.label}」是這條功能的`); });
             if (APP && !labelOnScreen(p, a.label)) gaps.push(`畫面上找不到按鈕「${a.label}」（${p.name}）：照系統架構的名字做出來`); }); });
         Object.values(ENDPOINTS).flat().filter(e => e.region && e.region.kind === '功能' && e.region.ids.includes(st.id) && !API_USED.has(e.fn)).forEach(e => gaps.push(`後端 ${e.fn}（${shortCode(e.f)}:${e.line}）沒對到系統架構的頁或按鈕：在用它的頁或按鈕寫 api`)); }
