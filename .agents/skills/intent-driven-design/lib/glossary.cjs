@@ -4,7 +4,14 @@ const TERMS = J.terms || [];
 const GLOSS = (() => { const m = new Map(), get = w => { if (!m.has(w)) m.set(w, { w, kinds: [], means: [], aliases: [], mod: null, href: '', basis: [], term: null }); return m.get(w); };
   J.data.forEach(d => { const g = get(d.name), fs_ = (d.fields || []).map(cell); g.kinds.push('資料'); g.means.push(d.life || `${({ main: '主要資料', made: '過程中產生的資料', pick: '被選來用的資料' })[DCLASS[d.id]] || '從屬的資料'}；欄位：${fs_.slice(0, 6).map(f => f.text).join('、')}${fs_.length > 6 ? '…' : ''}`); g.mod = g.mod || modOf(d); g.href = g.href || `#/data/${d.id}`; });
   const S = new Map(); J.data.forEach(d => statesOf(d).forEach(o => { if (!S.has(o.text)) S.set(o.text, []); S.get(o.text).push(d); }));
-  S.forEach((ds, w) => { const g = get(w); g.kinds.push('狀態'); g.means.push(`${ds.map(d => d.name).join('、')}的狀態`); g.mod = g.mod || modOf(ds[0]); });
+  // 狀態是什麼：按哪顆（從哪個狀態）進來、系統什麼時候轉進來、選項寫的 by；之後鎖什麼（2026-10-24 使用者退只寫「X 的狀態」的格子）
+  const sname = (d, id) => (statesOf(d).find(s => s.id === id) || {}).text || id || '';
+  const intoState = (d, o) => { const by = new Map(), add = (k, from) => { if (!by.has(k)) by.set(k, []); if (!by.get(k).includes(from)) by.get(k).push(from); };   // 同一顆按鈕從幾個狀態進來，併成一句
+    J.pages.forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object') return; (a.turns || []).forEach(t => { if ((t.data || p.data) === d.id && t.to === o.id) add(`按「${a.label}」|${t.lock || ''}`, t.from ? sname(d, t.from) : ''); }); }));
+    (d.auto || []).forEach(t => { if (t.to === o.id) add(`${t.when}系統|${t.lock || ''}`, t.from ? sname(d, t.from) : ''); });
+    const ins = [...by.entries()].map(([k, froms]) => { const [who, lock] = k.split('|'); const names = froms.filter(Boolean), src = [...(froms.includes('') && who.startsWith('按') ? ['建立時'] : []), ...(names.length ? [`從${names.join('、')}`] : [])].join('、'); return `${who}${src}${who.startsWith('按') ? '進來' : '轉進來'}${lock ? `，之後${lock}` : ''}`; });
+    if (o.by) ins.push(o.by); return ins; };
+  S.forEach((ds, w) => { const g = get(w); g.kinds.push('狀態'); g.means.push(ds.map(d => { const o = statesOf(d).find(o => o.text === w), ins = o ? intoState(d, o) : []; return `${d.name}的狀態${ins.length ? '：' + ins.join('；') : ''}`; }).join('；')); g.mod = g.mod || modOf(ds[0]); });
   MODS.forEach(mo => { const g = get(mo.name); g.kinds.push('模組'); g.means.push(`${mo.purpose ? `${mo.purpose}；` : ''}資料：${J.data.filter(d => modOf(d) === mo).map(d => d.name).join('、')}`); g.mod = g.mod || mo; });
   J.roles.forEach(r => { const g = get(r.name), n = J.features.filter(st => st.role === r.id).length; g.kinds.push('角色'); g.means.push(n ? `做 ${n} 條功能` : '系統的使用者'); });
   TERMS.forEach(t => { const g = get(t.text); if (!g.kinds.length) g.kinds.push('詞'); if (t.means) g.means.push(t.means); g.aliases.push(...(t.aliases || [])); g.basis.push(...(Array.isArray(t.basis) ? t.basis : t.basis ? [t.basis] : [])); if (t.data && !g.mod) g.mod = modOf(dataById(t.data)); g.term = t; });

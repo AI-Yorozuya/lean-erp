@@ -119,3 +119,8 @@ J.pages.filter(w => w.kind === 'widget' && (w.roles || []).length).forEach(w => 
   const can = new Set(hosts.flatMap(h => h.roles || dataRoles(dataById(h.data)))), extra = w.roles.filter(r => !can.has(r));
   if (extra.length) LATE_NOTES.push(`提醒：對話框〈${w.name}〉的 roles 多了${extra.map(roleName).join('、')}：打開它的${hosts.map(h => `〈${h.name}〉`).join('、')}他們看不到，打不開；拿掉，或改那一頁的 roles`); });
 const stOf = q => { q = String(q).trim(); return byId(J.features, q) || ST.find(st => String(st.n) === q.replace(/^功能\s*/, '')) || null; };
+
+// 頁是你照資料定的，沒標 mark 產生器當人講的，所以頁一定要標：人講過（意圖的產出、或做出來人說對）"src"，你定的 "ai" 加 reason；不是哪條功能做的那種資料一樣（2026-10-24 報價單詳細沒標、網頁印成人決定的）
+{ const list = xs => xs.slice(0, 6).map(x => `〈${x.name}〉`).join('、') + (xs.length > 6 ? `…等 ${xs.length} 個` : '');
+  const pg = J.pages.filter(p => !p.mark); if (pg.length) LATE_NOTES.push(`提醒：${pg.length} 頁沒標 mark（${list(pg)}）：頁是你照資料定的，沒標就當人講的；人講過這一頁（意圖的產出、或做出來人說對）寫 "src"，你定的寫 "ai" 和 reason`);
+  const made = new Set(ST.map(st => featureData(st).id)), dt = J.data.filter(d => !d.mark && !made.has(d.id)); if (dt.length) LATE_NOTES.push(`提醒：${dt.length} 種資料沒標 mark、也不是哪條功能做的那一種（${list(dt)}）：人講過寫 "src"，你加的寫 "ai" 和 reason`); }

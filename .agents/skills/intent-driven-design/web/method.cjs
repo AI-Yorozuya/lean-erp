@@ -114,7 +114,7 @@ const hpPages = `<table class="dtbl hp-pg"><colgroup><col class="c-pgn"><col><co
 <tr><td><b>資料</b></td><td data-h="答什麼">每種資料的欄位、停在哪些階段；一塊一張資料關係圖；詞彙</td><td data-h="什麼時候看">要記得的；新需求先想動到哪種資料</td></tr>
 <tr><td><b>頁面</b></td><td data-h="答什麼">每一頁做到哪：尚無頁面、只有頁面、接好後端</td><td data-h="什麼時候看">做到哪</td></tr>
 <tr><td><b>權限</b></td><td data-h="答什麼">每個角色能按哪些按鈕、看得到哪幾筆</td><td data-h="什麼時候看">加角色、改權限</td></tr>
-<tr><td><b>方法</b></td><td data-h="答什麼">這一頁</td><td data-h="什麼時候看">卡住的時候</td></tr>
+<tr><td><b>方法</b></td><td data-h="答什麼">三段路怎麼走、六頂帽子各管什麼、人只講的五句、網頁八頁各答什麼</td><td data-h="什麼時候看">卡住的時候</td></tr>
 </tbody></table>`;
 // 卡住時翻
 const hpStuck = `<div class="hp-stuck">

@@ -5,10 +5,11 @@ AI 推論的：12 項（要問人 0 項（另有人說過先不決定的 2 項�
 地圖寫進 AGENTS.md（跟 json、html 一起 commit）
 提醒：〈客戶〉的〈電話〉業務、老闆都看得到：要只給某些角色看就在欄位寫 roles；大家都看得到也寫一條權限規則講清楚（寫了就不再提醒）
 提醒：system.out 不再使用（先不做的正本是 意圖.md「先不做」，json 不抄、網頁不列），拿掉
+提醒：2 頁沒標 mark（〈報價單列表〉、〈報價單詳細〉）：頁是你照資料定的，沒標就當人講的；人講過這一頁（意圖的產出、或做出來人說對）寫 "src"，你定的寫 "ai" 和 reason
 提醒：lean-stack 的專案預設分兩塊：員工（lean-stack 帶的，跟著 lean-stack 更新）一塊、這套系統的業務一塊。modules 寫出來、每種資料寫 module，再跑 --split（職位/系統分析師.md「大系統分模組」）
 
 rc=0
-html sha256=339f8fa2a8acd97ccd32018e2a36da3c99f1bd62ffba7c7d312c4def90d8599d
+html sha256=819079733788958c3d9dbdb4c116a2ef984195d0beacc07ec1ad490b196b36f5
 
 --- AGENTS.md 的地圖（產生器寫的那段）---
 ## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）
