@@ -19,7 +19,7 @@ const CLS_ORD = { main: 0, pick: 1, made: 2, part: 3 };
 const MODS = J.modules || [];
 const modOf = d => { if (!d) return null; if (d.module) return byId(MODS, d.module); const p = (d.refs || []).find(r => r.part); return p ? modOf(dataById(p.to)) : null; };
 const modIdx = d => { const m = modOf(d); return m ? MODS.indexOf(m) : -1; };
-// 模組不記負責人（2026-10-23 使用者：「大系統也沒意義」）：跟 AI 說話的只有產品經理，AI 有事一律問他；公司裡誰定哪一塊的規則，是他自己去問的事
+// 模組不記負責人（2026-10-23 使用者：「大系統也沒意義」）：跟 AI 說話的只有產品經理，AI 有事一律問他；公司裡誰定哪一塊的規則，是他自己去問的事。網頁上的「問誰」照那一題的 ask，沒寫就是拍板的人
 const MAIN = J.data.filter(d => !parentOf(d)).sort((a, b) => (modIdx(a) - modIdx(b)) || (CLS_ORD[DCLASS[a.id]] - CLS_ORD[DCLASS[b.id]]));          // 主要資料：側欄一種一項；從屬的（報價單品項）收在母資料底下
 const DATA_ORDER = MAIN.flatMap(d => [d, ...J.data.filter(x => parentOf(x) === d)]);
 const PAGES = J.pages.filter(p => p.kind !== 'widget');
