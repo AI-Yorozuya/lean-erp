@@ -1,0 +1,95 @@
+# 功能 6〈報價單：沒成交〉 feature_quote_lose
+誰：業務 sales｜模組：報價（負責：業務；寫在 系統架構/mod_quote.json）
+做什麼：在客戶說不要或跟別家買了之後，沒成交這張報價單，不再跟進
+驗收：10/22 已驗收
+要不要有這條功能：人決定的
+
+## 頁
+### 報價單詳細 quote_detail（詳細頁）
+做到哪：接好後端｜網址：/quotes/new｜程式：views/QuoteDetailView.vue
+只看得到：業務只看自己開的單
+這條功能的按鈕：
+- 「沒成交」 act_quote_lose（業務、老闆）：已送出→沒成交
+- 「撤銷沒成交」 act_quote_lose_undo（業務、老闆）：沒成交→已送出
+同頁別條功能的按鈕（別改壞）：「儲存」（功能 1）、「刪除」（功能 1）、「匯出 PDF」（功能 2）、「送出」（功能 3）、「成交」（功能 5）、「撤銷成交」（功能 5）
+
+## 資料
+### 報價單 quote（主要資料，報價）
+生命週期：業務開單是草稿，匯出 PDF 傳給客戶後送出，變成已送出；送出超過 3 天客戶還沒回，清單上標成到期提醒業務跟進；客戶答應就成交，說不要或跟別家買了就沒成交。
+誰能用：業務、老闆、管理員
+欄位：
+- 單號 no：文字，不重複；算法：系統自動往下編：Q-001、Q-002…
+- 日期 date：日期；算法：帶入開單那天
+- 客戶 customer：引用，必填，引用 客戶
+- 業務 salesperson：引用，必填，引用 員工；算法：帶入開單的那個人
+- 狀態 status：選項（狀態）：草稿 draft、已送出 sent、成交 accepted、沒成交 lost
+- 送出日 sent_at：日期；算法：送出那天記下來；到期提醒從這天算
+- 總額 total：金額；算法：各品項小計加總
+引用：客戶 customer：報價單開給一家客戶
+引用：員工 employee：報價單記著哪個業務開的
+### 報價單品項 quote_item（從屬，報價）
+誰能用：業務、老闆、管理員
+欄位：
+- 商品 product：引用，必填，引用 商品
+- 數量 qty：數字，必填；最小 1
+- 單價 price：金額，必填；算法：帶入商品的售價，業務可以改
+- 小計 amount：金額；算法：數量乘單價
+引用：報價單 quote（從屬）：品項從屬於報價單
+引用：商品 product：品項選一個商品
+### 客戶 customer（引用到的，不改）
+### 商品 product（引用到的，不改）
+### 員工 employee（引用到的，不改）
+
+## 權限
+- 報價單：業務、老闆、管理員能用
+- 報價單品項：業務、老闆、管理員能用
+- 頁〈報價單詳細〉：業務、老闆、管理員看得到；「沒成交」業務、老闆能按；「撤銷沒成交」業務、老闆能按
+- [人決定的｜權限] rule_quote_visibility：業務只看得到、改得到自己開的報價單；老闆看得到全部
+  依據：業務看自己的單，老闆看全部
+  另一個做法：每個業務都看得到所有報價單；選它會：同事請假時接得了他的客戶；代價是會改到別人的單。
+  決定：產品經理 2026-10-21 業務看自己的單，老闆看全部
+  測試：test_rule_quote_visibility（有）
+
+## 業務邏輯、工程做法
+### 這條功能的
+（沒有）
+### 用到的資料上別條功能的（一樣要守，改這些資料時別改壞）
+- [業務邏輯｜一定不能錯] rule_quote_followup（功能 3）：要跟進的報價清單就是已送出的報價單（客戶還沒回的），每張看得到送出幾天；送出超過 3 天的標成到期、排最前面；成交、沒成交的不在上面
+- [業務邏輯｜一定不能錯] rule_quote_remind（功能 4）：已送出的報價單，送出超過 3 天客戶還沒回，就是到期，提醒業務去跟進；剛好 3 天還不算
+- [業務邏輯] rule_quote_remind_show（功能 4）：到期提醒只在系統裡：到期的單在要跟進的清單上排最前面、標成到期；不寄信、不發 LINE
+- [工程做法] rule_quote_remind_job（功能 4）：到期不存成狀態、不跑背景任務：每次開清單時照送出日算誰超過 3 天，算在後端、畫面照它標；沒有「到期提醒」鈕
+- [業務邏輯] rule_quote_sent_lock（功能 3）：送出後還能改、能刪；改了就回到草稿、送出日清掉，要再送出一次，送出日重算
+- [業務邏輯] rule_quote_closed_lock（功能 5）：成交、沒成交之後不能改、不能刪；按錯了可以撤銷，回到已送出，再成交或沒成交一次
+- [業務邏輯] rule_quote_item_price（功能 1）：品項的單價帶入商品的售價，業務可以改；存下來的是單上那個價，商品之後改售價，已經開的單不變
+- [工程做法] rule_quote_total（功能 1）：小計、總額由後端重算，不信畫面送來的數字
+- [工程做法] rule_list_paging（功能 1）：報價單列表分頁；列表一次查出客戶名、業務名，不一筆一筆查
+- [業務邏輯] rule_quote_pdf（功能 2）：PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀態，送出要另外按
+
+## 驗收案例
+### 1. 客戶跟別家買了，沒成交；按錯了撤銷 case_quote_lose（t1）
+用誰的帳號：業務｜去哪一頁：報價單詳細｜先準備：用小陳的帳號。Q-005（小陳，青木建築師事務所，56,000）送出 5 天，是已送出；小美的 Q-003 送出 4 天，是已送出
+1. 做：客戶說跟別家買了，Q-005 沒成交 → 應該看到：狀態沒成交（驗：act_quote_lose）
+2. 做：看「要跟進」 → 應該看到：空的，沒有要跟進的單（驗：rule_quote_followup）
+3. 做：用小美的帳號打開已經到期的 Q-003，沒成交 → 應該看到：狀態沒成交（驗：act_quote_lose）
+4. 做：試著改 Q-003 的數量（按編輯，也試著直接用網址進它的編輯畫面），看刪除鈕 → 應該看到：改不了：編輯、刪除兩顆鈕都是灰的；用網址進編輯會跳「成交、沒成交的報價單不能改」、回到這張單，不會出現空白的編輯畫面或「還沒儲存」（驗：rule_quote_closed_lock）
+5. 做：撤銷沒成交 Q-003 → 應該看到：回到已送出，送出日不變（驗：act_quote_lose_undo）
+
+## 程式在哪
+區段：api/index.js:185（功能 feature_quote_lose）；apps/lean-backend/apps/sales/models.py:36（資料 quote）；apps/lean-backend/apps/sales/models.py:69（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py:44（資料 quote）；apps/lean-backend/apps/sales/quotes.py:258（功能 feature_quote_lose）
+頁的檔：views/QuoteDetailView.vue
+指紋算進來的程式（改了這些，這條功能就回待驗收）：api/index.js（功能 feature_quote_lose）；apps/lean-backend/apps/sales/models.py（資料 quote）；apps/lean-backend/apps/sales/models.py（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py（資料 quote）；apps/lean-backend/apps/sales/quotes.py（功能 feature_quote_lose）；apps/lean-backend/apps/sales/quotes.py get_quote；apps/lean-backend/apps/sales/quotes.py product_options；apps/lean-backend/apps/sales/quotes.py lose_quote；apps/lean-backend/apps/sales/quotes.py undo_lose_quote；apps/lean-backend/apps/sales/models.py Quote；apps/lean-backend/apps/sales/models.py QuoteItem；apps/lean-backend/apps/sales/quotes.py visible_quotes；apps/lean-backend/apps/sales/quotes.py row；apps/lean-backend/apps/sales/quotes.py is_due；apps/lean-backend/apps/sales/quotes.py next_no；apps/lean-backend/apps/sales/quotes.py FOLLOWUP；apps/lean-backend/apps/sales/quotes.py LOCKED；apps/lean-backend/apps/sales/quotes.py _turn；apps/lean-backend/apps/sales/quotes.py EDITORS；apps/lean-backend/apps/sales/quotes.py due_cutoff；apps/lean-backend/apps/sales/quotes.py REMIND_DAYS
+
+## 前後手
+前手（轉到這條功能起點的按鈕）：「送出」→ 功能 3〈報價單：送出〉 feature_quote_send；「撤銷成交」→ 功能 5〈報價單：成交〉 feature_quote_accept
+後手（接這條功能轉出的狀態）：「儲存」→ 功能 1〈報價單：新增、修改、刪除〉 feature_quote；「成交」→ 功能 5〈報價單：成交〉 feature_quote_accept
+同一種資料的其他功能：功能 1 feature_quote〈新增、修改、刪除〉、功能 2 feature_quote_export〈匯出 PDF〉、功能 3 feature_quote_send〈送出〉、功能 4 feature_quote_remind〈到期提醒〉、功能 5 feature_quote_accept〈成交〉
+
+## 用到的詞（照這裡的說法寫畫面、訊息、測試）
+- 到期：已送出超過 3 天客戶還沒回；開清單時照送出日算出來、標在那張單上，不是另一個狀態
+- 送出：PDF 傳給客戶之後，在系統裡按送出、記下送出日；要不要提醒從這天算。傳 PDF 是系統外的事，系統只記送出
+- 跟進：送出後客戶還沒回，業務去問客戶要不要；要跟進的清單就是已送出和到期的報價單
+
+## 還差什麼
+（都齊了，也已驗收）
+
+rc=0

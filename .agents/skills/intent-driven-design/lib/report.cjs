@@ -39,8 +39,23 @@ if (J.docs && ROOT) { const files = []; const walkD = f => { const a = path.join
   const cites = f => (J.principles || []).filter(p => (Array.isArray(p.basis) ? p.basis : p.basis ? [p.basis] : []).some(b => String(b).includes(path.posix.basename(f)))).length;
   const thin = files.map(f => ({ f, n: cites(f), lines: fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').filter(l => l.trim()).length })).filter(x => !x.n || x.lines / x.n > 25);
   if (thin.length) console.log(`提醒：這些人寫的文件引用它的業務邏輯太少，規則可能沒寫進來：\n  ${thin.map(x => `${x.f}（${x.lines} 行，${x.n} 條）`).join('\n  ')}`); }
-// 模組裡的資料跟同一塊的其他資料完全沒有引用：漏寫了引用，或它不屬於這一塊
-MODS.forEach(m => { const ds = J.data.filter(d => modOf(d) === m && !parentOf(d)); if (ds.length < 2) return; const ids = new Set(ds.map(d => d.id)), linked = new Set();
-  ds.forEach(d => [...(d.refs || []).map(r => r.to), ...(d.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => { const tp = dataById(t), top = tp && parentOf(tp) ? parentOf(tp).id : t; if (ids.has(top) && top !== d.id) { linked.add(d.id); linked.add(top); } }));
-  J.data.filter(k => parentOf(k) && ids.has(parentOf(k).id)).forEach(k => [...(k.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => { if (ids.has(t) && t !== parentOf(k).id) { linked.add(parentOf(k).id); linked.add(t); } }));
-  const lone = ds.filter(d => !linked.has(d.id) && !String(d.module_why || '').trim()); /* 人定過就留在這一塊的，寫 module_why */ if (lone.length) console.log(`提醒：模組「${m.name}」裡這幾種資料跟同一塊的其他資料沒有引用：${lone.map(d => d.name).join('、')}（漏寫了引用，或它不屬於這一塊）`); });
+// 模組切得對不對（2026-10-23）：Service Cutter 的耦合準則裡，業務系統用得到的三條。誰決定（Shared Owner）是模組的定義；
+//   一起建立、一起刪（Identity & Lifecycle）就是從屬跟著母資料，checks.cjs 擋；常一起被動到（Semantic Proximity）在這裡量。
+//   被選來用的共用資料（客戶、商品、員工）被別塊引用是正常的：歸給維護它的那一塊，別塊只引用。所以「該不該在這一塊」不看引用，看誰的按鈕在改它、產生它；
+//   「跟這一塊有沒有關係」才看引用。照 Bounded Context Canvas 的 Verification Metrics，只提醒、不擋：判斷交給人，拿不定的寫進 system.open 問那一塊的負責人
+if (MODS.length) {
+  const top = d => d && parentOf(d) ? parentOf(d) : d, refTie = new Map(), changedBy = new Map();
+  const tie = (a, b) => { a = top(a); b = top(b); if (!a || !b || a === b) return; [[a, b], [b, a]].forEach(([x, y]) => { if (!refTie.has(x)) refTie.set(x, new Set()); refTie.get(x).add(y); }); };
+  J.data.forEach(d => [...(d.refs || []).filter(r => !r.part).map(r => r.to), ...(d.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => tie(d, dataById(t))));
+  //   通用的一塊（帳號、批次任務、系統參數）的按鈕去改別塊的資料是系統的管線，不是那群人在決定它，不算
+  J.pages.forEach(p => { const from = modOf(dataById(p.data)); if (!from || from.kind === 'generic') return;
+    (p.actions || []).filter(a => a && typeof a === 'object').forEach(a => [...(a.turns || []).map(t => t.data || p.data), ...(a.makes || [])].forEach(x => { const d = top(dataById(x)); if (!d) return; const m = changedBy.get(d) || new Map(); m.set(from, (m.get(from) || 0) + 1); changedBy.set(d, m); })); });
+  MODS.forEach(m => { const ds = J.data.filter(d => modOf(d) === m && !parentOf(d)), main = ds.filter(d => DCLASS[d.id] === 'main');
+    if (main.length > 5 && !String(m.size_why || '').trim()) console.log(`提醒：模組「${m.name}」有 ${main.length} 種主要資料，一塊讀不完：看裡面每種資料的業務邏輯是不是同一群人定的，不是就拆出去；人看過還是一塊，那個模組寫 size_why`);
+    const lone = [], pulled = [];
+    ds.forEach(d => { if (String(d.module_why || '').trim()) return; const by = changedBy.get(d) || new Map(), own = by.get(m) || 0;
+      const [bm, bn] = [...by.entries()].filter(([x]) => x !== m).sort((x, y) => y[1] - x[1])[0] || [];
+      if (bm && bn > own) pulled.push(`${d.name}（「${bm.name}」的按鈕改它 ${bn} 處、這一塊 ${own} 處）`);
+      else if (ds.length > 1 && ![...(refTie.get(d) || [])].some(t => modOf(t) === m)) lone.push(d.name); });
+    if (pulled.length) console.log(`提醒：模組「${m.name}」裡這幾種資料多半是別塊的按鈕在改：${pulled.join('、')}。改它的那群人可能才是決定它業務邏輯的人；人定過還是放這裡，那種資料寫 module_why`);
+    if (lone.length) console.log(`提醒：模組「${m.name}」裡這幾種資料跟同一塊的其他資料沒有引用：${lone.join('、')}（漏寫了引用，或它不屬於這一塊；人定過還是放這裡，寫 module_why）`); }); }

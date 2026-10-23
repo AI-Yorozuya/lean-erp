@@ -1,7 +1,41 @@
 'use strict';
 const out = POS[1] || (isDir ? path.join(arg, '系統架構.html') : src.replace(/\.json$/, '.html'));
-const RAW = fs.readFileSync(src, 'utf8');
-const J = JSON.parse(RAW);
+// ── 正本一份，分了模組就照模組拆成幾個檔（2026-10-23 使用者：大了就照模組拆；學 Redocly 的 split／bundle：入口檔留共用的，其餘照規則放）──
+//   系統架構.json 留整套共用的（system、roles、modules、code…）和不屬於任何一塊的；系統架構/<模組 id>.json 放那一塊的資料、功能、頁、規則、案例、數值、詞。
+//   一項住哪個檔不讓人挑，照它跟著的那種資料（archHome）；合起來照模組的順序排（穩定排序），所以拆了再合跟沒拆一字不差，功能編號也不變。
+//   fingerprint.cjs 讀某一版、wiki.cjs 讀上一版也用這兩支，三處合法一樣
+const ARCH_KEYS = ['data', 'features', 'pages', 'principles', 'cases', 'numbers', 'terms'];
+const archHome = R => { const D = new Map(), F = new Map(), P = new Map(); (R.data || []).forEach(d => d && D.set(d.id, d)); (R.features || []).forEach(f => f && F.set(f.id, f)); (R.pages || []).forEach(p => p && P.set(p.id, p));
+  const ofData = (id, seen = new Set()) => { const d = D.get(id); if (!d || seen.has(id)) return null; seen.add(id); if (d.module) return d.module; const p = (Array.isArray(d.refs) ? d.refs : []).find(r => r && r.part); return p ? ofData(p.to, seen) : null; };
+  const ofFeature = f => { if (!f) return null; if (f.data) return ofData(f.data); const ps = (f.pages || []).map(id => P.get(id)).filter(Boolean), p = ps.find(x => x.kind !== 'widget') || ps[0]; return p ? ofData(p.data) : null; };
+  return (k, x) => { if (!x || typeof x !== 'object') return null;
+    if (k === 'data') return ofData(x.id); if (k === 'features') return ofFeature(x); if (k === 'pages') return ofData(x.data);
+    if (k === 'cases') return ofFeature(F.get(x.feature));
+    if (k === 'principles' || k === 'numbers') return x.data ? ofData(x.data) : ofFeature(F.get(x.feature));
+    if (k === 'terms') return x.data ? ofData(x.data) : null; return null; }; };
+// 模組的分類（Bounded Context Canvas 的 Strategic Classification）：核心的、支援的負責人一定要是決定業務邏輯的人；通用的（帳號、基本設定）可以是產品經理
+const MOD_KINDS = { core: '核心', supporting: '支援', generic: '通用' };
+const archWhere = m => m ? `系統架構/${m}.json` : '系統架構.json';
+// index：系統架構.json；parts：[{ mod, name, json }] 每個模組檔。回 { R：合起來的一份, problems：放錯檔、對不到模組 }
+const assembleArch = (index, parts) => {
+  const R = { ...index }, problems = [], from = new Map(), mids = (index.modules || []).map(m => m && m.id);
+  ARCH_KEYS.forEach(k => { R[k] = Array.isArray(index[k]) ? [...index[k]] : index[k] === undefined ? undefined : index[k]; (Array.isArray(R[k]) ? R[k] : []).forEach(x => from.set(x, null)); });
+  parts.forEach(pt => { if (!mids.includes(pt.mod)) problems.push(`${pt.name} 對不到 modules 裡任何一塊：模組檔的檔名就是模組 id`);
+    Object.keys(pt.json || {}).forEach(k => { if (!ARCH_KEYS.includes(k)) problems.push(`${pt.name} 裡有 ${k}：模組檔只放 ${ARCH_KEYS.join('、')}，整套共用的寫在 系統架構.json`); });
+    ARCH_KEYS.forEach(k => { const xs = (pt.json || {})[k]; if (!Array.isArray(xs)) return; if (!Array.isArray(R[k])) R[k] = []; xs.forEach(x => { R[k].push(x); from.set(x, pt.mod); }); }); });
+  if (parts.length) { const home = archHome(R), seen = new Map();
+    ARCH_KEYS.forEach(k => (R[k] || []).forEach(x => { const h = home(k, x), f = from.get(x), id = (x && (x.id || x.text)) || '?';
+      if (x && x.id) { const key = `${k}:${x.id}`; if (seen.has(key) && seen.get(key) !== f) problems.push(`${k} ${x.id} 同時寫在 ${archWhere(seen.get(key))} 和 ${archWhere(f)}：一項只住一個檔`); seen.set(key, f); }
+      if (h !== f && !(h && !mids.includes(h))) problems.push(`${k} ${id} 寫在 ${archWhere(f)}，應該在 ${archWhere(h)}（一項住哪個檔，照它跟著的那種資料決定）`); })); }
+  if (mids.length) { const home = archHome(R), ord = m => m == null ? mids.length : mids.indexOf(m);
+    ARCH_KEYS.forEach(k => { if (Array.isArray(R[k])) R[k] = R[k].map((x, i) => ({ x, i, o: ord(home(k, x)) })).sort((a, b) => (a.o - b.o) || (a.i - b.i)).map(y => y.x); }); }
+  return { R, problems }; };
+const parseArch = (text, name) => { try { return JSON.parse(text); } catch (e) { console.error(`${name} 不是合法的 JSON：${e.message}`); process.exit(1); } };
+const ARCH_DIR = path.basename(src) === '系統架構.json' ? path.join(path.dirname(src), '系統架構') : null;
+const ARCH_PARTS = ARCH_DIR && fs.existsSync(ARCH_DIR) && fs.statSync(ARCH_DIR).isDirectory() ? fs.readdirSync(ARCH_DIR).filter(f => f.endsWith('.json')).sort().map(f => ({ mod: f.replace(/\.json$/, ''), name: `系統架構/${f}`, json: parseArch(fs.readFileSync(path.join(ARCH_DIR, f), 'utf8'), `系統架構/${f}`) })) : [];
+const { R: J, problems: ARCH_PROBLEMS } = assembleArch(parseArch(fs.readFileSync(src, 'utf8'), path.basename(src)), ARCH_PARTS);
+// 指紋比的是合起來的那一份（還沒補空陣列之前的樣子）
+const RAW = JSON.stringify(J);
 // 少寫的陣列當空的，不要讓整支產生器 TypeError 崩掉（2026-10-22 稽核：資料沒寫 fields）
 ['features', 'data', 'pages', 'principles', 'cases', 'roles', 'numbers', 'terms'].forEach(k => { if (J[k] === undefined) J[k] = []; });
 (J.data || []).forEach(d => { if (d && typeof d === 'object') { if (!Array.isArray(d.fields)) d.fields = []; if (!Array.isArray(d.refs)) d.refs = d.refs ? [].concat(d.refs) : []; } });
@@ -11,7 +45,7 @@ const ROOT = (() => { let dir = path.resolve(path.dirname(src)); for (let i = 0;
 // 意圖.md「沒討論好的」：講過但還沒想清楚、還沒進系統架構的，一行一件；數進地圖，不對 json（2026-10-21 使用者定：意圖.md 分討論好的、沒討論好的）
 const UNSETTLED = (() => { const f = path.join(path.dirname(src), '意圖.md'); if (!fs.existsSync(f)) return 0; const ls = fs.readFileSync(f, 'utf8').split('\n'), a = ls.findIndex(l => /^##\s*沒討論好的\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < ls.length && !/^##?\s/.test(ls[k]); k++) if (/^\s*[-*]\s+\S/.test(ls[k])) n++; return n; })();
 // 程式在哪：系統架構.json 的 code，路徑都相對專案根；沒寫的照 lean-stack 的位置。
-//   front：前端原始碼（@/ 指到這裡）；back：後端；back_apps：後端照功能分區段的模組（預設 back/apps）；
+//   front：前端原始碼（@/ 指到這裡）；back：後端；back_apps：後端放各功能 app 的資料夾（預設 back/apps；app 是 Django 的程式資料夾，跟系統架構的模組無關）；
 //   api：前端照功能分區段的檔（相對 front，資料夾結尾寫 /）；shared：前端共用的資料夾或檔（相對 front，改了不自動要重驗）；
 //   router：路由檔所在（相對 front，資料夾底下的 .js 都讀）；nav：側欄的檔（相對專案根，寫網址或路由名都認得）；
 //   skip：路由載入、不用寫頁 id 的檔（登入這種骨架，相對 front）；url：「打開」連到哪一台（跑產生器時設 APP_URL 優先）
@@ -22,7 +56,7 @@ const CODE = (() => { const c = J.code || {}, front = c.front || 'apps/lean-admi
     queue: c.queue || [], nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue', 'views/DashboardView.vue'], url: c.url || 'http://localhost:5174' }; })();
 const inFront = f => f.startsWith(CODE.front + '/'), frontRel = f => f.slice(CODE.front.length + 1);
 const listHas = (list, rel) => list.some(x => x.endsWith('/') ? rel.startsWith(x) : rel === x);
-// 後端分區段的模組：back_apps 底下的第一層資料夾
+// 後端的 app：back_apps 底下的第一層資料夾
 const backApp = f => f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1).split('/')[0] : null;
 // 有沒有根據：basis 寫了至少一句
 const hasBasis = x => Array.isArray(x.basis) ? x.basis.length > 0 : !!String(x.basis || '').trim();

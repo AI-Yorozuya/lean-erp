@@ -10,7 +10,7 @@ if (OPT.map || OPT.feature) {
   OPT.feature.map(stOf).forEach((st, k) => { if (k) put('', '---', '');
     const c = chkOf(st), m = modOf(featureData(st)), pgs = featurePages(st);
     put(`# 功能 ${st.n}〈${fnLabel(st)}〉 ${st.id}`);
-    put(`誰：${roleName(st.role)} ${st.role}${m ? `｜模組：${m.name}${m.owner ? `（負責：${ownerName(m)}）` : ''}` : ''}`);
+    put(`誰：${roleName(st.role)} ${st.role}${m ? `｜模組：${m.name}（負責：${ownerSay(m)}；寫在 ${archWhere(m.id)}）` : ''}`);
     put(`做什麼：${st.text}`);
     put(`驗收：${fnStage(st)}${!c.built ? `（卡在：${stuckPages(st)}）` : c.since.length ? `（驗收之後改了：${c.since.join('；')}）` : ''}`);
     if (st.hold) put(`先不上：${st.hold}`);

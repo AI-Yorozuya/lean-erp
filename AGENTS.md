@@ -107,7 +107,7 @@ skill 的檔照兩個軸分：**三段路是順序**，一段一檔，講每一�
 
 - 後端指令走 `uv run`（例：`uv run python manage.py check`），不要直接戳 `.venv/bin/python`。本機沒有 `.env` 時先 `cp apps/lean-backend/.env.example apps/lean-backend/.env`。
 - 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`；後端測試：`docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test`。
-- 新功能：`apps/<模組>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去。
+- 新功能：`apps/<app>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去（app 是後端的程式資料夾，跟系統架構的模組無關）。
 - 前端新頁：`src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上側欄 `AppShell.vue`。
 - 儲存後回哪一頁：詳細頁按儲存，存好回列表頁；有例外的那一頁記在系統架構的流程裡。
 - Commit：`type(scope): subject`，scope 用 `backend` / `admin` / `intents` / `infra`。commit 前 `.githooks/pre-commit` 跑一次產生器，系統架構和程式對不上就不讓 commit；`git config core.hooksPath` 不是 `.githooks` 就先設（`git config core.hooksPath .githooks`），不准用 `--no-verify` 繞過。

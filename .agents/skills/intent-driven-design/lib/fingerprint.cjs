@@ -16,13 +16,19 @@ const snapNow = () => { const files = {}; if (!ROOT) return { json: JSON.parse(R
     if (e.isDirectory()) walk(f); else if (codeFile(rel)) files[rel] = fs.readFileSync(f, 'utf8'); } };
   CODE_ROOTS.forEach(r => walk(path.join(ROOT, r))); return { json: JSON.parse(RAW), files }; };
 // 某個 tag 那時候的檔案：一次用 cat-file --batch 讀完
+// 分了模組的系統架構在那一版是幾個檔：系統架構.json 加 系統架構/<模組 id>.json，合起來跟現在用同一支（load.cjs 的 assembleArch）
+const REL_ARCH_DIR = REL_JSON && path.posix.basename(REL_JSON) === '系統架構.json' ? path.posix.join(path.posix.dirname(REL_JSON), '系統架構') : null;
+const archPartNames = ref => { if (!REL_ARCH_DIR) return []; const ls = git(['ls-tree', '-r', '-z', '--name-only', ref, '--', REL_ARCH_DIR + '/']); return ls ? ls.split('\0').filter(n => n.endsWith('.json')) : []; };
+const archFrom = (got, partNames) => { if (!got[REL_JSON]) return null; try { return assembleArch(JSON.parse(got[REL_JSON]), partNames.filter(n => got[n] != null).map(n => ({ mod: path.posix.basename(n, '.json'), name: n, json: JSON.parse(got[n]) }))).R; } catch (e) { return null; } };
+// 某一版的系統架構，合成一份（wiki 讀上一版用）
+const archAt = ref => { const parts = archPartNames(ref), got = {}; [REL_JSON, ...parts].forEach(n => { const t = git(['show', `${ref}:${n}`]); if (t != null) got[n] = t; }); return archFrom(got, parts); };
 const snapAt = ref => { const ls = git(['ls-tree', '-r', '-z', '--name-only', ref, '--', ...CODE_ROOTS]); if (ls == null) return null;
-  const names = [REL_JSON, ...ls.split('\0').filter(codeFile)];
+  const parts = archPartNames(ref), names = [REL_JSON, ...parts, ...ls.split('\0').filter(codeFile)];
   let buf; try { buf = execFileSync('git', ['cat-file', '--batch'], { cwd: ROOT, input: names.map(n => `${ref}:${n}`).join('\n') + '\n', maxBuffer: 512 << 20, stdio: ['pipe', 'pipe', 'ignore'] }); } catch (e) { return null; }
   const got = {}; let pos = 0;
   for (const n of names) { const nl = buf.indexOf(10, pos); if (nl < 0) break; const head = buf.slice(pos, nl).toString(); pos = nl + 1; if (/ missing$/.test(head)) continue; const size = +head.split(' ')[2]; got[n] = buf.slice(pos, pos + size).toString('utf8'); pos += size + 1; }
-  let json = null; try { json = got[REL_JSON] ? JSON.parse(got[REL_JSON]) : null; } catch (e) {}
-  delete got[REL_JSON]; return { json, files: got }; };
+  const json = archFrom(got, parts);
+  [REL_JSON, ...parts].forEach(n => { delete got[n]; }); return { json, files: got }; };
 const hsh = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 10);
 // 只比會影響行為的內容：標記、根據、理由、決定、例子這些說明改了，程式的行為沒變
 const NOISE = new Set(['mark', 'basis', 'reason', 'decided', 'kp', 'feature', 'tag', 'sure', 'weight', 'alt', 'why', 'said', 'built', 'check']);

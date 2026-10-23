@@ -80,8 +80,19 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     J.modules.forEach((m, i) => { if (!m.id || !m.name) dup.push(`modules 第 ${i + 1} 個要有 id 和 name`); else if (mids.has(m.id)) dup.push(`模組 ${m.id} 重複`); mids.add(m.id); if (m.owner && !whoOk(m.owner)) dup.push(`模組 ${m.id} 的 owner 寫 ${m.owner}，不是角色 id 或 pm`); });
     (J.data || []).forEach(d => { const part = (d.refs || []).some(r => r.part); if (d.module && !mids.has(d.module)) dup.push(`資料 ${d.id} 的 module 寫 ${d.module}，沒有這個模組`); if (!d.module && !part) dup.push(`資料 ${d.id} 沒寫 module：分了模組，每種資料都要歸一塊（決定它業務邏輯的那群人；從屬的跟著母資料）`);
       const par = part && (J.data || []).find(x => x.id === (d.refs || []).find(r => r.part).to); if (par && d.module && par.module && d.module !== par.module) dup.push(`資料 ${d.id} 從屬於 ${par.id}，模組卻不一樣：從屬的跟著母資料；決定它業務邏輯的是另一群人，它就不是從屬，拿掉 part`); });
-    J.modules.forEach(m => { if (!(J.data || []).some(d => d.module === m.id)) dup.push(`模組 ${m.id} 底下沒有資料`); }); }
-  else (J.data || []).forEach(d => { if (d.module) dup.push(`資料 ${d.id} 寫了 module，但沒有 modules：要分模組就把 modules 寫出來`); });
+    J.modules.forEach(m => { if (!(J.data || []).some(d => d.module === m.id)) dup.push(`模組 ${m.id} 底下沒有資料`); });
+    // 模組卡（2026-10-23，照 Bounded Context Canvas 的 Purpose、Strategic Classification）：這一塊為什麼存在、它是核心、支援還是通用的
+    J.modules.forEach(m => { if (!m.id) return;
+      if (!String(m.purpose || '').trim()) dup.push(`模組 ${m.id} 沒寫 purpose：這一塊為什麼存在、管什麼，一句`);
+      if (!MOD_KINDS[m.kind]) dup.push(`模組 ${m.id} 的 kind 寫 ${m.kind === undefined ? '（沒寫）' : m.kind}：只能是 ${Object.entries(MOD_KINDS).map(([k, v]) => `${k}（${v}）`).join('、')}`);
+      if (!m.owner) dup.push(`模組 ${m.id} 沒寫 owner：決定這一塊業務邏輯的角色 id；還沒定寫 pm`);
+      else if (m.owner === 'pm' && m.kind !== 'generic' && m.mark !== 'ai') dup.push(`模組 ${m.id} 的負責人還沒定（owner 寫 pm），這一塊就還是 AI 推論的：mark 寫 ai、reason 寫為什麼這樣分，問人時一起問誰負責`);
+      if (m.mark === 'ai' && !hasBasis(m) && !String(m.reason || '').trim()) dup.push(`模組 ${m.id} 是 AI 推論的，沒寫 basis 也沒寫 reason：人要看得到為什麼這樣分`); });
+    // 分了模組就一個模組一個檔（只有這一種放法；跑 --split 換過去）
+    if (!ARCH_PARTS.length && !OPT.split) dup.push(`分了模組，一個模組一個檔：跑 node build.cjs ${path.relative(process.cwd(), path.dirname(src)) || '.'}/ --split，把 系統架構.json 照模組拆開（拆了再合跟現在一字不差）`); }
+  else { (J.data || []).forEach(d => { if (d.module) dup.push(`資料 ${d.id} 寫了 module，但沒有 modules：要分模組就把 modules 寫出來`); });
+    if (ARCH_PARTS.length) dup.push(`有 系統架構/ 資料夾，但沒有 modules：沒分模組就只有 系統架構.json 一個檔`); }
+  ARCH_PROBLEMS.forEach(x => dup.push(x));
   if (J.flows) dup.push('flows 不再使用：狀態轉換寫在頁面按鈕的 turns，系統自己做的寫在資料的 auto');
   // AI 推的每一項都要寫為什麼這樣推：人沒有原因就判斷不了對不對
   // AI 推的每一項：有根據（basis，照抄人講過的話）或寫 AI 的理由（reason），人才判斷得了

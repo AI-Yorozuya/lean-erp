@@ -25,6 +25,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ORDER = [
   "lib/args.cjs",
   "lib/load.cjs",
+  "modes/split.cjs",
   "lib/scan.cjs",
   "lib/fingerprint.cjs",
   "lib/scan-perms.cjs",
