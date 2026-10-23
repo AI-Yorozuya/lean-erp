@@ -10,7 +10,7 @@ const REC_FILE = path.join(path.dirname(src), '驗收紀錄.json');
 const git = args => { if (!ROOT) return null; try { return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (e) { return null; } };
 const CODE_ROOTS = [CODE.front, CODE.back];
 // 算進來的程式：前端 .vue／.js、後端 .py。測試不算（測試改了，行為沒變）；migration 不算（跟著 model 改，model 有標記）
-const codeFile = f => /\.(vue|js|py)$/.test(f) && !/(^|\/)(node_modules|\.venv|__pycache__|migrations|dist|tests)\//.test(f) && !/(^|\/)(tests?(_[^/]*)?\.py|test_[^/]*\.py|[^/]*_test\.py|[^/]*\.(test|spec)\.js)$/.test(f);
+const codeFile = f => STACK.isCode(f);
 const snapNow = () => { const files = {}; if (!ROOT) return { json: JSON.parse(RAW), files };
   const walk = d => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name.startsWith('.') || e.name === 'node_modules' || e.name === '__pycache__') continue; const f = path.join(d, e.name), rel = path.relative(ROOT, f).split(path.sep).join('/');
     if (e.isDirectory()) walk(f); else if (codeFile(rel)) files[rel] = fs.readFileSync(f, 'utf8'); } };
@@ -38,10 +38,6 @@ const MARK_RE = /^\s*(?:#|\/\/)\s*系統架構・(功能|資料) ([a-z0-9_]+(?:[
 const MENTION_RE = /系統架構・(功能|資料|頁面) ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/g;
 const PAGE_RE = /系統架構・頁面 ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/g;
 const idList = s => s.split(/[、,，]\s*/);
-// 後端的端點：ninja 的 @router.get(…)；DRF 的 ViewSet、APIView 和 @action
-// 端點的寫法：ninja 的 @router.get(…)（router 叫什麼都算，跟權限表 ENDPOINTS 同一條規則）、DRF 的 @action 和 ViewSet／APIView
-const ENDPOINT_DECOR = /^@\w+\.(get|post|put|patch|delete)\(\s*['"]([^'"]*)['"]/;
-const ENDPOINT_RE = /^@\w+\.(get|post|put|patch|delete)\(|^\s*@action\(|^class \w+\([^)]*(ViewSet|APIView)\b/;
 // 分區段的檔：後端的模組（管理指令除外，那是假資料）和前端的 api 檔（code.api）。第一個標記之前是共用的（import、共用的小工具）
 const regionFile = f => (backApp(f) && !/\/management\//.test(f)) || (inFront(f) && listHas(CODE.api, frontRel(f)));
 const regionsOf = text => { const regions = [], head = []; let cur = null;
@@ -50,15 +46,7 @@ const regionsOf = text => { const regions = [], head = []; let cur = null;
 // 前端共用的程式：元件庫、版面、工具、路由、api 的檔頭。被每一頁用，改了不自動要重驗
 const isSharedFE = f => inFront(f) && listHas(CODE.shared, frontRel(f));
 // 一個檔 import 了哪些自己專案的檔。從 index.js 一次 export 很多個的（components/base），照 import 的名字對到那幾個檔
-const resolveSpec = (dir, p, files) => { if (p.startsWith('@/')) p = CODE.front + '/' + p.slice(2); else if (p.startsWith('.')) p = path.posix.normalize(dir + '/' + p); else return null;
-  return [p, p + '.vue', p + '.js', p + '/index.js'].find(x => files[x] !== undefined) || null; };
-const importsOf = (rel, text, files) => { const dir = path.posix.dirname(rel), outs = [], add = c => { if (c && !outs.includes(c)) outs.push(c); };
-  for (const m of String(text).matchAll(/import\s+(?:([\w*\s{},$]+?)\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)) {
-    const c = resolveSpec(dir, m[2] || m[3], files); if (!c) continue;
-    const names = m[1] ? [...m[1].matchAll(/\{([^}]*)\}/g)].flatMap(x => x[1].split(',').map(s => s.trim().split(/\s+as\s+/)[0]).filter(Boolean)) : [];
-    const barrel = names.length ? names.map(n => { const e = String(files[c]).match(new RegExp('export\\s*\\{\\s*default\\s+as\\s+' + n + '\\s*\\}\\s*from\\s*[\'"]([^\'"]+)[\'"]')); return e ? resolveSpec(path.posix.dirname(c), e[1], files) : null; }) : [];
-    if (barrel.length && barrel.every(Boolean)) barrel.forEach(add); else add(c); }
-  return outs; };
+const importsOf = (rel, text, files) => STACK.imports(rel, text, files);
 const shortCode = f => [CODE.backApps, CODE.back, CODE.front].reduce((x, r) => x.startsWith(r + '/') ? x.slice(r.length + 1) : x, f);
 // 一條功能用到什麼（2026-10-21：AI 要守的、改了要重驗的、網頁上列的，都用這一個算法）。R 是系統架構的 json（現在的或某個 tag 那時候的）
 //   頁：功能的 pages。按鈕：那些頁上屬於這條功能的（沒寫 feature 的算用到這頁的每條功能）。
@@ -90,9 +78,7 @@ const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap
   const regs = {}; Object.entries(F).forEach(([f, t]) => { if (regionFile(f)) regs[f] = regionsOf(t); });
   // 後端每個最外層的 def／class（連同裝飾器）：端點、共用的小工具（檔頭的 balance_of、別的區段的 _check_allocations）都在這。
   //   一條功能的程式＝它的區段、它的頁和按鈕打的端點，再順著呼叫找下去（2026-10-21：區段放錯、小工具放檔頭，改了一樣算到用它的功能）
-  const DEFS = {}; Object.entries(F).forEach(([f, t]) => { if (!backApp(f) || isSharedBack(f) || /\/management\//.test(f) || !/\.py$/.test(f)) return; const ls = String(t).split('\n'), starts = [];
-    ls.forEach((l, i) => { const m = l.match(/^(?:async\s+)?(?:def|class)\s+(\w+)/) || l.match(/^([A-Z][A-Z0-9_]*)\s*=/); if (!m) return; let s0 = i; while (s0 > 0 && /^@/.test(ls[s0 - 1])) s0--; starts.push({ name: m[1], s0, i }); });
-    starts.forEach((d, n) => { let e = d.i + 1; while (e < ls.length && !(ls[e].trim() && /^[^\s)\]]/.test(ls[e]))) e++; (DEFS[d.name] = DEFS[d.name] || []).push({ f, text: ls.slice(d.s0, e).join('\n') }); }); });
+  const DEFS = STACK.defs(F);
   const callsIn = text => new Set([...[...String(text).matchAll(/\b([A-Za-z_]\w*)\s*\(/g)].map(m => m[1]), ...[...String(text).matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)].map(m => m[1])]);
   const defsOf = (name, f) => { const ds = DEFS[name] || []; const same = ds.filter(d => d.f === f); return same.length ? same : ds; };
   (R.features || []).forEach(st => { const P = {}, put = (k, v, label) => { P[k] = [hsh(stable(v)), label]; };

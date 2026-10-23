@@ -199,6 +199,9 @@ const modChecks = dir => {
     reset(dir); fs.writeFileSync(py, src); aedit(dir, 'mod_staff', J => { J.pages.find(p => p.id === 'employee_list').api = ['ping_boss']; }); const r0 = run(dir);
     reset(dir); fs.writeFileSync(py, src); aedit(dir, 'mod_staff', J => { J.pages.find(p => p.id === 'employee_list').api = ['ping_boss']; }); jedit(dir, J => { J.code = Object.assign(J.code || {}, { auth: { boss_auth: ['boss'] } }); }); const r1 = run(dir);
     if (!(r0.rc !== 0 && /權限對不上.*ping_boss/.test(r0.out)) || r1.rc !== 0 || /權限對不上/.test(r1.out)) fail(`code.auth：沒寫要對不上（exit ${r0.rc}）、寫了 boss_auth→boss 要對得上（exit ${r1.rc}：${r1.out.split('\n').filter(l => /權限|ping/.test(l)).join(' / ').slice(0, 240)}）`); else ok(); }
+  // 掃描器照 code.stack 選（2026-10-23 使用者定：判準不綁 stack）：沒有那一套的掃描器要講清楚，不是悶著出頁
+  { reset(dir); jedit(dir, J => { J.code = Object.assign(J.code || {}, { stack: 'rails' }); }); const r = run(dir);
+    if (r.rc === 0 || !/沒有 rails 的掃描器.*django-vue/.test(r.out)) fail(`code.stack 沒有的 stack 要說沒有這套的掃描器、列出有哪幾套（exit ${r.rc}：${r.out.split('\n')[0].slice(0, 200)}）`); else ok(); }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
   { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }

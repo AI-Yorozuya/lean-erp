@@ -120,4 +120,4 @@ skill 的檔照兩個軸分：**三段路是順序**，一段一檔，講每一�
 | `apps/lean-admin` | Vue3 + shadcn-vue 後台（登入頁、空的儀表板、員工、背景任務頁） | UI/UX 設計師；`src/api/index.js` 是工程師 |
 | `apps/lean-backend` | Django-Ninja；`core/` 設定與 API 註冊，`apps/` 各功能（accounts、staff、progress、health）和測試 | 工程師 |
 | `infra/`、`ops` | 部署：terraform、compose、伺服器端 script；`ops` 是維運唯一入口 | 維運工程師 |
-| `.agents/skills/` | skills 正本（`.claude/skills` 指向這裡）：intent-driven-design 是整套做法（三段路三檔、`職位/` 六檔、系統架構欄位與網頁規格兩份參考）、骨架.json（第一次建系統架構的起點）和系統架構產生器（`build.cjs` 入口，`lib/`、`modes/`、`web/`，`test/` 是它的回歸測試） | 改方法的人 |
+| `.agents/skills/` | skills 正本（`.claude/skills` 指向這裡）：intent-driven-design 是整套做法（三段路三檔、`職位/` 六檔、系統架構欄位與網頁規格兩份參考）、骨架.json（第一次建系統架構的起點）和系統架構產生器（`build.cjs` 入口，`lib/`、`modes/`、`web/`，`lib/stacks/` 是讀程式的掃描器、一套 stack 一個檔，`test/` 是它的回歸測試） | 改方法的人 |

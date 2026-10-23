@@ -52,12 +52,13 @@ const OUT_N = (() => { const f = path.join(path.dirname(src), '意圖.md'); if (
 //   api：前端照功能分區段的檔（相對 front，資料夾結尾寫 /）；shared：前端共用的資料夾或檔（相對 front，改了不自動要重驗）；
 //   router：路由檔所在（相對 front，資料夾底下的 .js 都讀）；nav：側欄的檔（相對專案根，寫網址或路由名都認得）；
 //   skip：路由載入、不用寫頁 id 的檔（登入這種骨架，相對 front）；url：「打開」連到哪一台（跑產生器時設 APP_URL 優先）
+//   stack：程式用哪一套（預設 django-vue），讀程式的掃描器在 lib/stacks/<stack>.cjs，判準和 json 不綁 stack（2026-10-23 使用者定：抽成掃描器介面）
 //   auth：端點 auth= 的符號對到角色（{ admin_jwt_auth: ['ops'], jwt_auth: ['player'] }）；back_roles：後端路徑前綴（相對 back）對到角色（{ 'apps/web': ['player'] }）——後台、前台分 app 不分 require_role 的既有系統，沒寫 require_role 的端點照這兩個算誰能打（2026-10-23 gc-fantasy 冷測）
 const CODE = (() => { const c = J.code || {}, front = c.front || 'apps/lean-admin/src', back = c.back || 'apps/lean-backend';
   return { front, back, backApps: c.back_apps || back + '/apps', api: c.api || ['api/index.js'], router: c.router || 'router/',
     sharedBack: c.shared_back || ['_common/', 'accounts/', 'progress/', 'health/', 'staff/permissions.py'],
     shared: c.shared || ['components/ui/', 'components/base/', 'components/layout/', 'lib/', 'composables/', 'router/', 'api/', 'assets/', 'main.js', 'App.vue', 'session.js'],
-    queue: c.queue || [], auth: c.auth || {}, backRoles: c.back_roles || {}, nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue', 'views/DashboardView.vue'], url: c.url || 'http://localhost:5174' }; })();
+    stack: c.stack || 'django-vue', queue: c.queue || [], auth: c.auth || {}, backRoles: c.back_roles || {}, nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue', 'views/DashboardView.vue'], url: c.url || 'http://localhost:5174' }; })();
 const inFront = f => f.startsWith(CODE.front + '/'), frontRel = f => f.slice(CODE.front.length + 1);
 const listHas = (list, rel) => list.some(x => x.endsWith('/') ? rel.startsWith(x) : rel === x);
 // 後端的 app：back_apps 底下的第一層資料夾

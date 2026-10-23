@@ -222,9 +222,9 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       (x.features || []).forEach(id => { if (!(J.features || []).some(f => f.id === id)) dup.push(`${tag} 的 features 寫 ${id}，沒有這條功能`); });
       if (!(x.features || []).length) dup.push(`${tag}：要寫 features[]（哪幾條功能用到它）`); });
     // 程式有接、系統架構沒寫：掃後端的 import。反過來，寫了的 code 程式裡找不到也提醒
-    const backFiles = Object.entries(NOWS.files).filter(([f]) => f.startsWith(CODE.back + '/') && f.endsWith('.py'));
+    const backFiles = Object.entries(NOWS.files).filter(([f]) => f.startsWith(CODE.back + '/') && STACK.isBackCode(f));
     if (backFiles.length) { const seenLib = new Map(), usedCode = new Set();
-      backFiles.forEach(([f, t]) => { for (const m of t.matchAll(/^\s*(?:from\s+([\w.]+)\s+import|import\s+([\w.]+))/gm)) { const mod = m[1] || m[2];
+      backFiles.forEach(([f, t]) => { for (const mod of STACK.importedModules(t)) {
         EXTS.forEach(x => (x.code || []).forEach(c => { if (libMatch(mod, c)) usedCode.add(c); }));
         KNOWN_LIBS.forEach(([lib, desc]) => { if (libMatch(mod, lib) && !EXTS.some(x => (x.code || []).some(c => libMatch(mod, c))) && !seenLib.has(lib)) seenLib.set(lib, { desc, f }); }); } });
       seenLib.forEach(({ desc, f }, lib) => LATE_NOTES.push(`提醒：程式有接 ${lib}（${desc}；${shortCode(f)}），系統架構沒寫它是哪個外部系統：system.external 加一筆（id、name、does、features、down、code）`));
@@ -282,13 +282,13 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   // 程式的標記：後端每個端點、每個對到資料的 model 都要在標記的區段裡（改了才知道是哪條功能要重驗）；標記寫的 id 要存在
   if (ROOT && MARKED) { const sids = new Set((J.features || []).map(x => x.id)), dset = new Set((J.data || []).map(x => x.id)), pascal = id => id.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join('');
     const models = {}; (J.data || []).forEach(d => { models[pascal(d.id)] = d.id; });
-    const bizApps = new Set(Object.entries(NOWS.files).filter(([f, t]) => backApp(f) && f === `${CODE.backApps}/${backApp(f)}/models.py` && [...t.matchAll(/^class (\w+)\(/gm)].some(m => models[m[1]])).map(([f]) => backApp(f)));
+    const bizApps = new Set(Object.entries(NOWS.files).filter(([f, t]) => backApp(f) && STACK.isModelFile(f) && t.split('\n').some(l => models[STACK.modelAt(l)])).map(([f]) => backApp(f)));
     const pset = new Set((J.pages || []).map(x => x.id));
     Object.entries(NOWS.files).forEach(([f, t]) => { if (/\/management\//.test(f)) return; t.split('\n').forEach((l, i) => { for (const m of l.matchAll(MENTION_RE)) idList(m[2]).forEach(id => { if (!(m[1] === '功能' ? sids : m[1] === '資料' ? dset : pset).has(id)) dup.push(`${shortCode(f)} 第 ${i + 1} 行寫的${m[1]} ${id} 不存在`); }); }); });
     if (REGION_MARKED) Object.entries(NOWS.files).forEach(([f, t]) => { if (!regionFile(f)) return; const r = regionsOf(t), lines = t.split('\n'), regionAt = i => r.regions.filter(g => g.from <= i).pop();
       if (!bizApps.has(backApp(f))) return;
-      lines.forEach((l, i) => { if (ENDPOINT_RE.test(l) && !regionAt(i)) dup.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
-        const m = l.match(/^class (\w+)\(/); if (m && models[m[1]] && /models\.py$/.test(f)) { const g = regionAt(i); if (!g || g.kind !== '資料' || !g.ids.includes(models[m[1]])) dup.push(`${shortCode(f)} 第 ${i + 1} 行的 ${m[1]} 沒在「系統架構・資料 ${models[m[1]]}」的區段裡`); } }); }); }
+      lines.forEach((l, i) => { if (STACK.isEndpointLine(l) && !regionAt(i)) dup.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
+        const mn = STACK.isModelFile(f) ? STACK.modelAt(l) : null; if (mn && models[mn]) { const g = regionAt(i); if (!g || g.kind !== '資料' || !g.ids.includes(models[mn])) dup.push(`${shortCode(f)} 第 ${i + 1} 行的 ${mn} 沒在「系統架構・資料 ${models[mn]}」的區段裡`); } }); }); }
   // 先不上只給新功能：上一版已經上線的功能被改壞了，要修好或把改壞它的改動撤回，不能藏起來（藏起來等於這一版功能變少）
   if (BASEP && BASEP.json) (J.features || []).forEach(st => { const old = (BASEP.json.features || []).find(x => x.id === st.id); if (st.hold && old && !old.hold) dup.push(`功能 ${st.id} 在 ${LIVE.name} 已經${LIVE_ONLINE ? '上線' : '定版本'}，不能標先不上：被改壞了就修好，或把改壞它的改動撤回`); });
   // 先不上的功能：只有它用的列表頁、詳細頁、報表頁不能在側欄（人點得到，就等於上線了）。跟別的功能共用的頁，AI 把那顆鈕藏起來

@@ -17,6 +17,7 @@
 'use strict';
 // 程式照三層分檔，照下面的順序載入、共用同一個命名空間（像網頁照順序載入好幾個 <script>；錯誤訊息指得到哪個檔哪一行）：
 //   lib/    模型：讀系統架構和程式、檢查對不對得上、算做到哪、驗收、版本
+//   lib/stacks/  讀程式的掃描器，一套 stack 一個檔（code.stack 選，預設 django-vue）：端點、路由、側欄、測試、model、import 怎麼認；判準和 json 不綁 stack，換 stack 只寫這一個檔（介面見 lib/stack.cjs）
 //   modes/  指令：--perms、--pass、--gate、--notes、--impact、--cases、--ask、--map、--feature、--wiki 只用 lib，跑完就結束，不算網頁
 //   web/    出網頁：style.css、client.js 是原樣的 CSS 和瀏覽器端程式
 //   modes/method.cjs、web/write.cjs 出方法頁、寫網頁，lib/report.cjs 印摘要、把地圖寫進 AGENTS.md
@@ -26,6 +27,7 @@ const ORDER = [
   "lib/args.cjs",
   "lib/load.cjs",
   "modes/split.cjs",
+  "lib/stack.cjs",
   "lib/scan.cjs",
   "lib/fingerprint.cjs",
   "lib/scan-perms.cjs",
@@ -75,5 +77,5 @@ globalThis.require = require;
 globalThis.__filename = __filename;
 globalThis.__dirname = __dirname;
 globalThis.GEN_DIR = __dirname;
-globalThis.GEN_FILES = [__filename, ...ORDER.map(f => path.join(__dirname, f))];
+globalThis.GEN_FILES = [__filename, ...ORDER.map(f => path.join(__dirname, f)), ...fs.readdirSync(path.join(__dirname, 'lib/stacks')).filter(f => f.endsWith('.cjs')).sort().map(f => path.join(__dirname, 'lib/stacks', f))];
 for (const f of ORDER) { const file = path.join(__dirname, f); new vm.Script(fs.readFileSync(file, 'utf8'), { filename: file }).runInThisContext(); }
