@@ -10,7 +10,7 @@ const byData = (items, keyOf, rowFn) => [...DATA_ORDER, null].flatMap(d => items
   return withCells(rowFn(x), modCell(m) + gc(`${m ? m.id : '_'}|${d ? d.id : '_'}`, d ? esc(d.name) : '整套系統')); })).join('\n');
 const byDataTh = () => `${modTh()}<th>資料</th>`;
 const listCard = (head, rows, ncol) => `<div class="card tbl"><table class="olist"><tr>${head}</tr>\n${rows || `<tr class="emptyrow"><td colspan="${ncol}">沒有資料</td></tr>`}</table></div>`;
-const lifeChain = d => { const ss = statesOf(d); return ss.length ? ss.map(o => `<b class="ovstate${o.off ? ' off' : ''}">${esc(o.text)}</b>`).join('<span class="dim2 arr">→</span>') : '<span class="none">—</span>'; };
+const lifeChain = d => { const ss = statesOf(d); return ss.length ? ss.map(o => `<b class="ovstate${o.off ? ' off' : ''}">${esc(o.text)}</b>`).join('<span class="dim2 arr">→</span>') : DCLASS[d.id] === 'main' && d.life ? esc(d.life) : '<span class="none">—</span>'; };   // 帳戶型的主要資料沒有狀態，寫 life 那一句（餘額被哪些動作加、哪些動作減）
 // 動到這種資料的功能：跟 --feature、重驗同一個範圍（scopeOf）。資料頁那一欄、資料對話框、--impact 都用它
 const touchesData = (st, d) => scopeOf(J, st).base.has(d.id);
 const dataRow = d => { const kids = kidsOf(d), sts = ST.filter(st => touchesData(st, d)), pgs = pagesOfData(d).filter(p => p.kind !== 'widget'), ws = pagesOfData(d).filter(p => p.kind === 'widget'), rs = prinOfData(d).filter(p => ruleKind(p) === '業務邏輯'), tested = rs.filter(guardOf).length, nf = (d.fields || []).length + kids.reduce((s, k) => s + (k.fields || []).length, 0);

@@ -27,6 +27,11 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
     const touched = turns.filter(t => t.from && t.from !== t.to).map(t => t.data);
     [...turns.filter(t => !t.from).map(t => t.data), ...makes].forEach(x => { if (touched.some(y => y !== x)) main.add(x); });
     makes.forEach(x => made.add(x)); });
+  // 帳戶型（2026-10-23 使用者定：錢包沒道理不是主要資料）：動作記一筆明細、明細引用它、它有欄位從明細算出來（錢包的餘額＝交易明細加總），
+  // 那顆動作就是在改它，跟改狀態一樣算主要資料。「從明細算出來」看欄位的 calc：寫到那種明細的名字、而且是加總（「這個錢包全部交易明細的金額加總」）
+  const byId_ = id => (J.data || []).find(x => x.id === id);
+  made.forEach(x => { const xd = byId_(x); if (!xd || !xd.name) return; (xd.refs || []).filter(r => !r.part).forEach(r => { const d = byId_(r.to);
+    if (d && (d.fields || []).some(f => f && typeof f === 'object' && f.calc && String(f.calc).includes(xd.name) && /加總|合計|總和/.test(f.calc))) main.add(d.id); }); });
   const c = {}; (J.data || []).forEach(d => { c[d.id] = (d.refs || []).some(r => r.part) ? 'part' : main.has(d.id) ? 'main' : made.has(d.id) ? 'made' : 'pick'; }); return c; })();
 
 // ── 一個東西一個名字：資料、頁、步驟、原則的 id 全站不重名，重了不出頁 ──

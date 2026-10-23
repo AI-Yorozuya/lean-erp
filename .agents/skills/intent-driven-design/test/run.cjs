@@ -163,6 +163,13 @@ const modChecks = dir => {
   { reset(dir); aedit(dir, 'mod_quote', J => J.pages.forEach(p => { p.actions = (p.actions || []).filter(a => a.feature !== 'feature_quote_export'); })); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const dlg = (h.split('<template id="dlg-feature_quote_export"')[1] || '').split('</template>')[0];
     if (!/提醒：1 條功能還沒有動作.*匯出 PDF/.test(r.out) || !dlg.includes('data-tabkey="act"') || !dlg.includes('還沒有動作') || !run(dir, '--feature', 'feature_quote_export').out.includes('（還沒有：每條功能是頁上的一顆按鈕')) fail(`沒有按鈕的功能要提醒、對話框寫還沒有動作（exit ${r.rc}：${r.out.split('\n').filter(l => l.includes('動作')).join(' / ').slice(0, 260)}）`); else ok(); }
+  // 帳戶型也是主要資料（2026-10-23 使用者定：錢包沒道理不是主要資料）：動作記一筆明細、明細引用它、它有欄位是明細的加總；算法只是提到明細、不是加總的不算
+  { const acct = calc => J => { J.data.push({ id: 'ledger', name: '往來明細', module: 'mod_quote', refs: [{ to: 'customer', text: '一筆往來記在一家客戶' }], fields: [{ text: '金額', id: 'amount', type: '金額' }], mark: 'ai', reason: '測試' });
+      const c = J.data.find(d => d.id === 'customer'); c.fields.push({ text: '餘額', id: 'balance', type: '金額', calc, mark: 'ai', reason: '測試' });
+      J.pages.find(p => p.id === 'customer_detail').actions.push({ label: '記往來', id: 'act_customer_ledger', feature: 'feature_customer', makes: ['ledger'], mark: 'ai', reason: '測試' }); };
+    reset(dir); aedit(dir, 'mod_quote', acct('這家客戶全部往來明細的金額加總')); const m1 = run(dir, '--map').out;
+    reset(dir); aedit(dir, 'mod_quote', acct('最後一筆往來明細的日期')); const m2 = run(dir, '--map').out;
+    if (!m1.includes('客戶 customer（主要資料）') || !m1.includes('資料 customer 是主要資料，要寫 life') || m2.includes('客戶 customer（主要資料）')) fail(`帳戶型要算主要資料、不是加總的不算（加總：${(m1.match(/客戶 customer（[^）]*）/) || [''])[0]}；不是加總：${(m2.match(/客戶 customer（[^）]*）/) || [''])[0]}）`); else ok(); }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
   { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
