@@ -124,3 +124,11 @@ const stOf = q => { q = String(q).trim(); return byId(J.features, q) || ST.find(
 { const list = xs => xs.slice(0, 6).map(x => `〈${x.name}〉`).join('、') + (xs.length > 6 ? `…等 ${xs.length} 個` : '');
   const pg = J.pages.filter(p => !p.mark); if (pg.length) LATE_NOTES.push(`提醒：${pg.length} 頁沒標 mark（${list(pg)}）：頁是你照資料定的，沒標就當人講的；人講過這一頁（意圖的產出、或做出來人說對）寫 "src"，你定的寫 "ai" 和 reason`);
   const made = new Set(ST.map(st => featureData(st).id)), dt = J.data.filter(d => !d.mark && !made.has(d.id)); if (dt.length) LATE_NOTES.push(`提醒：${dt.length} 種資料沒標 mark、也不是哪條功能做的那一種（${list(dt)}）：人講過寫 "src"，你加的寫 "ai" 和 reason`); }
+
+// 頁、資料說自己是什麼：功能對話框、項目對話框、詞彙表、複製問 AI 都用這兩句，不寫只重複名字的「要有這一頁」（2026-10-24 使用者退）
+const pageWhat = p => { const dn = (dataById(p.data) || {}).name || '';
+  if (p.kind === 'widget') { const from = (p.used_by || []).map(u => (pageById(u) || {}).name || u); return from.length ? `從${from.join('、')}打開的對話框` : '對話框'; }
+  return p.kind === 'list' ? `全部的${dn}，一列一筆` : p.kind === 'detail' ? `一筆${dn}` : p.kind === 'report' ? `${dn}的報表` : dn; };
+const pageSay = p => { const btns = (p.actions || []).filter(a => typeof a === 'object' && a.label).map(a => `「${a.label}」`); return `〈${p.name}〉${pageWhat(p)}${btns.length ? `，按鈕${btns.join('')}` : ''}`; };
+const dataWhat = d => { const fs_ = (d.fields || []).map(cell).filter(f => f.text); return d.life || `${({ main: '主要資料', made: '過程中產生的資料', pick: '被選來用的資料' })[DCLASS[d.id]] || '從屬的資料'}；欄位：${fs_.slice(0, 6).map(f => f.text).join('、')}${fs_.length > 6 ? '…' : ''}`; };
+const dataSay = d => `〈${d.name}〉${dataWhat(d)}`;

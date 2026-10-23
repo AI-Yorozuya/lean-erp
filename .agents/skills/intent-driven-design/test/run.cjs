@@ -105,6 +105,7 @@ const wikiChecks = dir => {
 const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); }); const r = run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');
   const bad = [...h.matchAll(/<td[^>]*>\s*(要有這一頁|要有這種資料|要有這個對話框|要有這個功能|這一頁|這種資料)\s*<\/td>/g)].map(m => m[1]);
   if (bad.length) fail(`網頁有只是佔位句的格子：${[...new Set(bad)].join('、')}`); else ok();
+  if (/要有「[^」]+」這一頁|要管「[^」]+」這種資料/.test(h)) fail('項目對話框、複製文字還有「要有「X」這一頁」「要管「X」這種資料」'); else ok();
   const dup = [...h.matchAll(/<tr[^>]*>\s*<td[^>]*><a class="lnk"[^>]*>([^<]+)<\/a><\/td><td class="c-stc">[\s\S]*?<\/td><td>([^<]*)<\/td>/g)].filter(m => m[2].trim() === m[1].trim()).map(m => m[1]);
   if (dup.length) fail(`功能對話框的內容欄只重複了名字：${dup.slice(0, 5).join('、')}`); else ok();
   if (!/的狀態：按「成交」從已送出進來，之後不能改、不能刪/.test(h)) fail('詞彙表的狀態要寫按哪顆進來、之後鎖什麼'); else ok();

@@ -2,7 +2,7 @@
 // ── 詞彙（2026-10-15 使用者定）：資料、狀態、角色、模組的名字自動收；terms 只補不是任何東西名字的詞（牌價、才數）和別名（員工、手冊、舊畫面的說法）
 const TERMS = J.terms || [];
 const GLOSS = (() => { const m = new Map(), get = w => { if (!m.has(w)) m.set(w, { w, kinds: [], means: [], aliases: [], mod: null, href: '', basis: [], term: null }); return m.get(w); };
-  J.data.forEach(d => { const g = get(d.name), fs_ = (d.fields || []).map(cell); g.kinds.push('資料'); g.means.push(d.life || `${({ main: '主要資料', made: '過程中產生的資料', pick: '被選來用的資料' })[DCLASS[d.id]] || '從屬的資料'}；欄位：${fs_.slice(0, 6).map(f => f.text).join('、')}${fs_.length > 6 ? '…' : ''}`); g.mod = g.mod || modOf(d); g.href = g.href || `#/data/${d.id}`; });
+  J.data.forEach(d => { const g = get(d.name), fs_ = (d.fields || []).map(cell); g.kinds.push('資料'); g.means.push(dataWhat(d)); g.mod = g.mod || modOf(d); g.href = g.href || `#/data/${d.id}`; });
   const S = new Map(); J.data.forEach(d => statesOf(d).forEach(o => { if (!S.has(o.text)) S.set(o.text, []); S.get(o.text).push(d); }));
   // 狀態是什麼：按哪顆（從哪個狀態）進來、系統什麼時候轉進來、選項寫的 by；之後鎖什麼（2026-10-24 使用者退只寫「X 的狀態」的格子）
   const sname = (d, id) => (statesOf(d).find(s => s.id === id) || {}).text || id || '';

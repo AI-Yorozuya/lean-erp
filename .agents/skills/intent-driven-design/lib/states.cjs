@@ -23,10 +23,10 @@ MODS.forEach(m => { if (isMarked(m)) pushInf(m, { kind: '模組', st: null, d: n
 const infMod = r => r.kind === '模組' ? r.obj : r.st ? modOf(featureData(r.st)) : null;
 J.features.forEach(st => { if (isMarked(st)) pushInf(st, { kind: '功能', st, d: featureData(st), name: st.name || '', text: featureText(st), code: st.id, href: '#/feature' }); });
 J.data.forEach(d => {
-  if (isMarked(d)) pushInf(d, { kind: '資料', d, name: d.name, text: `要管「${d.name}」這種資料`, code: d.id, href: `#/data/${d.id}` });
+  if (isMarked(d)) pushInf(d, { kind: '資料', d, name: d.name, text: dataSay(d), code: d.id, href: `#/data/${d.id}` });
   d.fields.forEach(f => { const c = cell(f); if (isMarked(c) && c.id) pushInf(c, { kind: '欄位', d, st: featureOf(c) || featureOf(d), name: c.text, text: fieldSay(d, c), code: `${d.id}.${c.id}`, href: `#/data/${d.id}` }); }); });
 J.pages.forEach(p => { const d = dataById(p.data);
-  if (isMarked(p)) pushInf(p, { kind: '頁', d, name: p.name, text: `要有「${p.name}」這一頁`, code: p.id, href: `#/page/${p.id}` });
+  if (isMarked(p)) pushInf(p, { kind: '頁', d, name: p.name, text: pageSay(p), code: p.id, href: `#/page/${p.id}` });
   (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.id || !((a.turns || []).length || (a.makes || []).length)) return;
     const text = [...(a.turns || []).map(t => { const did = t.data || p.data, dn = did === p.data ? '' : dataById(did).name; return `${dn}${t.from ? stateName(did, t.from) : '（新的）'}→${stateName(did, t.to)}${t.lock ? `，之後${t.lock}` : ''}`; }), ...(a.makes || []).map(x => `記一筆${dataById(x).name}`)].join('；');
     pushInf(a, { kind: '動作', d, st: byId(J.features, a.feature || ''), name: a.label, text: `按「${a.label}」：${text}`, code: a.id, href: `#/page/${p.id}` }); }); });
