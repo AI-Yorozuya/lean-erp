@@ -7,8 +7,16 @@ const cjkW = (s, px) => { let w = 0; for (const ch of String(s)) w += /[⺀-﫿�
 const KIND = { list: '列表頁', detail: '詳細頁', widget: '對話框', report: '報表頁' };
 const pagesOfData = d => J.pages.filter(p => p.data === d.id);
 const prinOfData = d => J.principles.filter(p => p.data === d.id);
-// 模組分段的那一列：模組名
-const modRow = (m, n) => `<tr class="mh mod"><td colspan="${n}">${esc(m.name)}</td></tr>`;
+// 表不用分段列（2026-10-23 使用者：「用欄位把同樣模組收一起就好，不要真的有 group row」）：模組、資料、功能這些分組各是一欄，
+//   照順序排好，同一組只有第一列顯示（瀏覽器端照看得到的列重算，篩選之後也對），不合併儲存格。key 要帶上層的 key，換了上層就重新顯示
+const gc = (key, html) => `<td class="gc" data-gk="${esc(key)}"><span>${html}</span></td>`;
+const modCell = m => MODS.length ? gc(m ? m.id : '_', m ? esc(m.name) : '整套系統') : '';
+const modTh = () => MODS.length ? '<th>模組</th>' : '', modCol = () => MODS.length ? '<col class="c-mod">' : '';
+// 下拉選單（篩選用）：key 是它對到列上的 data-*（給通用的篩選用）
+const selBox = (id, label, opts, key) => `<div class="sel" id="${id}"${key ? ` data-key="${key}"` : ''}><button type="button" class="selbtn"><span class="lbl">${esc(label)}</span><b class="seltxt">全部</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="menu" hidden>${opts.map(([v, t], k) => `<a data-v="${esc(v)}"${k ? '' : ' class="on"'}>${esc(t)}</a>`).join('')}</div></div>`;
+// 把分組的欄塞到一列的最前面
+const withCells = (rowHtml, cells) => cells ? rowHtml.replace(/^(<tr[^>]*>)/, `$1${cells}`) : rowHtml;
 // 交接：一個模組的頁上的按鈕，改到（turns）或產生（makes）別的模組的資料。模組圖上的線就是它們
 const HANDOFFS = MODS.length ? J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object').flatMap(a => { const from = modOf(dataById(p.data));
   return [...new Set([...(a.turns || []).map(t => t.data || p.data), ...(a.makes || [])])].map(x => ({ a, p, from, data: dataById(x), to: modOf(dataById(x)) })).filter(h => h.from && h.to && h.from !== h.to); })) : [];

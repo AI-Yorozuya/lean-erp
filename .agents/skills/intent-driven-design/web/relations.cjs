@@ -5,7 +5,7 @@ function relMapAll(own = J.data.slice()) {
   if (!own.length) return '';
   const ghosts = [];
   for (const d of own) for (const r of (d.refs || [])) { const t = byId(J.data, r.to); if (t && !own.includes(t) && !ghosts.includes(t)) ghosts.push(t); }
-  // 框：一般一種資料一框、列欄位；超過 9 框（大的那一塊）照圖的紀律收：被選來用的收成一框、從屬的寫在母資料框裡、別塊的照模組各收一框、欄位不列（改列階段），
+  // 框：一般一種資料一框、列欄位；超過 9 框（大的那一塊）照圖的紀律收：被選來用的收成一框「其他資料」（網頁上只分主要資料、其他資料）、從屬的寫在母資料框裡、別塊的照模組各收一框、欄位不列（改列階段），
   //   線只畫主要資料之間、跟收起來的那幾框（2026-10-23：ns-erp 的人事 24 框、業務一束梳子線讀不了）
   const mark = c => c.mark === 'ai' ? '#8a94a6' : c.mark === 'dec' ? '#c2410c' : '#0f172a';
   const N = {}, edges = [], big = own.length + ghosts.length > 9;
@@ -21,7 +21,7 @@ function relMapAll(own = J.data.slice()) {
     const kids = d => own.filter(x => x !== d && top(x) === d), stateNames = d => { const f = (d.fields || []).map(cell).find(c => c.state); return f ? (f.options || []).map(o => typeof o === 'object' ? o.text : o) : []; };
     const picked = d => [...new Set([d, ...kids(d)].flatMap(x => (x.refs || []).filter(r => !r.part).map(r => byId(J.data, r.to))).filter(t => t && nodeOf(t) === '_pick').map(t => t.name))];
     cores.forEach(d => { const st = stateNames(d), ks = kids(d), pk = picked(d); N[d.id] = { name: d.name, code: d.id, ghost: false, lines: [st.length ? { t: `階段：${st.join('、')}`, c: '#0f172a' } : null, ks.length ? { t: `含：${ks.map(x => x.name).join('、')}`, c: '#475569' } : null, pk.length ? { t: `選：${pk.join('、')}`, c: '#475569' } : null].filter(Boolean) }; });
-    if (picks.length) N._pick = { name: '被選來用的', code: `${picks.length} 種`, ghost: false, group: true, lines: picks.map(d => ({ t: d.name, c: '#0f172a', id: d.id })) };
+    if (picks.length) N._pick = { name: '其他資料', code: `${picks.length} 種`, ghost: false, group: true, lines: picks.map(d => ({ t: d.name, c: '#0f172a', id: d.id })) };
     const gm = new Map(); ghosts.forEach(d => { const k = nodeOf(d); if (!gm.has(k)) gm.set(k, []); gm.get(k).push(d); });
     gm.forEach((ds, k) => { const m = modOf(ds[0]); N[k] = { name: m ? `${m.name}的資料` : '別的資料', code: `${ds.length} 種`, ghost: true, group: true, lines: ds.map(d => ({ t: d.name, c: '#475569', id: d.id })) }; });
     const seen = new Set();
@@ -269,7 +269,7 @@ const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(
     purpose: m.sys ? (J.system.purpose || '') : (m.purpose || '') }; };
 const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), hs = (xs, k) => [...new Set(xs.map(h => h[k].name))].join('、');
     const ho = [f.outs.length ? `交給 ${hs(f.outs, 'to')}` : '', f.ins.length ? `接自 ${hs(f.ins, 'from')}` : ''].filter(Boolean).join('；');
-    return `<tr class="orow" data-code="${esc(m.id)}"><td class="key">${esc(m.name)}${MOD_KINDS[m.kind] ? `<small class="dim2">${MOD_KINDS[m.kind]}</small>` : ''}</td><td>${esc(f.purpose)}</td><td>${esc((f.ms.length ? f.ms : f.ds).map(d => d.name).join('、'))}<small class="dim2">共 ${f.ds.length} 種</small></td><td class="nowrap">${f.sts.length} 條<small class="dim2">已驗收 ${f.ok}</small></td><td class="nowrap">${f.dec} / ${f.inf.length}${f.opn.length ? `<small class="dim2">待決定 ${f.opn.length} 題</small>` : ''}</td><td>${ho ? esc(ho) : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
+    return `<tr class="orow" data-code="${esc(m.id)}"><td class="key">${esc(m.name)}</td><td>${esc(f.purpose)}</td><td>${esc((f.ms.length ? f.ms : f.ds).map(d => d.name).join('、'))}</td><td class="nowrap">${f.sts.length} 條<small class="dim2">已驗收 ${f.ok}</small></td><td class="nowrap">${f.dec} / ${f.inf.length}${f.opn.length ? `<small class="dim2">待決定 ${f.opn.length} 題</small>` : ''}</td><td>${ho ? esc(ho) : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
 // 模組卡（Bounded Context Canvas 的格，除了為什麼存在、分類，其餘從系統架構算）
 const modDialog = m => { const f = modFacts(m), hli = (h, out) => `<li>${esc(h.p.name)}按「${esc(h.a.label)}」→ ${out ? `${esc(h.to.name)}的` : ''}${esc(h.data.name)}${out ? '' : `<span class="dim2">（${esc(h.from.name)}）</span>`}</li>`;
   const ids = new Set(f.ds.map(d => d.id)), xr = m.sys ? [] : [...new Map(f.ds.flatMap(d => [...(d.refs || []).filter(r => !r.part).map(r => r.to), ...(d.fields || []).filter(c => c && c.ref).map(c => c.ref)]).map(dataById).filter(t => t && !ids.has(t.id) && modOf(t) && modOf(t) !== m).map(t => [t.id, t])).values()];
@@ -277,7 +277,7 @@ const modDialog = m => { const f = modFacts(m), hli = (h, out) => `<li>${esc(h.p
   return `<template id="dlg-${esc(m.id)}" data-head="模組：${esc(m.name)}（${esc(m.id)}）">
 <h2 class="ds">${esc(m.name)}</h2>
 <dl class="dmeta">${st ? `<dt>狀態</dt><dd>${st}</dd>` : ''}${f.purpose ? `<dt>為什麼存在</dt><dd>${esc(f.purpose)}</dd>` : ''}${MOD_KINDS[m.kind] ? `<dt>分類</dt><dd>${MOD_KINDS[m.kind]}</dd>` : ''}${!m.sys ? `<dt>檔</dt><dd><code>${esc(archWhere(m.id))}</code></dd>` : ''}</dl>
-${dSec('資料', `<ul class="dlist">${f.ds.map(d => `<li><a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a><span class="dim2">${esc(DCLASS_NAME[DCLASS[d.id]] || '')}</span></li>`).join('')}</ul><p class="dim"><a class="lnk" href="#/data/rel/${esc(m.id)}">看這一塊的資料關係</a></p>`)}
+${dSec('資料', `<ul class="dlist">${f.ds.map(d => `<li><a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul><p class="dim"><a class="lnk" href="#/data/rel/${esc(m.id)}">看這一塊的資料關係</a></p>`)}
 ${dSec('功能', f.sts.length ? `<ul class="dlist">${f.sts.map(s => `<li><a class="lnk" href="#/infer/${esc(s.id)}">${esc(featureShort(s))}</a><span class="dim2">${esc(fnStage(s))}</span></li>`).join('')}</ul>` : '')}
 ${dSec('交給別塊', f.outs.length ? `<ul class="dlist">${f.outs.map(h => hli(h, true)).join('')}</ul>` : '')}
 ${dSec('別塊交進來', f.ins.length ? `<ul class="dlist">${f.ins.map(h => hli(h, false)).join('')}</ul>` : '')}

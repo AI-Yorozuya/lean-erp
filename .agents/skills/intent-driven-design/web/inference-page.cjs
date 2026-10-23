@@ -12,23 +12,19 @@ const fnHead = st => `功能 ${st.n}：${featureText(st)}（${st.id}）`;
 // 問 AI：複製這一項，人貼到對話裡、接著寫想問或想改的（AI 判斷是問題還是決定）
 const askOf = r => `關於${r.kind}：${r.text}（${r.code}）`;
 const askRow = r => `<button type="button" class="ib" data-copy="${esc(askOf(r))}">複製問 AI</button>`;
-const ainfTool = AINF.length ? `<div class="qtool dtool">${selBox('d-data', '資料', [['', '全部'], ...DATA_ORDER.filter(d => AINF.some(r => r.d === d)).map(d => [d.id, d.name])])}${selBox('d-fn', '功能', [['', '全部'], ...ST.filter(st => AINF.some(r => r.st === st)).map(st => [st.id, featureShort(st)])])}${selBox('d-kind', '種類', [['', '全部'], ...KIND_ORD.filter(k => AINF.some(r => r.kind === k)).map(k => [k, k])])}</div>` : '';
-const ainfCard = tabCard({ bare: true, notabs: true, h3: `AI 推論的<small>${AINF.length} 項</small>`, groups: modGroups(AINF, infMod), pill: xs => xs.length,
-  top: ainfTool + (AINF.length ? `<p class="onote">還沒有人決定、照 AI 推論的在做的每一項，照功能收在一起。一條功能裡影響大、AI 沒依據的在前（共 ${ASKS.length} 項），做那條功能前 AI 會先問；字淡的看過說對就好（工程做法是 AI 定的）。想改哪一項，按「複製問 AI」貼到對話裡，後面寫要怎麼做。</p><p class="oempty dempty" hidden>沒有符合的</p>` : ''),
+const ainfTool = AINF.length ? `${selBox('d-data', '資料', [['', '全部'], ...DATA_ORDER.filter(d => AINF.some(r => r.d === d)).map(d => [d.id, d.name])], 'd')}${selBox('d-fn', '功能', [['', '全部'], ...ST.filter(st => AINF.some(r => r.st === st)).map(st => [st.id, featureShort(st)])], 'f')}${selBox('d-kind', '種類', [['', '全部'], ...KIND_ORD.filter(k => AINF.some(r => r.kind === k)).map(k => [k, k])], 'k')}` : '';
+const ainfCard = tabCard({ id: 'ainf', bare: true, h3: `AI 推論的<small>${AINF.length} 項</small>`, groups: modGroups(AINF, infMod), tool: ainfTool, ghHead: '功能',
+  top: AINF.length ? `<p class="onote">還沒有人決定、照 AI 推論的在做的每一項，照功能收在一起。一條功能裡影響大、AI 沒依據的在前（共 ${ASKS.length} 項），做那條功能前 AI 會先問；字淡的看過說對就好（工程做法是 AI 定的）。想改哪一項，按「複製問 AI」貼到對話裡，後面寫要怎麼做。</p>` : '',
   cols: ['c-no', 'c-kind', '', 'c-alt', 'c-ask', 'c-ocp'], head: ['#', '種類', 'AI 的推論', '另一個做法', '問誰', ''],
-  gh: r => r.kind === '模組' ? { key: `mod:${r.code}`, html: '這一塊怎麼分' } : ({ key: r.st ? r.st.id : '', html: r.st ? `<a class="lnk" href="#/infer/${esc(r.st.id)}">${esc(featureShort(r.st))}</a><small>${AINF.filter(x => x.st === r.st).length} 項</small>` : `整套系統<small>${AINF.filter(x => !x.st && x.kind !== '模組').length} 項</small>` }),
+  gh: r => r.kind === '模組' ? { key: `mod:${r.code}`, html: '這一塊怎麼分' } : ({ key: r.st ? r.st.id : '', html: r.st ? `<a class="lnk" href="#/infer/${esc(r.st.id)}">${esc(featureShort(r.st))}</a>` : '整套系統' }),
   row: (r, n, mid) => `<tr class="orow${askQ(r) ? '' : ' orest'}" data-m="${mid}" data-d="${r.d ? esc(r.d.id) : ''}" data-f="${r.st ? esc(r.st.id) : ''}" data-k="${esc(r.kind)}"><td class="dim2">${n}</td><td class="c-kind">${esc(r.kind)}</td><td>${esc(r.text)}</td><td>${r.alt && (r.alt.text || r.alt.effect) ? `${esc(r.alt.text || '')}${r.alt.effect ? `<small class="ofor">選它會：${esc(r.alt.effect)}</small>` : ''}` : '<span class="none">—</span>'}</td><td>${esc(askWhoOf(r))}</td><td class="c-ops">${askRow(r)}</td></tr>`,
   empty: '都是人決定的' });
 // 決策頁一張卡（2026-10-21 使用者：算好高度用內部捲軸；不要兩層頁籤，切換放在頁籤右邊）：
 //   一排模組頁籤（分了模組才有），右邊切換「待決定／AI 推論的」；切換時頁籤上的數字跟著換。表用剩下的高度、在卡裡捲、表頭固定。開頁停在有東西的那一種
 const DSECS = [{ t: '待決定', xs: OPEN, mOf: openMod, html: openCard }, { t: 'AI 推論的', xs: AINF, mOf: infMod, html: ainfCard }];
 const dDef = OPEN.length ? 0 : 1;
-const decCard = (() => { const noMod = DSECS.some(sc => sc.xs.some(x => !sc.mOf(x))), mids = MODS.length ? [{ id: '', name: '全部' }, ...MODS.map(m => ({ id: m.id, name: m.name })), ...(noMod ? [{ id: '_', name: '整套系統' }] : [])] : [];
-  const cnt = (sc, id) => !id ? sc.xs.length : sc.xs.filter(x => { const m = sc.mOf(x); return id === '_' ? !m : m && m.id === id; }).length;
-  const tabs = mids.map((t, i) => `<button type="button" role="tab" class="tab${i ? '' : ' on'}" data-om="${t.id}">${esc(t.name)}<span class="pill" data-p0="${cnt(DSECS[0], t.id)}" data-p1="${cnt(DSECS[1], t.id)}">${cnt(DSECS[dDef], t.id)}</span></button>`).join('');
-  const seg = `<div class="fseg" role="group" aria-label="看哪一種">${DSECS.map((sc, i) => `<button type="button" class="${i === dDef ? 'on' : ''}" data-dsec="${i}">${sc.t} ${sc.xs.length}</button>`).join('')}</div>`;
-  const sums = MODS.length ? MODS.map(m => `<p class="osum" data-sm="${m.id}" hidden>${openSum({ m, xs: OPEN.filter(x => openMod(x) === m) })}</p>`).join('') : '';
-  return `<article class="card ovbox ocard dcard"><div class="tabs otabs dcbar" role="tablist"><div class="dcmods">${tabs}</div><div class="fright">${seg}</div></div>${sums}${DSECS.map((sc, i) => `<div class="dpane" data-dspane="${i}"${i === dDef ? '' : ' hidden'}>${sc.html}</div>`).join('')}</article>`; })();
+const decCard = (() => { const seg = `<div class="fseg" role="group" aria-label="看哪一種">${DSECS.map((sc, i) => `<button type="button" class="${i === dDef ? 'on' : ''}" data-dsec="${i}">${sc.t} ${sc.xs.length}</button>`).join('')}</div>`;
+  return `<article class="card ovbox ocard dcard"><div class="dcbar"><div class="fright">${seg}</div></div>${DSECS.map((sc, i) => `<div class="dpane" data-dspane="${i}"${i === dDef ? '' : ' hidden'}>${sc.html}</div>`).join('')}</article>`; })();
 // 兩頁（2026-10-15 使用者定）：人的兩件事各一頁，版本是首頁（打開先問的是現在做到哪）。決策＝還有什麼要決定（推論、待決答的）；版本＝下一版有什麼、能不能上線（驗收、改動）
 const modView = `<section class="view fill" data-view="ver" data-title="版本">
 <div class="ovwrap">
@@ -43,7 +39,6 @@ ${scrCard}
 ${pgCard(PG_INFER)}
 ${decCard}
 </div>
-${(J.system.out || []).length ? `<article class="card ovbox"><details class="idet"><summary>先不做 ${J.system.out.length} 項</summary><ul class="olist">${J.system.out.map(o => `<li>${esc(o.text)}${o.why ? `<small>${esc(o.why)}</small>` : ''}</li>`).join('')}</ul></details></article>` : ''}
 </section>
 `;
 // 一項的對話框：功能、在哪、影響、測試；例子、原因、另一個做法、來龍去脈、對到的觀念、演變，各能問 AI。鈕在底下
@@ -115,34 +110,32 @@ ${fnTabs(st, own, [['資料', datas], ['頁面', pages], ['權限', perm], ['業
 <template id="btn-${esc(st.id)}"></template>`; };
 // 功能那一列：編號、狀態（它路徑上東西裡最差的）、功能、做什麼、底下各幾項、頁面、回答（做出來了的有錯誤／正確）
 // 功能那一列（2026-10-21 使用者定：表要有該有的欄位、照資料分段、能用下拉分類）：編號、功能（AI 推論要有的標在名字旁；要問幾件不標在列上，右邊「AI 推論的」那欄已經是紅數字，兩個紅數字講同一件事會被問「為啥」）、誰、做什麼、頁面、驗收、底下各幾項
-const fnRow = (st, span) => { const rs = INF.filter(r => r.st === st && r.ans), k = fnState(st), d = featureData(st), pgs = featurePages(st).filter(p => p.kind !== 'widget');
-  return `<tr class="qi st-${k}${span ? ' gfirst' : ''}" data-d="${esc(d.id)}" data-m="${esc((modOf(d) || {}).id || '')}" data-role="${esc(st.role || '')}" data-stage="${esc(fnStageKey(st))}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', featureText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
-<td class="c-no">${st.n}</td><td class="c-fn2"><b>${esc(st.name || '')}</b>${st.mark === 'ai' ? `<span class="qst st-ai fnai">${STATE.ask}</span>` : ''}</td><td class="c-role">${esc(roleName(st.role))}</td><td class="c-say"><span class="qt" title="${esc(featureText(st))}">${esc(featureText(st))}</span></td><td class="c-pg"${pgs.length ? ` title="${esc(pgs.map(p => p.name).join('、'))}"` : ''}>${pgs.length ? esc(pgs.map(p => p.name).join('、')) : '<span class="none">—</span>'}</td><td class="c-stage">${stageTag(st)}</td>${['ask', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
+const fnRow = st => { const rs = INF.filter(r => r.st === st && r.ans), k = fnState(st), d = featureData(st), pgs = featurePages(st).filter(p => p.kind !== 'widget');
+  const m = modOf(d);
+  return `<tr class="qi st-${k}" data-d="${esc(d.id)}" data-m="${esc((modOf(d) || {}).id || '')}" data-role="${esc(st.role || '')}" data-stage="${esc(fnStageKey(st))}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', featureText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
+${modCell(m)}${gc(`${m ? m.id : '_'}|${d.id}`, `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`)}<td class="c-no">${st.n}</td><td class="c-fn2"><b>${esc(st.name || '')}</b>${st.mark === 'ai' ? `<span class="qst st-ai fnai">${STATE.ask}</span>` : ''}</td><td class="c-role">${esc(roleName(st.role))}</td><td class="c-say"><span class="qt" title="${esc(featureText(st))}">${esc(featureText(st))}</span></td><td class="c-pg"${pgs.length ? ` title="${esc(pgs.map(p => p.name).join('、'))}"` : ''}>${pgs.length ? esc(pgs.map(p => p.name).join('、')) : '<span class="none">—</span>'}</td><td class="c-stage">${stageTag(st)}</td>${['ask', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
 const ORPH = INF.filter(r => !r.st);
 const orphState = ORPH.some(r => r.state === 'ask') ? 'ask' : 'ok';
-const orphRow = ORPH.length ? `<tr class="qi gfirst st-${orphState}" data-d="_sys" data-code="_sys" data-head="整套系統（_sys）" data-q="${esc(['整套系統', ...ORPH.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}"><td class="c-no">—</td><td class="c-fn2"><b>整套系統</b></td><td class="c-role"><span class="none">—</span></td><td class="c-say"><span class="qt">不屬於哪一個功能的原則和工程決定</span></td><td class="c-pg"><span class="none">—</span></td><td class="c-stage"><span class="none">—</span></td>${['ask', 'ok'].map(k => { const n = ORPH.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>` : '';
+const orphRow = ORPH.length ? `<tr class="qi st-${orphState}" data-d="_sys" data-m="_" data-code="_sys" data-head="整套系統（_sys）" data-q="${esc(['整套系統', ...ORPH.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">${modCell(null)}${gc('_|_sys', '')}<td class="c-no">—</td><td class="c-fn2"><b>整套系統</b></td><td class="c-role"><span class="none">—</span></td><td class="c-say"><span class="qt">不屬於哪一個功能的原則和工程決定</span></td><td class="c-pg"><span class="none">—</span></td><td class="c-stage"><span class="none">—</span></td>${['ask', 'ok'].map(k => { const n = ORPH.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>` : '';
 const orphDialog = ORPH.length ? `<template id="dlg-_sys" data-head="整套系統（_sys）"><h2 class="ds">整套系統</h2>
 ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class="c-no"><col class="c-st"><col class="c-kind"><col><col class="c-ans2"></colgroup><thead><tr><th>編號</th><th>狀態</th><th>種類</th><th>內容</th><th></th></tr></thead><tbody>${ORPH.slice().sort((a, b) => Number(a.no) - Number(b.no)).map(x => `<tr data-open="${esc(x.code)}" data-code="${esc(x.code)}"><td class="c-no">${esc(x.no)}</td><td><span class="qst st-${x.state}">${STATE[x.state]}</span></td><td class="c-kind">${x.kind}</td><td>${esc(x.text)}</td><td class="c-ops">${askRow(x)}</td></tr>`).join('')}</tbody></table>`)}
 </template>` : '';
-// 排法跟系統總覽一樣（ST 的順序）：分了模組先一列模組標題，再照資料分段，一段一列標題（資料名、主要資料／被選來用的、幾條）
-const iRows = ST.map((st, i) => { const d = featureData(st), m = MODS.length ? modOf(d) : null;
-  const mr = m && (!i || modOf(featureData(ST[i - 1])) !== m) ? `<tr class="qmod" data-m="${esc(m.id)}"><td colspan="8">${esc(m.name)}</td></tr>` : '';
-  const first = !i || featureData(ST[i - 1]) !== d; let n = 0; if (first) while (ST[i + n] && featureData(ST[i + n]) === d) n++;
-  const dr = first ? `<tr class="qdat" data-d="${esc(d.id)}" data-m="${esc(m ? m.id : '')}"><td colspan="8"><a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a><small>${esc(DCLASS_NAME[DCLASS[d.id]] || '從屬')}　${n} 條</small></td></tr>` : '';
-  return mr + dr + fnRow(st, first ? n : 0); }).join('\n') + '\n' + orphRow;
+// 排法跟系統總覽一樣（ST 的順序：模組、資料）；模組、資料各是一欄，同一組只顯示第一列（不用分段列）
+const iRows = ST.map(st => fnRow(st)).join('\n') + '\n' + orphRow;
 //   那一句永遠看得到；一定不能錯、先不做收在底下，項目多（大系統）就先收起來，點開在卡片裡捲，不擠掉功能表
 // 有 system.intents（意圖收斂 v1.3 起）就一件一列：誰｜工作，底下想解決的痛點、明確的產出；沒有就照舊放那一句 purpose
-// 意圖三樣在 意圖.md，網頁不放意圖卡（2026-10-21 使用者定）：標題下只留一句這套系統為誰、做什麼、交出什麼；一定不能錯是規則上的標記，先不做在決策頁
+// 意圖三樣在 意圖.md，網頁不放意圖卡（2026-10-21 使用者定）：標題下只留一句這套系統為誰、做什麼、交出什麼；一定不能錯是規則上的標記；先不做（system.out）收在功能表底下：它是這套系統不做哪些功能，跟功能清單是同一件事的兩面（2026-10-23 從決策頁搬來）
 const stageKeys = ['no', 'ok', 'hold', 'ui', 'btn', 'todo', 'noback'].filter(k => ST.some(st => fnStageKey(st) === k));
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
 ${SYS.purpose ? `<p class="ilead">${esc(SYS.purpose)}</p>` : ''}
 <div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
-<div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>${selBox('q-data', '資料', [['', '全部'], ...stDatas.map(d => [d.id, d.name])])}${selBox('q-role', '誰', [['', '全部'], ...stRoles.map(r => [r, roleName(r)])])}${selBox('q-stage', '驗收', [['', '全部'], ...stageKeys.map(k => [k, CHK[k]])])}</div>
-<div class="qtw"><table class="qtbl"><colgroup><col class="c-no"><col class="c-fn2"><col class="c-role"><col class="c-say"><col class="c-pg"><col class="c-stage"><col class="c-num"><col class="c-num"></colgroup>
-<thead><tr><th>編號</th><th>功能</th><th>誰</th><th>做什麼</th><th>頁面</th><th>驗收</th><th class="c">${STATE.ask}</th><th class="c">${STATE.ok}</th></tr></thead>
+<div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>${MODS.length > 1 ? selBox('q-mod', '模組', [['', '全部'], ...MODS.filter(m => ST.some(st => modOf(featureData(st)) === m)).map(m => [m.id, m.name])]) : ''}${selBox('q-data', '資料', [['', '全部'], ...stDatas.map(d => [d.id, d.name])])}${selBox('q-role', '誰', [['', '全部'], ...stRoles.map(r => [r, roleName(r)])])}${selBox('q-stage', '驗收', [['', '全部'], ...stageKeys.map(k => [k, CHK[k]])])}</div>
+<div class="qtw"><table class="qtbl"><colgroup>${modCol()}<col class="c-dat"><col class="c-no"><col class="c-fn2"><col class="c-role"><col class="c-say"><col class="c-pg"><col class="c-stage"><col class="c-num"><col class="c-num"></colgroup>
+<thead><tr>${modTh()}<th>資料</th><th>編號</th><th>功能</th><th>誰</th><th>做什麼</th><th>頁面</th><th>驗收</th><th class="c">${STATE.ask}</th><th class="c">${STATE.ok}</th></tr></thead>
 <tbody>${iRows}
-<tr class="qempty" hidden><td colspan="8">找不到符合的。</td></tr></tbody></table></div>
+<tr class="qempty" hidden><td colspan="${MODS.length ? 10 : 9}">找不到符合的。</td></tr></tbody></table></div>
 </div>
+${(J.system.out || []).length ? `<article class="card ovbox outcard"><details class="idet"><summary>先不做 ${J.system.out.length} 項</summary><ul class="olist">${J.system.out.map(o => `<li>${esc(o.text)}${o.why ? `<small>${esc(o.why)}</small>` : ''}</li>`).join('')}</ul></details></article>` : ''}
 </section>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgh"><h2 id="dlgt"></h2><button type="button" class="dlgx" id="dlgx" aria-label="關閉">✕</button></div><div class="dlgc" id="dlgc"></div>
 <div class="dlgf"><div class="dlgb" id="dlgb"></div></div></div></div>

@@ -147,6 +147,11 @@ const modChecks = dir => {
   { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const mv = (h.split('data-view="module"')[1] || '').split('<section')[0], dv = (h.split('data-view="data"')[1] || '').split('<section')[0];
     if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>為什麼存在</th>') || mv.includes('<th>負責</th>') || !mv.includes('data-mtab="rel"') || !mv.includes('data-pane="list"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp="all"') || !dv.includes('data-mc="mod_quote"') || !dv.includes('data-mc="mod_staff"')) fail(`網頁：模組頁兩個頁籤（模組表、關係圖）、每塊一張模組卡，資料頁的關係一塊一個頁籤、沒有整體（exit ${r.rc}）`); else ok(); }
+  // 網頁的表（2026-10-23 使用者定）：不用分段列、不用模組頁籤，模組是一欄；先不做在功能頁不在決策頁；不放 AI 用的分類名
+  { reset(dir); aedit(dir, null, J => { J.system.out = [{ text: '客戶自己上網查報價', why: '第一版先給業務用' }]; }); fedit(dir, 'intents/意圖.md', t => t.replace(/(### 先不做\n+)/, '$1- 客戶自己上網查報價：第一版先給業務用\n')); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
+    const view = v => (h.split(`data-view="${v}"`)[1] || '').split('<section')[0], dec = view('mod'), inf = view('infer'), body = h.split('<body')[1] || '';
+    const bad = [/<tr class="(mh|qmod|qdat)/.test(body) && '有分段列', /data-om=/.test(body) && '有模組頁籤', /先不做/.test(dec) && '先不做在決策頁', ((archRead(dir).system || {}).out || []).length && !/先不做/.test(inf) && '功能頁沒有先不做', !/<th>模組<\/th>/.test(inf) && '功能頁沒有模組欄', !/<th>模組<\/th>/.test(dec) && '決策頁沒有模組欄', /被選來用的|過程中產生的/.test(body.split('<template')[0]) && '網頁上有 AI 用的分類名'].filter(Boolean);
+    if (r.rc !== 0 || bad.length) fail(`網頁的表：${bad.join('、') || `exit ${r.rc}`}`); else ok(); }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
   { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }

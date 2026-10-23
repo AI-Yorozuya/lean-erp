@@ -46,14 +46,16 @@ const SCR_WHY = (() => { const m = new Map(); SCREENS.forEach(x => x.why.forEach
 const ulOf = items => items.length ? `<ul class="vul">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="none">—</span>';
 const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.features, c.feature); return `<a class="ovlk" href="#/ver/${esc(c.feature)}/check">${esc(c.title)}</a><span class="crev">${tOf(c)}</span><span class="dim2">功能 ${st ? st.n : ''}</span>`; }));
 const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/ver/${esc(p.id)}">${esc(p.name)}</a>`));
-const tabCard = o => { const all = o.groups.flatMap(g => g.xs); let n = 0;
-  const rows = o.groups.map(g => { const mid = g.m ? g.m.id : '_';
-    const head = MODS.length ? `<tr class="mh mod" data-m="${mid}"><td colspan="${o.cols.length}">${g.m ? esc(g.m.name) : '整套系統'}</td></tr>` : '';
-    let gk; return head + g.xs.map(x => { let h = ''; if (o.gh) { const gg = o.gh(x); if (gg.key !== gk) { gk = gg.key; h = `<tr class="mh fg" data-m="${mid}" data-g="${esc(gg.key)}"><td colspan="${o.cols.length}">${gg.html}</td></tr>`; } } return h + o.row(x, ++n, mid); }).join(''); }).join('');
-  const tabs = MODS.length && all.length ? `<div class="tabs otabs" role="tablist">${[{ id: '', name: '全部', p: o.pill(all) }, ...o.groups.map(g => ({ id: g.m ? g.m.id : '_', name: g.m ? g.m.name : '整套系統', p: o.pill(g.xs) }))].map((t, i) => `<button type="button" role="tab" class="tab${i ? '' : ' on'}" data-om="${t.id}">${esc(t.name)}<span class="pill">${t.p}</span></button>`).join('')}</div>` : '';
-  const sums = MODS.length && o.sum ? o.groups.filter(g => g.m).map(g => `<p class="osum" data-sm="${g.m.id}" hidden>${o.sum(g)}</p>`).join('') : '';
-  if (o.bare) return `${o.top || ''}${o.notabs ? '' : tabs + sums}${all.length ? `<div class="otw ovscroll"><table class="dtbl"><colgroup>${o.cols.map(c => `<col${c ? ` class="${c}"` : ''}>`).join('')}</colgroup><thead><tr>${o.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="oempty">${o.empty}</p>`}`;
-  return `<article class="card ovbox ocard"><h3>${o.h3}</h3>${o.top || ''}${tabs}${sums}${all.length ? `<div class="otw ovscroll"><table class="dtbl"><colgroup>${o.cols.map(c => `<col${c ? ` class="${c}"` : ''}>`).join('')}</colgroup><thead><tr>${o.head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="oempty">${o.empty}</p>`}</article>`; };
+// 一張表的卡（待決定、AI 推論的、下一版）：不用頁籤、不用分段列（2026-10-23 使用者：「tab 不適合，項目太多」「用欄位把同樣模組收一起」）。
+//   分了模組，最前面一欄是模組、表上一個「模組」下拉；o.gh 給的分組（例：AI 推論的照功能收）是第二欄。照 groups 的順序排，同一組只顯示第一列
+const tabCard = o => { const mc = MODS.length > 0, all = o.groups.flatMap(g => g.xs.map(x => ({ x, m: g.m }))); let n = 0;
+  const rows = all.map(({ x, m }) => { const mid = m ? m.id : '_'; return withCells(o.row(x, ++n, mid), (mc ? gc(mid, m ? esc(m.name) : '整套系統') : '') + (o.gh ? (g => gc(`${mid}|${g.key}`, g.html))(o.gh(x)) : '')); }).join('');
+  const cols = [...(mc ? ['c-mod'] : []), ...(o.gh ? ['c-grp'] : []), ...o.cols], head = [...(mc ? ['模組'] : []), ...(o.gh ? [o.ghHead || ''] : []), ...o.head];
+  const modSel = mc && o.groups.length > 1 ? selBox(`m-${o.id}`, '模組', [['', '全部'], ...o.groups.map(g => [g.m ? g.m.id : '_', g.m ? g.m.name : '整套系統'])], 'm') : '';
+  const tool = (o.tool || modSel) && all.length ? `<div class="qtool dtool ftool">${modSel}${o.tool || ''}</div><p class="oempty dempty" hidden>沒有符合的</p>` : '';
+  const table = all.length ? `<div class="otw ovscroll"><table class="dtbl"><colgroup>${cols.map(c => `<col${c ? ` class="${c}"` : ''}>`).join('')}</colgroup><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="oempty">${o.empty}</p>`;
+  if (o.bare) return `${tool}${o.top || ''}${table}`;
+  return `<article class="card ovbox ocard"><h3>${o.h3}</h3>${o.top || ''}${tool}${table}</article>`; };
 // 版本頁（2026-10-15 使用者定）：講的是下一版，不是線上那一版。還沒上線過（v0），全部功能都在 v1 裡；上線之後是改過的、新的、先不上的
 //   一條功能一列：驗收了沒有（還沒接好後端的寫尚無頁面或只有頁面）、上線之後改了什麼、驗收案例幾則（附複製）
 const NEXT = ST.filter(st => !LIVE || st.hold || sinceLive(st).length || chkOf(st).k !== 'ok');
@@ -74,10 +76,9 @@ const firstCard = !MODS.length ? (() => { const ui = byShow(ST, 'ui'), btn = byS
   const rows = gs.map(g => { const ok = okOf(g.xs);
     return `<tr><td class="key">${g.m ? esc(g.m.name) : '整套系統'}</td><td><span class="mprog"><span class="mpbar"><i style="width:${(ok / (g.xs.length || 1) * 100).toFixed(1)}%"></i></span><b>${ok}</b> / ${g.xs.length}</span></td>${cols.map(([k]) => { const n = byShow(g.xs, k).length; return `<td${n ? '' : ' class="z"'}>${n}</td>`; }).join('')}</tr>`; }).join('');
   return `<article class="card ovbox ocard"><h3>下一版 ${NEXT_V}<small>${ST.length} 條功能</small></h3>${verTop}<div class="otw ovscroll"><table class="dtbl vfirst"><colgroup><col class="c-vmod"><col class="c-vok">${cols.map(() => '<col>').join('')}</colgroup><thead><tr><th>模組</th><th>已驗收</th>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></article>`; })();
-const verCard = !LIVE ? firstCard : tabCard({ h3: `下一版 ${NEXT_V}<small>${NEXT.length} 條功能</small>`,
+const verCard = !LIVE ? firstCard : tabCard({ id: 'ver', h3: `下一版 ${NEXT_V}<small>${NEXT.length} 條功能</small>`,
   top: verTop,
   groups: modGroups(NEXT, st => modOf(featureData(st))), pill: xs => `${okOf(xs)} / ${xs.length}`,
-  sum: g => { const sts = ST.filter(st => modOf(featureData(st)) === g.m); return `<span>下一版 <b>${g.xs.length}</b> 條功能</span><span>已驗收 <b>${okOf(g.xs)}</b> 條</span>${LIVE ? `<span>這一塊共 <b>${sts.length}</b> 條</span>` : ''}`; },
   cols: ['c-no', '', 'c-vwho', 'c-vst', ...(LIVE ? ['c-vchg'] : []), 'c-vcs'], head: ['#', '功能', '誰', '驗收', ...(LIVE ? ['上線之後改了什麼'] : []), '驗收案例'],
   row: (st, n, mid) => { const cs = casesOf(st);
     return `<tr data-m="${mid}"><td class="dim2">${st.n}</td><td><a class="ovlk" href="#/ver/${esc(st.id)}/check">${esc(fnLabel(st))}</a></td><td>${esc(roleName(st.role))}</td><td>${nextStage(st)}</td>${LIVE ? `<td>${esc(sinceLive(st).join('；')) || '<span class="none">—</span>'}</td>` : ''}<td class="c-ops">${cs.length ? `<span class="dim2">${cs.length} 則</span><button type="button" class="ib" data-copy="${esc(fnCasesText(st))}">複製</button>` : '<span class="none">還沒有</span>'}</td></tr>`; },
