@@ -86,7 +86,7 @@
   { const ro=new ResizeObserver(es=>es.forEach(e=>{ if(e.contentRect.width) splitHead(e.target); })); document.querySelectorAll('.qtw, .view.fill>.tbl, .ovscroll').forEach(w=>ro.observe(w)); }
   // 照模組分頁籤的卡（待決定、下一版）：只看一塊
   // 決策頁：右上切「待決定／AI 推論的」
-  document.querySelectorAll('.dcard').forEach(card=>card.addEventListener('click',e=>{ const b=e.target.closest('[data-dsec]'); if(!b) return; card.querySelectorAll('[data-dsec]').forEach(x=>x.classList.toggle('on',x===b)); card.querySelectorAll('[data-dspane]').forEach(p=>{ p.hidden=p.dataset.dspane!==b.dataset.dsec; const w=p.querySelector('.ovscroll'); if(!p.hidden&&w&&window.ovSplit) window.ovSplit(w); }); }));
+  document.querySelectorAll('.dcard').forEach(card=>card.addEventListener('click',e=>{ const b=e.target.closest('[data-dsec]'); if(!b) return; card.querySelectorAll('[data-dsec]').forEach(x=>x.classList.toggle('on',x.dataset.dsec===b.dataset.dsec)); card.querySelectorAll('[data-dspane]').forEach(p=>{ p.hidden=p.dataset.dspane!==b.dataset.dsec; const w=p.querySelector('.ovscroll'); if(!p.hidden&&w&&window.ovSplit) window.ovSplit(w); }); }));
   // 跳過來的那一列會反白；點其他地方就清掉（點同一個連結再亮一次）
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#/"]');

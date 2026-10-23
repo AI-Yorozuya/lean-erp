@@ -13,18 +13,17 @@ const fnHead = st => `功能 ${st.n}：${featureText(st)}（${st.id}）`;
 const askOf = r => `關於${r.kind}：${r.text}（${r.code}）`;
 const askRow = r => `<button type="button" class="ib" data-copy="${esc(askOf(r))}">複製問 AI</button>`;
 const ainfTool = AINF.length ? `${selBox('d-data', '資料', [['', '全部'], ...DATA_ORDER.filter(d => AINF.some(r => r.d === d)).map(d => [d.id, d.name])], 'd')}${selBox('d-fn', '功能', [['', '全部'], ...ST.filter(st => AINF.some(r => r.st === st)).map(st => [st.id, featureShort(st)])], 'f')}${selBox('d-kind', '種類', [['', '全部'], ...KIND_ORD.filter(k => AINF.some(r => r.kind === k)).map(k => [k, k])], 'k')}` : '';
-const ainfCard = tabCard({ id: 'ainf', bare: true, h3: `AI 推論的<small>${AINF.length} 項</small>`, groups: modGroups(AINF, infMod), tool: ainfTool, ghHead: '功能',
-  top: AINF.length ? `<p class="onote">還沒有人決定、照 AI 推論的在做的每一項，照功能收在一起。一條功能裡影響大、AI 沒依據的在前（共 ${ASKS.length} 項），做那條功能前 AI 會先問；字淡的看過說對就好（工程做法是 AI 定的）。想改哪一項，按「複製問 AI」貼到對話裡，後面寫要怎麼做。</p>` : '',
-  cols: ['c-no', 'c-kind', '', 'c-alt', 'c-ask', 'c-ocp'], head: ['#', '種類', 'AI 的推論', '另一個做法', '問誰', ''],
+// 不列編號（功能那一欄已經有功能的編號）、不列問誰（AI 推論的都問拍板的人，一整欄同一個名字）
+const ainfCard = tabCard({ id: 'ainf', bare: true, h3: `AI 推論的<small>${AINF.length} 項</small>`, groups: modGroups(AINF, infMod), tool: ainfTool, ghHead: '功能', right: dSeg(),
+  cols: ['c-kind', '', 'c-alt', 'c-ocp'], head: ['種類', 'AI 的推論', '另一個做法', ''],
   gh: r => r.kind === '模組' ? { key: `mod:${r.code}`, html: '這一塊怎麼分' } : ({ key: r.st ? r.st.id : '', html: r.st ? `<a class="lnk" href="#/infer/${esc(r.st.id)}">${esc(featureShort(r.st))}</a>` : '整套系統' }),
-  row: (r, n, mid) => `<tr class="orow${askQ(r) ? '' : ' orest'}" data-m="${mid}" data-d="${r.d ? esc(r.d.id) : ''}" data-f="${r.st ? esc(r.st.id) : ''}" data-k="${esc(r.kind)}"><td class="dim2">${n}</td><td class="c-kind">${esc(r.kind)}</td><td>${esc(r.text)}</td><td>${r.alt && (r.alt.text || r.alt.effect) ? `${esc(r.alt.text || '')}${r.alt.effect ? `<small class="ofor">選它會：${esc(r.alt.effect)}</small>` : ''}` : '<span class="none">—</span>'}</td><td>${esc(askWhoOf(r))}</td><td class="c-ops">${askRow(r)}</td></tr>`,
+  row: (r, n, mid) => `<tr class="orow${askQ(r) ? '' : ' orest'}" data-m="${mid}" data-d="${r.d ? esc(r.d.id) : ''}" data-f="${r.st ? esc(r.st.id) : ''}" data-k="${esc(r.kind)}"><td class="c-kind">${esc(r.kind)}</td><td>${esc(r.text)}</td><td>${r.alt && (r.alt.text || r.alt.effect) ? `${esc(r.alt.text || '')}${r.alt.effect ? `<small class="ofor">選它會：${esc(r.alt.effect)}</small>` : ''}` : '<span class="none">—</span>'}</td><td class="c-ops">${askRow(r)}</td></tr>`,
   empty: '都是人決定的' });
 // 決策頁一張卡（2026-10-21 使用者：算好高度用內部捲軸；不要兩層頁籤，切換放在頁籤右邊）：
 //   一排模組頁籤（分了模組才有），右邊切換「待決定／AI 推論的」；切換時頁籤上的數字跟著換。表用剩下的高度、在卡裡捲、表頭固定。開頁停在有東西的那一種
 const DSECS = [{ t: '待決定', xs: OPEN, mOf: openMod, html: openCard }, { t: 'AI 推論的', xs: AINF, mOf: infMod, html: ainfCard }];
-const dDef = OPEN.length ? 0 : 1;
-const decCard = (() => { const seg = `<div class="fseg" role="group" aria-label="看哪一種">${DSECS.map((sc, i) => `<button type="button" class="${i === dDef ? 'on' : ''}" data-dsec="${i}">${sc.t} ${sc.xs.length}</button>`).join('')}</div>`;
-  return `<article class="card ovbox ocard dcard"><div class="dcbar"><div class="fright">${seg}</div></div>${DSECS.map((sc, i) => `<div class="dpane" data-dspane="${i}"${i === dDef ? '' : ' hidden'}>${sc.html}</div>`).join('')}</article>`; })();
+const dDef = DDEF;
+const decCard = `<article class="card ovbox ocard dcard">${DSECS.map((sc, i) => `<div class="dpane" data-dspane="${i}"${i === dDef ? '' : ' hidden'}>${sc.html}</div>`).join('')}</article>`;
 // 兩頁（2026-10-15 使用者定）：人的兩件事各一頁，版本是首頁（打開先問的是現在做到哪）。決策＝還有什麼要決定（推論、待決答的）；版本＝下一版有什麼、能不能上線（驗收、改動）
 const modView = `<section class="view fill" data-view="ver" data-title="版本">
 <div class="ovwrap">

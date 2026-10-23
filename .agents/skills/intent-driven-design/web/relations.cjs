@@ -288,8 +288,7 @@ ${dSec('決定到哪', `<p>人決定的 ${f.dec} / ${f.inf.length} 項${f.opn.le
 const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>
 <div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="list">模組</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
 ${listCard('<th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>人決定的</th><th>交接</th>', modRowsHtml(), 6).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}
-<div class="relbox" data-pane="rel" hidden><p class="relleg">實線：一塊的按鈕改到或產生另一塊的資料，線上寫按哪顆；灰虛線框：通用的一塊（帳號、批次任務這類），它牽出去的線是系統的管線；上面一排是誰在用，下面一排是接了哪些外面的。點一塊看它的模組卡，雙擊看它的資料怎麼引用。</p>
-${modMap()}</div>
+<div class="relbox" data-pane="rel" hidden>${modMap()}</div>
 </section>
 ${BLKS.map(modDialog).join('\n')}`;
 // 關係頁：只回答「新需求會動到哪種資料」。分了模組一塊一個頁籤；整體圖在模組頁
