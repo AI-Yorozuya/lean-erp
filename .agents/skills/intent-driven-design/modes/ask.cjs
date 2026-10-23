@@ -7,7 +7,7 @@ if (OPT.ask) {
   [...ST, null].forEach(st => { const rs = byF.get(st); if (!rs || !rs.length) return;
     put('', st ? `## 功能 ${st.n}〈${fnLabel(st)}〉 ${st.id}｜${fnStage(st)}` : '## 整套系統（沒掛在功能上的）');
     // 同一件事的按鈕和規則（「取消」那顆鈕、「還沒完工的單才能取消」那條）併成一題：按鈕寫在規則底下，答那一題就一起定（2026-10-22 走一遍：同一件事問了兩次）
-    const isAct = r => r.kind === '頁面動作', label = r => (String(r.text).match(/按「([^」]+)」/) || [])[1];
+    const isAct = r => r.kind === '動作', label = r => (String(r.text).match(/按「([^」]+)」/) || [])[1];
     //   對得上的說法：規則裡有那顆鈕的名字，或「撤銷成交」這種往回轉的鈕，規則裡有「撤銷」（2026-10-22 稽核：撤銷成交對不上「按錯了可以撤銷」）
     const keys = l => [l, ...(/^(撤銷|取消|復)/.test(l) ? [l.match(/^(撤銷|取消|復)/)[1]] : [])];
     const tok = id => String(id).replace(/^(act|rule)_/, '').split('_'), near = (a, x) => { const A = tok(a.code); return tok(x.code).filter(t => A.includes(t)).length; };

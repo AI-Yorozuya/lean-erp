@@ -35,4 +35,15 @@ const featureData = st => dataById(st.data) || (() => { const ps = featurePages(
 // 有建立鈕的（turns 沒有 from）就是建立那條，它順便轉的狀態不算
 const ST = J.features.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(featureData(a.st)) - DATA_ORDER.indexOf(featureData(b.st))) || (a.i - b.i)).map(x => x.st);
 ST.forEach((st, i) => { st.n = i + 1; });
+// 動作：功能落在頁上的按鈕（會改已存資料的：儲存、刪除、成交、匯出…）。按鈕沒寫 feature 的，算在用到那一頁的每條功能（跟 scopeOf 同一個規則）
+// 其中帶 turns 或 makes 的，是資料生命週期上的一步，也是一項推論（種類「動作」）（2026-10-23 使用者定：功能展開成資料、頁面、動作、權限）
+const ownActs = st => featurePages(st).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && (!a.feature || a.feature === st.id)).map(a => ({ p, a })));
+// 每條功能是頁上的一顆按鈕；系統自己做的、看報表的（「查看」）沒有按鈕
+const needsAct = st => !isSysFeature(st) && st.name !== '查看';
+const NO_ACT = ST.filter(st => needsAct(st) && !ownActs(st).length);
+if (NO_ACT.length) LATE_NOTES.push(`提醒：${NO_ACT.length} 條功能還沒有動作（每條功能是頁上的一顆按鈕：在它的頁寫 actions、標 feature；只是看的，功能名寫「查看」）：${NO_ACT.map(st => `功能 ${st.n}〈${st.name ? `${featureData(st).name}：${st.name}` : featureText(st)}〉`).join('、')}`);
+// 對話框沒有自己的看得到：誰能打開，看打開它的頁和按鈕。對話框寫的 roles 只當裡面按鈕預設誰能按；比打開它的頁多出來的角色打不開，用不到
+J.pages.filter(w => w.kind === 'widget' && (w.roles || []).length).forEach(w => { const hosts = (w.used_by || []).map(pageById).filter(Boolean); if (!hosts.length) return;
+  const can = new Set(hosts.flatMap(h => h.roles || dataRoles(dataById(h.data)))), extra = w.roles.filter(r => !can.has(r));
+  if (extra.length) LATE_NOTES.push(`提醒：對話框〈${w.name}〉的 roles 多了${extra.map(roleName).join('、')}：打開它的${hosts.map(h => `〈${h.name}〉`).join('、')}他們看不到，打不開；拿掉，或改那一頁的 roles`); });
 const stOf = q => { q = String(q).trim(); return byId(J.features, q) || ST.find(st => String(st.n) === q.replace(/^功能\s*/, '')) || null; };

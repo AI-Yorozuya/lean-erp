@@ -12,7 +12,7 @@ const OBJ_KINDS = ['資料', '欄位', '頁'];
 const unsureOf = (x, kind) => OBJ_KINDS.includes(kind) ? false : isUnsure(x);   // 模組也一樣：沒有人定過的劃分可依據，就要問人
 const stateOf = (x, st, num) => num ? 'ask' : (!x.mark || x.mark === 'src' || x.mark === 'dec') ? 'ok' : 'ask';
 const originOf = x => (!x.mark || x.mark === 'src') ? 'src' : 'dec';
-const KIND_ORD = ['模組', '功能', '資料', '欄位', '頁', '頁面動作', '權限', '業務邏輯', '工程做法', '數值'];
+const KIND_ORD = ['模組', '功能', '資料', '欄位', '頁', '動作', '權限', '業務邏輯', '工程做法', '數值'];
 // 一列：kind（哪一種東西）、d（哪種資料底下）、st（哪個功能的路徑）、name（東西的名字）、text（AI 怎麼推／人怎麼講）、code、href（它在系統架構上的位置）
 const pushInf = (x, o) => { const st = o.st !== undefined ? o.st : featureOf(x); const state = stateOf(x, st, o.num, o.kind);
   INF.push({ ...o, obj: x, st, state, ans: !OBJ_KINDS.includes(o.kind), origin: state === 'ok' ? originOf(x) : null, eng: x.mark === 'eng', heavy: isHeavy(x), unsure: unsureOf(x, o.kind), why: o.num ? x.text : whyOf(x), alt: altOf(x), defer: isDeferTag(x), guard: ['業務邏輯', '工程做法', '權限', '動作'].includes(o.kind) ? guardOf(x) : null }); };
@@ -29,7 +29,7 @@ J.pages.forEach(p => { const d = dataById(p.data);
   if (isMarked(p)) pushInf(p, { kind: '頁', d, name: p.name, text: `要有「${p.name}」這一頁`, code: p.id, href: `#/page/${p.id}` });
   (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.id || !((a.turns || []).length || (a.makes || []).length)) return;
     const text = [...(a.turns || []).map(t => { const did = t.data || p.data, dn = did === p.data ? '' : dataById(did).name; return `${dn}${t.from ? stateName(did, t.from) : '（新的）'}→${stateName(did, t.to)}${t.lock ? `，之後${t.lock}` : ''}`; }), ...(a.makes || []).map(x => `記一筆${dataById(x).name}`)].join('；');
-    pushInf(a, { kind: '頁面動作', d, st: byId(J.features, a.feature || ''), name: a.label, text: `按「${a.label}」：${text}`, code: a.id, href: `#/page/${p.id}` }); }); });
+    pushInf(a, { kind: '動作', d, st: byId(J.features, a.feature || ''), name: a.label, text: `按「${a.label}」：${text}`, code: a.id, href: `#/page/${p.id}` }); }); });
 J.principles.forEach(p => pushInf(p, { kind: ruleKind(p), d: p.data ? byId(J.data, p.data) : null, name: '', text: p.text, code: p.id, href: p.data ? `#/data/${p.data}` : '#/mod' }));
 (J.numbers || []).forEach(x => { const d = x.data ? byId(J.data, x.data) : null, st = (x.feature && byId(J.features, x.feature)) || J.features.find(s => J.principles.some(p => p.feature === s.id && p.data === x.data)) || null;
   pushInf(x, { kind: '數值', st, d, name: '', text: x.text, code: x.id, href: d ? `#/data/${d.id}` : '#/mod', num: true }); });

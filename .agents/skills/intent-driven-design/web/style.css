@@ -301,3 +301,4 @@ td.gc{min-width:92px}col.c-pdat{width:240px}col.c-ppg{width:150px}col.c-pact{wid
 table.perm td.gc small.mhr a{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .dcard .ftool{display:flex;align-items:center;gap:8px;padding-top:12px}.dcard .ftool>.fright{margin-left:auto}
 table th.c-stc,table td.c-stc{text-align:center}
+.fpane p.fnone{margin:16px;font-size:14px}

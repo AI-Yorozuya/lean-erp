@@ -16,19 +16,6 @@ if (OPT.map || OPT.feature) {
     if (st.hold) put(`先不上：${st.hold}`);
     extsOf(st).forEach(x => put(`外部系統：${x.name} ${x.id}：${x.does}｜不通時：${x.down}｜程式：${(x.code || []).join('、')}（測試可以把它換成假的，別的不行）`));
     if (st.mark && st.mark !== 'src') put(`要不要有這條功能：${STATE[stateOf(st)]}${st.reason ? `；理由：${st.reason}` : ''}`);
-    // 頁：這條功能的按鈕全列；同頁別條功能的按鈕只列名字，提醒別改壞
-    const actLine = (p, a) => { const t = (a.turns || []).map(x => { const did = x.data || p.data, d = dataById(did); return `${did === p.data ? '' : (d ? d.name : did)}${x.from ? sName(d, x.from) : '（新的）'}→${sName(d, x.to)}`; }), mk = (a.makes || []).map(x => `產生${(dataById(x) || {}).name || x}`);
-      return `「${a.label}」${a.id ? ` ${a.id}` : ''}（${(a.roles || []).map(roleName).join('、') || '—'}）${[...t, ...mk].length ? `：${[...t, ...mk].join('；')}` : ''}`; };
-    put('', '## 頁');
-    pgs.forEach(p => { const fs_ = pageFiles(p), r = pagePath(p);
-      put(`### ${p.name} ${p.id}（${{ list: '列表頁', detail: '詳細頁', widget: '互動元件', report: '報表頁' }[p.kind] || p.kind}）`);
-      put(`做到哪：${STAGE[pageStage(p)]}${r ? `｜網址：${r}` : ''}${fs_.length ? `｜程式：${fs_.map(shortFile).join('、')}` : ''}`);
-      if (p.used_by) put(`在哪幾頁打開：${p.used_by.map(id => (pageById(id) || {}).name || id).join('、')}`);
-      if (p.roles) put(`誰看得到：${p.roles.map(roleName).join('、')}`);
-      if (p.scope) put(`只看得到：${Object.entries(p.scope).map(([r, t]) => `${roleName(r)}${t}`).join('；')}`);
-      const acts = (p.actions || []).filter(a => typeof a === 'object'), mine = acts.filter(a => !a.feature || a.feature === st.id), others = acts.filter(a => a.feature && a.feature !== st.id);
-      if (mine.length) { put('這條功能的按鈕：'); mine.forEach(a => put(`- ${actLine(p, a)}`)); }
-      if (others.length) put(`同頁別條功能的按鈕（別改壞）：${others.map(a => `「${a.label}」（功能 ${(byId(J.features, a.feature) || {}).n || a.feature}）`).join('、')}`); });
     // 資料：用到的全列欄位（跟重驗同一個範圍，見 scopeOf）；引用到的列算出來的欄位
     const sc = scopeOf(J, st), own = DATA_ORDER.filter(d => sc.base.has(d.id)), refd = DATA_ORDER.filter(d => sc.refd.has(d.id));
     put('', '## 資料');
@@ -40,6 +27,20 @@ if (OPT.map || OPT.feature) {
       (d.auto || []).forEach(a => put(`系統自己轉：${a.label || ''} ${sName(d, a.from)}→${sName(d, a.to)}（${a.when}）`));
       (d.refs || []).forEach(r => put(`引用：${(dataById(r.to) || {}).name || r.to} ${r.to}${r.part ? '（從屬）' : ''}${r.text ? `：${r.text}` : ''}`)); });
     refd.forEach(d => { const cf = (d.fields || []).map(cell).filter(f => f.calc); put(`### ${d.name} ${d.id}（引用到的，不改）`); cf.forEach(f => put(`- ${f.text} ${f.id || ''}：${f.type || ''}；算法：${f.calc}`)); });
+    // 頁：在哪裡做。誰看得到放在權限；同頁別條功能的按鈕只列名字，提醒別改壞
+    const actLine = (p, a) => { const t = (a.turns || []).map(x => { const did = x.data || p.data, d = dataById(did); return `${did === p.data ? '' : (d ? d.name : did)}${x.from ? sName(d, x.from) : '（新的）'}→${sName(d, x.to)}`; }), mk = (a.makes || []).map(x => `產生${(dataById(x) || {}).name || x}`);
+      const op = a.opens ? [`開〈${(pageById(a.opens) || {}).name || a.opens}〉`] : [], api = (a.api || []).length ? `｜打：${a.api.join('、')}` : '', r = a.id && INF.find(x => x.kind === '動作' && x.code === a.id);
+      return `${r ? `[${STATE[r.state]}] ` : ''}〈${p.name}〉「${a.label}」${a.id ? ` ${a.id}` : ''}${[...t, ...mk, ...op].length ? `：${[...t, ...mk, ...op].join('；')}` : ''}${api}`; };
+    put('', '## 頁');
+    pgs.forEach(p => { const fs_ = pageFiles(p), r = pagePath(p);
+      put(`### ${p.name} ${p.id}（${{ list: '列表頁', detail: '詳細頁', widget: '互動元件', report: '報表頁' }[p.kind] || p.kind}）`);
+      put(`做到哪：${STAGE[pageStage(p)]}${r ? `｜網址：${r}` : ''}${fs_.length ? `｜程式：${fs_.map(shortFile).join('、')}` : ''}`);
+      if (p.used_by) put(`在哪幾頁打開：${p.used_by.map(id => (pageById(id) || {}).name || id).join('、')}`);
+      const acts = (p.actions || []).filter(a => typeof a === 'object'), others = acts.filter(a => a.feature && a.feature !== st.id);
+      if (others.length) put(`同頁別條功能的按鈕（別改壞）：${others.map(a => `「${a.label}」（功能 ${(byId(J.features, a.feature) || {}).n || a.feature}）`).join('、')}`); });
+    // 動作：這條功能落在頁上的按鈕（誰能按放在權限）；每條功能是頁上的一顆按鈕，沒有就是系統架構還沒寫
+    put('', '## 動作'); const acts0 = ownActs(st); acts0.forEach(({ p, a }) => put(`- ${actLine(p, a)}`));
+    if (!acts0.length) put(needsAct(st) ? '（還沒有：每條功能是頁上的一顆按鈕，在它的頁寫 actions、標 feature）' : isSysFeature(st) ? '（系統自己做，沒有按鈕）' : '（只是看，沒有按鈕）');
     // 業務邏輯、權限、工程做法
     const rLine = p => { const r = INF.find(x => x.code === p.id) || {}, alt = altOf(p), dec = p.decided, basis = Array.isArray(p.basis) ? p.basis : p.basis ? [p.basis] : [];
       const sub = [basis.length ? `依據：${basis.join('；')}` : '', !basis.length && p.reason ? `AI 的理由：${p.reason}` : '', alt ? `另一個做法：${[alt.text, alt.effect].filter(Boolean).join('；選它會：')}` : '', dec ? `決定：${whoName(dec.who)} ${dec.date || ''} ${dec.reason || ''}`.trim() : '', p.defer ? `先不決定：${[p.defer.date, p.defer.reason].filter(Boolean).join(' ')}（照推論做，不再問）` : '', p.kp ? `觀念：${p.kp}` : '', `測試：test_${p.id}${guardOf(p) ? (TEST_XFAIL.has(guardOf(p)) ? '（有，標了 expectedFailure：測出程式沒照做）' : '（有）') : '（還沒有）'}`].filter(Boolean);
@@ -48,8 +49,9 @@ if (OPT.map || OPT.feature) {
     const ownIds = new Set(own.map(d => d.id)), isRole = p => p.about === 'roles';
     const mineR = J.principles.filter(p => p.feature === st.id && !isRole(p)), permR = sc.rules.filter(isRole), otherR = sc.rules.filter(p => p.feature !== st.id && !isRole(p));
     put('', '## 權限'); own.forEach(d => { put(`- ${d.name}：${dataRoles(d).map(roleName).join('、')}能用`); (d.fields || []).map(cell).filter(f => f.roles).forEach(f => put(`  - 欄位〈${f.text}〉只有${f.roles.map(roleName).join('、')}看得到`)); });
-    pgs.forEach(p => { const pr = p.roles || dataRoles(dataById(p.data)), mine = (p.actions || []).filter(a => typeof a === 'object' && (!a.feature || a.feature === st.id));
-      put(`- 頁〈${p.name}〉：${pr.map(roleName).join('、')}看得到${mine.length ? `；${mine.map(a => `「${a.label}」${(a.roles || pr).map(roleName).join('、')}能按`).join('；')}` : ''}`); });
+    // 頁誰看得到、只看得到哪幾筆；對話框沒有自己的看得到，誰能打開看打開它的按鈕。按鈕誰能按（沒寫照頁，頁沒寫照資料）
+    pgs.filter(p => p.kind !== 'widget').forEach(p => put(`- 頁〈${p.name}〉：${(p.roles || dataRoles(dataById(p.data))).map(roleName).join('、')}看得到${p.scope ? `；只看得到：${Object.entries(p.scope).map(([r, t]) => `${roleName(r)}${t}`).join('；')}` : ''}`));
+    ownActs(st).forEach(({ p, a }) => put(`- 按鈕〈${p.name}〉「${a.label}」：${(a.roles || p.roles || dataRoles(dataById(p.data))).map(roleName).join('、')}能按`));
     permR.forEach(p => put(...rLine(p)));
     put('', '## 業務邏輯、工程做法', '### 這條功能的'); mineR.length ? mineR.forEach(p => put(...rLine(p))) : put('（沒有）');
     if (otherR.length) { put('### 用到的資料上別條功能的（一樣要守，改這些資料時別改壞）'); otherR.forEach(p => put(`- [${ruleKind(p)}${p.core ? '｜一定不能錯' : ''}] ${p.id}（功能 ${(byId(J.features, p.feature) || {}).n || '—'}）：${p.text}`)); }

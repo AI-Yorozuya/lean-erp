@@ -153,6 +153,16 @@ const modChecks = dir => {
     const view = v => (h.split(`data-view="${v}"`)[1] || '').split('<section')[0], dec = view('mod'), inf = view('infer'), body = h.split('<body')[1] || '';
     const bad = [/<tr class="(mh|qmod|qdat)/.test(body) && '有分段列', /data-om=/.test(body) && '有模組頁籤', /先不做/.test(dec) && '先不做在決策頁', /先不做/.test(inf) && '先不做在功能頁', !/先不做 1 件/.test(run(dir, '--map').out) && '地圖沒寫先不做幾件', !/<th>模組<\/th>/.test(inf) && '功能頁沒有模組欄', !/<th>模組<\/th>/.test(dec) && '決策頁沒有模組欄', /被選來用的|過程中產生的/.test(body.split('<template')[0]) && '網頁上有 AI 用的分類名', /class="(pgnote|onote|relleg)"|上線前重走|上線前重看|不另外算/.test(body) && '網頁上有說明小字', /<small|class="dim2"|class="tgrp"|<span class="pgs"|class="f(grp|sub)"/.test(body.replace(/<span class="dim2 arr">/g, '')) && '網頁上有小字附註'].filter(Boolean);
     if (r.rc !== 0 || bad.length) fail(`網頁的表：${bad.join('、') || `exit ${r.rc}`}`); else ok(); }
+  // 功能展開成資料、頁面、動作、權限（2026-10-23 使用者定）：對話框四個頁籤照這個順序；頁面只講在哪裡做，誰看得到、誰能按在權限；--feature 同一個順序
+  { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
+    const dlg = (h.split('<template id="dlg-feature_quote"')[1] || '').split('</template>')[0], tabs = [...dlg.matchAll(/data-tabkey="(\w+)"/g)].map(m => m[1]).join(','), pane = i => (dlg.split(`data-fpane="${i}"`)[1] || '').split('data-fpane=')[0];
+    const f1 = run(dir, '--feature', '1').out, at = k => f1.indexOf(k);
+    const bad = [tabs.startsWith('data,pages,act,perm') || `頁籤是 ${tabs}`, !/看得到|能按/.test(pane(1)) || '頁面頁籤寫了誰看得到、誰能按', /「刪除」/.test(pane(2)) || '動作頁籤沒有單純的刪除鈕', /能按/.test(pane(3)) && /看得到/.test(pane(3)) || '權限頁籤沒有頁和按鈕', (at('## 資料') < at('## 頁') && at('## 頁') < at('## 動作') && at('## 動作') < at('## 權限')) || '--feature 的段落順序不對'].filter(x => x !== true);
+    if (r.rc !== 0 || bad.length) fail(`功能展開成資料、頁面、動作、權限：${bad.join('、') || `exit ${r.rc}`}`); else ok(); }
+  // 每條功能是頁上的一顆按鈕：一顆都沒有的提醒、對話框照樣有動作頁籤寫還沒有；只是看的（查看）不算
+  { reset(dir); aedit(dir, 'mod_quote', J => J.pages.forEach(p => { p.actions = (p.actions || []).filter(a => a.feature !== 'feature_quote_export'); })); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
+    const dlg = (h.split('<template id="dlg-feature_quote_export"')[1] || '').split('</template>')[0];
+    if (!/提醒：1 條功能還沒有動作.*匯出 PDF/.test(r.out) || !dlg.includes('data-tabkey="act"') || !dlg.includes('還沒有動作') || !run(dir, '--feature', 'feature_quote_export').out.includes('（還沒有：每條功能是頁上的一顆按鈕')) fail(`沒有按鈕的功能要提醒、對話框寫還沒有動作（exit ${r.rc}：${r.out.split('\n').filter(l => l.includes('動作')).join(' / ').slice(0, 260)}）`); else ok(); }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
   { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
