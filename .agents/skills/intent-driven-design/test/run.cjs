@@ -114,7 +114,8 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   const dup = [...h.matchAll(/<tr[^>]*>\s*<td[^>]*><a class="lnk"[^>]*>([^<]+)<\/a><\/td><td class="c-stc">[\s\S]*?<\/td><td>([^<]*)<\/td>/g)].filter(m => m[2].trim() === m[1].trim()).map(m => m[1]);
   if (dup.length) fail(`功能對話框的內容欄只重複了名字：${dup.slice(0, 5).join('、')}`); else ok();
   if (!/的狀態：按「成交」從已送出進來，之後不能改、不能刪/.test(h)) fail('詞彙表的狀態要寫按哪顆進來、之後鎖什麼'); else ok();
-  if (!/要有這個功能：人說「業務｜報價單：送出」/.test(h)) fail('業務邏輯第一列要接人說的那一句'); else ok();
+  if (!/要有這個功能：人 2026-10-21 確認的/.test(h) || /要有這個功能：人說「業務｜報價單：送出」/.test(h)) fail('業務邏輯第一列：人說的只是功能清單那一行就不抄標題，寫人哪天確認的'); else ok();
+  if (/<td>新增、修改、刪除的就是它<\/td>/.test(h)) fail('資料頁籤不准重複標題（X 的就是它）'); else ok();
   if (/頁沒標 mark|種資料沒標 mark/.test(r.out)) fail(`頁都標了 mark 就不該提醒：${(r.out.match(/提醒：[^\n]*沒標 mark[^\n]*/) || [''])[0].slice(0, 160)}`); else ok();
   reset(dir); const r1 = run(dir); if (!/提醒：\d+ 頁沒標 mark（[^）]*〈報價單列表〉/.test(r1.out)) fail(`頁沒標 mark 要提醒、點名：${r1.out.split('\n').filter(l => l.includes('mark')).join(' / ').slice(0, 200)}`); else ok();
   reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); delete J.data.find(d => d.id === 'quote_item').mark; }); const r2 = run(dir);   // 從屬的資料沒有功能做它，漏標就印成人講的
