@@ -110,7 +110,8 @@ const seen = new Set(); ST.filter(st => !isLook(st)).forEach((st, i, all) => { i
     const parties = new Set([...ST.filter(st => featureData(st) === d).map(st => st.role), ...((d.auto || []).length ? ['system'] : [])]);
     if (fs.length && parties.size > 1) CUT.drop.push(`〈${d.name}〉的${dropped.map(o => `「${o.text}」`).join('')}沒有按鈕轉到它，${fs.map(fnName_).join('、')}的按鈕也沒有 turns`); }); }
 // 背景跑的機制（批次任務、排程）不是功能：每個批次真正做的事是它自己那條功能的按鈕
-ST.forEach(st => { const d = featureData(st); if (/批次任務|背景任務|排程任務/.test(d.name || '')) CUT.bg.push(`${fnName_(st)}（${d.name}）`); });
+const isBgData = d => /批次任務|背景任務|排程任務/.test((d && d.name) || '');   // 背景機制的資料：不是功能，它的列表也不用查詢
+ST.forEach(st => { const d = featureData(st); if (isBgData(d)) CUT.bg.push(`${fnName_(st)}（${d.name}）`); });
 // 不存資料的按鈕（試算、預覽）不是動作
 J.pages.forEach(p => (p.actions || []).forEach(a => { if (typeof a === 'object' && /試算|預覽/.test(a.label || '') && !(a.turns || []).length && !(a.makes || []).length) CUT.helper.push(`〈${p.name}〉「${a.label}」`); }));
 [['role', '不是同一個角色在按（一條功能一個角色：那顆按鈕是別的角色的事，另一條功能；只是他也能按，寫在按鈕的 roles，功能的 role 是做這件事的人）'], ['many', '一條功能塞了幾個動作（一條功能一個結果；撤銷、同一個決定的幾種結果、一張和整批不算）'], ['name', '一條一個動詞（名字寫動作；撤銷、退回、另一個結果是按鈕，不進名字：離職，不寫離職、復職；審核，不寫核准、退回）'], ['dup', '同名的功能（同一件事併成一條，誰能按寫在權限；真的不同就把差別寫進名字）'], ['same', '這幾條多半是同一件事（同一組頁、同樣的按鈕；種類不同寫成業務邏輯，誰能按寫在權限）'], ['twin', '同一個轉換兩條功能都在做（一張和整批、手動和匯入、在哪一頁按都是同一條：併成一條，多一顆按鈕）'], ['where', '功能沒掛在它的結果那種資料上'], ['create', '建立就是新增'], ['drop', '狀態用下拉、拖拉改的（改狀態是一個動作：每個階段一條功能、一顆按鈕寫 turns，不然誰改的、什麼時候改的都不在系統架構裡）'], ['bg', '背景機制不是功能（怎麼跑是工程做法；每個批次真正做的事是它自己那條功能的按鈕：報價單：結帳的「批次結帳」）'], ['view', '「查看」帶了會改資料的按鈕（查看只是看；那顆按鈕是別的功能的）'], ['helper', '不存資料的按鈕不寫進 actions']]
@@ -170,13 +171,14 @@ const crudRank = a => { const l = String(a.label || '');
 
 // 權限表「能做什麼」的看：照頁型寫查看列表、查看詳細、查看報表，不寫頁名（2026-10-24 使用者：查看列表跟查看詳細不同）；同一種資料有兩個同頁型的頁才帶頁名分開
 const VIEW_OF = { list: '查看列表', detail: '查看詳細', report: '查看報表' };
-const viewLabel = (p, sibs) => { const base = VIEW_OF[p.kind] || '查看'; return sibs.filter(q => q !== p && q.data === p.data && q.kind === p.kind).length ? `${base}〈${p.name}〉` : base; };
+const viewLabel = (p, sibs) => { const base = VIEW_OF[p.kind] || '查看'; return sibs.filter(q => q !== p && q.kind === p.kind).length ?   // sibs 由呼叫的人給：側欄權限頁給同一種資料的頁，功能對話框給這條功能的頁
+    `${base}〈${p.name}〉` : base; };
 
 // 增查改刪：增刪改那條名字有「查看」（打開單獨一筆），列表另一條「查詢」（搜尋、篩選、分頁、看得到哪幾筆）；報表的「查看」自己一條（2026-10-24 使用者定）
 // 權限表的看照這個分：查詢列它的列表頁，增刪改那條列它的詳細頁，報表的查看列它的報表頁；其他功能不列看
 const viewKindsOf = st => { const n = String(st.name || '').trim(); return n === '查詢' ? ['list', 'report', 'detail'] :   // 查詢用到的詳細頁也算：只看不維護的人（員工看公告）從列表點進去看一筆
      n === '查看' ? ['report', 'detail'] : n.split('、').includes('查看') ? ['detail'] : []; };
-{ const looked = new Set(ST.filter(st => viewKindsOf(st).includes('list')).flatMap(st => st.pages || [])), miss = J.pages.filter(p => p.kind === 'list' && !looked.has(p.id));
+{ const looked = new Set(ST.filter(st => viewKindsOf(st).includes('list')).flatMap(st => st.pages || [])), miss = J.pages.filter(p => p.kind === 'list' && !looked.has(p.id) && !isBgData(dataById(p.data)));
   if (miss.length) LATE_NOTES.push(`提醒：${miss.length} 個列表頁沒有「查詢」功能用到它（${miss.slice(0, 6).map(p => `〈${p.name}〉`).join('、')}${miss.length > 6 ? `…等 ${miss.length} 頁` : ''}）：一種資料一條查詢（搜尋、篩選、看得到哪幾筆），列表頁掛上去，看得到哪幾筆的權限規則掛在它`);
   const noLook = ST.filter(st => { const ps = String(st.name || '').split('、').map(x => x.trim()); return ps.length > 1 && ps.every(x => CRUD_VERB.has(x)) && !ps.includes('查看'); });
   if (noLook.length) LATE_NOTES.push(`提醒：${noLook.length} 條增刪改的名字沒有「查看」（${noLook.slice(0, 6).map(fnName_).join('、')}${noLook.length > 6 ? '…' : ''}）：照新增、查看、修改、刪除寫，查看是打開單獨一筆`); }
