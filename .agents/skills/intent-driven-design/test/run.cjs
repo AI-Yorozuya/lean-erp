@@ -121,12 +121,12 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     if (/#\/data\/quote_item/.test(send) || !/#\/data\/quote_item/.test(crud) || /#\/data\/(customer|product|employee)/.test(crud)) fail('資料頁籤：送出不列報價單品項；新增、修改、刪除列品項，不列選來用的客戶、商品、員工'); else ok();
     const tpl = ((h.match(/<template id="dlg-feature_quote"[\s\S]*?<\/template>/) || [''])[0]), pane2 = n => (tpl.split(`data-fpane="${n}"`)[1] || '').split('data-fpane=')[0];
     if (/customer_picker/.test(pane2(1)) || !/quote_list/.test(pane2(1))) fail('頁面頁籤：列報價單的列表、詳細，不列選客戶對話框'); else ok();
-    if (!/<th>動作<\/th>/.test(pane2(2)) || !/<td>在〈報價單列表〉按「新增報價單」：開〈報價單詳細〉<\/td>/.test(pane2(2))) fail('動作頁籤第一欄是動作，內容一句寫完整：在哪一頁按哪顆、按了會怎樣'); else ok();
+    if (!/<th>名稱<\/th>/.test(pane2(2)) || !/<td>在〈報價單列表〉按「新增報價單」：開〈報價單詳細〉<\/td>/.test(pane2(2))) fail('動作頁籤第一欄是動作，內容一句寫完整：在哪一頁按哪顆、按了會怎樣'); else ok();
     if (/<th>內容<\/th>/.test(pane2(1))) fail('頁面頁籤只有頁名和狀態，沒有內容欄'); else ok();
     { const cu = ((h.match(/<template id="dlg-feature_customer"[\s\S]*?<\/template>/) || [''])[0].split('data-fpane="2"')[1] || '').split('data-fpane=')[0], ord = [...cu.matchAll(/<td class="key">([^<]+)<\/td>/g)].map(m => m[1]).join('、');
       if (ord !== '新增客戶、儲存、刪除') fail(`動作頁籤照新增、修改、刪除排：客戶是「${ord}」`); else ok(); }
     const pm = pane2(3);   // 權限頁籤：側欄權限頁那張表只留這條功能的列，底下規則表
-    if (!/<table class="dtbl perm pmx">/.test(pm) || !/<th>能做什麼<\/th>/.test(pm) || /<th>頁面<\/th>/.test(pm) || !/<th class="c">業務<\/th>/.test(pm) || !/<td class="key">「新增報價單」<\/td>/.test(pm) || /查看(列表|詳細)/.test(pm) || /<th class="c">管理員<\/th>/.test(pm) ) fail('權限頁籤：第一欄能做什麼，名字沒有查看的增刪改不列看，一個角色一欄打勾，管理員沒按鈕可按不列'); else ok();
+    if (!/<table class="dtbl perm pmx">/.test(pm) || !/<th>名稱<\/th>/.test(pm) || /<th>頁面<\/th>/.test(pm) || !/<th class="c">業務<\/th>/.test(pm) || !/<td class="key">「新增報價單」<\/td>/.test(pm) || /查看(列表|詳細)/.test(pm) || /<th class="c">管理員<\/th>/.test(pm) ) fail('權限頁籤：第一欄能做什麼，名字沒有查看的增刪改不列看，一個角色一欄打勾，管理員沒按鈕可按不列'); else ok();
     if (!/業務只看得到、改得到自己開的報價單；老闆看得到全部/.test(pm) || /<td class="key">規則<\/td>/.test(pm)) fail('權限頁籤：掛在這條功能的權限規則在底下另一張表'); else ok();
     const lose = ((h.match(/<template id="dlg-feature_quote_lose"[\s\S]*?<\/template>/) || [''])[0]);   // 沒成交的案例驗 rule_quote_followup（掛在送出）：要列、第一欄寫掛在哪條
     if (!/<th>掛在<\/th>/.test(lose) || !/<td class="key"><a class="lnk" href="#\/mod\/feature_quote_send">功能 3〈報價單：送出〉<\/a><\/td>[\s\S]{0,200}data-code="rule_quote_followup"|data-code="rule_quote_followup"[^>]*><td class="key"><a class="lnk" href="#\/mod\/feature_quote_send">功能 3〈報價單：送出〉/.test(lose)) fail('案例驗到、掛在別條功能的規則要列出來，第一欄寫掛在哪條功能'); else ok();

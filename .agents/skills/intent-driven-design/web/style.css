@@ -304,4 +304,4 @@ table th.c-stc,table td.c-stc{text-align:center}
 .fpane p.fnone{margin:16px;font-size:14px}
 
 /* 功能對話框的權限頁籤：跟側欄權限頁同一張表，只留這條功能的列；底下接規則表 */
-table.pmx{table-layout:auto;margin-bottom:12px}table.pmx th.c,table.pmx td.c{text-align:center;min-width:56px}table.pmx td.key{white-space:nowrap}
+table.pmx{table-layout:auto;width:auto;min-width:40%;margin-bottom:20px}table.pmx th.c,table.pmx td.c{text-align:center;min-width:88px}table.pmx td.key,table.pmx th:first-child{min-width:160px}table.pmx td.key{white-space:nowrap}

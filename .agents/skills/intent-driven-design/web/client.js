@@ -63,7 +63,7 @@
   const setThh=()=>document.querySelectorAll('.view:not([hidden]) .tbl').forEach(t=>{const th=t.querySelector('th'); if(th&&th.offsetHeight)t.style.setProperty('--thh',th.offsetHeight+'px');});
   { const r2=route; route=function(){r2(); requestAnimationFrame(setThh);}; }
   // 框裡自己捲的表：表頭、表身拆成兩張表，共用欄寬；捲軸只在表身，表頭留一樣寬的空位，橫向跟著表身捲（照 top-admin 的表格）
-  const splitHead=w=>{ if(w.dataset.split||!w.offsetWidth) return; const t=w.querySelector('table'); if(!t||!(t.classList.contains('dtbl')||t.classList.contains('olist'))) return;
+  const splitHead=w=>{ if(w.dataset.split||!w.offsetWidth||w.querySelector('table.pmx')) return; const t=w.querySelector('table'); if(!t||!(t.classList.contains('dtbl')||t.classList.contains('olist'))) return;
     const hr=t.tHead&&t.tHead.rows.length?t.tHead.rows[0]:[...t.rows].find(r=>r.querySelector('th')); if(!hr) return;
     let cg=t.querySelector('colgroup');
     if(!cg){ const ws=[...hr.cells].map(c=>c.getBoundingClientRect().width), tot=ws.reduce((a,b)=>a+b,0)||1; cg=document.createElement('colgroup'); ws.forEach(x=>{const c=document.createElement('col'); c.style.width=(x/tot*100)+'%'; cg.appendChild(c);}); t.insertBefore(cg,t.firstChild); Object.assign(t.style,{tableLayout:'fixed',width:'100%',minWidth:Math.round(tot)+'px'}); }
