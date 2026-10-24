@@ -28,7 +28,8 @@ J.data.forEach(d => {
 J.pages.forEach(p => { const d = dataById(p.data);
   if (isMarked(p)) pushInf(p, { kind: '頁', d, name: p.name, text: pageSay(p), code: p.id, href: `#/page/${p.id}` });
   (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.id || !((a.turns || []).length || (a.makes || []).length)) return;
-    const text = [...(a.turns || []).map(t => { const did = t.data || p.data, dn = did === p.data ? '' : dataById(did).name; return `${dn}${t.from ? stateName(did, t.from) : '（新的）'}→${stateName(did, t.to)}${t.lock ? `，之後${t.lock}` : ''}`; }), ...(a.makes || []).map(x => `記一筆${dataById(x).name}`)].join('；');
+    const grp = new Map(); (a.turns || []).forEach(t => { const did = t.data || p.data, k = `${did}|${t.to}`; if (!grp.has(k)) grp.set(k, { did, to: t.to, froms: [], lock: '' }); const g = grp.get(k); g.froms.push(t.from ? stateName(did, t.from) : '（新的）'); if (t.lock) g.lock = t.lock; });
+    const text = [...[...grp.values()].map(g => `${g.did === p.data ? '' : `${dataById(g.did).name}跟著`}${g.froms.join('、')}→${stateName(g.did, g.to)}${g.lock ? `，之後${g.lock}` : ''}`), ...(a.makes || []).map(x => `記一筆${dataById(x).name}`)].join('；');   // 同一個目標狀態併一句、鎖定放最後（2026-10-24 審核那句讀不順）
     pushInf(a, { kind: '動作', d, st: byId(J.features, a.feature || ''), name: a.label, text: `按「${a.label}」：${text}`, code: a.id, href: `#/page/${p.id}` }); }); });
 J.principles.forEach(p => pushInf(p, { kind: ruleKind(p), d: p.data ? byId(J.data, p.data) : null, name: '', text: p.text, code: p.id, href: p.data ? `#/data/${p.data}` : '#/mod' }));
 (J.numbers || []).forEach(x => { const d = x.data ? byId(J.data, x.data) : null, st = (x.feature && byId(J.features, x.feature)) || J.features.find(s => J.principles.some(p => p.feature === s.id && p.data === x.data)) || null;

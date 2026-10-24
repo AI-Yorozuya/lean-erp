@@ -130,7 +130,9 @@ const pageWhat = p => { const dn = (dataById(p.data) || {}).name || '';
   if (p.kind === 'widget') { const from = (p.used_by || []).map(u => (pageById(u) || {}).name || u); return from.length ? `從${from.join('、')}打開的對話框` : '對話框'; }
   return p.kind === 'list' ? `全部的${dn}，一列一筆` : p.kind === 'detail' ? `一筆${dn}` : p.kind === 'report' ? `${dn}的報表` : dn; };
 const pageSay = p => { const btns = (p.actions || []).filter(a => typeof a === 'object' && a.label).map(a => `「${a.label}」`); return `〈${p.name}〉${pageWhat(p)}${btns.length ? `，按鈕${btns.join('')}` : ''}`; };
-const dataWhat = d => { const fs_ = (d.fields || []).map(cell).filter(f => f.text); return d.life || `${({ main: '主要資料', made: '過程中產生的資料', pick: '被選來用的資料' })[DCLASS[d.id]] || '從屬的資料'}；欄位：${fs_.slice(0, 6).map(f => f.text).join('、')}${fs_.length > 6 ? '…' : ''}`; };
+// 沒寫生命週期的：欄位有哪些，加誰引用它（從屬的寫從屬於誰）。不寫主要、被選來用的這種分類詞，那是站在別種資料看的（2026-10-24 客戶自己的功能裡寫「被選來用的資料」）
+const dataWhat = d => { if (d.life) return d.life; const fs_ = (d.fields || []).map(cell).filter(f => f.text), by = [...(d.refs || []).filter(r => r.part && r.text).map(r => r.text), ...J.data.flatMap(x => (x.refs || []).filter(r => r.to === d.id && !r.part && r.text).map(r => r.text))];
+  return `欄位：${fs_.slice(0, 6).map(f => f.text).join('、')}${fs_.length > 6 ? '…' : ''}${by.length ? `；${by.slice(0, 3).join('；')}` : ''}`; };
 const dataSay = d => `〈${d.name}〉${dataWhat(d)}`;
 
 // 單純的按鈕（沒有 turns、makes、opens）按了會怎樣：儲存、刪除、修改、文件、匯入、新增照動詞說；都不是的說不出來，出頁時提醒補 turns、makes 或 opens（2026-10-24 使用者退只寫「按「刪除」」的列）
@@ -141,19 +143,17 @@ const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {
 { const unknown = J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.label && !a.opens && !((a.turns || []).length || (a.makes || []).length) && !plainActSay(p, a)).map(a => `〈${p.name}〉「${a.label}」`));
   if (unknown.length) LATE_NOTES.push(`提醒：${unknown.length} 顆按鈕沒寫按了會怎樣（${unknown.slice(0, 6).join('、')}${unknown.length > 6 ? `…等 ${unknown.length} 顆` : ''}）：轉狀態寫 turns、產生資料寫 makes、開對話框寫 opens；儲存、刪除、修改、匯出、匯入、新增這幾個字產生器自己看得懂`); }
 
-// 給人讀的「這條功能用到哪些資料、各為什麼在這裡」（2026-10-24 使用者問審核為何列出門片、品項、玻璃單列、建單草稿）。
-// 跟 scopeOf 分開：scopeOf 是重驗的範圍，故意寬（轉了訂單，訂單底下的東西改了也要重驗）；這裡只列這條功能真的碰到的：
-//   它的資料；按鈕轉的、產生的；頁上選來用的；新增、修改、刪除一起編的從屬資料（別條功能產生的不算）和編的時候選來用的；它的規則講到的；AI 替它加了欄位的
+// 給人讀的「這條功能的資料」：功能那句話「誰｜資料：動作」的名詞，和這個動作寫進去的資料（2026-10-24 使用者問審核為何列門片、品項，報價單為何列客戶）。
+// 跟 scopeOf 分開：scopeOf 是重驗的範圍，故意寬（轉了訂單，訂單底下的東西改了也要重驗）。這裡只列：
+//   它的資料；按鈕轉的、產生的；新增、修改一起編的從屬資料（別條功能產生的不算）；「查看」讀出來給人看的那幾頁的資料。
+//   選來用的（報價單選一家客戶、品項選一個商品）不列：那是它的引用欄位，欄位表裡有；列了，權限頁籤就把客戶的權限也帶進來
 const relSay = (a, b) => (((b.refs || []).find(r => r.to === a.id && r.text)) || ((a.refs || []).find(r => r.to === b.id && r.text)) || {}).text || '';
 const featureUses = st => { const main = featureData(st), m = new Map(), add = (d, why) => { if (!d) return; if (!m.has(d)) m.set(d, []); if (why && !m.get(d).includes(why)) m.get(d).push(why); };
   add(main, null); const acts = ownActs(st);
   acts.forEach(({ p, a }) => { (a.turns || []).forEach(t => { const d = dataById(t.data || p.data); if (d && d !== main) add(d, `按「${a.label}」跟著轉：${t.from ? stateName(d.id, t.from) : '（新的）'}→${stateName(d.id, t.to)}`); });
     (a.makes || []).forEach(x => add(dataById(x), `按「${a.label}」時記一筆`)); });
-  featurePages(st).forEach(p => { const d = dataById(p.data); if (!d || d === main || m.has(d)) return; const mine = acts.filter(x => x.p === p).map(x => `「${x.a.label}」`);
-    add(d, relSay(main, d) || (mine.length ? `在〈${p.name}〉按${mine.join('')}` : p.kind === 'widget' ? `在〈${p.name}〉選` : `在〈${p.name}〉看`)); });
   if (/新增|修改/.test(st.name || '')) { const madeElse = new Set(J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.feature !== st.id).flatMap(a => a.makes || [])));
-    const parts = J.data.filter(d => parentOf(d) === main && !madeElse.has(d.id)); parts.forEach(d => add(d, relSay(main, d)));
-    if (/新增/.test(st.name)) [main, ...parts].forEach(x => (x.refs || []).filter(r => !r.part && r.text).forEach(r => { const d = dataById(r.to); if (d && !m.has(d)) add(d, r.text); })); }   // 新增時選來用的：客戶、商品（只寫修改的，改哪幾欄說不準，不列）
-  J.principles.filter(r => r.feature === st.id && r.data).forEach(r => { const d = dataById(r.data); if (d && !m.has(d)) add(d, relSay(main, d)); });
+    J.data.filter(d => parentOf(d) === main && !madeElse.has(d.id)).forEach(d => add(d, relSay(main, d))); }
+  if (/^查看/.test(st.name || '')) featurePages(st).filter(p => p.kind !== 'widget').forEach(p => { const d = dataById(p.data); if (d && !m.has(d)) add(d, relSay(main, d) || `在〈${p.name}〉看`); });
   return m; };
 const featureUsesData = st => { const u = featureUses(st), main = featureData(st); return [main, ...DATA_ORDER.filter(d => d !== main && u.has(d))]; };   // 主要那一種排第一

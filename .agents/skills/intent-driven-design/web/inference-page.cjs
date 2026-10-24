@@ -65,7 +65,7 @@ const gTd = g => g === undefined ? '' : `<td class="key">${g}</td>`;
 const infRow = (r, text, tc, g, say) => `<tr data-open="${esc(r.code)}" data-code="${esc(r.code)}" data-say="${esc(say || r.text)}">${gTd(g)}<td class="c-stc"><span class="qst st-${r.state}">${STATE[r.state]}</span></td><td>${text}</td>${tc === 'blank' ? '<td></td>' : tc ? testTd(r) : ''}<td class="c-ops">${r.ans ? askRow(r) : ''}</td></tr>`;
 // k：沒有自己一項的列跟著誰的狀態（單純的儲存、刪除跟著功能本身），沒給就是人決定的
 const srcRow = (text, say, g, tc, k) => `<tr data-say="${esc(say || '')}">${gTd(g)}<td class="c-stc">${k ? `<span class="qst st-${k}">${STATE[k]}</span>` : srcChip}</td><td>${text}</td>${tc ? '<td></td>' : ''}<td class="c-ops"></td></tr>`;
-const TEST_TABS = ['業務邏輯', '權限', '工程做法'], GRP_TABS = { '資料': '資料', '頁面': '頁面', '動作': '頁面', '權限': '資料' };
+const TEST_TABS = ['業務邏輯', '權限', '工程做法'], GRP_TABS = { '資料': '資料', '頁面': '頁面', '權限': '資料' };
 const specTbl = (rows, tc, gh) => `<table class="dtbl"><colgroup>${gh ? '<col class="c-fgrp">' : ''}<col class="c-st"><col>${tc ? '<col class="c-test">' : ''}<col class="c-ans2"></colgroup><thead><tr>${gh ? `<th>${gh}</th>` : ''}<th class="c-stc">狀態</th><th>內容</th>${tc ? '<th>測試</th>' : ''}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 // 功能對話框的頁籤：資料、頁面、動作、權限、業務邏輯、工程做法、驗收案例，頁籤之間不另標「規格」（2026-10-23 使用者定）；數字是那一頁 AI 要問你幾件（資料、欄位、頁不單獨答，不算）。數值放在業務邏輯
 const fnTabItems = (st, own) => ({ '動作': INF.filter(r => r.st === st && r.kind === '動作'), '業務邏輯': [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean), '工程做法': INF.filter(r => r.st === st && r.kind === '工程做法'), '權限': INF.filter(r => r.kind === '權限' && r.st === st) });
@@ -97,12 +97,17 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   const pageSay = p => { const dn = (dataById(p.data) || {}).name || '', from = p.kind === 'widget' ? (p.used_by || []).map(u => (pageById(u) || {}).name || u) : [];
     const what = p.kind === 'widget' ? (from.length ? `從${from.join('、')}打開` : '對話框') : p.kind === 'list' ? `全部的${dn}，一列一筆` : p.kind === 'detail' ? `一筆${dn}` : p.kind === 'report' ? `${dn}的報表` : dn;
     const btns = ownA.filter(x => x.p === p).map(({ a }) => `「${a.label}」`); return what + (btns.length ? `；在這裡按${btns.join('')}` : ''); };
-  const pages = featurePages(st).map(p => { const r = infOf('頁', p.id), g = pgLink(p), txt = esc(pageSay(p));
+  // 頁面：這條功能在哪裡做（2026-10-24 使用者：頁面應該只有列表跟詳細）。選來用的（選客戶對話框）、只是看得到結果的頁不列
+  const opened = new Set(ownA.map(x => x.a.opens).filter(Boolean)), isView = /^查看/.test(st.name || '') || st.role === 'system';   // 系統做的：結果放在哪幾頁
+  const fpages = featurePages(st).filter(p => ownA.some(x => x.p === p) || opened.has(p.id) || (isView && p.kind !== 'widget'));   // 在哪裡做：放了它按鈕的頁、按鈕打開的對話框；「查看」加它看的那幾頁，系統做的加它把結果放在哪幾頁
+  const pages = fpages.map(p => { const r = infOf('頁', p.id), g = pgLink(p), txt = esc(pageSay(p));
     return r ? infRow(r, txt, false, g) : srcRow(txt, `「${p.name}」${p.kind === 'widget' ? '這個對話框' : '這一頁'}`, g); });
   // 動作：這條功能落在頁上的每一顆按鈕，按了會怎樣（狀態怎麼轉、產生什麼、開哪個對話框）。帶 turns、makes 的是一項推論，有自己的狀態；單純的儲存、刪除跟著功能本身
   const fk = own ? own.state : 'ok', opensOf = a => a.opens ? `開〈${esc((pageById(a.opens) || {}).name || a.opens)}〉` : '';
-  const acts = ownActs(st).map(({ p, a }) => ({ p, a, r: a.id ? infOf('動作', a.id) : null })).sort((x, y) => (featurePages(st).indexOf(x.p) - featurePages(st).indexOf(y.p)) || (STATE_ORD[x.r ? x.r.state : fk] - STATE_ORD[y.r ? y.r.state : fk]))
-    .map(({ p, a, r: ar }) => { const op = opensOf(a), t = ar ? `${esc(ar.text)}${op ? `；${op}` : ''}` : esc(actSay(p, a)); return ar ? infRow(ar, t, false, pgLink(p)) : srcRow(t, `按「${a.label}」`, pgLink(p), false, fk); });
+  // 動作頁籤不放頁面欄：哪顆在哪一頁，頁面頁籤寫了；這裡只講按了會怎樣。同一句在兩頁各一顆，才補「在〈哪一頁〉」（2026-10-24 使用者：動作 tab 不需要頁面欄位）
+  const actList = ownActs(st).map(({ p, a }) => ({ p, a, r: a.id ? infOf('動作', a.id) : null })).sort((x, y) => (featurePages(st).indexOf(x.p) - featurePages(st).indexOf(y.p)) || (STATE_ORD[x.r ? x.r.state : fk] - STATE_ORD[y.r ? y.r.state : fk]))
+    .map(x => ({ ...x, t: x.r ? `${esc(x.r.text)}${opensOf(x.a) ? `；${opensOf(x.a)}` : ''}` : esc(actSay(x.p, x.a)) }));
+  const acts = actList.map(({ p, a, r: ar, t }) => { const tt = actList.filter(y => y.t === t).length > 1 ? `${t}（在〈${esc(p.name)}〉）` : t; return ar ? infRow(ar, tt, false) : srcRow(tt, `按「${a.label}」`, undefined, false, fk); });
   const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`, true));
   // 要有這個功能，為什麼：AI 的理由；根據；人說的那一句（只是功能清單那一行就不抄，標題已經有了，改寫人哪天確認的）
   const ownSay = (st, own) => { const said = String(st.said || '').trim(), isName = said.replace(/^[^｜]*｜/, '') === `${featureData(st).name}：${st.name}`, dec = st.decided || {};
@@ -111,14 +116,16 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   const ownRow = own ? `<tr data-code="${esc(own.code)}" data-say="要有這個功能"><td class="c-stc"><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能：${esc(ownSay(st, own))}</td>${testTd(null)}<td class="c-ops">${askRow(own)}</td></tr>` : '';
   const bizItems = [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean).sort(byState);
   const biz = bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}`, true)), eng = ruleRows('工程做法');
-  // 權限：一層，四級（資料、欄位、頁、按鈕）照資料收，資料名自己一欄：誰能用這種資料、只給某些角色看的欄位、它的頁誰看得到（只看得到哪幾筆）、這條功能的按鈕誰能按、管這種資料的權限規則（不管掛在哪條功能）
-  const perm = used.flatMap(d => { const r = infOf('資料', d.id), who = roles(dataRoles(d));
-    const g = `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`, txt = `${esc(who)}能用`;
-    const fr = (d.fields || []).map(cell).filter(f => f.roles).map(f => { const t = `欄位〈${f.text}〉只有${roles(f.roles)}看得到`, fi = f.id && infOf('欄位', `${d.id}.${f.id}`); return fi ? infRow(fi, esc(t), true, g, t) : srcRow(esc(t), t, g, true); });
-    const pr = featurePages(st).filter(p => p.data === d.id && p.kind !== 'widget').map(p => { const t = `〈${p.name}〉${roles(pgRoles(p))}看得到${Object.keys(p.scope || {}).length ? `；${Object.entries(p.scope).map(([k, v]) => `${roleName(k)}${v}`).join('；')}` : ''}`, pi = infOf('頁', p.id); return pi ? infRow(pi, esc(t), 'blank', g, t) : srcRow(esc(t), t, g, true); });
+  // 權限：誰做得了這條功能，照資料收、資料名自己一欄：它的頁誰看得到（只看得到哪幾筆）、那幾頁上只給某些角色看的欄位、這條功能的按鈕誰能按、掛在這條功能的權限規則。
+  //   誰能用這種資料、掛在別條功能的權限規則在資料頁看，不在這裡（2026-10-24 使用者退：審核列出訂單能不能刪、備料誰按）。數字跟功能那一列一樣只算掛在這條功能的
+  const permRules = INF.filter(x => x.kind === '權限' && x.st === st).sort(byState);
+  const permData = [...used, ...fpages.map(p => dataById(p.data)).filter(d => d && !used.includes(d))].filter((d, i, a) => a.indexOf(d) === i);   // 按鈕放在別種資料的頁（匯入發票在批次任務頁）也要收
+  const perm = permData.flatMap(d => { const g = `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`, mine = fpages.filter(p => p.data === d.id);
+    const pr = mine.filter(p => p.kind !== 'widget').map(p => { const t = `〈${p.name}〉${roles(pgRoles(p))}看得到${Object.keys(p.scope || {}).length ? `；${Object.entries(p.scope).map(([k, v]) => `${roleName(k)}${v}`).join('；')}` : ''}`, pi = infOf('頁', p.id); return pi ? infRow(pi, esc(t), 'blank', g, t) : srcRow(esc(t), t, g, true); });
+    const fr = mine.length ? (d.fields || []).map(cell).filter(f => f.roles).map(f => { const t = `欄位〈${f.text}〉只有${roles(f.roles)}看得到`, fi = f.id && infOf('欄位', `${d.id}.${f.id}`); return fi ? infRow(fi, esc(t), true, g, t) : srcRow(esc(t), t, g, true); }) : [];
     const ar = ownA.filter(({ p }) => p.data === d.id).map(({ p, a }) => { const t = `「${a.label}」${roles(a.roles || pgRoles(p))}能按`, ai = a.id && infOf('動作', a.id); return ai ? infRow(ai, esc(t), 'blank', g, t) : srcRow(esc(t), t, g, true, fk); });
-    const rr = INF.filter(x => x.kind === '權限' && x.obj.data === d.id && sc.rules.includes(x.obj)).sort(byState).map(x => infRow(x, esc(x.text), true, g));
-    return [r ? infRow(r, txt, true, g, `「${d.name}」${who}能用`) : srcRow(txt, `「${d.name}」${who}能用`, g, true), ...fr, ...pr, ...ar, ...rr]; });
+    const rr = permRules.filter(x => (x.obj.data && used.includes(dataById(x.obj.data)) ? dataById(x.obj.data) : main) === d).map(x => infRow(x, esc(x.text), true, g));
+    return [...pr, ...fr, ...ar, ...rr]; });
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">功能 ${st.n}</h2>
 <dl class="dmeta"><dt>功能</dt><dd class="ddrow"><span>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(featureText(st))}</span><button type="button" class="ib" data-copyfn="1">複製問 AI</button></dd><dt>誰做</dt><dd>${esc(roleName(st.role))}</dd>${extsOf(st).length ? `<dt>外部系統</dt><dd>${extsOf(st).map(x => `<b>${esc(x.name)}</b>　${esc(x.does)}；不通時：${esc(x.down)}`).join('<br>')}</dd>` : ''}</dl>

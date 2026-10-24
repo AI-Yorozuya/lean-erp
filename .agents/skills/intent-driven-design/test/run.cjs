@@ -118,7 +118,12 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   if (/<td>新增、修改、刪除的就是它<\/td>/.test(h)) fail('資料頁籤不准重複標題（X 的就是它）'); else ok();
   { const pane = id => ((h.match(new RegExp(`<template id="dlg-${id}"[\\s\\S]*?data-fpane="1"`)) || [''])[0]);   // 資料頁籤只列這條功能真的碰到的（2026-10-24 審核列出訂單底下全部從屬資料被退）
     const send = pane('feature_quote_send'), crud = pane('feature_quote');
-    if (/#\/data\/quote_item/.test(send) || !/#\/data\/quote_item/.test(crud) || !/#\/data\/product/.test(crud)) fail('資料頁籤：送出不列報價單品項；新增、修改、刪除要列品項和選來用的商品'); else ok(); }
+    if (/#\/data\/quote_item/.test(send) || !/#\/data\/quote_item/.test(crud) || /#\/data\/(customer|product|employee)/.test(crud)) fail('資料頁籤：送出不列報價單品項；新增、修改、刪除列品項，不列選來用的客戶、商品、員工'); else ok();
+    const tpl = ((h.match(/<template id="dlg-feature_quote"[\s\S]*?<\/template>/) || [''])[0]), pane2 = n => (tpl.split(`data-fpane="${n}"`)[1] || '').split('data-fpane=')[0];
+    if (/customer_picker/.test(pane2(1)) || !/quote_list/.test(pane2(1))) fail('頁面頁籤：列報價單的列表、詳細，不列選客戶對話框'); else ok();
+    if (/<th>頁面<\/th>/.test(pane2(2)) || /class="key"/.test(pane2(2))) fail('動作頁籤不放頁面欄'); else ok();
+    const sendTpl = ((h.match(/<template id="dlg-feature_quote_send"[\s\S]*?<\/template>/) || [''])[0]), sendPerm = (sendTpl.split('data-fpane="3"')[1] || '').split('data-fpane=')[0];
+    if (/能用</.test(sendPerm) || /只看得到、改得到自己開的報價單/.test(sendPerm)) fail('權限頁籤只列這條功能的頁、按鈕和掛在它身上的規則，不列誰能用資料、別條功能的規則'); else ok(); }
   if (/頁沒標 mark|種資料沒標 mark/.test(r.out)) fail(`頁都標了 mark 就不該提醒：${(r.out.match(/提醒：[^\n]*沒標 mark[^\n]*/) || [''])[0].slice(0, 160)}`); else ok();
   reset(dir); const r1 = run(dir); if (!/提醒：\d+ 頁沒標 mark（[^）]*〈報價單列表〉/.test(r1.out)) fail(`頁沒標 mark 要提醒、點名：${r1.out.split('\n').filter(l => l.includes('mark')).join(' / ').slice(0, 200)}`); else ok();
   reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); delete J.data.find(d => d.id === 'quote_item').mark; }); const r2 = run(dir);   // 從屬的資料沒有功能做它，漏標就印成人講的
