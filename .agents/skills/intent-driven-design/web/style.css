@@ -305,3 +305,6 @@ table th.c-stc,table td.c-stc{text-align:center}
 
 /* 功能對話框的權限頁籤：跟側欄權限頁同一張表，只留這條功能的列；底下接規則表 */
 table.pmx{table-layout:auto;width:100%;margin-bottom:20px}table.pmx th.c,table.pmx td.c{text-align:center;width:88px;min-width:88px}table.pmx td.key,table.pmx th:first-child{width:200px;min-width:160px}table.pmx .fill{width:auto}table.pmx .scope{white-space:nowrap}table.pmx td.key{white-space:nowrap}
+
+/* 功能表：編號、模組、資料、誰不換行，寬度出頁時照內容算 */
+.qtbl td.c-no,.qtbl td.c-role,.qtbl td.gc,.qtbl td.gc span{white-space:nowrap}
