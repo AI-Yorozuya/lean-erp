@@ -5,7 +5,7 @@
 const CASES = J.cases || [];
 // 規則要不要同名測試：業務邏輯、權限一定要；工程做法能測的寫測試，只有案例的某一步驗它也算（2026-10-22 稽核：--pass 跟文件對不上）
 const caseVerified = id => CASES.some(c => (c.steps || []).some(s => (s.verifies || []).includes(id)));
-const needsTest = p => !(ruleKind(p) === '工程做法' && caseVerified(p.id));
+const needsTest = p => ruleKind(p) !== '作業規範' && !(ruleKind(p) === '工程做法' && caseVerified(p.id));   // 作業規範是人照著做的，系統不管，沒有同名測試
 // 每件意圖的產出：標了 intent 的那幾則案例從頭走到產出（2026-10-22：產出是系統存在的理由，每件都要有一則端到端的驗收）
 const OUTPUT_CASES = ((J.system || {}).intents || []).map((x, i) => ({ x, n: i + 1, cs: CASES.filter(c => c.intent === i + 1) }));
 // 案例編號（使用者 2026-10-13 定）：每則案例 t1、t2…；預期結果一改就加一，人看得出案例換了一版

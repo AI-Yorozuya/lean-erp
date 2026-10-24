@@ -12,7 +12,7 @@ const OBJ_KINDS = ['資料', '欄位', '頁'];
 const unsureOf = (x, kind) => OBJ_KINDS.includes(kind) ? false : isUnsure(x);   // 模組也一樣：沒有人定過的劃分可依據，就要問人
 const stateOf = (x, st, num) => num ? 'ask' : (!x.mark || x.mark === 'src' || x.mark === 'dec') ? 'ok' : 'ask';
 const originOf = x => (!x.mark || x.mark === 'src') ? 'src' : 'dec';
-const KIND_ORD = ['模組', '功能', '資料', '欄位', '頁', '動作', '權限', '業務邏輯', '工程做法', '數值'];
+const KIND_ORD = ['模組', '功能', '資料', '欄位', '頁', '動作', '權限', '業務邏輯', '工程做法', '作業規範', '數值'];
 // 一列：kind（哪一種東西）、d（哪種資料底下）、st（哪個功能的路徑）、name（東西的名字）、text（AI 怎麼推／人怎麼講）、code、href（它在系統架構上的位置）
 const pushInf = (x, o) => { const st = o.st !== undefined ? o.st : featureOf(x); const state = stateOf(x, st, o.num, o.kind);
   INF.push({ ...o, obj: x, st, state, ans: !OBJ_KINDS.includes(o.kind), origin: state === 'ok' ? originOf(x) : null, eng: x.mark === 'eng', heavy: isHeavy(x), unsure: unsureOf(x, o.kind), why: o.num ? x.text : whyOf(x), alt: altOf(x), defer: isDeferTag(x), guard: ['業務邏輯', '工程做法', '權限', '動作'].includes(o.kind) ? guardOf(x) : null }); };

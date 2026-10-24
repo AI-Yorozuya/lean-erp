@@ -13,7 +13,8 @@ for (const d of J.data || []) {
 }
 
 // 原則的種類：權限（about roles）、工程做法（mark eng；人決定過的寫 eng: true，照樣是工程做法）、其餘業務邏輯
-const ruleKind = p => p.about === 'roles' ? '權限' : (p.mark === 'eng' || p.eng) ? '工程做法' : '業務邏輯';
+// 作業規範（about: sop，2026-10-24 ns-erp 重整）：手冊上人照著做、系統不擋也不算的（月結順序、主管月底稽核什麼、誰負責哪一段、要去哪看）。寫不出同名測試，不算業務邏輯
+const ruleKind = p => p.about === 'roles' ? '權限' : p.about === 'sop' ? '作業規範' : (p.mark === 'eng' || p.eng) ? '工程做法' : '業務邏輯';
 // ── 資料輕重照動作算，不先猜 ──
 // 動作＝頁上帶 turns（改狀態）或 makes（產生別的資料）的按鈕。
 // 主要資料：有動作改它的狀態（不算建立、不算原地改、不算轉進轉出停用的狀態 off），或建立它的動作同時改到別的資料。
@@ -118,7 +119,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   (J.data || []).forEach(d => { if (noWhy(d)) dup.push(`資料 ${d.id} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); (d.fields || []).forEach(f => { if (noWhy(f)) dup.push(`${d.id}.${f.id || f.text} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); }); });
   (J.pages || []).forEach(p => { if (noWhy(p)) dup.push(`頁 ${p.id} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); });
   // 兩種結構性的推論一定要有句子，人才確認得了：權限（資料不是全部角色都能用）、狀態怎麼轉（有狀態欄位）。每條原則都要有例子（什麼情況、做了什麼、結果）
-  const ABOUT = ['roles'];
+  const ABOUT = ['roles', 'sop'];
   const noEx = (x, n) => { if (x.example !== undefined) dup.push(`${n} 的 example 不再使用：例子就是驗它的那一步，寫在案例的 steps（do、see、verifies）`); };
   // 按鈕的狀態轉換是推論：有 turns 的按鈕要有 id、feature（哪個功能的）、mark、例子；AI 推的要寫 tag
   (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !((a.turns || []).length || (a.makes || []).length)) return;
@@ -127,7 +128,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     if (!a.feature || !(J.features || []).some(st => st.id === a.feature)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」要寫 feature（屬於哪個功能）`);
     if (noWhy(a)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`);
     noEx(a, `頁 ${p.id} 的按鈕「${a.label}」`); }));
-  (J.principles || []).forEach(p => { if (p.about && !ABOUT.includes(p.about)) dup.push(`原則 ${p.id} 的 about 只能是 roles`); if (p.about && !p.data) dup.push(`原則 ${p.id} 標了 about 就要寫 data`);
+  (J.principles || []).forEach(p => { if (p.about && !ABOUT.includes(p.about)) dup.push(`原則 ${p.id} 的 about 只能是 roles（權限）或 sop（作業規範）`); if (p.about && !p.data) dup.push(`原則 ${p.id} 標了 about 就要寫 data`);
     if (p.check) dup.push(`原則 ${p.id} 的 check 不再使用：工程做法有同名測試就夠了，人走得到的寫一步案例`); noEx(p, `原則 ${p.id}`); });
   (J.features || []).forEach(st => noEx(st, `功能 ${st.id}`));
   { const allRoles = (J.roles || []).filter(r => r.id !== 'admin').map(r => r.id);   // 管理員是系統帳號，什麼都能做，不算在「全部角色」裡（系統架構欄位.md 權限那節；2026-10-22 乾跑）
@@ -273,7 +274,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       else c.steps.forEach((s, k) => { if (!s || typeof s !== 'object' || !String(s.do || '').trim() || !String(s.see || '').trim()) return dup.push(`案例 ${n} 第 ${k + 1} 步要有 do（做什麼）和 see（應該看到）`);
         (s.verifies || []).forEach(id => { if (!ids.has(id)) dup.push(`案例 ${n} 第 ${k + 1} 步驗的 ${id} 不存在`); else covered.add(id); }); }); });
     // 每條規則、每顆會改狀態或產生資料的按鈕，都要有某一步驗它（工程做法有同名測試就算）：沒有的就是沒人會走到的規則（ISTQB 狀態轉換覆蓋：每條轉換走一次）
-    (J.principles || []).forEach(p => { if (!covered.has(p.id) && !(p.mark === 'eng' && TEST_NAMES && TEST_NAMES.has(`test_${p.id}`))) dup.push(`原則 ${p.id} 沒有案例的步驟驗它：在它那條功能的案例補一步（verifies 寫 ${p.id}）${p.mark === 'eng' ? '，或寫同名測試' : ''}`); });
+    (J.principles || []).forEach(p => { if (!covered.has(p.id) && p.about !== 'sop' && !(p.mark === 'eng' && TEST_NAMES && TEST_NAMES.has(`test_${p.id}`))) dup.push(`原則 ${p.id} 沒有案例的步驟驗它：在它那條功能的案例補一步（verifies 寫 ${p.id}）${p.mark === 'eng' ? '，或寫同名測試' : ''}`); });
     actIds.forEach(id => { if (!covered.has(id)) dup.push(`按鈕 ${id} 會改狀態或產生資料，沒有案例的步驟驗它：補一步（verifies 寫 ${id}）`); });
     // 孤兒測試：程式裡有 test_rule_x／test_act_x，系統架構卻沒有 rule_x／act_x，規則拿掉了測試要一起刪
     if (TEST_NAMES) [...TEST_NAMES].filter(t => /^test_(rule|act)_/.test(t)).map(t => t.slice(5)).filter(x => !ids.has(x)).forEach(x => dup.push(`程式裡有 test_${x}，系統架構沒有 ${x}：規則拿掉了，測試要一起刪${SKELETON_IDS.has(x) ? `；這條是 lean-stack 骨架帶的（骨架.json 有），從 lean-stack 拉了更新就照 骨架.json 把它加進系統架構（設計.md 第 3 步「拉 lean-stack 的更新」）` : ''}`)); }

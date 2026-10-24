@@ -40,7 +40,7 @@ else { const sk = J.data.filter(d => SKELETON_IDS.has(d.id) && /骨架帶的/.te
 //   系統架構要當 AI 助理回答員工問題的依據，手冊上的規則漏寫，助理就答不出來
 if (J.docs && ROOT) { const files = []; const walkD = f => { const a = path.join(ROOT, f); if (!fs.existsSync(a)) return console.log(`提醒：docs 寫的 ${f} 找不到`); if (fs.statSync(a).isDirectory()) fs.readdirSync(a).filter(x => !x.startsWith('.')).forEach(x => walkD(path.posix.join(f, x))); else if (/\.md$/.test(f) && !/(^|\/)(_index|index|README)\.md$/i.test(f)) files.push(f); };
   J.docs.forEach(walkD);
-  const cites = f => (J.principles || []).filter(p => (Array.isArray(p.basis) ? p.basis : p.basis ? [p.basis] : []).some(b => String(b).includes(path.posix.basename(f)))).length;
+  const cites = f => [...(J.principles || []), ...(J.terms || [])].filter(p => (Array.isArray(p.basis) ? p.basis : p.basis ? [p.basis] : []).some(b => String(b).includes(path.posix.basename(f)))).length;
   const thin = files.map(f => ({ f, n: cites(f), lines: fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').filter(l => l.trim()).length })).filter(x => !x.n || x.lines / x.n > 25);
   if (thin.length) console.log(`提醒：這些人寫的文件引用它的業務邏輯太少，規則可能沒寫進來：\n  ${thin.map(x => `${x.f}（${x.lines} 行，${x.n} 條）`).join('\n  ')}`); }
 // 模組切得對不對（2026-10-23）：Service Cutter 的耦合準則裡，業務系統用得到的三條。誰決定（Shared Owner）是模組的定義；

@@ -28,6 +28,6 @@ ${(d.states || []).length ? dSec('狀態怎麼轉', transTable(d) || `<p>${d.sta
 ${outs.length || ins.length ? dSec('關係', `<ul class="dlist">${outs.map(r => `<li>${r.part ? '從屬於' : '引用'} <a class="lnk" href="#/data/${esc(r.to)}">${esc(dataById(r.to).name)}</a>：${esc(r.text || '')}</li>`).join('')}${ins.map(({ x, r }) => `<li><a class="lnk" href="#/data/${esc(x.id)}">${esc(x.name)}</a> ${r.part ? '從屬於它' : '引用它'}：${esc(r.text || '')}</li>`).join('')}</ul>`) : ''}
 ${pg.length ? dSec('頁面', `<ul class="dlist">${pg.map(p => `<li><a class="lnk" href="#/page/${esc(p.id)}">${esc(p.name)}</a></li>`).join('')}</ul>`) : ''}
 ${ss.length ? dSec('功能', `<ul class="dlist">${ss.map(st => `<li><a class="lnk" href="#/infer/${esc(st.id)}">${esc(featureShort(st))}</a></li>`).join('')}</ul>`) : ''}
-${['業務邏輯', '權限', '工程做法'].map(k => { const ks = rs.filter(p => ruleKind(p) === k); return ks.length ? dSec(k, `<ul class="dlist">${ks.map(p => `<li>${ruleChip(p.id)}<a class="lnk" href="#/infer/${esc(p.id)}">${esc(p.text)}</a></li>`).join('')}</ul>`) : ''; }).join('\n')}
+${['業務邏輯', '權限', '工程做法', ...(rs.some(p => ruleKind(p) === '作業規範') ? ['作業規範'] : [])].map(k => { const ks = rs.filter(p => ruleKind(p) === k); return ks.length ? dSec(k, `<ul class="dlist">${ks.map(p => `<li>${ruleChip(p.id)}<a class="lnk" href="#/infer/${esc(p.id)}">${esc(p.text)}</a></li>`).join('')}</ul>`) : ''; }).join('\n')}
 <div class="dft"><code>${esc(d.id)}</code></div>
 </template>`; };

@@ -69,10 +69,10 @@ const TEST_TABS = ['業務邏輯', '權限', '工程做法'], GRP_TABS = { '資�
 , NOTEXT_TABS = ['頁面'];
 const specTbl = (rows, tc, gh, noText, gh2) => `<table class="dtbl"><colgroup>${gh ? '<col class="c-fgrp">' : ''}${gh2 ? '<col class="c-fgrp">' : ''}<col class="c-st">${noText ? '' : '<col>'}${tc ? '<col class="c-test">' : ''}<col class="c-ans2"></colgroup><thead><tr>${gh ? `<th>${gh}</th>` : ''}${gh2 ? `<th>${gh2}</th>` : ''}<th class="c-stc">狀態</th>${noText ? '' : '<th>內容</th>'}${tc ? '<th>測試</th>' : ''}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 // 功能對話框的頁籤：資料、頁面、動作、權限、業務邏輯、工程做法、驗收案例，頁籤之間不另標「規格」（2026-10-23 使用者定）；數字是那一頁 AI 要問你幾件（資料、欄位、頁不單獨答，不算）。數值放在業務邏輯
-const fnTabItems = (st, own) => ({ '動作': INF.filter(r => r.st === st && r.kind === '動作'), '業務邏輯': [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean), '工程做法': INF.filter(r => r.st === st && r.kind === '工程做法'), '權限': INF.filter(r => r.kind === '權限' && r.st === st) });
+const fnTabItems = (st, own) => ({ '動作': INF.filter(r => r.st === st && r.kind === '動作'), '業務邏輯': [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean), '工程做法': INF.filter(r => r.st === st && r.kind === '工程做法'), '作業規範': INF.filter(r => r.st === st && r.kind === '作業規範'), '權限': INF.filter(r => r.kind === '權限' && r.st === st) });
 // 這一頁的事問誰：動作問做這個功能的人（功能的 role）；業務邏輯問做這件事的人，最後拍板的人定；權限問拍板的人；數值問寫了 ask 的人；工程做法是 AI 定的
 // 頁籤的英文代號：網址帶它就開那一頁（首頁點一列，開那條功能的「驗收」）
-const TAB_KEY = { '資料': 'data', '頁面': 'pages', '動作': 'act', '權限': 'perm', '業務邏輯': 'biz', '工程做法': 'eng', '驗收案例': 'check' };
+const TAB_KEY = { '資料': 'data', '頁面': 'pages', '動作': 'act', '權限': 'perm', '業務邏輯': 'biz', '工程做法': 'eng', '作業規範': 'sop', '驗收案例': 'check' };
 // 驗收案例頁籤：先不上的寫原因，和這條功能的驗收案例（可以重複用的劇本）
 const checkPane = st => { const c = chkOf(st), cs = casesOf(st);
   return `<div class="fcheck">${st.hold ? `<p class="fhold">先不上：${esc(st.hold)}</p>` : ''}
@@ -126,6 +126,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   const ownRow = own ? `<tr data-code="${esc(own.code)}" data-say="要有這個功能"><td class="key">這條功能</td><td class="c-stc"><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能：${esc(ownSay(st, own))}</td>${testTd(null)}<td class="c-ops">${askRow(own)}</td></tr>` : '';
   const bizItems = [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean).sort(byState);
   const biz = withForeign(bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}`, true, nm(r))), foreign(['業務邏輯'])), eng = withForeign(ruleRows('工程做法'), foreign(['工程做法']));
+  const sop = INF.filter(r => r.st === st && r.kind === '作業規範').sort(byState).map(r => infRow(r, `${esc(r.text)}`, false, nm(r))); sop.html = sop.length ? specTbl(sop, false, NAME_H) : '';   // 作業規範沒有同名測試，不出測試欄
   // 權限：跟側欄權限頁同一張表，只留這條功能的列：一個動作一列（查看它的頁、按它的按鈕、看只給某些人看的欄位），一個角色一欄打勾，看得到哪幾筆寫在勾底下；
   //   底下另一張是掛在這條功能的權限規則（狀態、內容、測試）。2026-10-24 使用者：權限以人或動作為角度、角色一列一句太亂
   //   誰能用這種資料、掛在別條功能的權限規則在資料頁看，不在這裡。數字跟功能那一列一樣只算掛在這條功能的
@@ -149,7 +150,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">功能 ${st.n}</h2>
 <dl class="dmeta"><dt>功能</dt><dd class="ddrow"><span>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(featureText(st))}</span><button type="button" class="ib" data-copyfn="1">複製問 AI</button></dd><dt>誰做</dt><dd>${esc(roleName(st.role))}</dd>${extsOf(st).length ? `<dt>外部系統</dt><dd>${extsOf(st).map(x => `<b>${esc(x.name)}</b>　${esc(x.does)}；不通時：${esc(x.down)}`).join('<br>')}</dd>` : ''}</dl>
-${fnTabs(st, own, [['資料', datas], ['頁面', pages], ['動作', acts], ['權限', perm], ['業務邏輯', biz], ['工程做法', eng]])}
+${fnTabs(st, own, [['資料', datas], ['頁面', pages], ['動作', acts], ['權限', perm], ['業務邏輯', biz], ['工程做法', eng], ['作業規範', sop]])}
 </template>
 <template id="btn-${esc(st.id)}"></template>`; };
 // 功能那一列：編號、狀態（它路徑上東西裡最差的）、功能、做什麼、底下各幾項、頁面、回答（做出來了的有錯誤／正確）

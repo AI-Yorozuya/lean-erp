@@ -250,6 +250,12 @@ const modChecks = dir => {
     reset(dir); aedit(dir, 'mod_quote', two('zzz')); const r2 = run(dir);
     const bad = [r.rc !== 0 && `exit ${r.rc}`, /同名的功能|這幾條多半是/.test(r.out) && '種類不同還提醒同名', !h.includes('・甲種') && '資料欄沒寫種類', !(r2.rc !== 0 && /variant 寫 zzz/.test(r2.out)) && 'variant 對不到沒擋'].filter(Boolean);
     if (bad.length) fail(`功能的 variant：${bad.join('、')}（${r.out.split('\n').filter(l => /同名|多半/.test(l)).join(' / ').slice(0, 200)}）`); else ok(); }
+  // 作業規範（about: sop，2026-10-24）：人照著做、系統不管的，不要同名測試、功能對話框自己一個頁籤；about 寫別的字擋
+  { reset(dir); aedit(dir, 'mod_quote', J => { J.principles.push({ id: 'rule_quote_followup_sop', name: '每週五對一次', data: 'quote', feature: 'feature_quote', about: 'sop', text: '業務每週五把還沒成交的報價單看一遍' }); });
+    const r = run(dir), f1 = run(dir, '--feature', 'feature_quote').out, h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '', dlg = (h.split('<template id="dlg-feature_quote"')[1] || '').split('</template>')[0];
+    reset(dir); aedit(dir, 'mod_quote', J => { J.principles.push({ id: 'rule_quote_x', name: '測試', data: 'quote', feature: 'feature_quote', about: 'howto', text: '測試' }); }); const r2 = run(dir);
+    const bad = [r.rc !== 0 && `exit ${r.rc}`, /rule_quote_followup_sop 還沒有同名測試/.test(f1) && '作業規範被要求同名測試', !dlg.includes('data-tabkey="sop"') && '功能對話框沒有作業規範頁籤', !(r2.rc !== 0 && /about 只能是 roles（權限）或 sop/.test(r2.out)) && 'about 寫錯沒擋'].filter(Boolean);
+    if (bad.length) fail(`作業規範：${bad.join('、')}`); else ok(); }
   // 權限掃描認 auth= 的符號（2026-10-23 gc-fantasy 冷測：後台、前台分 app 不分 require_role）：code.auth 對到角色就對得上，沒寫就對不上
   { const py = path.join(dir, 'apps/lean-backend/apps/staff/ping_apis.py'), src = "from ninja import Router\nrouter = Router()\n\n# 系統架構・功能 feature_employee\n@router.get('/ping', auth=boss_auth)\ndef ping_boss(request):\n    return {}\n";
     reset(dir); fs.writeFileSync(py, src); aedit(dir, 'mod_staff', J => { J.pages.find(p => p.id === 'employee_list').api = ['ping_boss']; }); const r0 = run(dir);
