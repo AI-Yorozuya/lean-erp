@@ -126,6 +126,8 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     const pm = pane2(3);   // 權限頁籤：側欄權限頁那張表只留這條功能的列，底下規則表
     if (!/<table class="dtbl perm pmx">/.test(pm) || !/<th>頁面<\/th><th>動作<\/th>/.test(pm) || !/<th class="c">業務<\/th>/.test(pm) || !/<td>新增報價單<\/td>/.test(pm) || /<th class="c">管理員<\/th>/.test(pm) || !/只看自己開的單/.test(pm)) fail('權限頁籤：一個動作一列、一個角色一欄打勾，看得到哪幾筆在勾底下，管理員沒按鈕可按不列'); else ok();
     if (!/業務只看得到、改得到自己開的報價單；老闆看得到全部/.test(pm) || /<td class="key">規則<\/td>/.test(pm)) fail('權限頁籤：掛在這條功能的權限規則在底下另一張表'); else ok();
+    const lose = ((h.match(/<template id="dlg-feature_quote_lose"[\s\S]*?<\/template>/) || [''])[0]);   // 沒成交的案例驗 rule_quote_followup（掛在送出）：要列、第一欄寫掛在哪條
+    if (!/<th>掛在<\/th>/.test(lose) || !/<td class="key"><a class="lnk" href="#\/mod\/feature_quote_send">功能 3〈報價單：送出〉<\/a><\/td>[\s\S]{0,200}data-code="rule_quote_followup"|data-code="rule_quote_followup"[^>]*><td class="key"><a class="lnk" href="#\/mod\/feature_quote_send">功能 3〈報價單：送出〉/.test(lose)) fail('案例驗到、掛在別條功能的規則要列出來，第一欄寫掛在哪條功能'); else ok();
     if (!/<td class="key"><a class="lnk" href="#\/data\/quote">報價單<\/a><\/td><td class="c-stc">[\s\S]*?<\/td><td><\/td>/.test(pane2(0))) fail('資料頁籤：資料那一列不寫內容'); else ok();
     const sendTpl = ((h.match(/<template id="dlg-feature_quote_send"[\s\S]*?<\/template>/) || [''])[0]), sendPerm = (sendTpl.split('data-fpane="3"')[1] || '').split('data-fpane=')[0];
     if (/能用</.test(sendPerm) || /只看得到、改得到自己開的報價單/.test(sendPerm)) fail('權限頁籤只列這條功能的頁、按鈕和掛在它身上的規則，不列誰能用資料、別條功能的規則'); else ok(); }

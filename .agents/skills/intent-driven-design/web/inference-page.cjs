@@ -109,13 +109,19 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
     .map(x => ({ ...x, t: x.r ? `${esc(x.r.text)}${opensOf(x.a) ? `；${opensOf(x.a)}` : ''}` : esc(actSay(x.p, x.a)) }));
   const acts = actList.map(({ p, a, r: ar, t }) => { const g = esc(a.label); return ar ? infRow(ar, t, false, g) : srcRow(t, `在〈${p.name}〉按「${a.label}」`, g, false, fk); });   // 第一欄是動作，內容一句寫完整（2026-10-24 使用者）
   const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`, true));
+  // 這條功能的案例驗到、掛在別條功能的規則（2026-10-24 使用者定）：規則只掛一條功能（問誰、指紋照它），但跟功能是多對多；
+  //   案例驗到它就是跟這條功能有關，列在掛在這條的後面另一張表，第一欄寫掛在哪條功能。紅數字不算（要問的是掛它的那條）
+  const vset = new Set(casesOf(st).flatMap(c => (c.steps || []).flatMap(s => s.verifies || [])));
+  const foreign = kinds => INF.filter(r => kinds.includes(r.kind) && r.st !== st && vset.has(r.code)).sort((a, b) => ((a.st ? a.st.n : 999) - (b.st ? b.st.n : 999)) || byState(a, b))
+    .map(r => infRow(r, esc(r.text), true, r.st ? `<a class="lnk" href="#/mod/${esc(r.st.id)}">功能 ${r.st.n}〈${esc(fnLabel(r.st))}〉</a>` : '整套系統'));
+  const withForeign = (rows, fr) => { const all = [...rows, ...fr]; if (fr.length) all.html = `${rows.length ? specTbl(rows, true) : ''}${specTbl(fr, true, '掛在')}`; return all; };
   // 要有這個功能，為什麼：AI 的理由；根據；人說的那一句（只是功能清單那一行就不抄，標題已經有了，改寫人哪天確認的）
   const ownSay = (st, own) => { const said = String(st.said || '').trim(), isName = said.replace(/^[^｜]*｜/, '') === `${featureData(st).name}：${st.name}`, dec = st.decided || {};
     if (own.why) return own.why; if (hasBasis(st)) return `根據「${[].concat(st.basis).join('；')}」`; if (said && !isName) return `人說「${said}」`;
     if (dec.date) return `人 ${dec.date} 確認的${dec.reason && dec.reason !== '確認功能' ? `：${dec.reason}` : ''}`; if (said) return '人確認的功能清單上有它'; return own.state === 'ask' ? 'AI 推論的，理由沒寫（reason）' : '人講的那一句沒寫（said）'; };
   const ownRow = own ? `<tr data-code="${esc(own.code)}" data-say="要有這個功能"><td class="c-stc"><span class="qst st-${own.state}">${STATE[own.state]}</span></td><td>要有這個功能：${esc(ownSay(st, own))}</td>${testTd(null)}<td class="c-ops">${askRow(own)}</td></tr>` : '';
   const bizItems = [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean).sort(byState);
-  const biz = bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}`, true)), eng = ruleRows('工程做法');
+  const biz = withForeign(bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}`, true)), foreign(['業務邏輯'])), eng = withForeign(ruleRows('工程做法'), foreign(['工程做法']));
   // 權限：跟側欄權限頁同一張表，只留這條功能的列：一個動作一列（查看它的頁、按它的按鈕、看只給某些人看的欄位），一個角色一欄打勾，看得到哪幾筆寫在勾底下；
   //   底下另一張是掛在這條功能的權限規則（狀態、內容、測試）。2026-10-24 使用者：權限以人或動作為角度、角色一列一句太亂
   //   誰能用這種資料、掛在別條功能的權限規則在資料頁看，不在這裡。數字跟功能那一列一樣只算掛在這條功能的
@@ -131,8 +137,8 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   const mxRows = mx.map(x => { const who = cols.filter(r => has(x.rs, r)).map(r => `${r.name}${x.scope[r.id] ? `（${x.scope[r.id]}）` : ''}`);
     return `<tr data-derived="1" data-say="${esc(`${x.label === '查看' ? `查看〈${x.p.name}〉` : x.label.startsWith('看〈') ? `在〈${x.p.name}〉${x.label}` : `在〈${x.p.name}〉按「${x.label}」`}：${who.join('、') || '沒有人'}`)}"><td class="key">${pgLink(x.p)}</td><td>${esc(x.label)}</td>${cols.map(r => `<td class="c">${has(x.rs, r) ? '✓' : ''}${x.scope[r.id] ? `<div class="scope">${esc(x.scope[r.id])}</div>` : ''}</td>`).join('')}</tr>`; });
   const rr = INF.filter(x => x.kind === '權限' && x.st === st).sort(byState).map(x => infRow(x, esc(x.text), true));
-  const perm = [...mxRows, ...rr];
-  perm.html = `${mxRows.length ? `<table class="dtbl perm pmx"><thead><tr><th>頁面</th><th>動作</th>${cols.map(r => `<th class="c">${esc(r.name)}</th>`).join('')}</tr></thead><tbody>${mxRows.join('')}</tbody></table>` : ''}${rr.length ? specTbl(rr, true) : ''}`;
+  const prf = foreign(['權限']), perm = [...mxRows, ...rr, ...prf];
+  perm.html = `${mxRows.length ? `<table class="dtbl perm pmx"><thead><tr><th>頁面</th><th>動作</th>${cols.map(r => `<th class="c">${esc(r.name)}</th>`).join('')}</tr></thead><tbody>${mxRows.join('')}</tbody></table>` : ''}${rr.length ? specTbl(rr, true) : ''}${prf.length ? specTbl(prf, true, '掛在') : ''}`;
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">功能 ${st.n}</h2>
 <dl class="dmeta"><dt>功能</dt><dd class="ddrow"><span>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(featureText(st))}</span><button type="button" class="ib" data-copyfn="1">複製問 AI</button></dd><dt>誰做</dt><dd>${esc(roleName(st.role))}</dd>${extsOf(st).length ? `<dt>外部系統</dt><dd>${extsOf(st).map(x => `<b>${esc(x.name)}</b>　${esc(x.does)}；不通時：${esc(x.down)}`).join('<br>')}</dd>` : ''}</dl>
