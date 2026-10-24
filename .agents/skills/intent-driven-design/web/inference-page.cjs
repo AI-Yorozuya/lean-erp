@@ -142,10 +142,10 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   // 管理員沒按鈕可按不列；全體人員打了勾，打勾一樣的角色不另列（他們都包含在全體人員裡）
   const cols = J.roles.filter(r => mx.some(x => has(x.rs, r)) && !(r.id === 'admin' && !ownA.some(({ p, a }) => (a.roles || pgRoles(p)).includes('admin'))) && !(allCol && r !== allCol && tick(r) === tick(allCol)));
   const mxRows = mx.map(x => { const who = cols.filter(r => has(x.rs, r)).map(r => `${r.name}${x.scope[r.id] ? `（${x.scope[r.id]}）` : ''}`);
-    return `<tr data-derived="1" data-say="${esc(`${x.label.startsWith('「') ? `按${x.label}` : x.label}：${who.join('、') || '沒有人'}`)}"><td class="key">${esc(x.label)}</td>${cols.map(r => `<td class="c">${has(x.rs, r) ? '✓' : ''}${x.scope[r.id] ? `<div class="scope">${esc(x.scope[r.id])}</div>` : ''}</td>`).join('')}</tr>`; });
+    return `<tr data-derived="1" data-say="${esc(`${x.label.startsWith('「') ? `按${x.label}` : x.label}：${who.join('、') || '沒有人'}`)}"><td class="key">${esc(x.label)}</td>${cols.map(r => `<td class="c">${has(x.rs, r) ? '✓' : ''}${x.scope[r.id] ? `<div class="scope">${esc(x.scope[r.id])}</div>` : ''}</td>`).join('')}<td class="fill"></td></tr>`; });
   const rr = INF.filter(x => x.kind === '權限' && x.st === st).sort(byState).map(x => infRow(x, esc(x.text), true, nm(x)));
   const prf = foreign(['權限']), perm = [...mxRows, ...rr, ...prf];
-  perm.html = `${mxRows.length ? `<table class="dtbl perm pmx"><thead><tr><th>名稱</th>${cols.map(r => `<th class="c">${esc(r.name)}</th>`).join('')}</tr></thead><tbody>${mxRows.join('')}</tbody></table>` : ''}${rr.length ? specTbl(rr, true, NAME_H) : ''}${prf.length ? specTbl(prf, true, '掛在', false, NAME_H) : ''}`;
+  perm.html = `${mxRows.length ? `<table class="dtbl perm pmx"><thead><tr><th>名稱</th>${cols.map(r => `<th class="c">${esc(r.name)}</th>`).join('')}<th class="fill"></th></tr></thead><tbody>${mxRows.join('')}</tbody></table>` : ''}${rr.length ? specTbl(rr, true, NAME_H) : ''}${prf.length ? specTbl(prf, true, '掛在', false, NAME_H) : ''}`;
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">功能 ${st.n}</h2>
 <dl class="dmeta"><dt>功能</dt><dd class="ddrow"><span>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(featureText(st))}</span><button type="button" class="ib" data-copyfn="1">複製問 AI</button></dd><dt>誰做</dt><dd>${esc(roleName(st.role))}</dd>${extsOf(st).length ? `<dt>外部系統</dt><dd>${extsOf(st).map(x => `<b>${esc(x.name)}</b>　${esc(x.does)}；不通時：${esc(x.down)}`).join('<br>')}</dd>` : ''}</dl>
