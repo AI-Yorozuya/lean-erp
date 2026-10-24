@@ -5,7 +5,7 @@ AI 推論的：1 項（要問人 0 項、工程決定 1 項、數值 0 個）；
 地圖寫進 AGENTS.md（跟 json、html 一起 commit）
 
 rc=0
-html sha256=9ad338011066f3db2819645347d818e69c6f4a71c4996afacb5fcc619d5e9ece
+html sha256=854cc5bbca3fc60f24cf19730521ab7b87df6eab1d638c38fac3e28cf8c04cda
 
 --- AGENTS.md 的地圖（產生器寫的那段）---
 ## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）

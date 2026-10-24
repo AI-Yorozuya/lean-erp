@@ -302,3 +302,6 @@ table.perm td.gc small.mhr a{display:-webkit-box;-webkit-line-clamp:3;-webkit-bo
 .dcard .ftool{display:flex;align-items:center;gap:8px;padding-top:12px}.dcard .ftool>.fright{margin-left:auto}
 table th.c-stc,table td.c-stc{text-align:center}
 .fpane p.fnone{margin:16px;font-size:14px}
+
+/* 功能對話框的權限頁籤：跟側欄權限頁同一張表，只留這條功能的列；底下接規則表 */
+table.pmx{table-layout:auto;margin-bottom:12px}table.pmx th.c,table.pmx td.c{text-align:center;min-width:56px}table.pmx td.key{white-space:nowrap}

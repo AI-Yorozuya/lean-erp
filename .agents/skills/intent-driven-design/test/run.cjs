@@ -123,8 +123,9 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     if (/customer_picker/.test(pane2(1)) || !/quote_list/.test(pane2(1))) fail('頁面頁籤：列報價單的列表、詳細，不列選客戶對話框'); else ok();
     if (!/<th>動作<\/th>/.test(pane2(2)) || !/<td>在〈報價單列表〉按「新增報價單」：開〈報價單詳細〉<\/td>/.test(pane2(2))) fail('動作頁籤第一欄是動作，內容一句寫完整：在哪一頁按哪顆、按了會怎樣'); else ok();
     if (/<th>內容<\/th>/.test(pane2(1))) fail('頁面頁籤只有頁名和狀態，沒有內容欄'); else ok();
-    if (!/<th>誰<\/th>/.test(pane2(3)) || !/<td class="key">業務<\/td>[\s\S]*?<td>看得到〈報價單列表〉（只看自己開的單）〈報價單詳細〉（只看自己開的單）；能按「新增報價單」「儲存」「刪除」<\/td>/.test(pane2(3))) fail('權限頁籤照人看：一個角色一列，看得到哪幾頁、能按哪幾顆'); else ok();
-    if (/<td class="key">管理員<\/td>/.test(pane2(3)) || !/<tr data-derived="1"[^>]*><td class="key">老闆<\/td><td class="c-stc"><\/td>/.test(pane2(3)) || !/<td class="key">規則<\/td>/.test(pane2(3))) fail('權限頁籤：角色列不掛狀態、管理員沒按鈕可按不列、權限規則第一欄寫規則'); else ok();
+    const pm = pane2(3);   // 權限頁籤：側欄權限頁那張表只留這條功能的列，底下規則表
+    if (!/<table class="dtbl perm pmx">/.test(pm) || !/<th>頁面<\/th><th>動作<\/th>/.test(pm) || !/<th class="c">業務<\/th>/.test(pm) || !/<td>新增報價單<\/td>/.test(pm) || /<th class="c">管理員<\/th>/.test(pm) || !/只看自己開的單/.test(pm)) fail('權限頁籤：一個動作一列、一個角色一欄打勾，看得到哪幾筆在勾底下，管理員沒按鈕可按不列'); else ok();
+    if (!/業務只看得到、改得到自己開的報價單；老闆看得到全部/.test(pm) || /<td class="key">規則<\/td>/.test(pm)) fail('權限頁籤：掛在這條功能的權限規則在底下另一張表'); else ok();
     if (!/<td class="key"><a class="lnk" href="#\/data\/quote">報價單<\/a><\/td><td class="c-stc">[\s\S]*?<\/td><td><\/td>/.test(pane2(0))) fail('資料頁籤：資料那一列不寫內容'); else ok();
     const sendTpl = ((h.match(/<template id="dlg-feature_quote_send"[\s\S]*?<\/template>/) || [''])[0]), sendPerm = (sendTpl.split('data-fpane="3"')[1] || '').split('data-fpane=')[0];
     if (/能用</.test(sendPerm) || /只看得到、改得到自己開的報價單/.test(sendPerm)) fail('權限頁籤只列這條功能的頁、按鈕和掛在它身上的規則，不列誰能用資料、別條功能的規則'); else ok(); }
@@ -189,7 +190,7 @@ const modChecks = dir => {
   { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const dlg = (h.split('<template id="dlg-feature_quote"')[1] || '').split('</template>')[0], tabs = [...dlg.matchAll(/data-tabkey="(\w+)"/g)].map(m => m[1]).join(','), pane = i => (dlg.split(`data-fpane="${i}"`)[1] || '').split('data-fpane=')[0];
     const f1 = run(dir, '--feature', '1').out, at = k => f1.indexOf(k);
-    const bad = [tabs.startsWith('data,pages,act,perm') || `頁籤是 ${tabs}`, !/看得到|能按/.test(pane(1)) || '頁面頁籤寫了誰看得到、誰能按', /「刪除」/.test(pane(2)) || '動作頁籤沒有單純的刪除鈕', /能按/.test(pane(3)) && /看得到/.test(pane(3)) || '權限頁籤沒有頁和按鈕', (at('## 資料') < at('## 頁') && at('## 頁') < at('## 動作') && at('## 動作') < at('## 權限')) || '--feature 的段落順序不對'].filter(x => x !== true);
+    const bad = [tabs.startsWith('data,pages,act,perm') || `頁籤是 ${tabs}`, !/看得到|能按/.test(pane(1)) || '頁面頁籤寫了誰看得到、誰能按', /「刪除」/.test(pane(2)) || '動作頁籤沒有單純的刪除鈕', /<td>查看<\/td>/.test(pane(3)) && /✓/.test(pane(3)) || '權限頁籤沒有頁和按鈕', (at('## 資料') < at('## 頁') && at('## 頁') < at('## 動作') && at('## 動作') < at('## 權限')) || '--feature 的段落順序不對'].filter(x => x !== true);
     if (r.rc !== 0 || bad.length) fail(`功能展開成資料、頁面、動作、權限：${bad.join('、') || `exit ${r.rc}`}`); else ok(); }
   // 每條功能是頁上的一顆按鈕：一顆都沒有的提醒、對話框照樣有動作頁籤寫還沒有；只是看的（查看）不算
   { reset(dir); aedit(dir, 'mod_quote', J => J.pages.forEach(p => { p.actions = (p.actions || []).filter(a => a.feature !== 'feature_quote_export'); })); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
