@@ -79,7 +79,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       if (!d) return dup.push(`功能 ${st.id} 歸不到任何一種資料：寫 data（它處理哪種資料），或在 pages 寫它用到的頁`);
       const m = st.id.match(new RegExp('^feature_' + d + '((?:_[a-z]+)*)$')); if (!m) return dup.push(`功能 ${st.id} 的程式名要叫 feature_${d}（新增、修改、刪除）或 feature_${d}_<動作>`);
       // 只比「一個動作」的功能：名字裡有「、」的（新增、修改、刪除；結清、重新收款）和查看（報表各有各的名詞）不比；子資料的增刪改（feature_deliver_log_work）也不比
-      const verb = m[1].split('_').filter(Boolean)[0], name = String(st.name || '').trim(); if (!verb || !name || /[、，,]/.test(name) || name === '查看') return;
+      const verb = m[1].split('_').filter(Boolean)[0], name = String(st.name || '').trim(); if (!verb || !name || /[、，,]/.test(name) || name === '查看' || name === '查詢') return;
       if (verbOf.has(name) && verbOf.get(name).verb !== verb) LATE_NOTES.push(`提醒：動作「${name}」英文用了兩個字：${verbOf.get(name).id} 是 ${verbOf.get(name).verb}、${st.id} 是 ${verb}。一個動作整套系統用同一個字`); else if (!verbOf.has(name)) verbOf.set(name, { verb, id: st.id });
       if (nameOf.has(verb) && nameOf.get(verb).name !== name) LATE_NOTES.push(`提醒：英文字 ${verb} 對到兩個動作：${nameOf.get(verb).id} 叫「${nameOf.get(verb).name}」、${st.id} 叫「${name}」。一個字只對到一個動作`); else if (!nameOf.has(verb)) nameOf.set(verb, { name, id: st.id }); }); }
   // 模組（2026-10-15 使用者定）：一塊由同一群人決定業務邏輯的範圍。資料大到一張表、一張圖讀不完才分；一種資料屬於決定它業務邏輯的那一塊
