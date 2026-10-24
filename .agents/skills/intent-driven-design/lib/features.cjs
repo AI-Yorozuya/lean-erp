@@ -174,7 +174,8 @@ const viewLabel = (p, sibs) => { const base = VIEW_OF[p.kind] || '查看'; retur
 
 // 增查改刪：增刪改那條名字有「查看」（打開單獨一筆），列表另一條「查詢」（搜尋、篩選、分頁、看得到哪幾筆）；報表的「查看」自己一條（2026-10-24 使用者定）
 // 權限表的看照這個分：查詢列它的列表頁，增刪改那條列它的詳細頁，報表的查看列它的報表頁；其他功能不列看
-const viewKindsOf = st => { const n = String(st.name || '').trim(); return n === '查詢' ? ['list', 'report'] : n === '查看' ? ['report', 'detail'] : n.split('、').includes('查看') ? ['detail'] : []; };
+const viewKindsOf = st => { const n = String(st.name || '').trim(); return n === '查詢' ? ['list', 'report', 'detail'] :   // 查詢用到的詳細頁也算：只看不維護的人（員工看公告）從列表點進去看一筆
+     n === '查看' ? ['report', 'detail'] : n.split('、').includes('查看') ? ['detail'] : []; };
 { const looked = new Set(ST.filter(st => viewKindsOf(st).includes('list')).flatMap(st => st.pages || [])), miss = J.pages.filter(p => p.kind === 'list' && !looked.has(p.id));
   if (miss.length) LATE_NOTES.push(`提醒：${miss.length} 個列表頁沒有「查詢」功能用到它（${miss.slice(0, 6).map(p => `〈${p.name}〉`).join('、')}${miss.length > 6 ? `…等 ${miss.length} 頁` : ''}）：一種資料一條查詢（搜尋、篩選、看得到哪幾筆），列表頁掛上去，看得到哪幾筆的權限規則掛在它`);
   const noLook = ST.filter(st => { const ps = String(st.name || '').split('、').map(x => x.trim()); return ps.length > 1 && ps.every(x => CRUD_VERB.has(x)) && !ps.includes('查看'); });
