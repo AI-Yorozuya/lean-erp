@@ -87,11 +87,9 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   const byState = (x, y) => STATE_ORD[x.state] - STATE_ORD[y.state];
   const infOf = (kind, code) => INF.find(i => i.kind === kind && i.code === code);
   // 資料：這條功能用到的每種資料一列，內容寫它在這條功能裡是什麼：做的就是它、從屬於誰、選來用的（用 refs 那句）、按哪顆時記一筆；接著是 AI 替這條功能加的欄位；資料名自己一欄，每一列都寫
-  const sc = scopeOf(J, st), fields = INF.filter(r => r.kind === '欄位' && r.st === st), dset = new Set([...DATA_ORDER.filter(d => sc.base.has(d.id)), ...fields.map(r => r.d)]);
-  const main = featureData(st), used = DATA_ORDER.filter(d => dset.has(d)), ownA = ownActs(st);
-  const dataSay = d => { if (d === main) return dataWhat(d);   // 標題已經寫了這條功能對它做什麼，這裡寫它本身是什麼（2026-10-24 使用者退「新增、修改、刪除的就是它」）
-    const ref = [main, ...used].flatMap(x => (x.refs || []).filter(r => r.to === d.id && r.text).map(r => r.text))[0] || (d.refs || []).filter(r => dset.has(dataById(r.to)) && r.text).map(r => r.text)[0]; if (ref) return ref;
-    const mk = ownA.find(({ a }) => (a.makes || []).includes(d.id)); return mk ? `按「${mk.a.label}」時記一筆` : dataWhat(d); };
+  const sc = scopeOf(J, st), fields = INF.filter(r => r.kind === '欄位' && r.st === st), uses = featureUses(st); fields.forEach(r => { if (!uses.has(r.d)) uses.set(r.d, [relSay(featureData(st), r.d)].filter(Boolean)); }); const dset = new Set(uses.keys());
+  const main = featureData(st), used = [main, ...DATA_ORDER.filter(d => d !== main && dset.has(d))], ownA = ownActs(st);
+  const dataSay = d => d === main ? dataWhat(d) : (uses.get(d) || []).join('；') || relSay(main, d) || dataWhat(d);   // 主要那一種寫它本身；其餘寫為什麼在這條功能裡
   const datas = used.flatMap(d => { const r = infOf('資料', d.id), g = `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`, t = esc(dataSay(d));
     return [r ? infRow(r, t, false, g) : srcRow(t, `「${d.name}」這種資料`, g), ...fields.filter(x => x.d === d).sort(byState).map(x => infRow(x, esc(x.text), false, g))]; });
   // 頁面：這條功能在哪裡做，每一頁一列，內容寫這一頁是什麼（全部的 X 一列一筆、一筆 X、X 的報表、對話框從哪一頁打開）和這條功能在這裡按哪幾顆。誰看得到在權限頁籤；對話框沒有自己的看得到，跟著打開它的按鈕（2026-10-23 使用者問「品項對話框為何需要權限」）
@@ -114,7 +112,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   const bizItems = [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean).sort(byState);
   const biz = bizItems.map(r => r === own ? ownRow : infRow(r, `${esc(r.text)}`, true)), eng = ruleRows('工程做法');
   // 權限：一層，四級（資料、欄位、頁、按鈕）照資料收，資料名自己一欄：誰能用這種資料、只給某些角色看的欄位、它的頁誰看得到（只看得到哪幾筆）、這條功能的按鈕誰能按、管這種資料的權限規則（不管掛在哪條功能）
-  const perm = DATA_ORDER.filter(d => sc.base.has(d.id)).flatMap(d => { const r = infOf('資料', d.id), who = roles(dataRoles(d));
+  const perm = used.flatMap(d => { const r = infOf('資料', d.id), who = roles(dataRoles(d));
     const g = `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`, txt = `${esc(who)}能用`;
     const fr = (d.fields || []).map(cell).filter(f => f.roles).map(f => { const t = `欄位〈${f.text}〉只有${roles(f.roles)}看得到`, fi = f.id && infOf('欄位', `${d.id}.${f.id}`); return fi ? infRow(fi, esc(t), true, g, t) : srcRow(esc(t), t, g, true); });
     const pr = featurePages(st).filter(p => p.data === d.id && p.kind !== 'widget').map(p => { const t = `〈${p.name}〉${roles(pgRoles(p))}看得到${Object.keys(p.scope || {}).length ? `；${Object.entries(p.scope).map(([k, v]) => `${roleName(k)}${v}`).join('；')}` : ''}`, pi = infOf('頁', p.id); return pi ? infRow(pi, esc(t), 'blank', g, t) : srcRow(esc(t), t, g, true); });

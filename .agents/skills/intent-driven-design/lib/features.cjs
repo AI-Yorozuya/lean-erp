@@ -140,3 +140,20 @@ const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {
   return `按「${a.label}」：${op || (plain ? (plainActSay(p, a) || '按了會怎樣沒寫（turns、makes、opens）') : '')}`; };
 { const unknown = J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.label && !a.opens && !((a.turns || []).length || (a.makes || []).length) && !plainActSay(p, a)).map(a => `〈${p.name}〉「${a.label}」`));
   if (unknown.length) LATE_NOTES.push(`提醒：${unknown.length} 顆按鈕沒寫按了會怎樣（${unknown.slice(0, 6).join('、')}${unknown.length > 6 ? `…等 ${unknown.length} 顆` : ''}）：轉狀態寫 turns、產生資料寫 makes、開對話框寫 opens；儲存、刪除、修改、匯出、匯入、新增這幾個字產生器自己看得懂`); }
+
+// 給人讀的「這條功能用到哪些資料、各為什麼在這裡」（2026-10-24 使用者問審核為何列出門片、品項、玻璃單列、建單草稿）。
+// 跟 scopeOf 分開：scopeOf 是重驗的範圍，故意寬（轉了訂單，訂單底下的東西改了也要重驗）；這裡只列這條功能真的碰到的：
+//   它的資料；按鈕轉的、產生的；頁上選來用的；新增、修改、刪除一起編的從屬資料（別條功能產生的不算）和編的時候選來用的；它的規則講到的；AI 替它加了欄位的
+const relSay = (a, b) => (((b.refs || []).find(r => r.to === a.id && r.text)) || ((a.refs || []).find(r => r.to === b.id && r.text)) || {}).text || '';
+const featureUses = st => { const main = featureData(st), m = new Map(), add = (d, why) => { if (!d) return; if (!m.has(d)) m.set(d, []); if (why && !m.get(d).includes(why)) m.get(d).push(why); };
+  add(main, null); const acts = ownActs(st);
+  acts.forEach(({ p, a }) => { (a.turns || []).forEach(t => { const d = dataById(t.data || p.data); if (d && d !== main) add(d, `按「${a.label}」跟著轉：${t.from ? stateName(d.id, t.from) : '（新的）'}→${stateName(d.id, t.to)}`); });
+    (a.makes || []).forEach(x => add(dataById(x), `按「${a.label}」時記一筆`)); });
+  featurePages(st).forEach(p => { const d = dataById(p.data); if (!d || d === main || m.has(d)) return; const mine = acts.filter(x => x.p === p).map(x => `「${x.a.label}」`);
+    add(d, relSay(main, d) || (mine.length ? `在〈${p.name}〉按${mine.join('')}` : p.kind === 'widget' ? `在〈${p.name}〉選` : `在〈${p.name}〉看`)); });
+  if (/新增|修改/.test(st.name || '')) { const madeElse = new Set(J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.feature !== st.id).flatMap(a => a.makes || [])));
+    const parts = J.data.filter(d => parentOf(d) === main && !madeElse.has(d.id)); parts.forEach(d => add(d, relSay(main, d)));
+    if (/新增/.test(st.name)) [main, ...parts].forEach(x => (x.refs || []).filter(r => !r.part && r.text).forEach(r => { const d = dataById(r.to); if (d && !m.has(d)) add(d, r.text); })); }   // 新增時選來用的：客戶、商品（只寫修改的，改哪幾欄說不準，不列）
+  J.principles.filter(r => r.feature === st.id && r.data).forEach(r => { const d = dataById(r.data); if (d && !m.has(d)) add(d, relSay(main, d)); });
+  return m; };
+const featureUsesData = st => { const u = featureUses(st), main = featureData(st); return [main, ...DATA_ORDER.filter(d => d !== main && u.has(d))]; };   // 主要那一種排第一

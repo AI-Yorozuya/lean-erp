@@ -116,6 +116,9 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   if (!/的狀態：按「成交」從已送出進來，之後不能改、不能刪/.test(h)) fail('詞彙表的狀態要寫按哪顆進來、之後鎖什麼'); else ok();
   if (!/要有這個功能：人 2026-10-21 確認的/.test(h) || /要有這個功能：人說「業務｜報價單：送出」/.test(h)) fail('業務邏輯第一列：人說的只是功能清單那一行就不抄標題，寫人哪天確認的'); else ok();
   if (/<td>新增、修改、刪除的就是它<\/td>/.test(h)) fail('資料頁籤不准重複標題（X 的就是它）'); else ok();
+  { const pane = id => ((h.match(new RegExp(`<template id="dlg-${id}"[\\s\\S]*?data-fpane="1"`)) || [''])[0]);   // 資料頁籤只列這條功能真的碰到的（2026-10-24 審核列出訂單底下全部從屬資料被退）
+    const send = pane('feature_quote_send'), crud = pane('feature_quote');
+    if (/#\/data\/quote_item/.test(send) || !/#\/data\/quote_item/.test(crud) || !/#\/data\/product/.test(crud)) fail('資料頁籤：送出不列報價單品項；新增、修改、刪除要列品項和選來用的商品'); else ok(); }
   if (/頁沒標 mark|種資料沒標 mark/.test(r.out)) fail(`頁都標了 mark 就不該提醒：${(r.out.match(/提醒：[^\n]*沒標 mark[^\n]*/) || [''])[0].slice(0, 160)}`); else ok();
   reset(dir); const r1 = run(dir); if (!/提醒：\d+ 頁沒標 mark（[^）]*〈報價單列表〉/.test(r1.out)) fail(`頁沒標 mark 要提醒、點名：${r1.out.split('\n').filter(l => l.includes('mark')).join(' / ').slice(0, 200)}`); else ok();
   reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); delete J.data.find(d => d.id === 'quote_item').mark; }); const r2 = run(dir);   // 從屬的資料沒有功能做它，漏標就印成人講的

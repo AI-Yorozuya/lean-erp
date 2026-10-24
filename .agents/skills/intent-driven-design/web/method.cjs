@@ -1,7 +1,7 @@
 'use strict';
 // ── 方法：這套做法怎麼用，給人讀的（側欄最後一項）。文字是通用的，例子從這份系統架構取 ──
 const HP_ST = ST.find(st => casesOf(st).length) || ST[0];
-const hpEx = (() => { if (!HP_ST) return ''; const st = HP_ST, sc = scopeOf(J, st), pgs = sc.pages, ds = [...sc.base];
+const hpEx = (() => { if (!HP_ST) return ''; const st = HP_ST, sc = scopeOf(J, st), pgs = sc.pages, ds = featureUsesData(st);
   const rules = INF.filter(r => sc.rules.includes(r.obj)), perm = rules.filter(r => r.kind === '權限'), tests = rules.filter(r => r.guard).length, c = chkOf(st);
   return `<p class="hp-ex">例：${fnLink(st)}用到 ${ds.length} 種資料、${pgs.length} 頁、${ownActs(st).length} 個動作、${perm.length} 條權限、${rules.length - perm.length} 條業務邏輯和工程做法（這 ${rules.length} 條裡 ${tests} 條有同名測試）、${casesOf(st).length} 則案例，現在<b class="${c.show === 'ok' ? '' : 'ovst-no'}">${esc(fnStage(st))}</b>。</p>`; })();
 const hpBox = (x, y, w, h, t, sub, cls = '') => `<g class="hpn ${cls}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x + w / 2}" y="${y + (sub ? h / 2 - 6 : h / 2 + 5)}" text-anchor="middle" class="hpt">${t}</text>${sub ? `<text x="${x + w / 2}" y="${y + h / 2 + 14}" text-anchor="middle" class="hps">${sub}</text>` : ''}</g>`;
