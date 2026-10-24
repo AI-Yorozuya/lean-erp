@@ -9,7 +9,7 @@ AI 推論的：12 項（要問人 0 項（另有人說過先不決定的 2 項�
 提醒：lean-stack 的專案預設分兩塊：員工（lean-stack 帶的，跟著 lean-stack 更新）一塊、這套系統的業務一塊。modules 寫出來、每種資料寫 module，再跑 --split（職位/系統分析師.md「大系統分模組」）
 
 rc=0
-html sha256=6bd0c2eece7970582a016b05bd7a33e45e7debda86047f8ad31ddf5d750c59fd
+html sha256=53c1f363c492700697b52c6deddbbfc776b890763c20af3866ca27dca5ed110e
 
 --- AGENTS.md 的地圖（產生器寫的那段）---
 ## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）

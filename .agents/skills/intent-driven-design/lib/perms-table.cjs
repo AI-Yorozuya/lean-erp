@@ -1,10 +1,13 @@
 'use strict';
 // ── 規則不另外一頁（2026-10-13 使用者定）：它是功能的規格，看功能對話框的業務邏輯、權限、工程做法；照資料看在資料的對話框 ──
 
-// ── 權限：一個動作一列，每個角色一欄；照資料分段 ──
+// ── 權限：一種資料一段，每個角色一欄。一段裡先看（每一頁一列：查看〈報價單列表〉，看得到哪幾筆寫在勾底下），再對這種資料做的動作（照新增、修改、刪除排）。
+//   動作不寫在哪一頁：刪除鈕擺在列表上只是畫面的位置，權限管的是誰能刪報價單（2026-10-24 使用者：本末倒置）。同一個動作在兩頁、能按的人一樣併一列；對話框裡的按鈕算進它那種資料 ──
 const permRows = [];
-// 對話框裡的按鈕也列（商品對話框的儲存、刪除；客戶對話框的儲存、刪除），排在打開它的那一頁後面；沒有按鈕的對話框不另列
 const PERM_PAGES = PAGES.flatMap(p => [p, ...J.pages.filter(w => w.kind === 'widget' && (w.used_by || [])[0] === p.id && actsOf(w).length)]);
-for (const p of PERM_PAGES) { const d = dataById(p.data), host = p.kind === 'widget' ? pageById((p.used_by || [])[0]) : null, viewRoles = p.roles || (host && host.roles) || dataRoles(d);
-  permRows.push({ d, p, label: '查看', roles: viewRoles, scope: p.scope || {} });
-  for (const a of actsOf(p)) permRows.push({ d, p, label: a.label, roles: a.roles || viewRoles }); }
+const viewRolesOf = p => { const host = p.kind === 'widget' ? pageById((p.used_by || [])[0]) : null; return p.roles || (host && host.roles) || dataRoles(dataById(p.data)); };
+DATA_ORDER.forEach(d => { const ps = PERM_PAGES.filter(p => p.data === d.id), acts = [];
+  ps.filter(p => p.kind !== 'widget').forEach(p => permRows.push({ d, p, label: `查看〈${p.name}〉`, roles: viewRolesOf(p), scope: p.scope || {} }));
+  ps.flatMap(p => actsOf(p).map((a, i) => ({ p, a, i }))).sort((x, y) => (crudRank(x.a) - crudRank(y.a)) || (ps.indexOf(x.p) - ps.indexOf(y.p)) || (x.i - y.i)).forEach(({ p, a }) => {
+    const roles = a.roles || viewRolesOf(p), k = [...roles].sort().join(','); if (acts.some(y => y.label === `「${a.label}」` && [...y.roles].sort().join(',') === k)) return;
+    const row = { d, p, label: `「${a.label}」`, roles }; acts.push(row); permRows.push(row); }); });

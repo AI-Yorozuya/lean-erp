@@ -127,18 +127,20 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   //   誰能用這種資料、掛在別條功能的權限規則在資料頁看，不在這裡。數字跟功能那一列一樣只算掛在這條功能的
   const permData = [...used, ...fpages.map(p => dataById(p.data)).filter(d => d && !used.includes(d))].filter((d, i, a) => a.indexOf(d) === i);
   const ALL = J.roles.filter(r => r.everyone).map(r => r.id), has = (rs, r) => rs.includes(r.id) || ALL.some(a => rs.includes(a));   // 全體人員能做的每個角色都能做
-  // 照頁排，跟側欄權限頁一樣：每一頁先查看、再只給某些人看的欄位、再這條功能放在這一頁的按鈕
-  const mx = fpages.flatMap(p => { const d = dataById(p.data); return [...(p.kind !== 'widget' ? [{ p, label: '查看', rs: pgRoles(p), scope: p.scope || {} }] : []),
-    ...(p.kind !== 'widget' && d && fpages.find(q => q.data === d.id && q.kind !== 'widget') === p ? (d.fields || []).map(cell).filter(f => f.roles).map(f => ({ p, label: `看〈${f.text}〉`, rs: f.roles, scope: {} })) : []),
-    ...ownA.filter(x => x.p === p).sort((x, y) => crudRank(x.a) - crudRank(y.a)).map(({ a }) => ({ p, label: a.label, rs: a.roles || pgRoles(p), scope: {} }))]; });
+  // 能做什麼：先看（每一頁誰看得到、看得到哪幾筆，只給某些人看的欄位），再按（這條功能的動作照新增、修改、刪除排）。
+  //   動作的權限是對資料做的事，不屬於哪一頁：按鈕擺在列表上只是畫面的位置，不寫成〈報價單列表〉的刪除；在哪裡按看動作頁籤（2026-10-24 使用者）。同一個動作在兩頁、能按的人一樣，併一列
+  const keyOf = rs => [...rs].sort().join(',');
+  const acts2 = []; ownA.map((x, i) => ({ ...x, i })).sort((x, y) => (crudRank(x.a) - crudRank(y.a)) || (fpages.indexOf(x.p) - fpages.indexOf(y.p)) || (x.i - y.i)).forEach(({ p, a }) => { const rs = a.roles || pgRoles(p); if (!acts2.some(y => y.label === `「${a.label}」` && keyOf(y.rs) === keyOf(rs))) acts2.push({ p, label: `「${a.label}」`, rs, scope: {} }); });
+  const mx = [...fpages.flatMap(p => { const d = dataById(p.data); return [...(p.kind !== 'widget' ? [{ p, label: `查看〈${p.name}〉`, rs: pgRoles(p), scope: p.scope || {} }] : []),
+    ...(p.kind !== 'widget' && d && fpages.find(q => q.data === d.id && q.kind !== 'widget') === p ? (d.fields || []).map(cell).filter(f => f.roles).map(f => ({ p, label: `看${d.name}的〈${f.text}〉`, rs: f.roles, scope: {} })) : [])]; }), ...acts2];
   const tick = r => mx.map(x => has(x.rs, r) ? 1 : 0).join(''), allCol = J.roles.find(r => r.everyone && mx.some(x => x.rs.includes(r.id)));
   // 管理員沒按鈕可按不列；全體人員打了勾，打勾一樣的角色不另列（他們都包含在全體人員裡）
   const cols = J.roles.filter(r => mx.some(x => has(x.rs, r)) && !(r.id === 'admin' && !ownA.some(({ p, a }) => (a.roles || pgRoles(p)).includes('admin'))) && !(allCol && r !== allCol && tick(r) === tick(allCol)));
   const mxRows = mx.map(x => { const who = cols.filter(r => has(x.rs, r)).map(r => `${r.name}${x.scope[r.id] ? `（${x.scope[r.id]}）` : ''}`);
-    return `<tr data-derived="1" data-say="${esc(`${x.label === '查看' ? `查看〈${x.p.name}〉` : x.label.startsWith('看〈') ? `在〈${x.p.name}〉${x.label}` : `在〈${x.p.name}〉按「${x.label}」`}：${who.join('、') || '沒有人'}`)}"><td class="key">${pgLink(x.p)}</td><td>${esc(x.label)}</td>${cols.map(r => `<td class="c">${has(x.rs, r) ? '✓' : ''}${x.scope[r.id] ? `<div class="scope">${esc(x.scope[r.id])}</div>` : ''}</td>`).join('')}</tr>`; });
+    return `<tr data-derived="1" data-say="${esc(`${x.label.startsWith('「') ? `按${x.label}` : x.label}：${who.join('、') || '沒有人'}`)}"><td class="key">${esc(x.label)}</td>${cols.map(r => `<td class="c">${has(x.rs, r) ? '✓' : ''}${x.scope[r.id] ? `<div class="scope">${esc(x.scope[r.id])}</div>` : ''}</td>`).join('')}</tr>`; });
   const rr = INF.filter(x => x.kind === '權限' && x.st === st).sort(byState).map(x => infRow(x, esc(x.text), true));
   const prf = foreign(['權限']), perm = [...mxRows, ...rr, ...prf];
-  perm.html = `${mxRows.length ? `<table class="dtbl perm pmx"><thead><tr><th>頁面</th><th>動作</th>${cols.map(r => `<th class="c">${esc(r.name)}</th>`).join('')}</tr></thead><tbody>${mxRows.join('')}</tbody></table>` : ''}${rr.length ? specTbl(rr, true) : ''}${prf.length ? specTbl(prf, true, '掛在') : ''}`;
+  perm.html = `${mxRows.length ? `<table class="dtbl perm pmx"><thead><tr><th>能做什麼</th>${cols.map(r => `<th class="c">${esc(r.name)}</th>`).join('')}</tr></thead><tbody>${mxRows.join('')}</tbody></table>` : ''}${rr.length ? specTbl(rr, true) : ''}${prf.length ? specTbl(prf, true, '掛在') : ''}`;
   return `<template id="dlg-${esc(st.id)}" data-head="${esc(head)}">
 <h2 class="ds">功能 ${st.n}</h2>
 <dl class="dmeta"><dt>功能</dt><dd class="ddrow"><span>${st.name ? `<b>${esc(st.name)}</b>　` : ''}${esc(featureText(st))}</span><button type="button" class="ib" data-copyfn="1">複製問 AI</button></dd><dt>誰做</dt><dd>${esc(roleName(st.role))}</dd>${extsOf(st).length ? `<dt>外部系統</dt><dd>${extsOf(st).map(x => `<b>${esc(x.name)}</b>　${esc(x.does)}；不通時：${esc(x.down)}`).join('<br>')}</dd>` : ''}</dl>
