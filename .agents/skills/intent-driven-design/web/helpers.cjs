@@ -27,7 +27,7 @@ const transOf = d => { const rows = [];
   const ord = id => { const i = (d.states || []).findIndex(o => o.id === id); return i < 0 ? -1 : i; };
   return rows.sort((a, b) => (ord(a.from) - ord(b.from)) || (ord(a.to) - ord(b.to))); };
 let MK = 0;
-const featureShort = st => st.name ? `${st.n}　${featureData(st).name}：${st.name}` : `功能 ${st.n}`;   // 帶資料名：報價單、客戶、商品都有「新增、修改、刪除」，不帶分不出來（2026-10-22 使用者）
+const featureShort = st => st.name ? `${st.n}　${fdName(st)}：${st.name}` : `功能 ${st.n}`;   // 帶資料名：報價單、客戶、商品都有「新增、修改、刪除」，不帶分不出來（2026-10-22 使用者）
 // 功能的狀態 chip：全站只有兩種，AI 推論的、人決定的（在推論管理的模型算好後才用得到）
 const ruleChip = id => { const r = INF.find(x => x.code === id); return r ? `<span class="qst st-${r.state}">${STATE[r.state]}</span>` : ''; };
 const ORIGIN = { src: '人講的', dec: '人回答的' };

@@ -243,6 +243,13 @@ const modChecks = dir => {
     for (const [t, mut, head, must] of cases) { reset(dir); aedit(dir, 'mod_quote', mut); const r = run(dir), line = r.out.split('\n').find(l => l.includes(head)) || '';
       if (!head) { if (r.rc !== 0 || CUTS.test(r.out)) fail(`切功能的檢查：${t}（exit ${r.rc}：${(r.out.match(CUTS) || [''])[0]}）`); else ok(); continue; }
       if (!line.includes(must)) fail(`切功能的檢查：${t}要提醒「${head}…${must}」（exit ${r.rc}：${(line || r.out.split('\n').slice(0, 3).join(' / ')).slice(0, 240)}）`); else ok(); } }
+  // 資料的哪一種（variant，2026-10-24 使用者：訂單裡門片跟其他品項要拆夠好）：種類不同的兩條同名增刪改不提醒、表上資料欄寫出種類；variant 對不到選項就擋
+  { const two = v2 => J => { const d = J.data.find(x => x.id === 'product'); d.fields.push({ text: '種類', id: 'kind', type: '選項', options: [{ text: '甲種', id: 'a' }, { text: '乙種', id: 'b' }] });
+      ['a', v2].forEach((v, i) => J.features.push({ id: `feature_product_${['x', 'y'][i]}`, name: '新增、查看、修改、刪除', variant: v, role: 'sales', text: `測試${v}`, pages: ['product_list'], data: 'product', mark: 'ai', reason: '測試' })); };
+    reset(dir); aedit(dir, 'mod_quote', two('b')); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
+    reset(dir); aedit(dir, 'mod_quote', two('zzz')); const r2 = run(dir);
+    const bad = [r.rc !== 0 && `exit ${r.rc}`, /同名的功能|這幾條多半是/.test(r.out) && '種類不同還提醒同名', !h.includes('・甲種') && '資料欄沒寫種類', !(r2.rc !== 0 && /variant 寫 zzz/.test(r2.out)) && 'variant 對不到沒擋'].filter(Boolean);
+    if (bad.length) fail(`功能的 variant：${bad.join('、')}（${r.out.split('\n').filter(l => /同名|多半/.test(l)).join(' / ').slice(0, 200)}）`); else ok(); }
   // 權限掃描認 auth= 的符號（2026-10-23 gc-fantasy 冷測：後台、前台分 app 不分 require_role）：code.auth 對到角色就對得上，沒寫就對不上
   { const py = path.join(dir, 'apps/lean-backend/apps/staff/ping_apis.py'), src = "from ninja import Router\nrouter = Router()\n\n# 系統架構・功能 feature_employee\n@router.get('/ping', auth=boss_auth)\ndef ping_boss(request):\n    return {}\n";
     reset(dir); fs.writeFileSync(py, src); aedit(dir, 'mod_staff', J => { J.pages.find(p => p.id === 'employee_list').api = ['ping_boss']; }); const r0 = run(dir);

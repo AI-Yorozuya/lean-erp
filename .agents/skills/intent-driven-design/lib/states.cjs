@@ -44,7 +44,7 @@ const WAITF = INF.filter(askQ).length;
 const CERT = { ok: nState('ok'), ask: nState('ask') };
 // 網頁上不出現 AI 用的分類（資料輕重、種類、頁型、影響大小），不放說明小字。
 // 功能名是平常的動詞（新增、修改、刪除），單獨講不出是哪個；指一條功能時前面帶資料名
-const fnLabel = st => st.name ? `${featureData(st).name}：${st.name}` : featureText(st);
+const fnLabel = st => st.name ? `${fdName(st)}：${st.name}` : featureText(st);
 // 驗收（已驗收、待驗收、先不上）：功能頁那一欄、功能對話框都用這一個
 // 已驗收寫成「10/12 已驗收」：月/日在前，看得出是日期
 const mdOf = d => { const [, m, dd] = String(d).split('-'); return `${+m}/${+dd}`; };

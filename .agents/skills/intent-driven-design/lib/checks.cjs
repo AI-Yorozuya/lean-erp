@@ -71,6 +71,9 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   (J.data || []).forEach(d => (d.auto || []).forEach(a => { if (!a.when) dup.push(`資料 ${d.id} 的系統步驟「${a.label}」沒寫 when（什麼時候做）`); ['from', 'to'].forEach(k => { if (a[k] && !stOk(d.id, a[k])) dup.push(`資料 ${d.id} 的系統步驟「${a.label}」寫的狀態 ${a[k]} 不在狀態選項裡`); }); }));
   (J.data || []).forEach(d => { (d.roles || []).forEach(r => { if (!(J.roles || []).some(x => x.id === r)) dup.push(`資料 ${d.id} 的 roles 寫到的角色 ${r} 不存在`); }); if (d.kind && !['事', '對象', '項目', '人員'].includes(d.kind)) dup.push(`資料 ${d.id} 的 kind 只能是事、對象、項目、人員`); });
   (J.features || []).forEach(st => { if (st.data && !(J.data || []).some(x => x.id === st.data)) dup.push(`功能 ${st.id} 的 data 寫 ${st.data}，沒有這種資料`); });
+  // variant：那種資料某個選項欄位的選項 id（品項的 category 的 hardware）；寫了對不到就擋，免得表上的資料欄少了種類、四條增刪改分不出來
+  (J.features || []).forEach(st => { if (!st.variant) return; const ps = (st.pages || []).map(id => (J.pages || []).find(p => p.id === id)).filter(Boolean), pg = ps.find(p => p.kind !== 'widget') || ps[0], d = (J.data || []).find(x => x.id === (st.data || (pg && pg.data)));
+    if (d && !(d.fields || []).some(f => Array.isArray(f && f.options) && f.options.some(o => o && o.id === st.variant))) dup.push(`功能 ${st.id} 的 variant 寫 ${st.variant}，${d.id} 沒有一個選項欄位有這個選項：寫它某個選項欄位的選項 id（例：品項的 category 的 hardware）`); });
   // 英文名一件事一個字：功能叫 feature_<資料>（新增、修改、刪除），動作接 _<動作>
   //   功能屬於哪種資料：寫了 data 就是它；沒寫照它用到的第一個列表頁或詳細頁（沒有就第一頁）的資料。兩樣都沒有，就歸不到任何資料（2026-10-22 稽核：原本默默歸到第一種資料）
   //   中文動詞和英文字一對一：同一個動作名（成交）整套系統用同一個字（accept），一個字也只對到一個動作名
