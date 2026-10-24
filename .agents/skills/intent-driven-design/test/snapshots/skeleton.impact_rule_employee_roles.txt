@@ -1,9 +1,11 @@
-# 改 rule_employee_roles 會影響的功能（2 條）
-- 功能 1〈員工：新增、修改〉 feature_employee｜待驗收
-- 功能 2〈員工：離職〉 feature_employee_leave｜待驗收
+# 改 rule_employee_roles 會影響的功能（3 條）
+- 功能 1〈員工：新增、查看、修改〉 feature_employee｜待驗收
+- 功能 2〈員工：查詢〉 feature_employee_query｜待驗收
+- 功能 3〈員工：離職〉 feature_employee_leave｜待驗收
 
 ## 要重走的驗收案例
 - 新增一個業務，他登得進來、只做得到業務的事 case_employee（功能 1）：直接驗它的是第 3、4 步
-- 員工離職，再復職 case_employee_leave（功能 2）
+- 在員工列表找人 case_employee_query（功能 2）
+- 員工離職，再復職 case_employee_leave（功能 3）
 
 rc=0
