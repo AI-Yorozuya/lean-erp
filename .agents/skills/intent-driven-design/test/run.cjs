@@ -134,6 +134,9 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); delete J.data.find(d => d.id === 'quote_item').mark; }); const r2 = run(dir);   // 從屬的資料沒有功能做它，漏標就印成人講的
   if (!/種資料沒標 mark、也不是哪條功能做的那一種（〈報價單品項〉/.test(r2.out)) fail(`不是功能做的資料沒標 mark 要提醒：${r2.out.split('\n').filter(l => l.includes('mark')).join(' / ').slice(0, 200)}`); else ok();
   reset(dir); };
+// scope 太長、帶括號要提醒（2026-10-24）
+const scopeCheck = dir => { reset(dir); jedit(dir, J => { J.pages.find(p => p.id === 'quote_list').scope.sales = '自己的（業務是自己）'; }); const r = run(dir);
+  if (!/提醒：1 個頁的 scope 太長或帶括號（〈報價單列表〉業務「自己的（業務是自己）」/.test(r.out)) fail(`scope 帶括號要提醒：${r.out.split('\n').filter(l => l.includes('scope')).join(' / ').slice(0, 200)}`); else ok(); reset(dir); };
 // ── 四、分了模組（2026-10-23）：course/final 分成兩塊再 --split。拆了再合跟沒拆一樣、放錯檔擋、模組卡缺東西擋、搬模組不讓已驗收的變回待驗收 ──
 const MODS_FIX = J => {   // 每個專案預設兩塊：這套系統的業務、lean-stack 帶的員工（照 骨架.json 的 mod_staff）
   const SK = JSON.parse(fs.readFileSync(path.join(SKILL, '骨架.json'), 'utf8'));
@@ -246,7 +249,7 @@ fs.mkdirSync(WORK, { recursive: true });
 // 基準專案釘在一個 commit：範例（course/final）之後怎麼改都不會讓產生器的回歸測試亂跳；要換基準就改這裡、看過差異、--update
 const CF_REF = '4d8a417a46358b24897b6c0a9b148bf852c0d3fa';   // course/final：方法 v1.5 的跟進報價範例
 const cf = fixture('course-final', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); });
-if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); webChecks(cf);
+if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); webChecks(cf); scopeCheck(cf);
   const md = fixture('modular', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); jedit(d, MODS_FIX); }); modChecks(md); } else console.log(`略過 course/final：這個 repo 沒有 ${CF_REF}（git fetch origin course/final）`);
 // 骨架用這個 checkout 現在的程式（還沒 commit 的改動也算），只拿 apps/、intents/、AGENTS.md
 const sk = (() => { const dir = path.join(WORK, 'skeleton'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });

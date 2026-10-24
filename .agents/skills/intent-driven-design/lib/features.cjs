@@ -157,3 +157,7 @@ const featureUses = st => { const main = featureData(st), m = new Map(), add = (
   if (/^查看/.test(st.name || '')) featurePages(st).filter(p => p.kind !== 'widget').forEach(p => { const d = dataById(p.data); if (d && !m.has(d)) add(d, relSay(main, d) || `在〈${p.name}〉看`); });
   return m; };
 const featureUsesData = st => { const u = featureUses(st), main = featureData(st); return [main, ...DATA_ORDER.filter(d => d !== main && u.has(d))]; };   // 主要那一種排第一
+
+// 頁的 scope 是權限表勾底下的一句：看得到哪幾筆，寫短。怎麼算「自己的」、哪些狀態只能看、能不能改，是權限規則的事（2026-10-24 使用者：「自己的（業務或建立者是自己）；同組織同事的要…」太長）
+{ const long = J.pages.flatMap(p => Object.entries(p.scope || {}).filter(([, v]) => String(v).length > 20 || /[（(]/.test(v)).map(([k, v]) => `〈${p.name}〉${roleName(k)}「${v}」`));
+  if (long.length) LATE_NOTES.push(`提醒：${long.length} 個頁的 scope 太長或帶括號（${long.slice(0, 4).join('、')}${long.length > 4 ? `…等 ${long.length} 個` : ''}）：scope 是權限表勾底下的一句，只寫看得到哪幾筆、20 字內、不加括號；怎麼算自己的、哪些狀態只能看，寫進那種資料的權限規則`); }
