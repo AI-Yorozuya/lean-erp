@@ -56,7 +56,7 @@ const turnGroups = st => { const xs = ownActs(st).map(({ p, a }) => ({ a, ts: (a
   const same = (x, y) => x.a.label === y.a.label || x.ts.some(u => y.ts.some(v => u.d === v.d && (u.f === v.f || (u.f === v.t && u.t === v.f) || (u.f === v.f && u.t === v.t))));
   xs.forEach((x, i) => xs.forEach((y, j) => { if (i < j && same(x, y)) join(i, j); }));
   const out = {}; xs.forEach((x, i) => { (out[root(i)] = out[root(i)] || []).push(x.a.label); }); return Object.values(out).map(ls => [...new Set(ls)]); };
-const CUT = { role: [], many: [], name: [], dup: [], same: [], twin: [], where: [], create: [], drop: [], bg: [], view: [], helper: [] };
+const CUT = { role: [], many: [], name: [], dup: [], same: [], twin: [], where: [], create: [], drop: [], bg: [], view: [], helper: [], calc: [] };
 // 按鈕誰能按：自己寫的 roles，沒寫就是那一頁的，再沒寫就是那種資料的（跟 scan-perms 同一個規則）；管理員是系統帳號，不算
 const actRoles = (p, a) => (a.roles || p.roles || dataRoles(dataById(p.data) || {})).filter(r => r !== 'admin');
 // 建立的鈕（turns 沒有 from）和儲存、刪除這類增刪改的鈕；它們順便轉的狀態（改了就回到草稿）不算動作
@@ -112,9 +112,11 @@ const seen = new Set(); ST.filter(st => !isLook(st)).forEach((st, i, all) => { i
 // 背景跑的機制（批次任務、排程）不是功能：每個批次真正做的事是它自己那條功能的按鈕
 const isBgData = d => /批次任務|背景任務|排程任務/.test((d && d.name) || '');   // 背景機制的資料：不是功能，它的列表也不用查詢
 ST.forEach(st => { const d = featureData(st); if (isBgData(d)) CUT.bg.push(`${fnName_(st)}（${d.name}）`); });
-// 不存資料的按鈕（試算、預覽）不是動作
-J.pages.forEach(p => (p.actions || []).forEach(a => { if (typeof a === 'object' && /試算|預覽/.test(a.label || '') && !(a.turns || []).length && !(a.makes || []).length) CUT.helper.push(`〈${p.name}〉「${a.label}」`); }));
-[['role', '不是同一個角色在按（一條功能一個角色：那顆按鈕是別的角色的事，另一條功能；只是他也能按，寫在按鈕的 roles，功能的 role 是做這件事的人）'], ['many', '一條功能塞了幾個動作（一條功能一個結果；撤銷、同一個決定的幾種結果、一張和整批不算）'], ['name', '一條一個動詞（名字寫動作；撤銷、退回、另一個結果是按鈕，不進名字：離職，不寫離職、復職；審核，不寫核准、退回）'], ['dup', '同名的功能（同一件事併成一條，誰能按寫在權限；真的不同就把差別寫進名字）'], ['same', '這幾條多半是同一件事（同一組頁、同樣的按鈕；種類不同寫成業務邏輯，誰能按寫在權限）'], ['twin', '同一個轉換兩條功能都在做（一張和整批、手動和匯入、在哪一頁按都是同一條：併成一條，多一顆按鈕）'], ['where', '功能沒掛在它的結果那種資料上'], ['create', '建立就是新增'], ['drop', '狀態用下拉、拖拉改的（改狀態是一個動作：每個階段一條功能、一顆按鈕寫 turns，不然誰改的、什麼時候改的都不在系統架構裡）'], ['bg', '背景機制不是功能（怎麼跑是工程做法；每個批次真正做的事是它自己那條功能的按鈕：報價單：結帳的「批次結帳」）'], ['view', '「查看」帶了會改資料的按鈕（查看只是看；那顆按鈕是別的功能的）'], ['helper', '不存資料的按鈕不寫進 actions']]
+// 不帶算法、不改資料的按鈕（預覽、篩選、排序）不是動作；試算、反推這種有自己的算法、算完寫進資料的，是一條功能（2026-10-24 使用者：報價單可以試算折讓，一般 SA 都算一條），掛在增刪改那條就提醒拉出來
+J.pages.forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || (a.turns || []).length || (a.makes || []).length) return; const l = a.label || '', st = a.feature && byId(J.features, a.feature);
+  if (/預覽|篩選|排序/.test(l)) CUT.helper.push(`〈${p.name}〉「${l}」`);
+  else if (/試算|反推/.test(l) && st && !/試算|反推/.test(st.name || '')) CUT.calc.push(`〈${p.name}〉「${l}」掛在${fnName_(st)}`); }));
+[['role', '不是同一個角色在按（一條功能一個角色：那顆按鈕是別的角色的事，另一條功能；只是他也能按，寫在按鈕的 roles，功能的 role 是做這件事的人）'], ['many', '一條功能塞了幾個動作（一條功能一個結果；撤銷、同一個決定的幾種結果、一張和整批不算）'], ['name', '一條一個動詞（名字寫動作；撤銷、退回、另一個結果是按鈕，不進名字：離職，不寫離職、復職；審核，不寫核准、退回）'], ['dup', '同名的功能（同一件事併成一條，誰能按寫在權限；真的不同就把差別寫進名字）'], ['same', '這幾條多半是同一件事（同一組頁、同樣的按鈕；種類不同寫成業務邏輯，誰能按寫在權限）'], ['twin', '同一個轉換兩條功能都在做（一張和整批、手動和匯入、在哪一頁按都是同一條：併成一條，多一顆按鈕）'], ['where', '功能沒掛在它的結果那種資料上'], ['create', '建立就是新增'], ['drop', '狀態用下拉、拖拉改的（改狀態是一個動作：每個階段一條功能、一顆按鈕寫 turns，不然誰改的、什麼時候改的都不在系統架構裡）'], ['bg', '背景機制不是功能（怎麼跑是工程做法；每個批次真正做的事是它自己那條功能的按鈕：報價單：結帳的「批次結帳」）'], ['view', '「查看」帶了會改資料的按鈕（查看只是看；那顆按鈕是別的功能的）'], ['helper', '不存資料的按鈕不寫進 actions（預覽、篩選、排序）'], ['calc', '試算有自己的算法、算完寫進資料，自己一條功能（報價單：試算折讓），算法是它的業務邏輯']]
   .forEach(([k, t]) => { if (CUT[k].length) LATE_NOTES.push(`提醒：${t}：${CUT[k].join('；')}（見 職位/系統分析師.md「功能」）`); });
 // 對話框沒有自己的看得到：誰能打開，看打開它的頁和按鈕。對話框寫的 roles 只當裡面按鈕預設誰能按；比打開它的頁多出來的角色打不開，用不到
 J.pages.filter(w => w.kind === 'widget' && (w.roles || []).length).forEach(w => { const hosts = (w.used_by || []).map(pageById).filter(Boolean); if (!hosts.length) return;
@@ -138,7 +140,7 @@ const dataWhat = d => { if (d.life) return d.life; const fs_ = (d.fields || []).
 const dataSay = d => `〈${d.name}〉${dataWhat(d)}`;
 
 // 單純的按鈕（沒有 turns、makes、opens）按了會怎樣：儲存、刪除、修改、文件、匯入、新增照動詞說；都不是的說不出來，出頁時提醒補 turns、makes 或 opens（2026-10-24 使用者退只寫「按「刪除」」的列）
-const PLAIN_ACT = [[/^(儲存|存檔|確定)$|^確認(編輯|修改|新增|儲存)?$/, d => `存這筆${d}`], [/刪除|刪掉|移除/, d => `刪掉這筆${d}`], [/^(修改|編輯)$|^更新/, d => `改這筆${d}`], [DOC_VERB, () => '產生文件'], [/^匯入/, d => `匯入一批${d}`], [/^(新增|建立|開立|開單|新建)/, d => `新增一筆${d}`]];
+const PLAIN_ACT = [[/^(儲存|存檔|確定)$|^確認(編輯|修改|新增|儲存)?$/, d => `存這筆${d}`], [/刪除|刪掉|移除/, d => `刪掉這筆${d}`], [/^(修改|編輯)$|^更新/, d => `改這筆${d}`], [DOC_VERB, () => '產生文件'], [/^匯入/, d => `匯入一批${d}`], [/^(套用|帶入)/, d => `把算出來的填進這筆${d}`], [/^(新增|建立|開立|開單|新建)/, d => `新增一筆${d}`]];
 const plainActSay = (p, a) => { const dn = (dataById(p.data) || {}).name || ''; const hit = PLAIN_ACT.find(([re]) => re.test(a.label)); return hit ? hit[1](dn) : null; };
 const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {}).name || a.opens}〉` : '', plain = !((a.turns || []).length || (a.makes || []).length);
   return `在〈${p.name}〉按「${a.label}」：${op || (plain ? (plainActSay(p, a) || '按了會怎樣沒寫（turns、makes、opens）') : '')}`; };   // 一句寫完整：在哪一頁按哪顆、按了會怎樣（2026-10-24 使用者）

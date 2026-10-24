@@ -219,7 +219,7 @@ const modChecks = dir => {
     reset(dir); aedit(dir, 'mod_quote', acct('最後一筆往來明細的日期')); const m2 = run(dir, '--map').out;
     if (!m1.includes('客戶 customer（主要資料）') || !m1.includes('資料 customer 是主要資料，要寫 life') || m2.includes('客戶 customer（主要資料）')) fail(`帳戶型要算主要資料、不是加總的不算（加總：${(m1.match(/客戶 customer（[^）]*）/) || [''])[0]}；不是加總：${(m2.match(/客戶 customer（[^）]*）/) || [''])[0]}）`); else ok(); }
   // 切功能的檢查（2026-10-23 使用者定：一個角色、一次做完、一個結果）：沒弄壞一條都不出；每一種故意弄壞一次，一定要提醒
-  { const CUTS = /^提醒：(不是同一個角色|一條功能塞了|一條一個動詞|同名的功能|這幾條多半是|同一個轉換|功能沒掛在|建立就是新增|狀態用下拉|背景機制|「查看」帶了|不存資料的按鈕)/m;
+  { const CUTS = /^提醒：(不是同一個角色|一條功能塞了|一條一個動詞|同名的功能|這幾條多半是|同一個轉換|功能沒掛在|建立就是新增|狀態用下拉|背景機制|「查看」帶了|不存資料的按鈕|試算有自己的算法)/m;
     reset(dir); const r0 = run(dir); if (r0.rc !== 0 || CUTS.test(r0.out)) fail(`沒弄壞的專案不該有切功能的提醒：${(r0.out.match(CUTS) || [''])[0]}`); else ok();
     const F = (J, id) => J.features.find(f => f.id === id), A = (J, id) => J.pages.flatMap(p => p.actions || []).find(a => a.id === id);
     const cases = [
@@ -229,7 +229,8 @@ const modChecks = dir => {
       ['一模一樣', J => { J.features.push({ id: 'feature_product_a', name: '甲', role: 'sales', text: '測試甲', pages: ['product_list'], data: 'product', mark: 'ai', reason: '測試' }, { id: 'feature_product_b', name: '乙', role: 'sales', text: '測試乙', pages: ['product_list'], data: 'product', mark: 'ai', reason: '測試' }); }, '這幾條多半是', '〈商品：甲〉'],
       ['掛錯資料', J => { J.features.push({ id: 'feature_customer_accept', name: '成交', role: 'sales', text: '測試成交', pages: ['quote_detail'], data: 'customer', mark: 'ai', reason: '測試' }); ['act_quote_accept', 'act_quote_accept_undo'].forEach(id => { A(J, id).feature = 'feature_customer_accept'; }); }, '功能沒掛在', '轉的是報價單，不是客戶'],
       ['查看帶按鈕', J => { J.features.push({ id: 'feature_customer_view', name: '查看', role: 'sales', text: '測試查看', pages: ['customer_list'], data: 'customer', mark: 'ai', reason: '測試' }); J.pages.find(p => p.id === 'customer_list').actions.find(a => a.label === '刪除').feature = 'feature_customer_view'; }, '「查看」帶了', '「刪除」'],
-      ['試算', J => { J.pages.find(p => p.id === 'quote_detail').actions.push({ label: '試算折扣', feature: 'feature_quote' }); }, '不存資料的按鈕', '「試算折扣」'],
+      ['試算掛在增刪改', J => { J.pages.find(p => p.id === 'quote_detail').actions.push({ label: '試算折扣', feature: 'feature_quote' }); }, '試算有自己的算法', '「試算折扣」掛在功能 1'],
+      ['預覽', J => { J.pages.find(p => p.id === 'quote_detail').actions.push({ label: '預覽 PDF', feature: 'feature_quote_export' }); }, '不存資料的按鈕', '「預覽 PDF」'],
       ['別的角色在按', J => { F(J, 'feature_quote_accept').role = 'admin'; }, '不是同一個角色', '「成交」是業務、老闆在按'],
       ['增刪改的新增、刪除鈕給別的角色按是權限，不提醒', J => { F(J, 'feature_product').role = 'sales'; }, '', ''],
       ['名字串了撤銷', J => { F(J, 'feature_quote_accept').name = '成交、撤銷成交'; }, '一條一個動詞', '名字串了「成交」「撤銷成交」'],
