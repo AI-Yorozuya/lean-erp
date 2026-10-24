@@ -105,7 +105,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
     return `<tr${r ? ` data-open="${esc(r.code)}" data-code="${esc(r.code)}"` : ''} data-say="${esc(say)}">${gTd(g)}<td class="c-stc"><span class="qst st-${k}">${STATE[k]}</span></td><td class="c-ops"></td></tr>`; });
   // 動作：這條功能落在頁上的每一顆按鈕，按了會怎樣（狀態怎麼轉、產生什麼、開哪個對話框）。帶 turns、makes 的是一項推論，有自己的狀態；單純的儲存、刪除跟著功能本身
   const fk = own ? own.state : 'ok', opensOf = a => a.opens ? `開〈${esc((pageById(a.opens) || {}).name || a.opens)}〉` : '';
-  const actList = ownActs(st).map(({ p, a }) => ({ p, a, r: a.id ? infOf('動作', a.id) : null })).sort((x, y) => (featurePages(st).indexOf(x.p) - featurePages(st).indexOf(y.p)) || (STATE_ORD[x.r ? x.r.state : fk] - STATE_ORD[y.r ? y.r.state : fk]))
+  const actList = ownActs(st).map(({ p, a }) => ({ p, a, r: a.id ? infOf('動作', a.id) : null })).sort((x, y) => (crudRank(x.a) - crudRank(y.a)) || (featurePages(st).indexOf(x.p) - featurePages(st).indexOf(y.p)) || (STATE_ORD[x.r ? x.r.state : fk] - STATE_ORD[y.r ? y.r.state : fk]))
     .map(x => ({ ...x, t: x.r ? `${esc(x.r.text)}${opensOf(x.a) ? `；${opensOf(x.a)}` : ''}` : esc(actSay(x.p, x.a)) }));
   const acts = actList.map(({ p, a, r: ar, t }) => { const g = esc(a.label); return ar ? infRow(ar, t, false, g) : srcRow(t, `在〈${p.name}〉按「${a.label}」`, g, false, fk); });   // 第一欄是動作，內容一句寫完整（2026-10-24 使用者）
   const ruleRows = k => INF.filter(r => r.st === st && r.kind === k).sort(byState).map(r => infRow(r, `${esc(r.text)}`, true));
@@ -130,7 +130,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   // 照頁排，跟側欄權限頁一樣：每一頁先查看、再只給某些人看的欄位、再這條功能放在這一頁的按鈕
   const mx = fpages.flatMap(p => { const d = dataById(p.data); return [...(p.kind !== 'widget' ? [{ p, label: '查看', rs: pgRoles(p), scope: p.scope || {} }] : []),
     ...(p.kind !== 'widget' && d && fpages.find(q => q.data === d.id && q.kind !== 'widget') === p ? (d.fields || []).map(cell).filter(f => f.roles).map(f => ({ p, label: `看〈${f.text}〉`, rs: f.roles, scope: {} })) : []),
-    ...ownA.filter(x => x.p === p).map(({ a }) => ({ p, label: a.label, rs: a.roles || pgRoles(p), scope: {} }))]; });
+    ...ownA.filter(x => x.p === p).sort((x, y) => crudRank(x.a) - crudRank(y.a)).map(({ a }) => ({ p, label: a.label, rs: a.roles || pgRoles(p), scope: {} }))]; });
   const tick = r => mx.map(x => has(x.rs, r) ? 1 : 0).join(''), allCol = J.roles.find(r => r.everyone && mx.some(x => x.rs.includes(r.id)));
   // 管理員沒按鈕可按不列；全體人員打了勾，打勾一樣的角色不另列（他們都包含在全體人員裡）
   const cols = J.roles.filter(r => mx.some(x => has(x.rs, r)) && !(r.id === 'admin' && !ownA.some(({ p, a }) => (a.roles || pgRoles(p)).includes('admin'))) && !(allCol && r !== allCol && tick(r) === tick(allCol)));

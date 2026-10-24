@@ -161,3 +161,8 @@ const featureUsesData = st => { const u = featureUses(st), main = featureData(st
 // 頁的 scope 是權限表勾底下的一句：看得到哪幾筆，寫短。怎麼算「自己的」、哪些狀態只能看、能不能改，是權限規則的事（2026-10-24 使用者：「自己的（業務或建立者是自己）；同組織同事的要…」太長）
 { const long = J.pages.flatMap(p => Object.entries(p.scope || {}).filter(([, v]) => String(v).length > 20 || /[（(]/.test(v)).map(([k, v]) => `〈${p.name}〉${roleName(k)}「${v}」`));
   if (long.length) LATE_NOTES.push(`提醒：${long.length} 個頁的 scope 太長或帶括號（${long.slice(0, 4).join('、')}${long.length > 4 ? `…等 ${long.length} 個` : ''}）：scope 是權限表勾底下的一句，只寫看得到哪幾筆、20 字內、不加括號；怎麼算自己的、哪些狀態只能看，寫進那種資料的權限規則`); }
+
+// 按鈕照新增、修改、刪除排（2026-10-24 使用者：動作應該照 CRUD 排）：看按鈕名，名字分不出的看它是不是從新的開始；其他按鈕排最後、照原本的順序
+const crudRank = a => { const l = String(a.label || '');
+  if (/^(新增|建立|開立|開單|新建)|(建立|新增)$/.test(l)) return 0; if (/^(儲存|存檔|確定|確認|修改|編輯|更新)/.test(l)) return 1; if (/刪除|刪掉|移除/.test(l)) return 2;
+  return (a.turns || []).some(t => !t.from) ? 0 : 3; };
