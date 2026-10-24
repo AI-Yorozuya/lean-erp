@@ -172,10 +172,9 @@ ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class=
 // 排法跟系統總覽一樣（ST 的順序：模組、資料）；模組、資料各是一欄，每一列都寫（不用分段列）
 const iRows = ST.map(st => fnRow(st)).join('\n') + '\n' + orphRow;
 // 有 system.intents（意圖收斂 v1.3 起）就一件一列：誰｜工作，底下想解決的痛點、明確的產出；沒有就照舊放那一句 purpose
-// 意圖三樣在 意圖.md，網頁不放意圖卡（2026-10-21 使用者定）：標題下只留一句這套系統為誰、做什麼、交出什麼；一定不能錯是規則上的標記；先不做只在 意圖.md（給 AI 收新需求時對照），網頁不列（2026-10-23 使用者定）
+// 意圖三樣在 意圖.md，網頁不放意圖卡（2026-10-21 使用者定）；標題下那一句系統簡介也拿掉（2026-10-24 使用者：沒意義的附註小字，講過很多次）；一定不能錯是規則上的標記；先不做只在 意圖.md（給 AI 收新需求時對照），網頁不列（2026-10-23 使用者定）
 const stageKeys = ['no', 'ok', 'hold', 'ui', 'btn', 'todo', 'noback'].filter(k => ST.some(st => fnStageKey(st) === k));
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
-${SYS.purpose ? `<p class="ilead">${esc(SYS.purpose)}</p>` : ''}
 <div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>${MODS.length > 1 ? selBox('q-mod', '模組', [['', '全部'], ...MODS.filter(m => ST.some(st => modOf(featureData(st)) === m)).map(m => [m.id, m.name])]) : ''}${selBox('q-data', '資料', [['', '全部'], ...stDatas.map(d => [d.id, d.name])])}${selBox('q-role', '誰', [['', '全部'], ...stRoles.map(r => [r, roleName(r)])])}${selBox('q-stage', '驗收', [['', '全部'], ...stageKeys.map(k => [k, CHK[k]])])}</div>
 <div class="qtw"><table class="qtbl"><colgroup><col class="c-no" style="width:${colW(['編號', ...ST.map(st => st.n)])}">${MODS.length ? `<col class="c-mod" style="width:${colW(['模組', '整套系統', ...MODS.map(m => m.name)])}">` : ''}<col class="c-dat" style="width:${colW(['資料', ...ST.map(fdName)])}"><col class="c-fn2" style="width:${colW(['功能', '整套系統', ...ST.map(st => st.name || '')])}"><col class="c-st" style="width:100px"><col class="c-role" style="width:${colW(['誰', ...ST.map(st => roleName(st.role))])}"><col class="c-say"><col class="c-pg" style="width:180px"><col class="c-stage"><col class="c-num"><col class="c-num"></colgroup>
