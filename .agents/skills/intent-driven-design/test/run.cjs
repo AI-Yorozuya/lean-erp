@@ -123,6 +123,8 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     if (/customer_picker/.test(pane2(1)) || !/quote_list/.test(pane2(1))) fail('頁面頁籤：列報價單的列表、詳細，不列選客戶對話框'); else ok();
     if (!/<th>動作<\/th>/.test(pane2(2)) || !/<td>在〈報價單列表〉按「新增報價單」：開〈報價單詳細〉<\/td>/.test(pane2(2))) fail('動作頁籤第一欄是動作，內容一句寫完整：在哪一頁按哪顆、按了會怎樣'); else ok();
     if (/<th>內容<\/th>/.test(pane2(1))) fail('頁面頁籤只有頁名和狀態，沒有內容欄'); else ok();
+    if (!/<th>誰<\/th>/.test(pane2(3)) || !/<td class="key">業務<\/td>[\s\S]*?<td>看得到〈報價單列表〉（只看自己開的單）〈報價單詳細〉（只看自己開的單）；能按「新增報價單」「儲存」「刪除」<\/td>/.test(pane2(3))) fail('權限頁籤照人看：一個角色一列，看得到哪幾頁、能按哪幾顆'); else ok();
+    if (/<td class="key">管理員<\/td>/.test(pane2(3)) || !/<tr data-derived="1"[^>]*><td class="key">老闆<\/td><td class="c-stc"><\/td>/.test(pane2(3)) || !/<td class="key">規則<\/td>/.test(pane2(3))) fail('權限頁籤：角色列不掛狀態、管理員沒按鈕可按不列、權限規則第一欄寫規則'); else ok();
     if (!/<td class="key"><a class="lnk" href="#\/data\/quote">報價單<\/a><\/td><td class="c-stc">[\s\S]*?<\/td><td><\/td>/.test(pane2(0))) fail('資料頁籤：資料那一列不寫內容'); else ok();
     const sendTpl = ((h.match(/<template id="dlg-feature_quote_send"[\s\S]*?<\/template>/) || [''])[0]), sendPerm = (sendTpl.split('data-fpane="3"')[1] || '').split('data-fpane=')[0];
     if (/能用</.test(sendPerm) || /只看得到、改得到自己開的報價單/.test(sendPerm)) fail('權限頁籤只列這條功能的頁、按鈕和掛在它身上的規則，不列誰能用資料、別條功能的規則'); else ok(); }
