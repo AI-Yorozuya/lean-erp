@@ -154,11 +154,11 @@ ${fnTabs(st, own, [['資料', datas], ['頁面', pages], ['動作', acts], ['權
 <template id="btn-${esc(st.id)}"></template>`; };
 // 功能那一列：編號、狀態（它路徑上東西裡最差的）、功能、做什麼、底下各幾項、頁面、回答（做出來了的有錯誤／正確）
 // 功能那一列（2026-10-21 使用者定：表要有該有的欄位、照資料分段、能用下拉分類）：編號、功能（AI 推論要有的標在名字旁；要問幾件不標在列上，右邊「AI 推論的」那欄已經是紅數字，兩個紅數字講同一件事會被問「為啥」）、誰、做什麼、頁面、驗收、底下各幾項
-// 功能本身的狀態：AI 推論要有的（mark ai）是 AI 推論的，其餘人決定的（2026-10-24 使用者：AI 推論的獨立成一欄）
+// 功能本身的狀態：只看功能自己的標記，AI 推論要有的（mark ai）是 AI 推論的，其餘人決定的；底下的業務邏輯、權限是不是 AI 推論的不算（2026-10-24 使用者：功能要獨立）
 const fnSelf = st => st.mark === 'ai' ? 'ask' : 'ok';
 // 編號、模組、資料、誰照內容算寬，不換行（中文一字約 14px，英數半個）
 const colW = xs => `${Math.ceil(Math.max(2, ...xs.map(x => [...String(x)].reduce((n, c) => n + (/[\x00-\x7f]/.test(c) ? 0.6 : 1), 0))) * 14 + 28)}px`;
-const fnRow = st => { const rs = INF.filter(r => r.st === st && r.ans), k = fnState(st), d = featureData(st), pgs = featurePages(st).filter(p => p.kind !== 'widget');
+const fnRow = st => { const rs = INF.filter(r => r.st === st && r.ans), k = fnSelf(st), d = featureData(st), pgs = featurePages(st).filter(p => p.kind !== 'widget');
   const m = modOf(d);
   return `<tr class="qi st-${k}" data-d="${esc(d.id)}" data-m="${esc((modOf(d) || {}).id || '')}" data-role="${esc(st.role || '')}" data-stage="${esc(fnStageKey(st))}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', featureText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">
 <td class="c-no">${st.n}</td>${modCell(m)}${gc(`${m ? m.id : '_'}|${d.id}`, `<a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a>`)}<td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-stc"><span class="qst st-${fnSelf(st)}">${STATE[fnSelf(st)]}</span></td><td class="c-role">${esc(roleName(st.role))}</td><td class="c-say"><span class="qt" title="${esc(featureText(st))}">${esc(featureText(st))}</span></td><td class="c-pg"${pgs.length ? ` title="${esc(pgs.map(p => p.name).join('、'))}"` : ''}>${pgs.length ? esc(pgs.map(p => p.name).join('、')) : '<span class="none">—</span>'}</td><td class="c-stage">${stageTag(st)}</td>${['ask', 'ok'].map(k => { const n = rs.filter(r => r.state === k).length; return `<td class="c-num">${n ? `<b class="n-${k}">${n}</b>` : '<span class="none">—</span>'}</td>`; }).join('')}</tr>`; };
