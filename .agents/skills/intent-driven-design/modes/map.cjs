@@ -28,7 +28,7 @@ if (OPT.map || OPT.feature) {
       (d.refs || []).forEach(r => put(`引用：${(dataById(r.to) || {}).name || r.to} ${r.to}${r.part ? '（從屬）' : ''}${r.text ? `：${r.text}` : ''}`)); });
     refd.forEach(d => { const cf = (d.fields || []).map(cell).filter(f => f.calc); put(`### ${d.name} ${d.id}（引用到的，不改）`); cf.forEach(f => put(`- ${f.text} ${f.id || ''}：${f.type || ''}；算法：${f.calc}`)); });
     // 頁：在哪裡做。誰看得到放在權限；同頁別條功能的按鈕只列名字，提醒別改壞
-    const actLine = (p, a) => { const t = (a.turns || []).map(x => { const did = x.data || p.data, d = dataById(did); return `${did === p.data ? '' : (d ? d.name : did)}${x.from ? sName(d, x.from) : '（新的）'}→${sName(d, x.to)}`; }), mk = (a.makes || []).map(x => `產生${(dataById(x) || {}).name || x}`);
+    const actLine = (p, a) => { const t = (a.turns || []).map(x => { const did = x.data || p.data, d = dataById(did); return `${did === p.data ? '' : (d ? d.name : did)}${x.from ? sName(d, x.from) : '（新的）'}→${sName(d, x.to)}`; }), mk = [...(a.makes || []).map(x => `產生${(dataById(x) || {}).name || x}`), ...(a.changes || []).map(c => `${(dataById(c.data) || {}).name || c.data}${c.text}`)];
       const op = a.opens ? [`開〈${(pageById(a.opens) || {}).name || a.opens}〉`] : [], api = (a.api || []).length ? `｜打：${a.api.join('、')}` : '', r = a.id && INF.find(x => x.kind === '動作' && x.code === a.id);
       return `${r ? `[${STATE[r.state]}] ` : ''}〈${p.name}〉「${a.label}」${a.id ? ` ${a.id}` : ''}${[...t, ...mk, ...op].length ? `：${[...t, ...mk, ...op].join('；')}` : ''}${api}`; };
     put('', '## 頁');

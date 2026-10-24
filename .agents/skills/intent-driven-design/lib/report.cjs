@@ -53,7 +53,7 @@ if (MODS.length) {
   J.data.forEach(d => [...(d.refs || []).filter(r => !r.part).map(r => r.to), ...(d.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => tie(d, dataById(t))));
   //   通用的一塊（帳號、批次任務、系統參數）的按鈕去改別塊的資料是系統的管線，不是那群人在決定它，不算
   J.pages.forEach(p => { const from = modOf(dataById(p.data)); if (!from || from.kind === 'generic') return;
-    (p.actions || []).filter(a => a && typeof a === 'object').forEach(a => [...(a.turns || []).map(t => t.data || p.data), ...(a.makes || [])].forEach(x => { const d = top(dataById(x)); if (!d) return; const m = changedBy.get(d) || new Map(); m.set(from, (m.get(from) || 0) + 1); changedBy.set(d, m); })); });
+    (p.actions || []).filter(a => a && typeof a === 'object').forEach(a => [...(a.turns || []).map(t => t.data || p.data), ...(a.makes || []), ...(a.changes || []).map(c => c.data)].forEach(x => { const d = top(dataById(x)); if (!d) return; const m = changedBy.get(d) || new Map(); m.set(from, (m.get(from) || 0) + 1); changedBy.set(d, m); })); });
   MODS.forEach(m => { const ds = J.data.filter(d => modOf(d) === m && !parentOf(d)), main = ds.filter(d => DCLASS[d.id] === 'main');
     if (main.length > 5 && !String(m.size_why || '').trim()) console.log(`提醒：模組「${m.name}」有 ${main.length} 種主要資料，一塊讀不完：看裡面每種資料的業務邏輯是不是同一群人定的，不是就拆出去；人看過還是一塊，那個模組寫 size_why`);
     const lone = [], pulled = [];

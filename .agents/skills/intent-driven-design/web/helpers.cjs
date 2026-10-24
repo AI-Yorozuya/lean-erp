@@ -17,9 +17,9 @@ const selBox = (id, label, opts, key) => `<div class="sel" id="${id}"${key ? ` d
   <div class="menu" hidden>${opts.map(([v, t], k) => `<a data-v="${esc(v)}"${k ? '' : ' class="on"'}>${esc(t)}</a>`).join('')}</div></div>`;
 // 把分組的欄塞到一列的最前面
 const withCells = (rowHtml, cells) => cells ? rowHtml.replace(/^(<tr[^>]*>)/, `$1${cells}`) : rowHtml;
-// 交接：一個模組的頁上的按鈕，改到（turns）或產生（makes）別的模組的資料。模組圖上的線就是它們
+// 交接：一個模組的頁上的按鈕，轉狀態（turns）、產生（makes）或改到、刪掉（changes）別的模組的資料。模組圖上的線就是它們
 const HANDOFFS = MODS.length ? J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object').flatMap(a => { const from = modOf(dataById(p.data));
-  return [...new Set([...(a.turns || []).map(t => t.data || p.data), ...(a.makes || [])])].map(x => ({ a, p, from, data: dataById(x), to: modOf(dataById(x)) })).filter(h => h.from && h.to && h.from !== h.to); })) : [];
+  return [...new Set([...(a.turns || []).map(t => t.data || p.data), ...(a.makes || []), ...(a.changes || []).map(c => c.data)])].map(x => ({ a, p, from, data: dataById(x), to: modOf(dataById(x)) })).filter(h => h.from && h.to && h.from !== h.to); })) : [];
 // 狀態怎麼轉：從頁面按鈕的 turns 和資料的 auto 推導出來，不另外寫一份流程
 const transOf = d => { const rows = [];
   J.pages.forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object') return; (a.turns || []).forEach(t => { if ((t.data || p.data) !== d.id) return; rows.push({ label: a.label, page: p, act: a, roles: a.roles || null, from: t.from || null, to: t.to || null, lock: t.lock || null }); }); }));

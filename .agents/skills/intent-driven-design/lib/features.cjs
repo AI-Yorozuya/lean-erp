@@ -65,7 +65,7 @@ const CUT = { role: [], many: [], name: [], dup: [], same: [], twin: [], where: 
 const actRoles = (p, a) => (a.roles || p.roles || dataRoles(dataById(p.data) || {})).filter(r => r !== 'admin');
 // 建立的鈕（turns 沒有 from）和儲存、刪除這類增刪改的鈕；它們順便轉的狀態（改了就回到草稿）不算動作
 // 一顆按鈕做的事：轉哪些狀態、記哪些資料（判兩顆按鈕是不是同一個動作）
-const actKey = (p, a) => { const ts = (a.turns || []).map(t => `${t.data || p.data}|${t.from || ''}>${t.to}`).sort(), ms = (a.makes || []).slice().sort(); return ts.length || ms.length ? ts.join(',') + '#' + ms.join(',') : null; };
+const actKey = (p, a) => { const ts = (a.turns || []).map(t => `${t.data || p.data}|${t.from || ''}>${t.to}`).sort(), ms = (a.makes || []).slice().sort(), cs = (a.changes || []).map(c => c.data).sort(); return ts.length || ms.length || cs.length ? ts.join(',') + '#' + ms.join(',') + '~' + cs.join(',') : null; };
 const actKeys = (p, a) => [...(a.turns || []).map(t => `${t.data || p.data}|${t.from || ''}>${t.to}`), ...(a.makes || []).map(m => '#' + m)];   // 有一個轉換或記的資料一樣，就是同一個動作
 const isCrudAct = a => (a.turns || []).some(t => !t.from) || /^(新增|建立|儲存|確認|更新|刪除|修改|編輯|取消)/.test(a.label || '');
 // 同一種資料從同一個狀態到同一個狀態，哪幾條功能的按鈕在做（只算功能自己那種資料的轉換）
@@ -147,10 +147,10 @@ const dataSay = d => `〈${d.name}〉${dataWhat(d)}`;
 // 單純的按鈕（沒有 turns、makes、opens）按了會怎樣：儲存、刪除、修改、文件、匯入、新增照動詞說；都不是的說不出來，出頁時提醒補 turns、makes 或 opens（2026-10-24 使用者退只寫「按「刪除」」的列）
 const PLAIN_ACT = [[/^(儲存|存檔|確定)$|^確認(編輯|修改|新增|儲存)?$/, d => `存這筆${d}`], [/刪除|刪掉|移除/, d => `刪掉這筆${d}`], [/^(修改|編輯)$|^更新/, d => `改這筆${d}`], [DOC_VERB, () => '產生文件'], [/^匯入/, d => `匯入一批${d}`], [/^(套用|帶入)/, d => `把算出來的填進這筆${d}`], [/^(新增|建立|開立|開單|新建)/, d => `新增一筆${d}`]];
 const plainActSay = (p, a) => { const dn = (dataById(p.data) || {}).name || ''; const hit = PLAIN_ACT.find(([re]) => re.test(a.label)); return hit ? hit[1](dn) : null; };
-const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {}).name || a.opens}〉` : '', plain = !((a.turns || []).length || (a.makes || []).length);
+const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {}).name || a.opens}〉` : '', plain = !((a.turns || []).length || (a.makes || []).length || (a.changes || []).length);
   return `在〈${p.name}〉按「${a.label}」：${op || (plain ? (plainActSay(p, a) || '按了會怎樣沒寫（turns、makes、opens）') : '')}`; };   // 一句寫完整：在哪一頁按哪顆、按了會怎樣（2026-10-24 使用者）
-{ const unknown = J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.label && !a.opens && !((a.turns || []).length || (a.makes || []).length) && !plainActSay(p, a)).map(a => `〈${p.name}〉「${a.label}」`));
-  if (unknown.length) LATE_NOTES.push(`提醒：${unknown.length} 顆按鈕沒寫按了會怎樣（${unknown.slice(0, 6).join('、')}${unknown.length > 6 ? `…等 ${unknown.length} 顆` : ''}）：轉狀態寫 turns、產生資料寫 makes、開對話框寫 opens；儲存、刪除、修改、匯出、匯入、新增這幾個字產生器自己看得懂`); }
+{ const unknown = J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.label && !a.opens && !((a.turns || []).length || (a.makes || []).length || (a.changes || []).length) && !plainActSay(p, a)).map(a => `〈${p.name}〉「${a.label}」`));
+  if (unknown.length) LATE_NOTES.push(`提醒：${unknown.length} 顆按鈕沒寫按了會怎樣（${unknown.slice(0, 6).join('、')}${unknown.length > 6 ? `…等 ${unknown.length} 顆` : ''}）：轉狀態寫 turns、產生資料寫 makes、改到或刪掉別種資料寫 changes、開對話框寫 opens；儲存、刪除、修改、匯出、匯入、新增這幾個字產生器自己看得懂`); }
 
 // 給人讀的「這條功能的資料」：功能那句話「誰｜資料：動作」的名詞，和這個動作寫進去的資料（2026-10-24 使用者問審核為何列門片、品項，報價單為何列客戶）。
 // 跟 scopeOf 分開：scopeOf 是重驗的範圍，故意寬（轉了訂單，訂單底下的東西改了也要重驗）。這裡只列：
@@ -160,7 +160,8 @@ const relSay = (a, b) => (((b.refs || []).find(r => r.to === a.id && r.text)) ||
 const featureUses = st => { const main = featureData(st), m = new Map(), add = (d, why) => { if (!d) return; if (!m.has(d)) m.set(d, []); if (why && !m.get(d).includes(why)) m.get(d).push(why); };
   add(main, null); const acts = ownActs(st);
   acts.forEach(({ p, a }) => { (a.turns || []).forEach(t => { const d = dataById(t.data || p.data); if (d && d !== main) add(d, `按「${a.label}」跟著轉：${t.from ? stateName(d.id, t.from) : '（新的）'}→${stateName(d.id, t.to)}`); });
-    (a.makes || []).forEach(x => add(dataById(x), `按「${a.label}」時記一筆`)); });
+    (a.makes || []).forEach(x => add(dataById(x), `按「${a.label}」時記一筆`));
+    (a.changes || []).forEach(c => { const d = dataById(c.data); if (d && d !== main) add(d, `按「${a.label}」時${c.text}`); }); });
   if (/新增|修改/.test(st.name || '')) { const madeElse = new Set(J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.feature !== st.id).flatMap(a => a.makes || [])));
     J.data.filter(d => parentOf(d) === main && !madeElse.has(d.id)).forEach(d => add(d, relSay(main, d))); }
   if (isLook(st)) featurePages(st).filter(p => p.kind !== 'widget').forEach(p => { const d = dataById(p.data); if (d && !m.has(d)) add(d, relSay(main, d) || `在〈${p.name}〉看`); });

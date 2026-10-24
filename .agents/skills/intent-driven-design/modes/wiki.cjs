@@ -143,7 +143,7 @@ if (OPT.wiki) {
       pgs.forEach(p => { const acts = actsOf(p).filter(a => V.owns(a, p, st) && V.press(a, p)); if (!acts.length) return;
         put(`- 去哪裡：${whereIs(p)}`);
         acts.forEach(a => { const froms = onlyFrom(a, p);
-          put(`- 按「${a.label}」${a.id ? `〔${a.id}〕` : ''}${froms.length ? `：只有${froms.join('、')}的時候按得了` : ''}${a.turns ? `；按了：${turnLine(a, p)}` : ''}${a.makes ? `；會產生：${a.makes.map(id => (dataById(id) || {}).name || id).join('、')}` : ''}${a.opens ? `；打開〈${(pageById(a.opens) || {}).name || a.opens}〉` : ''}`); }); });
+          put(`- 按「${a.label}」${a.id ? `〔${a.id}〕` : ''}${froms.length ? `：只有${froms.join('、')}的時候按得了` : ''}${a.turns ? `；按了：${turnLine(a, p)}` : ''}${a.makes ? `；會產生：${a.makes.map(id => (dataById(id) || {}).name || id).join('、')}` : ''}${a.changes ? `；會改到：${a.changes.map(c => `${(dataById(c.data) || {}).name || c.data}${c.text}`).join('、')}` : ''}${a.opens ? `；打開〈${(pageById(a.opens) || {}).name || a.opens}〉` : ''}`); }); });
       // 修改：增刪改的功能，對話框或詳細頁是從列表點一筆進去改的
       if (st.id === `feature_${d.id}` && /修改/.test(st.name || '')) { const ed = pgs.find(p => p.kind === 'widget' || p.kind === 'detail'), lst = pgs.find(p => p.kind === 'list'); if (ed && lst) put(`- 修改：在〈${lst.name}〉點那一筆，打開〈${ed.name}〉改，改完按「儲存」`); }
       const rs = V.rules.filter(p => p.feature === st.id); if (rs.length) put('- 要注意的規定：' + rs.map(p => `〔${p.id}〕${p.text}`).join('；'));
@@ -159,7 +159,7 @@ if (OPT.wiki) {
       const sc = [...new Set(J.pages.filter(p => p.data === d.id && p.scope && p.scope[R.id]).map(p => p.scope[R.id]))]; put(`你看得到哪幾筆：${sc.length ? sc.join('；') : '全部'}`);
       const fs_ = [d, ...kids].flatMap(x => (x.fields || []).map(cell).filter(f => f.text && V.fieldOk(x, f)).map(f => `${x === d ? '' : x.name + '的'}${f.text}${f.calc ? `（系統算：${f.calc}）` : ''}`));
       if (fs_.length) put(`欄位：${fs_.join('、')}`);
-      const can = [...new Set(J.pages.filter(p => p.data === d.id && V.pages.includes(p)).flatMap(p => actsOf(p).filter(a => a.turns || a.makes || a.api).map(a => `「${a.label}」${roleNames(V.actRoles(a, p))}`)))]; if (can.length) put(`誰能按什麼：${can.join('；')}`);
+      const can = [...new Set(J.pages.filter(p => p.data === d.id && V.pages.includes(p)).flatMap(p => actsOf(p).filter(a => a.turns || a.makes || a.changes || a.api).map(a => `「${a.label}」${roleNames(V.actRoles(a, p))}`)))]; if (can.length) put(`誰能按什麼：${can.join('；')}`);
       put(`誰能用：${roleNames(dataRoles(d))}`, ''); });
     if (V.glos.length) { put('### 詞彙', ''); V.glos.forEach(g => put(`- 〔詞彙：${g.w}〕${g.w}：${g.term.means || g.means.join('；')}${g.aliases.length ? `（同一件事，不要說成：${g.aliases.join('、')}）` : ''}`)); put(''); }
 

@@ -57,7 +57,7 @@ const shortCode = f => [CODE.backApps, CODE.back, CODE.front].reduce((x, r) => x
 const scopeOf = (R, st) => { const pages = {}, datas = {}; (R.pages || []).forEach(p => { pages[p.id] = p; }); (R.data || []).forEach(d => { datas[d.id] = d; });
   const ps = (st.pages || []).map(id => pages[id]).filter(Boolean), own = a => typeof a === 'object' && (!a.feature || a.feature === st.id);
   const base = new Set(st.data ? [st.data] : []);
-  ps.forEach(p => { if (p.data) base.add(p.data); (p.actions || []).filter(own).forEach(a => { (a.turns || []).forEach(t => { if (t.data) base.add(t.data); }); (a.makes || []).forEach(x => base.add(x)); }); });
+  ps.forEach(p => { if (p.data) base.add(p.data); (p.actions || []).filter(own).forEach(a => { (a.turns || []).forEach(t => { if (t.data) base.add(t.data); }); (a.makes || []).forEach(x => base.add(x)); (a.changes || []).forEach(c => { if (c && c.data) base.add(c.data); }); }); });
   (R.principles || []).forEach(p => { if (p.feature === st.id && p.data) base.add(p.data); });
   [...base].forEach(id => ((datas[id] || {}).refs || []).forEach(r => { if (r.part) base.add(r.to); }));
   (R.data || []).forEach(d => { if ((d.refs || []).some(r => r.part && base.has(r.to))) base.add(d.id); });

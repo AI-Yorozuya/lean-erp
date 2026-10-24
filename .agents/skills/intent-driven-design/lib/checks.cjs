@@ -16,11 +16,11 @@ for (const d of J.data || []) {
 // 作業規範（about: sop，2026-10-24 ns-erp 重整）：手冊上人照著做、系統不擋也不算的（月結順序、主管月底稽核什麼、誰負責哪一段、要去哪看）。寫不出同名測試，不算業務邏輯
 const ruleKind = p => p.about === 'roles' ? '權限' : p.about === 'sop' ? '作業規範' : (p.mark === 'eng' || p.eng) ? '工程做法' : '業務邏輯';
 // ── 資料輕重照動作算，不先猜 ──
-// 動作＝頁上帶 turns（改狀態）或 makes（產生別的資料）的按鈕。
+// 動作＝頁上帶 turns（改狀態）、makes（產生別的資料）或 changes（改到、刪掉別種資料）的按鈕。
 // 主要資料：有動作改它的狀態（不算建立、不算原地改、不算轉進轉出停用的狀態 off），或建立它的動作同時改到別的資料。
 // 過程中產生的：某個動作 makes 它。被選來用的：其餘的，只有維護。從屬的（refs 有 part）跟著母資料。
 const DCLASS_NAME = { main: '主要資料', made: '過程中產生的', pick: '被選來用的', part: '從屬' };
-const bizActs = () => { const r = []; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a === 'object' && ((a.turns || []).length || (a.makes || []).length)) r.push({ a, p }); })); return r; };
+const bizActs = () => { const r = []; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a === 'object' && ((a.turns || []).length || (a.makes || []).length || (a.changes || []).length)) r.push({ a, p }); })); return r; };
 // 帳戶型的明細記在誰底下：{ 明細 id: 帳戶 id }（交易明細 → 沖銷餘額）；切功能時拿來判掛錯資料
 const ACCT_OF = {};
 const DCLASS = (() => { const main = new Set(), made = new Set();
@@ -122,9 +122,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   const ABOUT = ['roles', 'sop'];
   const noEx = (x, n) => { if (x.example !== undefined) dup.push(`${n} 的 example 不再使用：例子就是驗它的那一步，寫在案例的 steps（do、see、verifies）`); };
   // 按鈕的狀態轉換是推論：有 turns 的按鈕要有 id、feature（哪個功能的）、mark、例子；AI 推的要寫 tag
-  (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !((a.turns || []).length || (a.makes || []).length)) return;
+  (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !((a.turns || []).length || (a.makes || []).length || (a.changes || []).length)) return;
     (a.makes || []).forEach(x => { if (!(J.data || []).some(d => d.id === x)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」的 makes 寫 ${x}，沒有這種資料`); });
-    if (!a.id) dup.push(`頁 ${p.id} 的按鈕「${a.label}」會改狀態或產生資料，要有 id（例 act_quote_send）`);
+    (a.changes || []).forEach(c => { if (!c || typeof c !== 'object' || !(J.data || []).some(d => d.id === c.data) || !String(c.text || '').trim()) dup.push(`頁 ${p.id} 的按鈕「${a.label}」的 changes 每一筆要寫 { data, text }：改到哪種資料、改了什麼（例 { data: 'quotation', text: '重帶發票抬頭、統編' }）`); });
+    if (!a.id) dup.push(`頁 ${p.id} 的按鈕「${a.label}」會改狀態、產生或改到別種資料，要有 id（例 act_quote_send）`);
     if (!a.feature || !(J.features || []).some(st => st.id === a.feature)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」要寫 feature（屬於哪個功能）`);
     if (noWhy(a)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`);
     noEx(a, `頁 ${p.id} 的按鈕「${a.label}」`); }));
@@ -260,7 +261,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   { const ids = new Set([...(J.features || []).map(x => x.id), ...(J.principles || []).map(x => x.id), ...(J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id).map(a => a.id)),
       // 欄位也可以是驗的對象（例：運費的算法寫在欄位上），寫 資料.欄位
       ...(J.data || []).flatMap(d => (d.fields || []).filter(f => f && typeof f === 'object' && f.id).map(f => `${d.id}.${f.id}`))]), seenC = new Set();
-    const actIds = new Set((J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id && ((a.turns || []).length || (a.makes || []).length)).map(a => a.id)));
+    const actIds = new Set((J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id && ((a.turns || []).length || (a.makes || []).length || (a.changes || []).length)).map(a => a.id)));
     const covered = new Set();
     (J.cases || []).forEach((c, i) => { const n = c.id || `第 ${i + 1} 則`;
       if (!c.id) dup.push(`cases 第 ${i + 1} 則沒有 id`); else if (seenC.has(c.id)) dup.push(`案例 ${c.id} 重複`); else seenC.add(c.id);
