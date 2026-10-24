@@ -184,3 +184,9 @@ const viewKindsOf = st => { const n = String(st.name || '').trim(); return n ===
   if (miss.length) LATE_NOTES.push(`提醒：${miss.length} 個列表頁沒有「查詢」功能用到它（${miss.slice(0, 6).map(p => `〈${p.name}〉`).join('、')}${miss.length > 6 ? `…等 ${miss.length} 頁` : ''}）：一種資料一條查詢（搜尋、篩選、看得到哪幾筆），列表頁掛上去，看得到哪幾筆的權限規則掛在它`);
   const noLook = ST.filter(st => { const ps = String(st.name || '').split('、').map(x => x.trim()); return ps.length > 1 && ps.every(x => CRUD_VERB.has(x)) && !ps.includes('查看'); });
   if (noLook.length) LATE_NOTES.push(`提醒：${noLook.length} 條增刪改的名字沒有「查看」（${noLook.slice(0, 6).map(fnName_).join('、')}${noLook.length > 6 ? '…' : ''}）：照新增、查看、修改、刪除寫，查看是打開單獨一筆`); }
+
+// 規則的短名（name）：功能對話框業務邏輯、工程做法、權限規則的第一欄。名詞片語、八個字左右，同一種資料裡不重複（2026-10-24 使用者）
+{ const P = J.principles || [], noName = P.filter(p => !String(p.name || '').trim()), seenN = {}, dupN = [];
+  P.filter(p => p.name).forEach(p => { const k = `${p.data || ''}|${p.name}`; if (seenN[k]) dupN.push(`〈${(dataById(p.data) || {}).name || '整套系統'}〉「${p.name}」（${seenN[k]}、${p.id}）`); else seenN[k] = p.id; });
+  if (noName.length) LATE_NOTES.push(`提醒：${noName.length} 條規則沒有短名（${noName.slice(0, 5).map(p => p.id).join('、')}${noName.length > 5 ? '…' : ''}）：principles 寫 name，名詞片語、八個字左右，功能對話框第一欄就是它`);
+  if (dupN.length) LATE_NOTES.push(`提醒：同一種資料裡短名重複：${dupN.slice(0, 5).join('；')}`); }
