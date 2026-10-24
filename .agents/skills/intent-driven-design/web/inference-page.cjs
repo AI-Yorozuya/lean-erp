@@ -131,7 +131,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   //   動作的權限是對資料做的事，不屬於哪一頁：按鈕擺在列表上只是畫面的位置，不寫成〈報價單列表〉的刪除；在哪裡按看動作頁籤（2026-10-24 使用者）。同一個動作在兩頁、能按的人一樣，併一列
   const keyOf = rs => [...rs].sort().join(',');
   const acts2 = []; ownA.map((x, i) => ({ ...x, i })).sort((x, y) => (crudRank(x.a) - crudRank(y.a)) || (fpages.indexOf(x.p) - fpages.indexOf(y.p)) || (x.i - y.i)).forEach(({ p, a }) => { const rs = a.roles || pgRoles(p); if (!acts2.some(y => y.label === `「${a.label}」` && keyOf(y.rs) === keyOf(rs))) acts2.push({ p, label: `「${a.label}」`, rs, scope: {} }); });
-  const mx = [...fpages.flatMap(p => { const d = dataById(p.data); return [...(p.kind !== 'widget' ? [{ p, label: `查看〈${p.name}〉`, rs: pgRoles(p), scope: p.scope || {} }] : []),
+  const mx = [...fpages.flatMap(p => { const d = dataById(p.data); return [...(p.kind !== 'widget' ? [{ p, label: viewLabel(p, fpages.filter(q => q.kind !== 'widget')), rs: pgRoles(p), scope: p.scope || {} }] : []),
     ...(p.kind !== 'widget' && d && fpages.find(q => q.data === d.id && q.kind !== 'widget') === p ? (d.fields || []).map(cell).filter(f => f.roles).map(f => ({ p, label: `看${d.name}的〈${f.text}〉`, rs: f.roles, scope: {} })) : [])]; }), ...acts2];
   const tick = r => mx.map(x => has(x.rs, r) ? 1 : 0).join(''), allCol = J.roles.find(r => r.everyone && mx.some(x => x.rs.includes(r.id)));
   // 管理員沒按鈕可按不列；全體人員打了勾，打勾一樣的角色不另列（他們都包含在全體人員裡）

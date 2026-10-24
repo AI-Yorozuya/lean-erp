@@ -166,3 +166,7 @@ const featureUsesData = st => { const u = featureUses(st), main = featureData(st
 const crudRank = a => { const l = String(a.label || '');
   if (/^(新增|建立|開立|開單|新建)|(建立|新增)$/.test(l)) return 0; if (/^(儲存|存檔|確定|確認|修改|編輯|更新)/.test(l)) return 1; if (/刪除|刪掉|移除/.test(l)) return 2;
   return (a.turns || []).some(t => !t.from) ? 0 : 3; };
+
+// 權限表「能做什麼」的看：照頁型寫查看列表、查看詳細、查看報表，不寫頁名（2026-10-24 使用者：查看列表跟查看詳細不同）；同一種資料有兩個同頁型的頁才帶頁名分開
+const VIEW_OF = { list: '查看列表', detail: '查看詳細', report: '查看報表' };
+const viewLabel = (p, sibs) => { const base = VIEW_OF[p.kind] || '查看'; return sibs.filter(q => q !== p && q.data === p.data && q.kind === p.kind).length ? `${base}〈${p.name}〉` : base; };
