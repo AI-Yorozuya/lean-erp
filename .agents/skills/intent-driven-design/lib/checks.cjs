@@ -171,9 +171,9 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
         // 往回轉的（退回、重新生產）自己取詞；狀態是「生產中」，按鈕叫「生產」；「完成審核」轉到「已審核」也算同一個詞
         if (sts.findIndex(o => o.id === t.to) < sts.findIndex(o => o.id === t.from)) return;
         const o = sts.find(o => o.id === t.to); if (!o) return; const v = verb(o.text); if (!String(a.label).startsWith(v) && !String(a.label).startsWith('完成' + v)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」轉到「${o.text}」：按鈕名用那個狀態的詞，「${v}」開頭`); }); })); }
-  // 系統總覽：每種資料歸得到；被選來用的要有功能維護它；主要資料要有 life（一句白話：從開始到結束經過什麼）
+  // 系統總覽：每種資料歸得到；被選來用的要有功能維護它；有狀態的主要資料要有 life（一句白話：從開始到結束經過哪些狀態）
   (J.data || []).forEach(d => { const k = DCLASS[d.id], pgs = (J.pages || []).filter(p => p.data === d.id).map(p => p.id), used = (J.features || []).some(st => (st.pages || []).some(id => pgs.includes(id)));
-    if (k === 'main' && !String(d.life || '').trim()) dup.push(`資料 ${d.id} 是主要資料，要寫 life：一句白話講它從開始到結束經過哪些動作`);
+    if (k === 'main' && statesOf(d).length && !String(d.life || '').trim()) dup.push(`資料 ${d.id} 是有狀態的主要資料，要寫 life：一句白話講它從開始到結束經過哪些狀態`);
     if (k === 'pick' && !used) dup.push(`資料 ${d.id} 歸不到：沒有動作改它、沒有動作產生它，也沒有功能維護它`); });
   // 每個狀態都要有東西轉到它：按鈕的 turns、系統步驟 auto，或在那個選項寫 by（一句：怎麼來的，例「跟著底下的訂單算」）
   (J.data || []).forEach(d => (d.states || []).forEach(o => { const hit = (J.pages || []).some(p => (p.actions || []).some(a => typeof a === 'object' && (a.turns || []).some(t => (t.data || p.data) === d.id && t.to === o.id))) || (d.auto || []).some(a => a.to === o.id);
@@ -205,12 +205,9 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   (J.numbers || []).forEach(x => { if (x.ask && !whoOk(x.ask)) dup.push(`numbers 的 ${x.id} 的 ask 寫 ${x.ask}，不是角色 id 或 pm`); });
   // 頁做到哪由產生器從程式算（2026-10-15 使用者定），不手標
   [...(J.pages || []), ...(J.data || [])].forEach(x => { if (x.built !== undefined) dup.push(`${x.id} 的 built 不再使用：頁做到哪（尚無頁面、只有頁面、接好後端）由產生器從程式算，把它拿掉`); });
-  // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段
-  (J.data || []).forEach(d => { if (!d.life) return; const miss = (d.states || []).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
-  // 帳戶型的 life 只講什麼時候建、什麼時候結束（2026-10-25 使用者：餘額怎麼加減不是生命週期）。同一段裡講到加總那一欄、又講加或減，就是在講餘額怎麼算
-  (J.data || []).forEach(d => { if (!d.life || !Object.values(ACCT_OF).includes(d.id)) return; const sums = (d.fields || []).filter(f => f && typeof f === 'object' && f.type === '金額' && f.calc && /加總|合計|總和/.test(f.calc)).map(f => f.text).filter(Boolean);
-    const hit = sums.filter(n => d.life.split(/[；。]/).some(s => s.includes(n) && /[加減扣]/.test(s.split(n).join(''))));
-    if (hit.length) dup.push(`資料 ${d.id} 是帳戶型，life 講了〈${hit.join('、')}〉怎麼加減：那是業務邏輯（加總寫在那一欄的 calc，每個動作怎麼加減寫在那條功能的規則），life 只講它什麼時候建、什麼時候結束`); });
+  // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段。沒有狀態就沒有生命週期（2026-10-25 使用者）：帳戶型的餘額怎麼加減是業務邏輯，跟著誰建、什麼時候刪不掉寫在欄位的 calc 和刪除的規則
+  (J.data || []).forEach(d => { if (d.life && !statesOf(d).length) dup.push(`資料 ${d.id} 沒有狀態，就沒有生命週期：life 拿掉（餘額怎麼加減寫成業務邏輯，跟著誰建寫在欄位的 calc，什麼時候刪不掉寫在刪除的規則）`); });
+  (J.data || []).forEach(d => { if (!d.life) return; const miss = statesOf(d).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
   // 意圖.md（舊專案是功能清單.md）：「先不做」「沒討論好的」都不對 json，只數進地圖（OUT_N、UNSETTLED）
   { const dir = path.dirname(src), cands = ['意圖.md', '功能清單.md', '意圖清單.md'].map(x => path.join(dir, x)), f = cands.find(x => fs.existsSync(x)), nm = f ? path.basename(f, '.md') : '';
     if (!f && (SYS.intents || []).length) LATE_NOTES.push(`提醒：系統架構寫了 ${(SYS.intents || []).length} 件意圖，intents/ 裡沒有 意圖.md：意圖的正本是 意圖.md，照 設計.md 第 1 步建一份（從 system.intents 抄）`);
