@@ -45,7 +45,7 @@ const CHG = (() => { const m = new Map(), add = (s, cs, pgs) => { if (!m.has(s))
 const SCR_WHY = (() => { const m = new Map(); SCREENS.forEach(x => x.why.forEach(w => { if (!m.has(w)) m.set(w, []); m.get(w).push(x.p); })); return [...m.entries()].map(([why, pgs]) => ({ why, pgs })).sort((a, b) => (a.why.startsWith('共用') ? 1 : 0) - (b.why.startsWith('共用') ? 1 : 0)); })();
 const ulOf = items => items.length ? `<ul class="vul">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="none">—</span>';
 const chgCases = cs => ulOf(cs.map(c => { const st = byId(J.features, c.feature); return `<a class="ovlk" href="#/ver/${esc(c.feature)}/check">${esc(c.title)}</a><span class="crev">${tOf(c)}</span>`; }));
-const chgPgs = pgs => ulOf(pgs.map(p => `<a class="ovlk" href="#/ver/${esc(p.id)}">${esc(p.name)}</a>`));
+const chgPgs = pgs => ulOf(pgs.map(p => esc(p.name)));
 // 一張表的卡（待決定、AI 推論的、下一版）：不用頁籤、不用分段列（2026-10-23 使用者：「tab 不適合，項目太多」「用欄位把同樣模組收一起」）。
 //   分了模組，最前面一欄是模組、表上一個「模組」下拉；o.gh 給的分組（例：AI 推論的照功能收）是第二欄。照 groups 的順序排，每一列都寫
 const tabCard = o => { const mc = MODS.length > 0, all = o.groups.flatMap(g => g.xs.map(x => ({ x, m: g.m }))); let n = 0;
@@ -85,4 +85,4 @@ const verCard = !LIVE ? firstCard : tabCard({ id: 'ver', h3: `下一版 ${NEXT_V
   empty: '上線之後還沒改過' });
 // 功能上的改動、畫面上的改動：上線前要重走、重看的，有才出現
 const chgCard = CHG.length ? `<article class="card ovbox"><h3>功能上的改動</h3><div class="ovbody"><div class="vtw"><table class="dtbl vchg"><colgroup><col class="c-vwhat"><col><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div></div></article>` : '';
-const scrCard = SCR_WHY.length ? `<article class="card ovbox"><h3>畫面上的改動</h3><div class="ovbody"><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vsc"></colgroup><thead><tr><th>改了什麼</th><th>要重看的頁面</th></tr></thead><tbody>${SCR_WHY.map(x => `<tr><td>${esc(x.why)}</td><td>${ulOf(x.pgs.map(p => `<a class="ovlk" href="#/ver/${esc(p.id)}">${esc(p.name)}</a>${openLink(p, '打開') ? `　${openLink(p, '打開')}` : ''}`))}</td></tr>`).join('')}</tbody></table></div></div></article>` : '';
+const scrCard = SCR_WHY.length ? `<article class="card ovbox"><h3>畫面上的改動</h3><div class="ovbody"><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vsc"></colgroup><thead><tr><th>改了什麼</th><th>要重看的頁面</th></tr></thead><tbody>${SCR_WHY.map(x => `<tr><td>${esc(x.why)}</td><td>${ulOf(x.pgs.map(p => `${esc(p.name)}${openLink(p, '打開') ? `　${openLink(p, '打開')}` : ''}`))}</td></tr>`).join('')}</tbody></table></div></div></article>` : '';

@@ -52,8 +52,7 @@
       svg.querySelectorAll('.bx').forEach(x=>{if(nb.has(x.dataset.id))x.classList.add('on'); if(x.dataset.id===id)x.classList.add('sel');});
     }
     svg.addEventListener('click',e=>{if(moved)return; const b=e.target.closest('.bx'); focus(b?b.dataset.id:null);});
-    // 點的東西不換頁（2026-10-25 使用者）：雙擊一塊開它的模組卡；說明欄點圖上沒有的資料開它的對話框
-    if(wrap.dataset.mp==='all') svg.addEventListener('dblclick',e=>{const b=e.target.closest('.bx'); if(b&&window.ovOpen) window.ovOpen(b.dataset.id);});
+    // 點的東西不換頁（2026-10-25 使用者）：說明欄點圖上沒有的資料開它的欄位
     panel.addEventListener('click',e=>{const a=e.target.closest('[data-go]'); if(!a)return; const id=a.dataset.go; if(svg.querySelector('.bx[data-id="'+id+'"]')) focus(id); else if(window.ovOpen) window.ovOpen(id);});
     relInits.push(()=>{ if(!wrap.classList.contains('dim') && !vb) requestAnimationFrame(fit); });
   });
@@ -131,7 +130,7 @@
     document.getElementById('dlgx2').onclick=closeDlg2; dlg2.addEventListener('click',e=>{ if(e.target===dlg2) closeDlg2(); });
     dlgc2.addEventListener('click',e=>{ if(e.target.closest('button[data-copy]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); } });
     document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(!dlg2.hidden) closeDlg2(); else if(!dlg.hidden) closeDlg(); });
-    // 點的東西都在原地開對話框，不換頁（2026-10-25 使用者）：連到一項的（#/data/x、#/page/x、#/infer/x、#/mod/x/check…）開那一項；
+    // 點的東西都在原地開對話框，不換頁（2026-10-25 使用者）：連到功能、一項、資料（只看欄位）的開那一個；
     // 已經開著一層就在上面彈第二層；功能的對話框有頁籤，一律開在第一層。換頁只有側欄和頁上的頁籤
     window.ovOpen=function(code,tab){ code=String(code||'').replace(/^(feature|rule|page|d-row)-/,''); const t=document.getElementById('dlg-'+code); if(!t) return false; if(dlg.hidden||t.content.querySelector('.fcard')) openDlg(code,tab); else openDlg2(code); return true; };
     document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#/"]'); if(!a||a.closest('nav')||e.target.closest('[data-open]')) return;

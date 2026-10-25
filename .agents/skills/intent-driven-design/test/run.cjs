@@ -111,7 +111,7 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   if (!/按「刪除」：刪掉這筆報價單/.test(h)) fail('單純的刪除鈕要寫「刪掉這筆報價單」'); else ok();
   reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); J.pages.find(p => p.id === 'quote_detail').actions.push({ label: '蓋章', feature: 'feature_quote' }); }); const r3 = run(dir);
   if (!/提醒：1 顆按鈕沒寫按了會怎樣（〈報價單詳細〉「蓋章」/.test(r3.out)) fail(`動詞不認得的單純按鈕要提醒：${r3.out.split('\n').filter(l => l.includes('按鈕')).join(' / ').slice(0, 200)}`); else ok();
-  const dup = [...h.matchAll(/<tr[^>]*>\s*<td[^>]*><a class="lnk"[^>]*>([^<]+)<\/a><\/td><td class="c-stc">[\s\S]*?<\/td><td>([^<]*)<\/td>/g)].filter(m => m[2].trim() === m[1].trim()).map(m => m[1]);
+  const dup = [...h.matchAll(/<tr[^>]*>\s*<td[^>]*>(?:<a class="lnk"[^>]*>)?([^<]+)(?:<\/a>)?<\/td><td class="c-stc">[\s\S]*?<\/td><td>([^<]*)<\/td>/g)].filter(m => m[2].trim() === m[1].trim()).map(m => m[1]);
   if (dup.length) fail(`功能對話框的內容欄只重複了名字：${dup.slice(0, 5).join('、')}`); else ok();
   if (!/的狀態：按「成交」從已送出進來，之後不能改、不能刪/.test(h)) fail('詞彙表的狀態要寫按哪顆進來、之後鎖什麼'); else ok();
   if (!/要有這個功能：人 2026-10-21 確認的/.test(h) || /要有這個功能：人說「業務｜報價單：送出」/.test(h)) fail('業務邏輯第一列：人說的只是功能清單那一行就不抄標題，寫人哪天確認的'); else ok();
@@ -120,7 +120,7 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     const send = pane('feature_quote_send'), crud = pane('feature_quote');
     if (/#\/data\/quote_item/.test(send) || !/#\/data\/quote_item/.test(crud) || /#\/data\/(customer|product|employee)/.test(crud)) fail('資料頁籤：送出不列報價單品項；新增、修改、刪除列品項，不列選來用的客戶、商品、員工'); else ok();
     const tpl = ((h.match(/<template id="dlg-feature_quote"[\s\S]*?<\/template>/) || [''])[0]), pane2 = n => (tpl.split(`data-fpane="${n}"`)[1] || '').split('data-fpane=')[0];
-    if (/customer_picker/.test(pane2(1)) || !/quote_list/.test(pane2(1))) fail('頁面頁籤：列報價單的列表、詳細，不列選客戶對話框'); else ok();
+    if (/選客戶對話框/.test(pane2(1)) || !/報價單列表/.test(pane2(1))) fail('頁面頁籤：列報價單的列表、詳細，不列選客戶對話框'); else ok();
     if (!/<th>名稱<\/th>/.test(pane2(2)) || !/<td>在〈報價單列表〉按「新增報價單」：開〈報價單詳細〉<\/td>/.test(pane2(2))) fail('動作頁籤第一欄是動作，內容一句寫完整：在哪一頁按哪顆、按了會怎樣'); else ok();
     if (/<th>內容<\/th>/.test(pane2(1))) fail('頁面頁籤只有頁名和狀態，沒有內容欄'); else ok();
     { const cu = ((h.match(/<template id="dlg-feature_customer"[\s\S]*?<\/template>/) || [''])[0].split('data-fpane="2"')[1] || '').split('data-fpane=')[0], ord = [...cu.matchAll(/<td class="key">([^<]+)<\/td>/g)].map(m => m[1]).join('、');
@@ -233,6 +233,11 @@ const modChecks = dir => {
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), tpl = new Set([...h.matchAll(/<template id="dlg-([^"]+)"/g)].map(m => m[1]));
     const body = h.replace(/<aside>[\s\S]*?<\/aside>/, ''), bad = [...new Set([...body.matchAll(/<a ([^>]*href="#\/([^"]*)"[^>]*)>/g)].filter(m => !m[1].includes('data-mc=')).map(m => m[2]).filter(x => { const p = x.split('/'), k = ['all', 'wait', 'ask', 'ai', 'ok'].includes(p[1]) ? 2 : 1; return !tpl.has(String(p[k] || '').replace(/^(feature|rule|page|d-row)-/, '')); }))];
     if (bad.length || !/<link rel="icon" href="data:image\//.test(h)) fail(`點了會換頁的連結：${bad.slice(0, 5).join('、') || '沒有'}；分頁小圖：${/<link rel="icon"/.test(h) ? '有' : '沒有'}`); else ok(); }
+  // 一切在功能裡點開看（2026-10-25 使用者）：沒有頁面、模組的對話框；資料的對話框只有欄位；功能頁的資料欄不能點
+  { const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), tplOf = id => (h.match(new RegExp(`<template id="dlg-${id}"[\\s\\S]*?</template>`)) || [''])[0];
+    const qrow = (h.match(/<tr class="qi[^"]*"[^>]*data-code="feature_quote"[\s\S]*?<\/tr>/) || [''])[0], secs = [...tplOf('quote').matchAll(/<h3[^>]*>([^<]+)/g)].map(m => m[1]);
+    const bad = [/data-head="頁面：/.test(h) && '還有頁面的對話框', /data-head="模組：/.test(h) && '還有模組卡', secs.join() !== '欄位' && `資料對話框的段落是 ${secs.join('、')}`, /href="#\/data\//.test(qrow) && '功能頁的資料欄還能點'].filter(Boolean);
+    if (bad.length) fail(`一切在功能裡點開看：${bad.join('、')}`); else ok(); }
   // 切功能的檢查（2026-10-23 使用者定：一個角色、一次做完、一個結果）：沒弄壞一條都不出；每一種故意弄壞一次，一定要提醒
   { const CUTS = /^提醒：(不是同一個角色|一條功能塞了|一條一個動詞|同名的功能|這幾條多半是|同一個轉換|功能沒掛在|建立就是新增|狀態用下拉|背景機制|「查看」帶了|不存資料的按鈕|試算有自己的算法)/m;
     reset(dir); const r0 = run(dir); if (r0.rc !== 0 || CUTS.test(r0.out)) fail(`沒弄壞的專案不該有切功能的提醒：${(r0.out.match(CUTS) || [''])[0]}`); else ok();

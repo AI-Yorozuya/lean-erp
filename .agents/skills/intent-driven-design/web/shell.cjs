@@ -52,7 +52,6 @@ ${permView}
 ${inferView}
 ${helpView}
 ${J.data.map(dataDialog).join('\n')}
-${J.pages.map(pageDialog).join('\n')}
 ${openDlgs()}
 
   </main>
