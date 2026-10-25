@@ -64,13 +64,13 @@
   (function(){ const wrap=document.querySelector('.mmw'), src=document.getElementById('mmdata'); if(!wrap||!src) return;
     const NS='http://www.w3.org/2000/svg', svg=wrap.querySelector('svg'), card=wrap.closest('.tcard'), inp=card&&card.querySelector('.tsearch'), empty=card&&card.querySelector('.lempty');
     const root=JSON.parse(src.textContent), all=[]; const walk=(n,d,col,p)=>{ n.d=d; n.col=n.col||col; n.p=p; n.i=all.length; all.push(n); (n.c||[]).forEach(c=>walk(c,d+1,n.col,n)); }; walk(root,0,'#495057',null);
-    const FS=[20,16,14,13], GAP=56, ROWS=[22,14,8,5], SUB=12, cx=document.createElement('canvas').getContext('2d');
+    const FS=[20,16,14,13], GAP=72, ROWS=[30,22,16,12], SUB=12, BTN=86, SIB=14, cx=document.createElement('canvas').getContext('2d');
     const font=(n,sub)=>`${sub?400:n.d<2?700:n.d===2?600:400} ${sub?SUB:FS[Math.min(n.d,3)]}px Inter, "Noto Sans TC", system-ui, sans-serif`;
     const tw=(t,f)=>{ cx.font=f; return cx.measureText(t).width; };
     const setOpen=k=>all.forEach(n=>{ n.open=n.d<k; });
     let vb=null, hits=new Set();
-    function layout(){ const size=n=>{ n.lw=tw(n.t,font(n)); n.kw=n.k?tw(n.k,font(n,1))+8:0; n.w=n.lw+n.kw; n.h=FS[Math.min(n.d,3)]+ROWS[Math.min(n.d,3)]; n.kids=n.open?(n.c||[]):[]; n.kids.forEach(size); const ch=n.kids.reduce((s,k)=>s+k.H,0); n.H=Math.max(n.h,ch); };
-      size(root); const place=(n,x,y)=>{ n.x=x; n.y=y+n.H/2; let cy=y+(n.H-n.kids.reduce((s,k)=>s+k.H,0))/2; n.kids.forEach(k=>{ place(k,x+n.w+GAP+(n.c&&n.c.length?8:0),cy); cy+=k.H; }); }; place(root,0,0); }
+    function layout(){ const size=n=>{ n.lw=tw(n.t,font(n)); n.kw=n.k?tw(n.k,font(n,1))+8:0; n.w=n.lw+n.kw; n.bw=n.id?BTN:0; n.h=FS[Math.min(n.d,3)]+ROWS[Math.min(n.d,3)]; n.kids=n.open?(n.c||[]):[]; n.kids.forEach(size); const ch=n.kids.reduce((s,k)=>s+k.H,0)+(n.kids.length>1?SIB*(n.kids.filter(k=>k.kids.length).length):0); n.H=Math.max(n.h,ch); };
+      size(root); const place=(n,x,y)=>{ n.x=x; n.y=y+n.H/2; const gap=k=>n.kids.length>1&&k.kids.length?SIB:0, tot=n.kids.reduce((s,k)=>s+k.H+gap(k),0); let cy=y+(n.H-tot)/2; const kx=x+n.w+GAP+(n.c&&n.c.length?8:0), mw=Math.max(0,...n.kids.filter(k=>k.id).map(k=>k.w)); n.kids.forEach(k=>{ cy+=gap(k)/2; place(k,kx,cy); k.bx=kx+mw+14; cy+=k.H+gap(k)/2; }); }; place(root,0,0); }   // 同一層的「複製問 AI」對齊成一欄
     const ly=n=>n.y+FS[Math.min(n.d,3)]*0.45;   // 底線的高度：字的下面
     function draw(){ while(svg.firstChild) svg.removeChild(svg.firstChild); const links=document.createElementNS(NS,'g'), nodes=document.createElementNS(NS,'g'); svg.append(links,nodes);
       const vis=[]; const v=n=>{ vis.push(n); n.kids.forEach(v); }; v(root);
@@ -81,16 +81,17 @@
         const t=document.createElementNS(NS,'text'); t.setAttribute('x',n.x); t.setAttribute('y',n.y+FS[Math.min(n.d,3)]*0.3); t.setAttribute('style',`font:${font(n)}`); t.textContent=n.t; g.appendChild(t);
         if(n.k){ const k=document.createElementNS(NS,'text'); k.setAttribute('x',n.x+n.lw+8); k.setAttribute('y',n.y+FS[Math.min(n.d,3)]*0.3); k.setAttribute('class','mmk'); k.setAttribute('style',`font:${font(n,1)}`); k.textContent=n.k; g.appendChild(k); }
         const u=document.createElementNS(NS,'line'); u.setAttribute('x1',n.x); u.setAttribute('x2',n.x+n.w); u.setAttribute('y1',ly(n)); u.setAttribute('y2',ly(n)); u.setAttribute('stroke',n.col); u.setAttribute('class','mmu'); g.appendChild(u);
+        if(n.id){ const bx=n.bx, by=n.y-FS[Math.min(n.d,3)]*0.62, b=document.createElementNS(NS,'g'); b.setAttribute('class','mmcopy'); b.dataset.fn=n.id; const r=document.createElementNS(NS,'rect'); r.setAttribute('x',bx); r.setAttribute('y',by); r.setAttribute('width',BTN-12); r.setAttribute('height',FS[Math.min(n.d,3)]+6); r.setAttribute('rx',4); const bt=document.createElementNS(NS,'text'); bt.setAttribute('x',bx+(BTN-12)/2); bt.setAttribute('y',n.y+FS[Math.min(n.d,3)]*0.3); bt.setAttribute('text-anchor','middle'); bt.setAttribute('class','mmb'); bt.textContent='複製問 AI'; b.append(r,bt); g.appendChild(b); }
         if(n.c&&n.c.length){ const c=document.createElementNS(NS,'circle'); c.setAttribute('cx',n.x+n.w+4); c.setAttribute('cy',ly(n)); c.setAttribute('r',4); c.setAttribute('stroke',n.col); c.setAttribute('fill',n.open?'var(--card)':n.col); g.appendChild(c); }
         nodes.appendChild(g); }); }
     const setVb=()=>svg.setAttribute('viewBox',vb.join(' '));
     function fit(){ const r=svg.getBoundingClientRect(); if(!r.width) return false; const vis=[]; const v=n=>{ vis.push(n); n.kids.forEach(v); }; v(root);
-      const x0=Math.min(...vis.map(n=>n.x))-24, x1=Math.max(...vis.map(n=>n.x+n.w+16))+24, y0=Math.min(...vis.map(n=>n.y-n.h))-16, y1=Math.max(...vis.map(n=>n.y+n.h))+16;
+      const x0=Math.min(...vis.map(n=>n.x))-24, x1=Math.max(...vis.map(n=>n.id?n.bx+BTN:n.x+n.w+16))+24, y0=Math.min(...vis.map(n=>n.y-n.h))-16, y1=Math.max(...vis.map(n=>n.y+n.h))+16;
       const s=Math.max((x1-x0)/r.width,(y1-y0)/r.height,0.5); vb=[x0-(r.width*s-(x1-x0))/2,y0-(r.height*s-(y1-y0))/2,r.width*s,r.height*s]; setVb(); return true; }
     function render(keep){ const before=keep?{x:keep.x,y:keep.y}:null; layout(); draw(); if(before&&vb){ vb[0]+=keep.x-before.x; vb[1]+=keep.y-before.y; setVb(); } else fit(); }
     setOpen(2); layout(); draw();
     new ResizeObserver(()=>{ if(svg.getBoundingClientRect().width&&!vb) fit(); }).observe(wrap);
-    svg.addEventListener('click',e=>{ if(moved) return; const g=e.target.closest('g.mmn'); if(!g) return; const n=all[+g.dataset.i];
+    svg.addEventListener('click',e=>{ if(moved) return; const cp=e.target.closest('g.mmcopy'); if(cp){ if(window.ovCopyFeature) window.ovCopyFeature(cp.dataset.fn); return; } const g=e.target.closest('g.mmn'); if(!g) return; const n=all[+g.dataset.i];
       if(n.id&&!(n.c&&n.c.length)){ if(window.ovOpen) window.ovOpen(n.id); return; } if(n.c&&n.c.length){ n.open=!n.open; render(n); } });
     const zoomAt=(k,px,py)=>{ const r=svg.getBoundingClientRect(), x=vb[0]+(px-r.left)/r.width*vb[2], y=vb[1]+(py-r.top)/r.height*vb[3]; vb=[x-(x-vb[0])*k,y-(y-vb[1])*k,vb[2]*k,vb[3]*k]; setVb(); };
     svg.addEventListener('wheel',e=>{ e.preventDefault(); if(!vb&&!fit()) return; zoomAt(e.deltaY>0?1.12:1/1.12,e.clientX,e.clientY); },{passive:false});
@@ -204,11 +205,14 @@
       const lines=[...p.querySelectorAll('tbody tr')].filter(tr=>!tr.hidden&&tr.dataset.say).map((tr,i)=>(i+1)+'. '+tr.dataset.say+(tr.dataset.code?'（'+tr.dataset.code+'）':''));
       copyText('關於'+(fc?fc.dataset.fn:'')+'的'+b.dataset.tab+(onlyOpen?'（AI 推論的）':'')+'：'+NL+lines.join(NL),'已複製這一頁'); });
     // 複製整個功能：每個頁籤的列加驗收案例，一次貼給 AI
-    document.addEventListener('click',e=>{ const b=e.target.closest('[data-copyfn]'); if(!b) return; e.stopPropagation(); const box=b.closest('.dlgbox'), fc=box&&box.querySelector('.fcard'); if(!fc) return;
-      const parts=[...fc.querySelectorAll('[data-fpane]')].map(p=>{ const i=p.dataset.fpane, tb=fc.querySelector('[data-copytab="'+i+'"]');
+    const fnCopyText=fc=>{ const parts=[...fc.querySelectorAll('[data-fpane]')].map(p=>{ const i=p.dataset.fpane, tb=fc.querySelector('[data-copytab="'+i+'"]');
         if(tb){ const lines=[...p.querySelectorAll('tbody tr')].filter(tr=>tr.dataset.say).map((tr,k)=>(k+1)+'. '+tr.dataset.say+(tr.dataset.code?'（'+tr.dataset.code+'）':'')); return lines.length?'【'+tb.dataset.tab+'】'+NL+lines.join(NL):''; }
         const cb=fc.querySelector('[data-fcopy="'+i+'"][data-copy]'); return cb?'【驗收案例】'+NL+cb.dataset.copy:''; }).filter(Boolean);
-      copyText('關於'+fc.dataset.fn+'的全部：'+NL+parts.join(NL+NL),'已複製整個功能'); });
+      return '關於'+fc.dataset.fn+'的全部：'+NL+parts.join(NL+NL); };
+    document.addEventListener('click',e=>{ const b=e.target.closest('[data-copyfn]'); if(!b) return; e.stopPropagation(); const box=b.closest('.dlgbox'), fc=box&&box.querySelector('.fcard'); if(!fc) return;
+      copyText(fnCopyText(fc),'已複製整個功能'); });
+    // 對話框外面也能複製整個功能（心智圖上功能右邊那顆）：從功能對話框的樣板拿同一份
+    window.ovCopyFeature=code=>{ const t=document.getElementById('dlg-'+code); if(!t) return; const tmp=document.createElement('div'); tmp.appendChild(t.content.cloneNode(true)); const fc=tmp.querySelector('.fcard'); if(fc) copyText(fnCopyText(fc),'已複製整個功能'); };
     // 路由：#/infer、#/infer/<程式名>（舊的 #/infer/<頁籤>/<程式名> 也認）
     window.inferRoute=function(a,b){ const ks=['all','wait','ask','ai','ok']; const code=ks.includes(a)?b:a;
       if(code&&document.getElementById('dlg-'+code)) openDlg(code); else if(!dlg.hidden) closeDlg(); };

@@ -278,10 +278,10 @@ const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), ds = f.ms.lengt
 const MM_COLORS = ['#2f6fdf', '#e8590c', '#2b8a3e', '#7048e8', '#c2255c', '#0b7285', '#d9480f', '#5c940d', '#1864ab', '#862e9c'];
 const treeHome = (st, ms) => { let d = featureData(st); const seen = new Set(); while (d && !ms.includes(d) && !seen.has(d.id)) { seen.add(d.id); d = parentOf(d); } return d && ms.includes(d) ? d : null; };
 const mmFn = st => ({ t: `${st.n}　${st.name || ''}${variantOf(st) ? `・${variantOf(st)}` : ''}`, k: roleName(st.role), id: st.id, ok: fnStageKey(st) === 'ok' ? 1 : 0, tip: `${fnStage(st)}｜${featureText(st)}` });
-const mmData = (d, sts, other) => ({ t: d.name, k: `${sts.length} 條`, o: other ? 1 : 0, tip: statesOf(d).length ? statesOf(d).map(o => o.text).join(' → ') : '', c: sts.map(mmFn) });
+const mmData = (d, sts, other) => ({ t: d.name, k: `${sts.length} 條功能`, o: other ? 1 : 0, tip: statesOf(d).length ? statesOf(d).map(o => o.text).join(' → ') : '', c: sts.map(mmFn) });
 const mindData = () => ({ t: (J.system || {}).name || '這套系統', c: BLKS.map((m, i) => { const f = modFacts(m), home = new Map(f.sts.map(st => [st, treeHome(st, f.ms)])), rest = f.sts.filter(st => !home.get(st));
-  return { t: m.name, k: `${f.sts.length} 條・已驗收 ${okOf(f.sts)}`, col: MM_COLORS[i % MM_COLORS.length], tip: f.purpose || '',
-    c: [...f.ms.map(d => mmData(d, f.sts.filter(st => home.get(st) === d), false)), ...(oth => oth.length ? [{ t: '其他資料', k: `${oth.length} 種`, o: 1, c: oth }] : [])(DATA_ORDER.filter(d => rest.some(st => featureData(st) === d)).map(d => mmData(d, rest.filter(st => featureData(st) === d), true)))] }; }) });
+  return { t: m.name, k: `${f.sts.length} 條功能・已驗收 ${okOf(f.sts)} 條`, col: MM_COLORS[i % MM_COLORS.length], tip: f.purpose || '',
+    c: [...f.ms.map(d => mmData(d, f.sts.filter(st => home.get(st) === d), false)), ...(oth => oth.length ? [{ t: '其他資料', k: `${oth.length} 種資料`, o: 1, c: oth }] : [])(DATA_ORDER.filter(d => rest.some(st => featureData(st) === d)).map(d => mmData(d, rest.filter(st => featureData(st) === d), true)))] }; }) });
 const mindMap = () => `<div class="mmw"><svg class="mmsvg" xmlns="http://www.w3.org/2000/svg"></svg><div class="mmbar"><button type="button" class="ib" data-mm="data">展開到資料</button><button type="button" class="ib" data-mm="all">全部展開</button></div><div class="mmzoom"><button type="button" data-mz="in" aria-label="放大">＋</button><button type="button" data-mz="out" aria-label="縮小">－</button><button type="button" data-mz="fit" aria-label="看全部">⤢</button></div></div>
 <script type="application/json" id="mmdata">${JSON.stringify(mindData()).replace(/</g, '\\u003c')}</script>`;
 const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>
