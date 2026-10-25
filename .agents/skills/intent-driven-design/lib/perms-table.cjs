@@ -9,5 +9,6 @@ const viewRolesOf = p => { const host = p.kind === 'widget' ? pageById((p.used_b
 DATA_ORDER.forEach(d => { const ps = PERM_PAGES.filter(p => p.data === d.id), acts = [];
   ps.filter(p => p.kind !== 'widget').forEach(p => permRows.push({ d, p, label: viewLabel(p, ps.filter(q => q.kind !== 'widget')), roles: viewRolesOf(p), scope: p.scope || {} }));
   ps.flatMap(p => actsOf(p).map((a, i) => ({ p, a, i }))).sort((x, y) => (crudRank(x.a) - crudRank(y.a)) || (ps.indexOf(x.p) - ps.indexOf(y.p)) || (x.i - y.i)).forEach(({ p, a }) => {
-    const roles = a.roles || viewRolesOf(p), k = [...roles].sort().join(','); if (acts.some(y => y.label === `「${a.label}」` && [...y.roles].sort().join(',') === k)) return;
-    const row = { d, p, label: `「${a.label}」`, roles }; acts.push(row); permRows.push(row); }); });
+    const roles = a.roles || viewRolesOf(p), k = [...roles].sort().join(','); if (acts.some(y => y.label === a.label && [...y.roles].sort().join(',') === k)) return;
+    // 能做什麼不加引號：查看列表跟按鈕名同一個寫法（2026-10-25 使用者問為何有的有引號）
+    const row = { d, p, label: a.label, act: true, roles }; acts.push(row); permRows.push(row); }); });

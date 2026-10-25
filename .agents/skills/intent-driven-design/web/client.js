@@ -72,6 +72,17 @@
     bw.addEventListener('scroll',()=>{hw.scrollLeft=bw.scrollLeft;}); tbh(w); };
   const tbh=w=>{ const h=w.querySelector('.thw'), b=w.querySelector('.tbw'); if(h&&b) w.style.setProperty('--tbh',(h.offsetHeight+b.firstElementChild.offsetHeight+2)+'px'); };
   window.ovSplit=splitHead;
+  // 列表卡（資料、詞彙、頁面、權限、模組）：搜尋加模組、資料下拉，跟功能頁一樣。模組、資料從列上的分組格讀（td.gc 的 data-gk：模組 id，或「模組|資料」）
+  document.querySelectorAll('.lcard').forEach(card=>{ const inp=card.querySelector('.lsearch'), empty=card.querySelector('.lempty'), sels={};
+    const filter=()=>{ const q=inp.value.trim().toLowerCase(); let n=0; card.querySelectorAll('.qtw tr').forEach(tr=>{ if(!tr.querySelector('td')||tr.classList.contains('emptyrow')) return;
+        const ks=[...tr.querySelectorAll('td.gc')].map(td=>td.dataset.gk||''), m=(ks[0]||'').split('|')[0], d=((ks.find(x=>x.includes('|'))||'').split('|')[1])||'';
+        const ok=(!q||(tr.textContent+' '+(tr.dataset.code||'')+' '+tr.id).toLowerCase().includes(q))&&(!sels.m||m===sels.m)&&(!sels.d||d===sels.d); tr.hidden=!ok; if(ok) n++; });
+      empty.hidden=!!n; };
+    inp.addEventListener('input',filter);
+    card.querySelectorAll('.sel').forEach(s=>{ const k=s.dataset.key, btn=s.querySelector('.selbtn'), menu=s.querySelector('.menu'), txt=s.querySelector('.seltxt'); sels[k]='';
+      btn.addEventListener('click',e=>{ e.stopPropagation(); const open=!menu.hidden; card.querySelectorAll('.sel .menu').forEach(x=>x.hidden=true); menu.hidden=open; });
+      menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{ e.stopPropagation(); sels[k]=a.dataset.v; menu.querySelectorAll('a').forEach(x=>x.classList.toggle('on',x===a)); txt.textContent=a.textContent; menu.hidden=true; filter(); })); });
+    document.addEventListener('click',()=>card.querySelectorAll('.sel .menu').forEach(x=>x.hidden=true)); });
   // 下拉篩選（決策頁、版本頁）：每個下拉的 data-key 對到列上的 data-*（m 模組、d 資料、f 功能、k 種類）；不合的列標 fo 藏起來
   document.querySelectorAll('.ftool').forEach(function(tool){ const pane=tool.closest('.dpane')||tool.closest('.ocard')||tool.parentElement, sels={}; const rows=function(){ return [...pane.querySelectorAll('tbody tr')].filter(function(tr){ return tr.querySelector('td'); }); };
     function filter(){ let n=0; rows().forEach(function(tr){ const ok=Object.keys(sels).every(function(k){ return !sels[k]||tr.dataset[k]===sels[k]; }); tr.classList.toggle('fo',!ok); if(ok&&!tr.hidden) n++; }); const e=pane.querySelector('.dempty'); if(e) e.hidden=!!n; const w=pane.querySelector('.ovscroll.split'); if(w) tbh(w); }

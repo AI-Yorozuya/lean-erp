@@ -273,7 +273,7 @@ const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), hs = (xs, k) =>
 // 模組卡（Bounded Context Canvas 的格，除了為什麼存在、分類，其餘從系統架構算）
 const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>
 <div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="list">模組</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
-${listCard('<th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>已驗收</th><th>人決定的</th><th>待決定</th><th>交接</th>', modRowsHtml(), 8).replace('<div class="card tbl">', '<div class="card tbl" data-pane="list">')}
+${lcard({ id: 'md', pane: 'list', ph: '模組、為什麼存在或資料', table: listTable('<th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>已驗收</th><th>人決定的</th><th>待決定</th><th>交接</th>', modRowsHtml(), 8) })}
 <div class="relbox" data-pane="rel" hidden>${modMap()}</div>
 </section>`;
 // 關係頁：只回答「新需求會動到哪種資料」。分了模組一塊一個頁籤；整體圖在模組頁

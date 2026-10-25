@@ -135,7 +135,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   // 能做什麼：先看（每一頁誰看得到、看得到哪幾筆，只給某些人看的欄位），再按（這條功能的動作照新增、修改、刪除排）。
   //   動作的權限是對資料做的事，不屬於哪一頁：按鈕擺在列表上只是畫面的位置，不寫成〈報價單列表〉的刪除；在哪裡按看動作頁籤（2026-10-24 使用者）。同一個動作在兩頁、能按的人一樣，併一列
   const keyOf = rs => [...rs].sort().join(',');
-  const acts2 = []; ownA.map((x, i) => ({ ...x, i })).sort((x, y) => (crudRank(x.a) - crudRank(y.a)) || (fpages.indexOf(x.p) - fpages.indexOf(y.p)) || (x.i - y.i)).forEach(({ p, a }) => { const rs = a.roles || pgRoles(p); if (!acts2.some(y => y.label === `「${a.label}」` && keyOf(y.rs) === keyOf(rs))) acts2.push({ p, label: `「${a.label}」`, rs, scope: {} }); });
+  const acts2 = []; ownA.map((x, i) => ({ ...x, i })).sort((x, y) => (crudRank(x.a) - crudRank(y.a)) || (fpages.indexOf(x.p) - fpages.indexOf(y.p)) || (x.i - y.i)).forEach(({ p, a }) => { const rs = a.roles || pgRoles(p); if (!acts2.some(y => y.label === a.label && keyOf(y.rs) === keyOf(rs))) acts2.push({ p, label: a.label, act: true, rs, scope: {} }); });
   const vk = viewKindsOf(st);
   const mx = [...fpages.filter(p => vk.includes(p.kind)).flatMap(p => { const d = dataById(p.data); return [...(p.kind !== 'widget' ? [{ p, label: viewLabel(p, fpages.filter(q => q.kind !== 'widget')), rs: pgRoles(p), scope: p.scope || {} }] : []),
     ...(p.kind !== 'widget' && d && fpages.find(q => q.data === d.id && q.kind !== 'widget') === p ? (d.fields || []).map(cell).filter(f => f.roles).map(f => ({ p, label: `看${d.name}的〈${f.text}〉`, rs: f.roles, scope: {} })) : [])]; }), ...acts2];
@@ -143,7 +143,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   // 管理員沒按鈕可按不列；全體人員打了勾，打勾一樣的角色不另列（他們都包含在全體人員裡）
   const cols = J.roles.filter(r => mx.some(x => has(x.rs, r)) && !(r.id === 'admin' && !ownA.some(({ p, a }) => (a.roles || pgRoles(p)).includes('admin'))) && !(allCol && r !== allCol && tick(r) === tick(allCol)));
   const mxRows = mx.map(x => { const who = cols.filter(r => has(x.rs, r)).map(r => `${r.name}${x.scope[r.id] ? `（${x.scope[r.id]}）` : ''}`);
-    return `<tr data-derived="1" data-say="${esc(`${x.label.startsWith('「') ? `按${x.label}` : x.label}：${who.join('、') || '沒有人'}`)}"><td class="key">${esc(x.label)}</td>${cols.map(r => `<td class="c">${has(x.rs, r) ? '✓' : ''}${x.scope[r.id] ? `<div class="scope">${esc(x.scope[r.id])}</div>` : ''}</td>`).join('')}<td class="fill"></td></tr>`; });
+    return `<tr data-derived="1" data-say="${esc(`${x.act ? `按「${x.label}」` : x.label}：${who.join('、') || '沒有人'}`)}"><td class="key">${esc(x.label)}</td>${cols.map(r => `<td class="c">${permMark(Object.keys(x.scope || {}).length ? x.p : null, r.id, has(x.rs, r))}</td>`).join('')}<td class="fill"></td></tr>`; });
   const rr = INF.filter(x => x.kind === '權限' && x.st === st).sort(byState).map(x => infRow(x, esc(x.text), true, nm(x)));
   const prf = foreign(['權限']), perm = [...mxRows, ...rr, ...prf];
   perm.html = `${mxRows.length ? `<table class="dtbl perm pmx"><thead><tr><th>名稱</th>${cols.map(r => `<th class="c">${esc(r.name)}</th>`).join('')}<th class="fill"></th></tr></thead><tbody>${mxRows.join('')}</tbody></table>` : ''}${rr.length ? specTbl(rr, true, NAME_H) : ''}${prf.length ? specTbl(prf, true, '掛在', false, NAME_H) : ''}`;
@@ -158,8 +158,6 @@ ${fnTabs(st, own, [['資料', datas], ['頁面', pages], ['動作', acts], ['權
 // 功能本身的狀態：只看功能自己的標記，AI 推論要有的（mark ai）是 AI 推論的，其餘人決定的；底下的業務邏輯、權限是不是 AI 推論的不算（2026-10-24 使用者：功能要獨立）
 const fnSelf = st => st.mark === 'ai' ? 'ask' : 'ok';
 // 沒有頁面欄：一半只是資料名加列表／詳細，在哪裡做看對話框的頁面頁籤（2026-10-25 使用者）
-// 編號、模組、資料、誰照內容算寬，不換行（中文一字約 14px，英數半個）
-const colW = xs => `${Math.ceil(Math.max(2, ...xs.map(x => [...String(x)].reduce((n, c) => n + (/[\x00-\x7f]/.test(c) ? 0.6 : 1), 0))) * 14 + 28)}px`;
 const fnRow = st => { const rs = INF.filter(r => r.st === st && r.ans), k = fnSelf(st), d = featureData(st);
   const m = modOf(d);
   return `<tr class="qi st-${k}" data-d="${esc(d.id)}" data-m="${esc((modOf(d) || {}).id || '')}" data-role="${esc(st.role || '')}" data-stage="${esc(fnStageKey(st))}" data-code="${esc(st.id)}" data-head="${esc(fnHead(st))}" data-q="${esc([st.n, st.name || '', featureText(st), st.id, ...rs.map(r => r.text + ' ' + r.code)].join(' ').toLowerCase())}">

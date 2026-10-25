@@ -126,7 +126,7 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     { const cu = ((h.match(/<template id="dlg-feature_customer"[\s\S]*?<\/template>/) || [''])[0].split('data-fpane="2"')[1] || '').split('data-fpane=')[0], ord = [...cu.matchAll(/<td class="key">([^<]+)<\/td>/g)].map(m => m[1]).join('、');
       if (ord !== '新增客戶、儲存、刪除') fail(`動作頁籤照新增、修改、刪除排：客戶是「${ord}」`); else ok(); }
     const pm = pane2(3);   // 權限頁籤：側欄權限頁那張表只留這條功能的列，底下規則表
-    if (!/<table class="dtbl perm pmx">/.test(pm) || !/<th>名稱<\/th>/.test(pm) || /<th>頁面<\/th>/.test(pm) || !/<th class="c">業務<\/th>/.test(pm) || !/<td class="key">「新增報價單」<\/td>/.test(pm) || /查看(列表|詳細)/.test(pm) || /<th class="c">管理員<\/th>/.test(pm) ) fail('權限頁籤：第一欄能做什麼，名字沒有查看的增刪改不列看，一個角色一欄打勾，管理員沒按鈕可按不列'); else ok();
+    if (!/<table class="dtbl perm pmx">/.test(pm) || !/<th>名稱<\/th>/.test(pm) || /<th>頁面<\/th>/.test(pm) || !/<th class="c">業務<\/th>/.test(pm) || !/<td class="key">新增報價單<\/td>/.test(pm) || /<td class="key">「/.test(pm) || /查看(列表|詳細)/.test(pm) || /<th class="c">管理員<\/th>/.test(pm) ) fail('權限頁籤：第一欄能做什麼，名字沒有查看的增刪改不列看，一個角色一欄打勾，管理員沒按鈕可按不列'); else ok();
     if (!/業務只看得到、改得到自己開的報價單；老闆看得到全部/.test(pm) || /<td class="key">規則<\/td>/.test(pm)) fail('權限頁籤：掛在這條功能的權限規則在底下另一張表'); else ok();
     const lose = ((h.match(/<template id="dlg-feature_quote_lose"[\s\S]*?<\/template>/) || [''])[0]);   // 沒成交的案例驗 rule_quote_followup（掛在送出）：要列、第一欄寫掛在哪條
     if (!/<th>掛在<\/th>/.test(lose) || !/<td class="key"><a class="lnk" href="#\/mod\/feature_quote_send">功能 3〈報價單：送出〉<\/a><\/td>[\s\S]{0,200}data-code="rule_quote_followup"|data-code="rule_quote_followup"[^>]*><td class="key"><a class="lnk" href="#\/mod\/feature_quote_send">功能 3〈報價單：送出〉/.test(lose)) fail('案例驗到、掛在別條功能的規則要列出來，第一欄寫掛在哪條功能'); else ok();
@@ -149,8 +149,14 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8'));
     const view = (h.match(/<section class="view fill" data-view="perm"[\s\S]*?<\/section>/) || [''])[0], rules = J.principles.filter(p => p.about === 'roles' && p.data), rows = [...view.matchAll(/<tr class="prule">([\s\S]*?)<\/tr>/g)].map(m => m[1]);
     const bad = [/<thead><tr>[\s\S]*?<th class="c-stc">狀態<\/th><th>能做什麼<\/th>/.test(view) || '表頭要有狀態一欄、放在 thead', rows.length === rules.length || `規則 ${rules.length} 條、條列了 ${rows.length} 列`,
-      rules.every(p => rows.some(r => r.includes(`href="#/infer/${p.id}">${p.name || p.text}</a>`) && /class="qst st-/.test(r))) || '每條規則一列：狀態加短名、連到它的對話框', !/<td class="key gc[^"]*"[^>]*>[^<]*<div/.test(view) || '資料格不放規則全文'].filter(x => x !== true);
+      rules.every(p => rows.some(r => r.includes(`href="#/infer/${p.id}">${p.name || p.text}</a>`) && /class="qst st-/.test(r))) || '每條規則一列：狀態加短名、連到它的對話框', !/<td class="key gc[^"]*"[^>]*>[^<]*<div/.test(view) || '資料格不放規則全文', !/<td class="nowrap">「/.test(view) || '能做什麼不加引號',
+      /<div class="card qcard lcard"><div class="qtool"><div class="srch"><input type="search" class="lsearch"/.test(view) || '權限頁要跟功能頁同一張卡：上面搜尋', !/<div class="scope">/.test(view) || '勾底下不放長句',
+      (/<a class="lnk" href="#\/perm\/scope-quote_list">部分<\/a>/.test(view) && /<template id="dlg-scope-quote_list"/.test(h)) || '只看得到某些筆寫「部分」、點了開那一頁看得到哪幾筆'].filter(x => x !== true);
     if (bad.length) fail(`權限頁：${bad.join('；')}`); else ok(); }
+  // 列表頁跟功能頁一致（2026-10-25 使用者）：資料、詞彙、頁面、權限、模組都是一張大卡，上面搜尋，表在卡裡
+  { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), v = id => (h.match(new RegExp(`<section class="view fill" data-view="${id}"[\\s\\S]*?</section>`)) || [''])[0];
+    const miss = [['data', 2], ['page', 1], ['perm', 1], ['module', 1]].filter(([id, n]) => (v(id).match(/<div class="card qcard lcard"[^>]*><div class="qtool"><div class="srch">/g) || []).length !== n || /<div class="card tbl"/.test(v(id))).map(([id]) => id);
+    if (miss.length) fail(`這幾頁的表沒有用跟功能頁一樣的卡：${miss.join('、')}`); else ok(); }
   // 打開：這一頁在哪（2026-10-25 使用者：不要一步一步的操作）。一個檔好幾個網址的寫列表網址點一筆進去；對話框寫在哪一層裡
   { const cellOf = (h, id) => { const m = h.match(new RegExp(`<tr id="page-${id}">([\\s\\S]*?)</tr>`)), tds = m ? [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => x[1].replace(/<[^>]+>/g, '')) : []; return tds[tds.length - 2] || ''; };
     reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');
