@@ -21,7 +21,7 @@
     views.forEach(x=>x.hidden=x!==v);
     if(v.dataset.view==='data'){ const k=relHash?'rel':termHash?'term':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-dtab]').forEach(b=>b.classList.toggle('on',b.dataset.dtab===k)); if(relMod){ v.querySelectorAll('.relbox>.relwrap').forEach(w=>w.hidden=w.dataset.mp!==relMod); v.querySelectorAll('[data-mc]').forEach(a=>a.classList.toggle('on',a.dataset.mc===relMod)); } }
     // 模組頁：模組（表，#/module）／關係（圖，#/module/rel）；#/module/<模組 id> 開那一塊的模組卡
-    if(v.dataset.view==='module'){ const k=p[1]==='rel'?'rel':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-mtab]').forEach(b=>b.classList.toggle('on',b.dataset.mtab===k)); if(k==='rel') p[1]=''; }
+    if(v.dataset.view==='module'){ const k=p[1]==='rel'?'rel':p[1]==='list'?'list':'tree'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-mtab]').forEach(b=>b.classList.toggle('on',b.dataset.mtab===k)); p[1]=''; }
     if(v.dataset.view==='infer'){ if(window.inferRoute) window.inferRoute(p[1],p[2]); } else if(window.openByCode) window.openByCode(p[1],p[2]);
     navs.forEach(a=>a.classList.toggle('on',a.dataset.nav===v.dataset.view));
     document.querySelectorAll('nav .navg').forEach(g=>{const on=!!g.querySelector('a.on'); g.classList.toggle('has-on',on); if(on) g.classList.add('open');});
@@ -58,7 +58,16 @@
   });
   window.relFit=()=>relInits.forEach(f=>f());
   { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); if((v.dataset.view==='data'&&!v.querySelector('[data-pane="rel"]').hidden)||(v.dataset.view==='module'&&!v.querySelector('[data-pane="rel"]').hidden)) window.relFit();}; }
-  document.querySelectorAll('[data-mtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.mtab==='rel'?'#/module/rel':'#/module'; }));
+  document.querySelectorAll('[data-mtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.mtab==='rel'?'#/module/rel':b.dataset.mtab==='list'?'#/module/list':'#/module'; }));
+  // 樹狀圖的搜尋：功能、資料、模組的字都比；有中的分支展開、其他藏起來；清空回到預設（模組展開、資料收起）
+  document.querySelectorAll('.tcard').forEach(card=>{ const inp=card.querySelector('.tsearch'), empty=card.querySelector('.lempty'), mods=[...card.querySelectorAll('li.tmod')];
+    inp.addEventListener('input',()=>{ const q=inp.value.trim().toLowerCase(); let n=0;
+      mods.forEach(mo=>{ const mHit=!!q&&mo.dataset.q.includes(q); let any=false;
+        mo.querySelectorAll('li.tdat').forEach(da=>{ const dHit=!!q&&da.dataset.q.includes(q); let fAny=false;
+          da.querySelectorAll('ul.tfns>li').forEach(fn=>{ const ok=!q||mHit||dHit||fn.dataset.q.includes(q); fn.hidden=!ok; if(ok&&q&&!mHit&&!dHit) fAny=true; });
+          const show=!q||mHit||dHit||fAny; da.hidden=!show; da.querySelector('details').open=!!q&&fAny; if(show) any=true; });
+        const show=!q||mHit||any; mo.hidden=!show; mo.querySelector('details').open=!q||show; if(show) n++; });
+      empty.hidden=!!n; }); });
   document.querySelectorAll('[data-dtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.dtab==='rel'?'#/data/rel':b.dataset.dtab==='term'?'#/data/term':'#/data'; }));
   const setThh=()=>document.querySelectorAll('.view:not([hidden]) .tbl').forEach(t=>{const th=t.querySelector('th'); if(th&&th.offsetHeight)t.style.setProperty('--thh',th.offsetHeight+'px');});
   { const r2=route; route=function(){r2(); requestAnimationFrame(setThh);}; }

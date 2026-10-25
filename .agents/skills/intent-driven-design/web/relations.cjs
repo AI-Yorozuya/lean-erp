@@ -271,9 +271,20 @@ const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(
 const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), ds = f.ms.length ? f.ms : f.ds;
     return `<tr><td class="key nowrap">${esc(m.name)}</td><td class="why">${esc(f.purpose)}</td><td class="nowrap">${ds.length ? ds.map(d => `<div>${esc(d.name)}</div>`).join('') : '<span class="none">—</span>'}</td><td class="nowrap">${f.sts.length} 條</td><td class="nowrap">${f.ok} 條</td><td class="nowrap">${f.dec} / ${f.inf.length}</td><td class="nowrap">${f.opn.length ? `${f.opn.length} 題` : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
 // 模組卡（Bounded Context Canvas 的格，除了為什麼存在、分類，其餘從系統架構算）
+// 樹狀圖（2026-10-25 使用者：模組 → 主要資料 → 功能串起來，一眼掌握整套系統）：模組頁第一個頁籤，#/module。
+//   第二層先是模組表「資料」那欄同一批（主要資料、過程中產生的），後面接狀態鏈；功能掛在它那種資料，從屬的往上找到母資料；
+//   其他資料（被選來用的）接在後面各一節、字淡一點（一包「其他資料」人事就有 32 條，看不出是什麼）。
+//   預設展開到資料，點資料看它的功能；點功能開功能對話框。跟 AGENTS.md 的地圖同一份 json 算的，人看圖、AI 讀字
+const treeHome = (st, ms) => { let d = featureData(st); const seen = new Set(); while (d && !ms.includes(d) && !seen.has(d.id)) { seen.add(d.id); d = parentOf(d); } return d && ms.includes(d) ? d : null; };
+const treeCnt = sts => `<span class="tcnt">${sts.length} 條功能${sts.length ? `・已驗收 ${okOf(sts)}` : ''}</span>`;
+const treeFn = (st, withData) => `<li data-q="${esc([st.n, withData ? fdName(st) : '', st.name || '', variantOf(st) || '', roleName(st.role), st.id].join(' ').toLowerCase())}"><a class="tfn" href="#/infer/${esc(st.id)}"><span class="tno">${st.n}</span><b>${esc(withData ? `${fdName(st)}：${st.name || ''}` : `${st.name || ''}${variantOf(st) ? `・${variantOf(st)}` : ''}`)}</b><span class="twho">${esc(roleName(st.role))}</span>${stageTag(st)}</a></li>`;
+const treeData = (label, chain, sts, withData, q, cls) => `<li class="tdat${cls ? ` ${cls}` : ''}" data-q="${esc(q)}"><details><summary><b>${label}</b>${chain ? `<span class="tchain">${chain}</span>` : ''}${treeCnt(sts)}</summary>${sts.length ? `<ul class="tfns">${sts.map(st => treeFn(st, withData)).join('')}</ul>` : ''}</details></li>`;
+const moduleTree = () => `<ul class="mtree">${BLKS.map(m => { const f = modFacts(m), home = new Map(f.sts.map(st => [st, treeHome(st, f.ms)])), rest = f.sts.filter(st => !home.get(st));
+  return `<li class="tmod" data-q="${esc(m.name.toLowerCase())}"><details open><summary><b>${esc(m.name)}</b>${treeCnt(f.sts)}${f.purpose ? `<span class="tpur">${esc(f.purpose)}</span>` : ''}</summary><ul class="tdats">${f.ms.map(d => treeData(esc(d.name), statesOf(d).length ? lifeChain(d) : '', f.sts.filter(st => home.get(st) === d), false, `${d.name} ${d.id}`.toLowerCase())).join('')}${DATA_ORDER.filter(d => rest.some(st => featureData(st) === d)).map(d => treeData(esc(d.name), '', rest.filter(st => featureData(st) === d), false, `${d.name} ${d.id}`.toLowerCase(), 'tother')).join('')}</ul></details></li>`; }).join('')}</ul>`;
 const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>
-<div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="list">模組</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
-${lcard({ id: 'md', pane: 'list', ph: '模組、為什麼存在或資料', table: listTable('<th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>已驗收</th><th>人決定的</th><th>待決定</th>', modRowsHtml(), 7) })}
+<div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="tree">樹狀圖</button><button type="button" role="tab" class="tab" data-mtab="list">模組</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
+<div class="card qcard tcard" data-pane="tree"><div class="qtool"><div class="srch"><input type="search" class="tsearch" placeholder="模組、資料或功能" aria-label="搜尋"><span aria-hidden="true">${SRCH_ICON}</span></div><span class="lempty" hidden>找不到符合的。</span></div><div class="qtw treew">${moduleTree()}</div></div>
+${lcard({ id: 'md', pane: 'list', hidden: true, ph: '模組、為什麼存在或資料', table: listTable('<th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>已驗收</th><th>人決定的</th><th>待決定</th>', modRowsHtml(), 7) })}
 <div class="relbox" data-pane="rel" hidden>${modMap()}</div>
 </section>`;
 // 關係頁：只回答「新需求會動到哪種資料」。分了模組一塊一個頁籤；整體圖在模組頁
