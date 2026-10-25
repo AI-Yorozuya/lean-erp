@@ -267,13 +267,13 @@ const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(
   const inf = INF.filter(r => r.ans && (m.sys || infMod(r) === m)), opn = OPEN.filter(x => m.sys || openMod(x) === m);
   return { sts, ok: okOf(sts), ds, ms, inf, dec: inf.filter(r => r.state === 'ok').length, opn, outs: HANDOFFS.filter(h => h.from === m), ins: HANDOFFS.filter(h => h.to === m),
     purpose: m.sys ? (J.system.purpose || '') : (m.purpose || '') }; };
-const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), hs = (xs, k) => [...new Set(xs.map(h => h[k].name))].join('、');
-    const ho = [f.outs.length ? `交給 ${hs(f.outs, 'to')}` : '', f.ins.length ? `接自 ${hs(f.ins, 'from')}` : ''].filter(Boolean).join('；');
-    return `<tr><td class="key">${esc(m.name)}</td><td>${esc(f.purpose)}</td><td>${esc((f.ms.length ? f.ms : f.ds).map(d => d.name).join('、'))}</td><td class="nowrap">${f.sts.length} 條</td><td class="nowrap">${f.ok} 條</td><td class="nowrap">${f.dec} / ${f.inf.length}</td><td class="nowrap">${f.opn.length ? `${f.opn.length} 題` : '<span class="none">—</span>'}</td><td>${ho ? esc(ho) : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
+// 模組表（2026-10-25 使用者）：為什麼存在一行、太長省略（滑過看全文）；資料一列一種；不放交接（關係頁籤的圖畫的就是交接）
+const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), ds = f.ms.length ? f.ms : f.ds;
+    return `<tr><td class="key nowrap">${esc(m.name)}</td><td class="why"><span title="${esc(f.purpose)}">${esc(f.purpose)}</span></td><td class="nowrap">${ds.length ? ds.map(d => `<div>${esc(d.name)}</div>`).join('') : '<span class="none">—</span>'}</td><td class="nowrap">${f.sts.length} 條</td><td class="nowrap">${f.ok} 條</td><td class="nowrap">${f.dec} / ${f.inf.length}</td><td class="nowrap">${f.opn.length ? `${f.opn.length} 題` : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
 // 模組卡（Bounded Context Canvas 的格，除了為什麼存在、分類，其餘從系統架構算）
 const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>
 <div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="list">模組</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
-${lcard({ id: 'md', pane: 'list', ph: '模組、為什麼存在或資料', table: listTable('<th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>已驗收</th><th>人決定的</th><th>待決定</th><th>交接</th>', modRowsHtml(), 8) })}
+${lcard({ id: 'md', pane: 'list', ph: '模組、為什麼存在或資料', table: listTable('<th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>已驗收</th><th>人決定的</th><th>待決定</th>', modRowsHtml(), 7) })}
 <div class="relbox" data-pane="rel" hidden>${modMap()}</div>
 </section>`;
 // 關係頁：只回答「新需求會動到哪種資料」。分了模組一塊一個頁籤；整體圖在模組頁

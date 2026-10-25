@@ -312,3 +312,5 @@ table.pmx{table-layout:auto;width:100%;margin-bottom:20px}table.pmx th.c,table.p
 .dsec.dfill{display:flex;flex-direction:column;overflow:hidden}.dlgc.fflex>.dsec.dfill{flex:1 1 auto;min-height:120px}.dfill>h3{flex:none}.dfill>.dscroll{flex:1 1 auto;min-height:0;overflow:auto}.dfill>.dscroll>table.dtbl{min-width:760px}.dscroll.split{display:flex;flex-direction:column;overflow:hidden}
 /* 列表卡：跟功能頁同一張卡（2026-10-25） */
 .lcard[hidden]{display:none!important}.lcard .lempty{font-size:14px;color:var(--muted-foreground)}
+/* 模組表的為什麼存在：一行，太長省略（2026-10-25） */
+table.olist td.why span{display:block;max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
