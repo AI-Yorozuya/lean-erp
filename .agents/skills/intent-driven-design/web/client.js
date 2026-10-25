@@ -52,8 +52,9 @@
       svg.querySelectorAll('.bx').forEach(x=>{if(nb.has(x.dataset.id))x.classList.add('on'); if(x.dataset.id===id)x.classList.add('sel');});
     }
     svg.addEventListener('click',e=>{if(moved)return; const b=e.target.closest('.bx'); focus(b?b.dataset.id:null);});
-    if(wrap.dataset.mp==='all') svg.addEventListener('dblclick',e=>{const b=e.target.closest('.bx'); if(!b) return; const id=b.dataset.id; if(document.querySelector('[data-mc="'+id+'"]')) location.hash='#/data/rel/'+id; else if(id==='sys') location.hash='#/data/rel';});
-    panel.addEventListener('click',e=>{const mo=e.target.closest('[data-mod]'); if(mo){location.hash='#/data/rel/'+mo.dataset.mod; return;} const a=e.target.closest('[data-go]'); if(!a)return; const id=a.dataset.go; if(svg.querySelector('.bx[data-id="'+id+'"]')) focus(id); else location.hash='#/data/d-row-'+id;});
+    // 點的東西不換頁（2026-10-25 使用者）：雙擊一塊開它的模組卡；說明欄點圖上沒有的資料開它的對話框
+    if(wrap.dataset.mp==='all') svg.addEventListener('dblclick',e=>{const b=e.target.closest('.bx'); if(b&&window.ovOpen) window.ovOpen(b.dataset.id);});
+    panel.addEventListener('click',e=>{const a=e.target.closest('[data-go]'); if(!a)return; const id=a.dataset.go; if(svg.querySelector('.bx[data-id="'+id+'"]')) focus(id); else if(window.ovOpen) window.ovOpen(id);});
     relInits.push(()=>{ if(!wrap.classList.contains('dim') && !vb) requestAnimationFrame(fit); });
   });
   window.relFit=()=>relInits.forEach(f=>f());
@@ -128,17 +129,22 @@
       dlgb2.innerHTML=''; const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg2; dlgb2.appendChild(x); const bt=document.getElementById('btn-'+code); if(bt) dlgb2.appendChild(bt.content.cloneNode(true)); dlg2.hidden=false; dlgc2.scrollTop=0; }
     function closeDlg2(){ dlg2.hidden=true; }
     document.getElementById('dlgx2').onclick=closeDlg2; dlg2.addEventListener('click',e=>{ if(e.target===dlg2) closeDlg2(); });
-    dlgc2.addEventListener('click',e=>{ if(e.target.closest('button[data-copy]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); return; } const a=e.target.closest('a[href^="#/"]'); if(a) closeDlg(); });
+    dlgc2.addEventListener('click',e=>{ if(e.target.closest('button[data-copy]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); } });
     document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(!dlg2.hidden) closeDlg2(); else if(!dlg.hidden) closeDlg(); });
-    // 對話框裡：點一列→在上面彈第二層；其他 #/ 連結→關掉再跳
+    // 點的東西都在原地開對話框，不換頁（2026-10-25 使用者）：連到一項的（#/data/x、#/page/x、#/infer/x、#/mod/x/check…）開那一項；
+    // 已經開著一層就在上面彈第二層；功能的對話框有頁籤，一律開在第一層。換頁只有側欄和頁上的頁籤
+    window.ovOpen=function(code,tab){ code=String(code||'').replace(/^(feature|rule|page|d-row)-/,''); const t=document.getElementById('dlg-'+code); if(!t) return false; if(dlg.hidden||t.content.querySelector('.fcard')) openDlg(code,tab); else openDlg2(code); return true; };
+    document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#/"]'); if(!a||a.closest('nav')||e.target.closest('[data-open]')) return;
+      const p=a.getAttribute('href').replace(/^#\/?/,'').split('/'), ks=['all','wait','ask','ai','ok'], k=ks.includes(p[1])?2:1;
+      if(window.ovOpen(p[k],p[k+1])){ e.preventDefault(); e.stopPropagation(); } },true);
+    // 對話框裡：點一列→在上面彈第二層
     // 功能對話框：全部／只看 AI 推論的（藏起人決定的列；一頁都是人決定的就寫一句）。選了記在這個瀏覽器
     let onlyOpen=false; try{ onlyOpen=localStorage.getItem('ovOnlyOpen')==='1'; }catch(e){}
     function applyShow(){ dlgc.querySelectorAll('[data-fshow]').forEach(b=>b.classList.toggle('on',(b.dataset.fshow==='open')===onlyOpen)); dlgc.querySelectorAll('.fpane').forEach(p=>{ const trs=[...p.querySelectorAll('tbody tr')]; trs.forEach(tr=>{ tr.hidden=onlyOpen&&(!!tr.querySelector('.qst.st-ok')||!!tr.dataset.derived); }); const n=trs.filter(tr=>!tr.hidden).length; p.querySelectorAll('table').forEach(t=>{ t.hidden=!n; }); const d=p.querySelector('.fdone'); if(d) d.hidden=!!n; }); }
     dlgc.addEventListener('click',e=>{ const b=e.target.closest('[data-fshow]'); if(!b) return; onlyOpen=b.dataset.fshow==='open'; try{ localStorage.setItem('ovOnlyOpen',onlyOpen?'1':'0'); }catch(err){} applyShow(); });
     // 功能對話框的頁籤（問誰那一行跟著換）
     dlgc.addEventListener('click',e=>{ const t=e.target.closest('[data-ftab]'); if(!t) return; try{ localStorage.setItem('ovFnTab',t.dataset.tabkey); }catch(err){} dlgc.querySelectorAll('[data-ftab]').forEach(x=>x.classList.toggle('on',x===t)); const sg=dlgc.querySelector('.fseg'); if(sg) sg.hidden=t.dataset.tabkey==='check'; dlgc.querySelectorAll('[data-fask]').forEach(x=>{ x.hidden=x.dataset.fask!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fcopy]').forEach(x=>{ x.hidden=x.dataset.fcopy!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fpane]').forEach(p=>{ p.hidden=p.dataset.fpane!==t.dataset.ftab; if(!p.hidden&&window.ovSplit) window.ovSplit(p); }); });
-    dlgc.addEventListener('click',e=>{ if(e.target.closest('button[data-copy],textarea,[data-ftab],[data-fshow]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); return; }
-      const a=e.target.closest('a[href^="#/"]'); if(a) closeDlg(); });
+    dlgc.addEventListener('click',e=>{ if(e.target.closest('button[data-copy],textarea,[data-ftab],[data-fshow]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); } });
     // 複製這一頁：看得到的列編號排好，一次貼給 AI，或傳給這一頁要問的人
     dlgc.addEventListener('click',e=>{ const b=e.target.closest('[data-copytab]'); if(!b) return; e.stopPropagation(); const p=dlgc.querySelector('[data-fpane="'+b.dataset.copytab+'"]'), fc=dlgc.querySelector('.fcard'); if(!p) return;
       const lines=[...p.querySelectorAll('tbody tr')].filter(tr=>!tr.hidden&&tr.dataset.say).map((tr,i)=>(i+1)+'. '+tr.dataset.say+(tr.dataset.code?'（'+tr.dataset.code+'）':''));

@@ -229,6 +229,10 @@ const modChecks = dir => {
     reset(dir); aedit(dir, 'mod_quote', J => { delete J.data.find(d => d.id === 'quote').life; }); const r3 = run(dir);
     const said = r => r.out.includes('資料 customer 沒有狀態，就沒有生命週期');
     if (!said(r1) || said(r2) || /customer.*要寫 life/.test(r2.out) || !r3.out.includes('資料 quote 是有狀態的主要資料，要寫 life')) fail(`沒有狀態就沒有生命週期（寫了：${said(r1) ? '擋了' : '沒擋'}；沒寫：${said(r2) || /customer.*要寫 life/.test(r2.out) ? '被擋了' : '照出'}；有狀態的沒寫：${r3.out.includes('要寫 life') ? '擋了' : '沒擋'}）`); else ok(); }
+  // 點的東西都在原地開對話框（2026-10-25 使用者）：側欄、關係圖上切模組的那排以外，每個 #/ 連結都要對到一個對話框；分頁上有小圖
+  { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), tpl = new Set([...h.matchAll(/<template id="dlg-([^"]+)"/g)].map(m => m[1]));
+    const body = h.replace(/<aside>[\s\S]*?<\/aside>/, ''), bad = [...new Set([...body.matchAll(/<a ([^>]*href="#\/([^"]*)"[^>]*)>/g)].filter(m => !m[1].includes('data-mc=')).map(m => m[2]).filter(x => { const p = x.split('/'), k = ['all', 'wait', 'ask', 'ai', 'ok'].includes(p[1]) ? 2 : 1; return !tpl.has(String(p[k] || '').replace(/^(feature|rule|page|d-row)-/, '')); }))];
+    if (bad.length || !/<link rel="icon" href="data:image\//.test(h)) fail(`點了會換頁的連結：${bad.slice(0, 5).join('、') || '沒有'}；分頁小圖：${/<link rel="icon"/.test(h) ? '有' : '沒有'}`); else ok(); }
   // 切功能的檢查（2026-10-23 使用者定：一個角色、一次做完、一個結果）：沒弄壞一條都不出；每一種故意弄壞一次，一定要提醒
   { const CUTS = /^提醒：(不是同一個角色|一條功能塞了|一條一個動詞|同名的功能|這幾條多半是|同一個轉換|功能沒掛在|建立就是新增|狀態用下拉|背景機制|「查看」帶了|不存資料的按鈕|試算有自己的算法)/m;
     reset(dir); const r0 = run(dir); if (r0.rc !== 0 || CUTS.test(r0.out)) fail(`沒弄壞的專案不該有切功能的提醒：${(r0.out.match(CUTS) || [''])[0]}`); else ok();

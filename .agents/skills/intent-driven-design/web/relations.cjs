@@ -136,7 +136,7 @@ function relMapAll(own = J.data.slice()) {
 }
 // 整體圖（2026-10-22 使用者定，借 C4 第一層；10-23 搬到側欄「模組」那一頁）：答「誰在用、這套系統做什麼、接了哪些外面的」，加上塊和塊怎麼交接。
 //   上面一排角色（有功能的才列，管理員、系統不列），線連到他們的功能動的那一塊、線上寫動到哪幾種資料；
-//   中間一塊一個框、線是交接（還沒分模組的舊專案就一個框：這套系統）；底下一排外部系統。雙擊一塊到資料頁看它的資料怎麼引用。
+//   中間一塊一個框、線是交接（還沒分模組的舊專案就一個框：這套系統）；底下一排外部系統。雙擊一塊開它的模組卡。
 const BLKS = MODS.length ? MODS : [{ id: 'sys', name: (J.system || {}).name || '這套系統', sys: true }];
 const blkOf = st => MODS.length ? modOf(featureData(st)) : BLKS[0];
 function modMap() {
@@ -251,9 +251,9 @@ function modMap() {
   const rinfo = RL.map(r => `<div class="info" data-info="r:${esc(r.id)}" hidden><h4>${esc(r.name)}<code>${esc(r.id)}</code></h4>${BLKS.map(m => { const sts = stsOf(m).filter(st => st.role === r.id); return sts.length ? `${MODS.length ? `<h5>${esc(m.name)}</h5>` : ''}<ul>${sts.map(fli).join('')}</ul>` : ''; }).join('')}</div>`).join('');
   const xinfo = EXTS.map(x => { const sts = ST.filter(st => (x.features || []).includes(st.id)); return `<div class="info" data-info="${esc(x.id)}" hidden><h4>${esc(x.name)}<code>${esc(x.id)}</code></h4><p class="body">${esc(x.does || '')}</p>${x.down ? `<h5>不通時</h5><p class="body">${esc(x.down)}</p>` : ''}${sts.length ? `<h5>用到它的功能</h5><ul>${sts.map(fli).join('')}</ul>` : ''}</div>`; }).join('');
   const hli = (h, dir) => `<li>${esc(h.p.name)}按「${esc(h.a.label)}」${dir === 'out' ? `→ ${esc(h.to.name)}的${esc(h.data.name)}` : `（${esc(h.from.name)}）→ ${esc(h.data.name)}`}</li>`;
-  const info = rinfo + xinfo + BLKS.map(m => { if (m.sys) return `<div class="info" data-info="sys" hidden><h4>${esc(m.name)}</h4><p class="note"><a data-mod="sys">看資料關係</a></p><h5>資料</h5><ul>${own(m).map(d => `<li><a href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul></div>`;
+  const info = rinfo + xinfo + BLKS.map(m => { if (m.sys) return `<div class="info" data-info="sys" hidden><h4>${esc(m.name)}</h4><h5>資料</h5><ul>${own(m).map(d => `<li><a href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul></div>`;
     const outs = HANDOFFS.filter(h => h.from === m), ins = HANDOFFS.filter(h => h.to === m), xr = xref(m);
-    return `<div class="info" data-info="${m.id}" hidden><h4>${esc(m.name)}<code>${esc(m.id)}</code></h4>${m.purpose ? `<p class="body">${esc(m.purpose)}</p>` : ''}${MOD_KINDS[m.kind] ? `<p class="note">${MOD_KINDS[m.kind]}的一塊</p>` : ''}<p class="note"><a data-mod="${m.id}">看這一塊的資料關係</a></p><h5>資料</h5><ul>${own(m).map(d => `<li><a href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul>${outs.length ? `<h5>交給別塊（${outs.length}）</h5><ul>${outs.map(h => hli(h, 'out')).join('')}</ul>` : ''}${ins.length ? `<h5>別塊交進來（${ins.length}）</h5><ul>${ins.map(h => hli(h, 'in')).join('')}</ul>` : ''}${xr.length ? `<h5>引用別塊的資料</h5><ul>${xr.map(d => `<li>${esc(d.name)}（${esc(modOf(d).name)}）</li>`).join('')}</ul>` : ''}</div>`; }).join('');
+    return `<div class="info" data-info="${m.id}" hidden><h4>${esc(m.name)}<code>${esc(m.id)}</code></h4>${m.purpose ? `<p class="body">${esc(m.purpose)}</p>` : ''}${MOD_KINDS[m.kind] ? `<p class="note">${MOD_KINDS[m.kind]}的一塊</p>` : ''}<h5>資料</h5><ul>${own(m).map(d => `<li><a href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul>${outs.length ? `<h5>交給別塊（${outs.length}）</h5><ul>${outs.map(h => hli(h, 'out')).join('')}</ul>` : ''}${ins.length ? `<h5>別塊交進來（${ins.length}）</h5><ul>${ins.map(h => hli(h, 'in')).join('')}</ul>` : ''}${xr.length ? `<h5>引用別塊的資料</h5><ul>${xr.map(d => `<li>${esc(d.name)}（${esc(modOf(d).name)}）</li>`).join('')}</ul>` : ''}</div>`; }).join('');
   return `<div class="relwrap" data-mp="all">${svg}
 <div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
 <div class="relpanel" hidden>${info}</div></div>`;
@@ -277,12 +277,12 @@ const modDialog = m => { const f = modFacts(m), hli = (h, out) => `<li>${out ? '
   return `<template id="dlg-${esc(m.id)}" data-head="模組：${esc(m.name)}（${esc(m.id)}）">
 <h2 class="ds">${esc(m.name)}</h2>
 <dl class="dmeta">${st ? `<dt>狀態</dt><dd>${st}</dd>` : ''}${f.purpose ? `<dt>為什麼存在</dt><dd>${esc(f.purpose)}</dd>` : ''}${MOD_KINDS[m.kind] ? `<dt>分類</dt><dd>${MOD_KINDS[m.kind]}</dd>` : ''}${!m.sys ? `<dt>檔</dt><dd><code>${esc(archWhere(m.id))}</code></dd>` : ''}</dl>
-${dSec('資料', `<ul class="dlist">${f.ds.map(d => `<li><a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul><p><a class="lnk" href="#/data/rel/${esc(m.id)}">看這一塊的資料關係</a></p>`)}
+${dSec('資料', `<ul class="dlist">${f.ds.map(d => `<li><a class="lnk" href="#/data/${esc(d.id)}">${esc(d.name)}</a></li>`).join('')}</ul>`)}
 ${dSec('功能', f.sts.length ? `<ul class="dlist">${f.sts.map(s => `<li><a class="lnk" href="#/infer/${esc(s.id)}">${esc(featureShort(s))}</a>：${esc(fnStage(s))}</li>`).join('')}</ul>` : '')}
 ${dSec('交給別塊', f.outs.length ? `<ul class="dlist">${f.outs.map(h => hli(h, true)).join('')}</ul>` : '')}
 ${dSec('別塊交進來', f.ins.length ? `<ul class="dlist">${f.ins.map(h => hli(h, false)).join('')}</ul>` : '')}
 ${dSec('引用別塊的資料', xr.length ? `<ul class="dlist">${xr.map(d => `<li><a class="lnk" href="#/data/${esc(d.id)}">${esc(modOf(d).name)}的${esc(d.name)}</a></li>`).join('')}</ul>` : '')}
-${dSec('決定到哪', `<p>人決定的 ${f.dec} / ${f.inf.length} 項${f.opn.length ? `，待決定 ${f.opn.length} 題` : ''}。<a class="lnk" href="#/mod">到決策頁</a></p>`)}
+${dSec('決定到哪', `<p>人決定的 ${f.dec} / ${f.inf.length} 項${f.opn.length ? `，待決定 ${f.opn.length} 題` : ''}。</p>`)}
 <div class="dft"><code>${esc(m.id)}</code></div>
 </template>`; };
 const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>

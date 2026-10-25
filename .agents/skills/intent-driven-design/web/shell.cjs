@@ -21,9 +21,12 @@ const NAV = [['ver', '版本', 'tag'], ['mod', '決策', 'todo'], ['module', '�
 
 // 瀏覽器端的程式原樣放在 client.js，整份嵌進網頁
 const CLIENT_JS = fs.readFileSync(path.join(GEN_DIR, 'web', 'client.js'), 'utf8');
+// 分頁上的小圖（2026-10-25 使用者）：有 logo 用 logo，沒有就是側欄那個「架」字方塊
+const FAVICON = LOGO || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#17191f"/><text x="16" y="22" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" font-family="Noto Sans TC,PingFang TC,Microsoft JhengHei,sans-serif">架</text></svg>');
 const html = `<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(J.system.name)}｜系統架構</title>
+<link rel="icon" href="${FAVICON}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>${CSS}</style></head>
 <body>
