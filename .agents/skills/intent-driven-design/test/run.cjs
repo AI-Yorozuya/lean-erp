@@ -145,6 +145,12 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     const r1 = run(dir), h1 = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), permOf = id => { const m = (h1.match(new RegExp(`<template id="dlg-${id}"[\\s\\S]*?<\\/template>`)) || [''])[0], i = [...m.matchAll(/data-ftab="(\d+)"[^>]*>([^<]+)/g)].find(x => x[2] === '權限'); return i ? (m.split(`data-fpane="${i[1]}"`)[1] || '').split('data-fpane=')[0] : ''; };
     const crud = permOf('feature_quote'), q = permOf('feature_quote_query');
     if (!/<td class="key">查看詳細<\/td>/.test(crud) || /查看列表/.test(crud) || !/<td class="key">查看列表<\/td>/.test(q) || !/只看自己開的單/.test(q) || /<td class="key">「/.test(q) || /〈報價單列表〉/.test((r1.out.match(/提醒：\d+ 個列表頁沒有「查詢」[^\n]*/) || [''])[0])) fail(`增刪改那條列查看詳細、查詢列查看列表和看得到哪幾筆（exit ${r1.rc}）`); else ok(); }
+  // 權限頁（2026-10-25 使用者）：狀態自己一欄、表頭分開；一種資料的權限規則條列，一條一列短名、點了開對話框
+  { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8'));
+    const view = (h.match(/<section class="view fill" data-view="perm"[\s\S]*?<\/section>/) || [''])[0], rules = J.principles.filter(p => p.about === 'roles' && p.data), rows = [...view.matchAll(/<tr class="prule">([\s\S]*?)<\/tr>/g)].map(m => m[1]);
+    const bad = [/<thead><tr>[\s\S]*?<th class="c-stc">狀態<\/th><th>能做什麼<\/th>/.test(view) || '表頭要有狀態一欄、放在 thead', rows.length === rules.length || `規則 ${rules.length} 條、條列了 ${rows.length} 列`,
+      rules.every(p => rows.some(r => r.includes(`href="#/infer/${p.id}">${p.name || p.text}</a>`) && /class="qst st-/.test(r))) || '每條規則一列：狀態加短名、連到它的對話框', !/<td class="key gc[^"]*"[^>]*>[^<]*<div/.test(view) || '資料格不放規則全文'].filter(x => x !== true);
+    if (bad.length) fail(`權限頁：${bad.join('；')}`); else ok(); }
   // 打開：這一頁在哪（2026-10-25 使用者：不要一步一步的操作）。一個檔好幾個網址的寫列表網址點一筆進去；對話框寫在哪一層裡
   { const cellOf = (h, id) => { const m = h.match(new RegExp(`<tr id="page-${id}">([\\s\\S]*?)</tr>`)), tds = m ? [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => x[1].replace(/<[^>]+>/g, '')) : []; return tds[tds.length - 2] || ''; };
     reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');

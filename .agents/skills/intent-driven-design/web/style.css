@@ -297,8 +297,8 @@ body.noscroll{overflow:hidden}
 
 td.gc small{display:block;margin-top:2px;font-size:12px;color:var(--muted-foreground)}col.c-mod{width:96px}col.c-dat{width:150px}col.c-grp{width:180px}
 .dcard .dpane>.ftool{padding-top:4px}
-td.gc{min-width:92px}col.c-pdat{width:240px}col.c-ppg{width:150px}col.c-pact{width:130px}table.perm td.gc small.mhr{display:block;margin-top:6px;font-weight:400;white-space:normal}
-table.perm td.gc small.mhr a{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+td.gc{min-width:92px}col.c-pdat{width:150px}col.c-prole{width:84px}table.perm{table-layout:fixed;width:100%;min-width:max-content}col.c-ppg{width:150px}col.c-pact{width:130px}
+
 .dcard .ftool{display:flex;align-items:center;gap:8px;padding-top:12px}.dcard .ftool>.fright{margin-left:auto}
 table th.c-stc,table td.c-stc{text-align:center}
 .fpane p.fnone{margin:16px;font-size:14px}
@@ -309,4 +309,4 @@ table.pmx{table-layout:auto;width:100%;margin-bottom:20px}table.pmx th.c,table.p
 /* 功能表：編號、模組、資料、誰不換行，寬度出頁時照內容算 */
 .qtbl td.c-no,.qtbl td.c-role,.qtbl td.gc,.qtbl td.gc span{white-space:nowrap}
 /* 資料的欄位表在表裡捲、表頭固定，跟功能對話框一樣（2026-10-25 使用者） */
-.dsec.dfill{display:flex;flex-direction:column;overflow:hidden}.dlgc.fflex>.dsec.dfill{flex:1 1 auto;min-height:120px}.dfill>h3{flex:none}.dfill>.dscroll{flex:1 1 auto;min-height:0;overflow:auto}.dfill>.dscroll>table.dtbl{min-width:760px}.dscroll thead th{position:sticky;top:0;z-index:1;background:var(--table-head)}
+.dsec.dfill{display:flex;flex-direction:column;overflow:hidden}.dlgc.fflex>.dsec.dfill{flex:1 1 auto;min-height:120px}.dfill>h3{flex:none}.dfill>.dscroll{flex:1 1 auto;min-height:0;overflow:auto}.dfill>.dscroll>table.dtbl{min-width:760px}.dscroll.split{display:flex;flex-direction:column;overflow:hidden}
