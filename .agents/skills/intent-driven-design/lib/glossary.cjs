@@ -17,6 +17,10 @@ const GLOSS = (() => { const m = new Map(), get = w => { if (!m.has(w)) m.set(w,
   TERMS.forEach(t => { const g = get(t.text); if (!g.kinds.length) g.kinds.push('詞'); if (t.means) g.means.push(t.means); g.aliases.push(...(t.aliases || [])); g.basis.push(...(Array.isArray(t.basis) ? t.basis : t.basis ? [t.basis] : [])); if (t.data && !g.mod) g.mod = modOf(dataById(t.data)); g.term = t; });
   const KO = ['資料', '詞', '狀態', '模組', '角色'];
   return [...m.values()].sort((a, b) => ((a.mod ? MODS.indexOf(a.mod) : 999) - (b.mod ? MODS.indexOf(b.mod) : 999)) || (KO.indexOf(a.kinds[0]) - KO.indexOf(b.kinds[0])) || a.w.localeCompare(b.w, 'zh-Hant')); })();
+// 詞的編號：一個詞一號，存在 term_no（詞 → 號碼），配法跟功能一樣（lib/features.cjs 的編號）
+const TERM_NO = J.term_no && typeof J.term_no === 'object' ? { ...J.term_no } : {};
+{ noCheck('terms', Object.entries(TERM_NO)); let next = Math.max(NO_USED.terms || 0, 0, ...Object.values(TERM_NO));
+  GLOSS.forEach(g => { if (TERM_NO[g.w] == null) { TERM_NO[g.w] = ++next; NEW_NO.terms.set(g.w, next); } g.no = TERM_NO[g.w]; }); NO_USED.terms = next; }
 const ALIAS_OF = new Map(GLOSS.flatMap(g => g.aliases.map(a => [a, g.w])));
 // 一段文字裡用了哪些別名（別名是正式詞的一部分時不算：「應收」在「應收帳款」裡、「本色」在「鋁本色」裡，先遮掉包含它的正式詞再找）
 const ALIAS_LONGER = (() => { const words = [...new Set([...GLOSS.map(g => g.w), ...ALIAS_OF.keys(), ...J.data.flatMap(d => (d.fields || []).map(cell).map(f => f.text)).filter(Boolean), ...J.pages.flatMap(p => [p.name, ...(p.actions || []).map(a => typeof a === 'object' ? a.label : a)]).filter(Boolean)])];   // 別名也遮：「自備玻璃」在「客自備玻璃」裡；按鈕名、頁名也遮：「留停」在「開始留停」裡

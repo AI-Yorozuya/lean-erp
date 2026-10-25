@@ -7,7 +7,7 @@
 //   主要資料在上、其他資料在下。點一列開那種資料的對話框（欄位、引用、規則）。資料多了也就是列多，表會捲、表頭固定
 // ── 五頁同一個版型：一列一項，點列開對話框。不用分段列：模組、資料各是一欄，每一列都寫（2026-10-23 使用者定） ──
 const byData = (items, keyOf, rowFn) => [...DATA_ORDER, null].flatMap(d => items.filter(x => keyOf(x) === d).map(x => { const m = d ? modOf(d) : null;
-  return withCells(rowFn(x), modCell(m) + gc(`${m ? m.id : '_'}|${d ? d.id : '_'}`, d ? esc(d.name) : '整套系統')); })).join('\n');
+  return withCells(rowFn(x), (x.no != null ? `<td class="c-no">${x.no}</td>` : '') + modCell(m) + gc(`${m ? m.id : '_'}|${d ? d.id : '_'}`, d ? esc(d.name) : '整套系統')); })).join('\n');
 const byDataTh = () => `${modTh()}<th>資料</th>`;
 const listTable = (head, rows, ncol) => `<table class="olist"><tr>${head}</tr>\n${rows || `<tr class="emptyrow"><td colspan="${ncol}">沒有資料</td></tr>`}</table>`;
 const lifeChain = d => { const ss = statesOf(d); return ss.length ? ss.map(o => `<b class="ovstate${o.off ? ' off' : ''}">${esc(o.text)}</b>`).join('<span class="dim2 arr">→</span>') : '<span class="none">—</span>'; };   // 沒有狀態就沒有生命週期（2026-10-25 使用者）
@@ -17,4 +17,4 @@ const touchesData = (st, d) => featureUses(st).has(d);   // 給人讀的：這�
 const dataRow = d => { const kids = kidsOf(d), sts = ST.filter(st => touchesData(st, d)), pgs = pagesOfData(d).filter(p => p.kind !== 'widget'), ws = pagesOfData(d).filter(p => p.kind === 'widget'), rs = prinOfData(d).filter(p => ruleKind(p) === '業務邏輯'), tested = rs.filter(guardOf).length, nf = (d.fields || []).length + kids.reduce((s, k) => s + (k.fields || []).length, 0);
   return `<tr class="orow" id="data-${esc(d.id)}" data-code="${esc(d.id)}"><td class="key">${esc(d.name)}</td><td class="lc">${lifeChain(d)}</td><td class="pgs">${[...pgs, ...ws].length ? [...pgs, ...ws].map(p => `<div>${esc(p.name)}</div>`).join('') : '<span class="none">—</span>'}</td><td class="nowrap">${sts.length ? sts.map(st => `<a class="lnk" href="#/infer/${esc(st.id)}" title="${esc(fnLabel(st))}">${st.n}</a>`).join('、') : '<span class="none">—</span>'}</td><td class="nowrap">${rs.length ? `${rs.length}` : '<span class="none">—</span>'}</td><td class="nowrap">${nf}</td></tr>`; };
 // 資料表：模組一欄，照 MAIN 的順序排（主要資料在前）。AI 用的分類（被選來用的、過程中產生的）不上網頁（2026-10-12 使用者定）
-const dataRows = () => MAIN.map(d => withCells(dataRow(d), modCell(modOf(d)))).join('\n');
+const dataRows = () => MAIN.map(d => withCells(dataRow(d), `<td class="c-no">${d.no}</td>${modCell(modOf(d))}`)).join('\n');

@@ -35,10 +35,21 @@ const featureData = st => dataById(st.data) || (() => { const ps = featurePages(
 //   variant 寫那種資料某個選項欄位的選項 id，表上的資料欄寫成「品項・鋁料/零件」，才分得出四條「新增、查看、修改、刪除」
 const variantOf = st => { if (!st.variant) return null; for (const f of featureData(st).fields || []) { const o = (Array.isArray(f && f.options) ? f.options : []).find(o => o && o.id === st.variant); if (o) return o.text || o.id; } return null; };
 const fdName = st => featureData(st).name + (variantOf(st) ? `・${variantOf(st)}` : '');
-// 功能的順序（也是編號）：照系統總覽，資料照輕重排；同一種資料裡照 json 寫的順序。isActFeature 只拿來分種類（建立 vs 動作），不排序
+// 功能的順序：照系統總覽，資料照輕重排；同一種資料裡照 json 寫的順序（編號是配的，見底下）。isActFeature 只拿來分種類（建立 vs 動作），不排序
 // 有建立鈕的（turns 沒有 from）就是建立那條，它順便轉的狀態不算
 const ST = J.features.map((st, i) => ({ st, i })).sort((a, b) => (DATA_ORDER.indexOf(featureData(a.st)) - DATA_ORDER.indexOf(featureData(b.st))) || (a.i - b.i)).map(x => x.st);
-ST.forEach((st, i) => { st.n = i + 1; });
+// ── 編號（2026-10-25 使用者：要配號）：功能、資料、頁、模組、詞各自一組，存在 json 的 no（詞存在 term_no），配了就不變，刪掉的不回收（no_used 記每一組用過最大的號）。
+//   還沒有號碼的照現在的順序配下一號，所以第一次配號跟以前照順序算的編號一樣；新配的出頁時寫回 json（web/write.cjs），只加號碼、其他一字不動
+const NO_KIND = { features: '功能', data: '資料', pages: '頁', modules: '模組', terms: '詞' };
+const NO_USED = J.no_used && typeof J.no_used === 'object' ? { ...J.no_used } : {}, NEW_NO = { features: new Map(), data: new Map(), pages: new Map(), modules: new Map(), terms: new Map() };
+const noCheck = (kind, pairs) => { const seen = new Map(); pairs.forEach(([key, no]) => { if (no == null) return;
+  if (!Number.isInteger(no) || no < 1) { console.error(`${NO_KIND[kind]}「${key}」的編號 ${JSON.stringify(no)} 要是正整數`); process.exit(1); }
+  if (seen.has(no)) { console.error(`${NO_KIND[kind]}編號重複：「${seen.get(no)}」和「${key}」都是 ${no}。配了號就不改：重複的那個拿掉號碼，出頁時配下一號`); process.exit(1); } seen.set(no, key); }); };
+const giveNo = (kind, xs) => { noCheck(kind, xs.map(x => [x.id, x.no])); let next = Math.max(NO_USED[kind] || 0, 0, ...xs.map(x => x.no || 0));
+  xs.forEach(x => { if (x.no == null) { x.no = ++next; NEW_NO[kind].set(x.id, x.no); } }); NO_USED[kind] = next; };
+giveNo('features', ST); giveNo('data', [...MAIN, ...DATA_ORDER.filter(d => !MAIN.includes(d)), ...J.data.filter(d => !DATA_ORDER.includes(d))]); giveNo('modules', MODS);   // 資料頁表上的（不是從屬的）先配，表上是連號
+{ const ps = [...DATA_ORDER, null].flatMap(d => J.pages.filter(p => (dataById(p.data) || null) === d)); giveNo('pages', [...ps, ...J.pages.filter(p => !ps.includes(p))]); }
+ST.forEach(st => { st.n = st.no; });
 // 動作：功能落在頁上的按鈕（會改已存資料的：儲存、刪除、成交、匯出…）。按鈕沒寫 feature 的，算在用到那一頁的每條功能（跟 scopeOf 同一個規則）
 // 其中帶 turns 或 makes 的，是資料生命週期上的一步，也是一項推論（種類「動作」）（2026-10-23 使用者定：功能展開成資料、頁面、動作、權限）
 const ownActs = st => featurePages(st).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && (!a.feature || a.feature === st.id)).map(a => ({ p, a })));

@@ -269,7 +269,7 @@ const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(
     purpose: m.sys ? (J.system.purpose || '') : (m.purpose || '') }; };
 // 模組表（2026-10-25 使用者）：為什麼存在整句寫完、可以換行；資料一列一種；不放交接（關係頁籤的圖畫的就是交接）
 const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), ds = f.ms.length ? f.ms : f.ds;
-    return `<tr><td class="key nowrap">${esc(m.name)}</td><td class="why">${esc(f.purpose)}</td><td class="nowrap">${ds.length ? ds.map(d => `<div>${esc(d.name)}</div>`).join('') : '<span class="none">—</span>'}</td><td class="nowrap">${f.sts.length} 條</td><td class="nowrap">${f.ok} 條</td><td class="nowrap">${f.dec} / ${f.inf.length}</td><td class="nowrap">${f.opn.length ? `${f.opn.length} 題` : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
+    return `<tr><td class="c-no">${m.no != null ? m.no : ''}</td><td class="key nowrap">${esc(m.name)}</td><td class="why">${esc(f.purpose)}</td><td class="nowrap">${ds.length ? ds.map(d => `<div>${esc(d.name)}</div>`).join('') : '<span class="none">—</span>'}</td><td class="nowrap">${f.sts.length} 條</td><td class="nowrap">${f.ok} 條</td><td class="nowrap">${f.dec} / ${f.inf.length}</td><td class="nowrap">${f.opn.length ? `${f.opn.length} 題` : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
 // 模組卡（Bounded Context Canvas 的格，除了為什麼存在、分類，其餘從系統架構算）
 // 心智圖（2026-10-25 使用者：模組 → 主要資料 → 功能串起來，一眼掌握整套系統，要像 Obsidian 的心智圖）：模組頁第一個頁籤，#/module。
 //   最左是系統，往右分出模組（一塊一個顏色，分支跟著同色）、資料、功能。資料先是模組表「資料」那欄同一批（主要資料、過程中產生的），
@@ -287,7 +287,7 @@ const mindMap = () => `<div class="mmw"><svg class="mmsvg" xmlns="http://www.w3.
 const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>
 <div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="tree">心智圖</button><button type="button" role="tab" class="tab" data-mtab="list">模組</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
 <div class="card qcard tcard" data-pane="tree"><div class="qtool"><div class="srch"><input type="search" class="tsearch" placeholder="模組、資料或功能" aria-label="搜尋"><span aria-hidden="true">${SRCH_ICON}</span></div><span class="lempty" hidden>找不到符合的。</span></div>${mindMap()}</div>
-${lcard({ id: 'md', pane: 'list', hidden: true, ph: '模組、為什麼存在或資料', table: listTable('<th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>已驗收</th><th>人決定的</th><th>待決定</th>', modRowsHtml(), 7) })}
+${lcard({ id: 'md', pane: 'list', hidden: true, ph: '模組、為什麼存在或資料', table: listTable('<th>編號</th><th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>已驗收</th><th>人決定的</th><th>待決定</th>', modRowsHtml(), 8) })}
 <div class="relbox" data-pane="rel" hidden>${modMap()}</div>
 </section>`;
 // 關係頁：只回答「新需求會動到哪種資料」。分了模組一塊一個頁籤；整體圖在模組頁

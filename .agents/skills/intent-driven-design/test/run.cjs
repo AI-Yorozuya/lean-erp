@@ -164,6 +164,19 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     const bad = [!!mm || '網頁裡沒有心智圖的資料', /class="tab on" data-mtab="tree">心智圖<\/button>/.test(h) || '心智圖要是模組頁第一個、預設的頁籤', fns.length === J.features.length && new Set(fns).size === fns.length || `功能 ${J.features.length} 條，圖上 ${fns.length} 條（不重複 ${new Set(fns).size}）`,
       !!(quote && / → /.test(quote.tip) && !quote.o) || '報價單要是主要資料的節點、帶狀態鏈'].filter(x => x !== true);
     if (bad.length) fail(`心智圖：${bad.join('；')}`); else ok(); }
+  // 配號（2026-10-25 使用者：要配號）：功能、資料、頁、模組、詞各自一組，配了就不變；換順序不變；拿掉號碼的配下一號；重複的不出頁；刪掉的不回收
+  { const rj = () => JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8')), noOf = J => new Map(J.features.map(f => [f.id, f.no]));
+    reset(dir); const r0 = run(dir), J0 = rj(), n0 = noOf(J0), N = J0.features.length, bad = [];
+    if (!/配號：功能 \d+ 個/.test(r0.out) || [...n0.values()].sort((a, b) => a - b).join() !== Array.from({ length: N }, (_, k) => k + 1).join() || !J0.data.every(d => d.no) || !J0.pages.every(p => p.no) || !J0.term_no || !J0.no_used) bad.push('第一次出頁要替功能、資料、頁、詞配號、寫回 json');
+    jedit(dir, J => { J.features.reverse(); }); run(dir); if ([...noOf(rj())].some(([id, no]) => n0.get(id) !== no)) bad.push('換了順序號碼就變了');
+    const first = J0.features.find(f => f.no === 1).id; jedit(dir, J => { delete J.features.find(f => f.id === first).no; }); run(dir); const J2 = rj();
+    if (noOf(J2).get(first) !== N + 1 || J2.no_used.features !== N + 1) bad.push(`拿掉號碼的要配下一號 ${N + 1}，拿到 ${noOf(J2).get(first)}`);
+    const t0 = J2.no_used.terms; jedit(dir, J => { J.terms = [...(J.terms || []), { text: '配號測試甲', means: '測試' }]; }); run(dir); const J3 = rj();
+    jedit(dir, J => { J.terms = J.terms.filter(t => t.text !== '配號測試甲').concat({ text: '配號測試乙', means: '測試' }); }); run(dir); const J4 = rj();
+    if (J3.term_no['配號測試甲'] !== t0 + 1 || J4.term_no['配號測試乙'] !== t0 + 2) bad.push('詞的號碼要接著配、刪掉的不回收');
+    jedit(dir, J => { J.features[1].no = J.features[0].no; }); const r5 = run(dir); if (r5.rc === 0 || !/功能編號重複/.test(r5.out)) bad.push('號碼重複要擋');
+    if (bad.length) fail(`配號：${bad.join('；')}`); else ok(); reset(dir); }
+
   // 打開：這一頁在哪（2026-10-25 使用者：不要一步一步的操作）。一個檔好幾個網址的寫列表網址點一筆進去；對話框寫在哪一層裡
   { const cellOf = (h, id) => { const m = h.match(new RegExp(`<tr id="page-${id}">([\\s\\S]*?)</tr>`)), tds = m ? [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => x[1].replace(/<[^>]+>/g, '')) : []; return tds[tds.length - 2] || ''; };
     reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');
@@ -217,6 +230,9 @@ const modChecks = dir => {
   gitQuiet(dir, 'add', '-A'); gitQuiet(dir, 'commit', '-qm', 'split');
   VIEWS.forEach((a, i) => { const now = run(dir, ...a).out; if (now !== before[i]) { const x = before[i].split('\n'), y = now.split('\n'), k = x.findIndex((l, j) => l !== y[j]); fail(`拆了再合要跟沒拆一樣：${a.join(' ')} 第 ${k + 1} 行\n    沒拆：${(x[k] || '').slice(0, 160)}\n    拆了：${(y[k] || '').slice(0, 160)}`); } else ok(); });
   snapshot('modular', dir);
+  // 模組也配號（2026-10-25）：入口檔的 modules 每塊一個 no，模組表最左一欄是它
+  { reset(dir); run(dir); const J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8')), h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');
+    if (!(J.modules || []).length || !J.modules.every(m => Number.isInteger(m.no)) || !/<tr><td class="c-no">1<\/td><td class="key nowrap">/.test(h)) fail('模組要配號、模組表最左一欄是編號'); else ok(); }
   for (const [title, mutate, args, rc, must] of MOD_CASES) { reset(dir); if (mutate) mutate(dir); const r = run(dir, ...args);
     if (r.rc !== rc || (must && !r.out.includes(must))) fail(`分了模組：${title}（要 exit ${rc}、出現「${must}」；實際 exit ${r.rc}：${r.out.split('\n').slice(0, 4).join(' / ').slice(0, 260)}）`); else ok(); }
   // 網頁：側欄有「模組」那一頁、整體圖在那一頁；資料頁的「關係」一塊一個頁籤，沒有整體

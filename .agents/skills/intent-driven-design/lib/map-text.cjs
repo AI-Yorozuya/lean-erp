@@ -10,12 +10,12 @@ const mapLines = () => { const L = [], put = (...xs) => L.push(...xs);
   put(`待決定 ${OPEN.length} 題；AI 推論的 ${nState('ask')} 項、人決定的 ${nState('ok')} 項；沒討論好的 ${UNSETTLED} 件、先不做 ${OUT_N} 件（intents/意圖.md；新需求先對照先不做）`);
   if (PERM_RULES.length && TEST_NAMES) put(`權限 ${PERM_RULES.length} 條：找得到同名測試 ${PERM_RULES.length - PERM_UNTESTED.length - PERM_BROKEN.length} 條${PERM_BROKEN.length ? `，測出程式沒照做 ${PERM_BROKEN.length} 條（${PERM_BROKEN.map(p => p.id).join('、')}）` : ''}${PERM_UNTESTED.length ? `，沒有測試 ${PERM_UNTESTED.length} 條` : ''}`);
   const groups = MODS.length ? [...MODS.map(m => ({ m, sts: ST.filter(st => modOf(featureData(st)) === m), ds: J.data.filter(d => modOf(d) === m) })), { m: null, sts: ST.filter(st => !modOf(featureData(st))), ds: J.data.filter(d => !modOf(d)) }].filter(g => g.sts.length || g.ds.length) : [{ m: null, sts: ST, ds: J.data }];
-  groups.forEach(g => { put('', g.m ? `## ${g.m.name} ${g.m.id}（${MOD_KINDS[g.m.kind] ? MOD_KINDS[g.m.kind] + '；' : ''}檔：${archWhere(g.m.id)}${g.m.mark === 'ai' ? `；怎麼分是 ${STATE.ask}` : ''}）` : (MODS.length ? '## 不屬於模組的' : '## 資料與功能'));
+  groups.forEach(g => { put('', g.m ? `## 模組 ${g.m.no} ${g.m.name} ${g.m.id}（${MOD_KINDS[g.m.kind] ? MOD_KINDS[g.m.kind] + '；' : ''}檔：${archWhere(g.m.id)}${g.m.mark === 'ai' ? `；怎麼分是 ${STATE.ask}` : ''}）` : (MODS.length ? '## 不屬於模組的' : '## 資料與功能'));
     if (g.m && g.m.purpose) put(g.m.purpose);
     put('資料：');
-    g.ds.forEach(d => put(`- ${d.name} ${d.id}（${DCLASS_NAME[DCLASS[d.id]] || '從屬'}）${d.life ? `：${d.life}` : ''}`));
+    g.ds.forEach(d => put(`- 資料 ${d.no} ${d.name} ${d.id}（${DCLASS_NAME[DCLASS[d.id]] || '從屬'}）${d.life ? `：${d.life}` : ''}`));
     if (g.sts.length) { put('功能：'); g.sts.forEach(st => put(`- ${stLine(st)}`)); } });
   if (EXTS.length) { put('', '## 外部系統（這套系統跟外面接的）'); EXTS.forEach(x => put(`- ${x.name} ${x.id}：${x.does}｜用到它的功能：${(x.features || []).map(id => { const f = byId(J.features, id); return f ? `功能 ${f.n}` : id; }).join('、')}｜不通時：${x.down}｜程式：${(x.code || []).join('、')}`)); }
   const tg = GLOSS.filter(g => g.term || g.aliases.length);
-  if (tg.length) { put('', '## 詞彙（資料、狀態、角色、模組的名字見上面；這裡是另外的詞和別名）'); tg.forEach(g => put(`- ${g.w}${g.term && g.term.means ? `：${g.term.means}` : ''}${g.aliases.length ? `（別名，不要說成：${g.aliases.join('、')}）` : ''}`)); }
+  if (tg.length) { put('', '## 詞彙（資料、狀態、角色、模組的名字見上面；這裡是另外的詞和別名）'); tg.forEach(g => put(`- 詞 ${g.no} ${g.w}${g.term && g.term.means ? `：${g.term.means}` : ''}${g.aliases.length ? `（別名，不要說成：${g.aliases.join('、')}）` : ''}`)); }
   return L; };

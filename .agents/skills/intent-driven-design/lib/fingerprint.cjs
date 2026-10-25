@@ -31,7 +31,7 @@ const snapAt = ref => { const ls = git(['ls-tree', '-r', '-z', '--name-only', re
   [REL_JSON, ...parts].forEach(n => { delete got[n]; }); return { json, files: got }; };
 const hsh = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 10);
 // 只比會影響行為的內容：標記、根據、理由、決定、例子這些說明改了，程式的行為沒變
-const NOISE = new Set(['mark', 'basis', 'reason', 'decided', 'kp', 'feature', 'tag', 'sure', 'weight', 'alt', 'why', 'said', 'built', 'check']);
+const NOISE = new Set(['no', 'term_no', 'no_used', 'mark', 'basis', 'reason', 'decided', 'kp', 'feature', 'tag', 'sure', 'weight', 'alt', 'why', 'said', 'built', 'check']);
 const stable = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).filter(kk => !NOISE.has(kk)).sort().reduce((o, kk) => { o[kk] = v[kk]; return o; }, {}) : v);
 // 區段標記是單獨一行的註解（# 或 //）；寫在說明裡提到的「系統架構・功能 x」只是說明，不分區段（但 id 一樣要存在）
 const MARK_RE = /^\s*(?:#|\/\/)\s*系統架構・(功能|資料) ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/;
