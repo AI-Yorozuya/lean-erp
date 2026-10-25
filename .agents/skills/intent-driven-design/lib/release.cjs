@@ -15,16 +15,14 @@ const pageUrl = pg => { const r = pg ? pagePath(pg) : null; return r ? APP_URL +
 // 一個檔管好幾個網址的頁（新增、看一張、改一張同一頁），網址印第一個不帶參數的（/quotes/new）不一定是案例要的那一張：改成從同一種資料的列表頁點進去（2026-10-22 代走撞到）
 // 要打開某一筆的頁（一個檔管好幾個網址，或網址裡帶 :id）：從同一種資料的列表點進去（2026-10-22 走一遍：印出 /repairs/:id 人打不開）
 const caseVia = pg => (pageFiles(pg).some(f => (APP.nurl || {})[f] > 1) || /\/:\w/.test(pageUrl(pg) || '')) && J.pages.find(q => q.kind === 'list' && q.data === pg.data && pageUrl(q) && !/\/:\w/.test(pageUrl(q))) || null;
-// 人在真的系統裡怎麼走到這一頁（2026-10-25 使用者退「對話框全都是 /sales-order/create（門片對話框）」）：{ page: 從哪一頁開始, url, steps: [之後一步一步] }。
-// 一般的頁就是它的網址；要打開某一筆的頁從列表點一筆進去；對話框沒有網址，從它所在的頁一路寫怎麼打開：按鈕的 opens，不是按鈕打開的寫在互動元件的 open_by（點一列、點圖上一格、選了類別再按），都沒寫就是在〈頁〉裡
+// 打開：這一頁在哪（2026-10-25 使用者：要的是在哪，不是一步一步的操作，那是驗收案例的事）。{ page, url, steps } 或 { inside: 上一層 }
+// 一般的頁是它的網址；要打開某一筆的頁（一個檔好幾個網址、網址帶 :id）從同一種資料的列表點一筆進去；對話框沒有網址，寫在哪一層裡（打開它的按鈕所在的頁，沒有就是 used_by 的第一個）
 const openerOf = w => { for (const p of J.pages) for (const a of (p.actions || [])) if (a && typeof a === 'object' && a.opens === w.id) return { p, a }; return null; };
-const howToOpen = (pg, seen = new Set()) => { if (!pg || seen.has(pg.id)) return null; seen.add(pg.id);
-  if (pg.kind !== 'widget') { const lst = caseVia(pg); if (lst && lst !== pg) return { page: lst, url: pageUrl(lst), steps: ['點一筆進去'] }; const u = pageUrl(pg); return u && !/\/:\w/.test(u) ? { page: pg, url: u, steps: [] } : null; }
-  const o = openerOf(pg), host = o ? o.p : pageById((pg.used_by || [])[0]), up = howToOpen(host, seen); if (!up) return null;
-  return { ...up, steps: [...up.steps, o ? `按「${o.a.label}」` : String(pg.open_by || '').trim() || `在〈${host.name}〉裡`] }; };
-{ const miss = J.pages.filter(p => p.kind === 'widget' && !openerOf(p) && !String(p.open_by || '').trim());
-  if (miss.length) LATE_NOTES.push(`提醒：${miss.length} 個互動元件沒寫怎麼打開（${miss.slice(0, 6).map(p => `〈${p.name}〉`).join('')}${miss.length > 6 ? `…等 ${miss.length} 個` : ''}）：按鈕打開的在那顆按鈕寫 opens；點一列、點圖上一格、選了類別再按、一直在頁裡的分頁或下拉，寫 open_by（一句：在打開它的那一頁怎麼打開）`); }
-const caseWhere = pg => { const h = howToOpen(pg); return !h ? pg.name : h.page === pg ? `${pg.name} ${h.url}` : `${pg.name}（${h.page.name} ${h.url} → ${h.steps.join(' → ')}）`; };
+const howToOpen = pg => { if (!pg) return null;
+  if (pg.kind === 'widget') { const o = openerOf(pg), host = o ? o.p : pageById((pg.used_by || [])[0]); return host ? { inside: host } : null; }
+  const lst = caseVia(pg); if (lst && lst !== pg) return { page: lst, url: pageUrl(lst), steps: ['點一筆進去'] };
+  const u = pageUrl(pg); return u && !/\/:\w/.test(u) ? { page: pg, url: u, steps: [] } : null; };
+const caseWhere = pg => { const h = howToOpen(pg); return !h ? pg.name : h.inside ? `${pg.name}（在〈${h.inside.name}〉裡）` : h.page === pg ? `${pg.name} ${h.url}` : `${pg.name}（${h.page.name} ${h.url} → ${h.steps.join(' → ')}）`; };
 // 複製出去的驗收案例：人照著做、一步一個結果，貼回對話；也可以直接傳給要驗的那個人
 const caseText = (c, k) => { const pg = pageById(c.page);
   return [`${k + 1}. ${c.title}（${tOf(c)}）`, `   用誰的帳號：${verifier(byId(J.features, c.feature))}`, `   去哪一頁：${caseWhere(pg)}`, `   先準備：${c.given}`, ...c.steps.map((s, i) => `   (${i + 1}) ${s.do}\n       應該看到：${s.see}\n       結果：`)].join('\n'); };
