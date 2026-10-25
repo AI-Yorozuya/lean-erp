@@ -157,12 +157,13 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), v = id => (h.match(new RegExp(`<section class="view fill" data-view="${id}"[\\s\\S]*?</section>`)) || [''])[0];
     const miss = [['data', 2], ['page', 1], ['perm', 1], ['module', 1]].filter(([id, n]) => (v(id).match(/<div class="card qcard lcard"[^>]*><div class="qtool"><div class="srch">/g) || []).length !== n || /<div class="card tbl"/.test(v(id))).map(([id]) => id);
     if (miss.length) fail(`這幾頁的表沒有用跟功能頁一樣的卡：${miss.join('、')}`); else ok(); }
-  // 模組頁的樹狀圖（2026-10-25 使用者）：預設頁籤；每條功能出現一次、點了開功能對話框；第二層先主要資料（帶狀態鏈）
+  // 模組頁的心智圖（2026-10-25 使用者：像 Obsidian 的心智圖）：預設頁籤；每條功能出現一次、帶程式名（點了開功能對話框）；資料節點帶狀態鏈
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8'));
-    const tree = (h.match(/<ul class="mtree">[\s\S]*?<\/ul><\/details><\/li><\/ul>/) || [''])[0], links = [...tree.matchAll(/<a class="tfn" href="#\/infer\/([^"]+)"/g)].map(m => m[1]);
-    const bad = [/data-mtab="tree">樹狀圖<\/button>/.test(h) && /class="tab on" data-mtab="tree"/.test(h) || '樹狀圖要是模組頁第一個、預設的頁籤', links.length === J.features.length && new Set(links).size === links.length || `功能 ${J.features.length} 條，樹上 ${links.length} 條（不重複 ${new Set(links).size}）`,
-      /<li class="tdat" data-q="報價單 quote"><details><summary><b>報價單<\/b><span class="tchain"><b class="ovstate/.test(tree) || '報價單要是一節主要資料，接狀態鏈'].filter(x => x !== true);
-    if (bad.length) fail(`樹狀圖：${bad.join('；')}`); else ok(); }
+    let mm = null; try { mm = JSON.parse((h.match(/<script type="application\/json" id="mmdata">([\s\S]*?)<\/script>/) || [])[1]); } catch (e) {}
+    const flat = n => [n, ...(n.c || []).flatMap(flat)], nodes = mm ? flat(mm) : [], fns = nodes.filter(n => n.id).map(n => n.id), quote = nodes.find(n => n.t === '報價單');
+    const bad = [!!mm || '網頁裡沒有心智圖的資料', /class="tab on" data-mtab="tree">心智圖<\/button>/.test(h) || '心智圖要是模組頁第一個、預設的頁籤', fns.length === J.features.length && new Set(fns).size === fns.length || `功能 ${J.features.length} 條，圖上 ${fns.length} 條（不重複 ${new Set(fns).size}）`,
+      !!(quote && / → /.test(quote.tip) && !quote.o) || '報價單要是主要資料的節點、帶狀態鏈'].filter(x => x !== true);
+    if (bad.length) fail(`心智圖：${bad.join('；')}`); else ok(); }
   // 打開：這一頁在哪（2026-10-25 使用者：不要一步一步的操作）。一個檔好幾個網址的寫列表網址點一筆進去；對話框寫在哪一層裡
   { const cellOf = (h, id) => { const m = h.match(new RegExp(`<tr id="page-${id}">([\\s\\S]*?)</tr>`)), tds = m ? [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => x[1].replace(/<[^>]+>/g, '')) : []; return tds[tds.length - 2] || ''; };
     reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');

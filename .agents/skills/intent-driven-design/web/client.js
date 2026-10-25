@@ -59,15 +59,50 @@
   window.relFit=()=>relInits.forEach(f=>f());
   { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); if((v.dataset.view==='data'&&!v.querySelector('[data-pane="rel"]').hidden)||(v.dataset.view==='module'&&!v.querySelector('[data-pane="rel"]').hidden)) window.relFit();}; }
   document.querySelectorAll('[data-mtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.mtab==='rel'?'#/module/rel':b.dataset.mtab==='list'?'#/module/list':'#/module'; }));
-  // 樹狀圖的搜尋：功能、資料、模組的字都比；有中的分支展開、其他藏起來；清空回到預設（模組展開、資料收起）
-  document.querySelectorAll('.tcard').forEach(card=>{ const inp=card.querySelector('.tsearch'), empty=card.querySelector('.lempty'), mods=[...card.querySelectorAll('li.tmod')];
-    inp.addEventListener('input',()=>{ const q=inp.value.trim().toLowerCase(); let n=0;
-      mods.forEach(mo=>{ const mHit=!!q&&mo.dataset.q.includes(q); let any=false;
-        mo.querySelectorAll('li.tdat').forEach(da=>{ const dHit=!!q&&da.dataset.q.includes(q); let fAny=false;
-          da.querySelectorAll('ul.tfns>li').forEach(fn=>{ const ok=!q||mHit||dHit||fn.dataset.q.includes(q); fn.hidden=!ok; if(ok&&q&&!mHit&&!dHit) fAny=true; });
-          const show=!q||mHit||dHit||fAny; da.hidden=!show; da.querySelector('details').open=!!q&&fAny; if(show) any=true; });
-        const show=!q||mHit||any; mo.hidden=!show; mo.querySelector('details').open=!q||show; if(show) n++; });
-      empty.hidden=!!n; }); });
+  // 心智圖（2026-10-25 使用者：像 Obsidian 的心智圖）：最左是系統，往右分出模組、資料、功能，曲線連起來，一塊一個顏色。
+  //   點節點收合展開（點的那個留在原地），點功能開功能對話框；滾輪縮放、拖曳移動；搜尋只展開打中的分支
+  (function(){ const wrap=document.querySelector('.mmw'), src=document.getElementById('mmdata'); if(!wrap||!src) return;
+    const NS='http://www.w3.org/2000/svg', svg=wrap.querySelector('svg'), card=wrap.closest('.tcard'), inp=card&&card.querySelector('.tsearch'), empty=card&&card.querySelector('.lempty');
+    const root=JSON.parse(src.textContent), all=[]; const walk=(n,d,col,p)=>{ n.d=d; n.col=n.col||col; n.p=p; n.i=all.length; all.push(n); (n.c||[]).forEach(c=>walk(c,d+1,n.col,n)); }; walk(root,0,'#495057',null);
+    const FS=[20,16,14,13], GAP=56, ROWS=[22,14,8,5], SUB=12, cx=document.createElement('canvas').getContext('2d');
+    const font=(n,sub)=>`${sub?400:n.d<2?700:n.d===2?600:400} ${sub?SUB:FS[Math.min(n.d,3)]}px Inter, "Noto Sans TC", system-ui, sans-serif`;
+    const tw=(t,f)=>{ cx.font=f; return cx.measureText(t).width; };
+    const setOpen=k=>all.forEach(n=>{ n.open=n.d<k; });
+    let vb=null, hits=new Set();
+    function layout(){ const size=n=>{ n.lw=tw(n.t,font(n)); n.kw=n.k?tw(n.k,font(n,1))+8:0; n.w=n.lw+n.kw; n.h=FS[Math.min(n.d,3)]+ROWS[Math.min(n.d,3)]; n.kids=n.open?(n.c||[]):[]; n.kids.forEach(size); const ch=n.kids.reduce((s,k)=>s+k.H,0); n.H=Math.max(n.h,ch); };
+      size(root); const place=(n,x,y)=>{ n.x=x; n.y=y+n.H/2; let cy=y+(n.H-n.kids.reduce((s,k)=>s+k.H,0))/2; n.kids.forEach(k=>{ place(k,x+n.w+GAP+(n.c&&n.c.length?8:0),cy); cy+=k.H; }); }; place(root,0,0); }
+    const ly=n=>n.y+FS[Math.min(n.d,3)]*0.45;   // 底線的高度：字的下面
+    function draw(){ while(svg.firstChild) svg.removeChild(svg.firstChild); const links=document.createElementNS(NS,'g'), nodes=document.createElementNS(NS,'g'); svg.append(links,nodes);
+      const vis=[]; const v=n=>{ vis.push(n); n.kids.forEach(v); }; v(root);
+      vis.forEach(n=>{ if(n.p){ const p=n.p, x1=p.x+p.w+(p.c&&p.c.length?8:0), y1=ly(p), x2=n.x, y2=ly(n), m=(x1+x2)/2; const path=document.createElementNS(NS,'path'); path.setAttribute('d',`M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`); path.setAttribute('class','mml'); path.setAttribute('stroke',n.col); links.appendChild(path); }
+        const g=document.createElementNS(NS,'g'); g.setAttribute('class','mmn d'+Math.min(n.d,3)+(n.o?' oth':'')+(n.id?' fn':'')+(hits.has(n)?' hit':'')+(n.ok?' ok':'')); g.dataset.i=n.i;
+        if(n.tip){ const tt=document.createElementNS(NS,'title'); tt.textContent=n.tip; g.appendChild(tt); }
+        if(hits.has(n)){ const r=document.createElementNS(NS,'rect'); r.setAttribute('x',n.x-3); r.setAttribute('y',n.y-FS[Math.min(n.d,3)]*0.75); r.setAttribute('width',n.lw+6); r.setAttribute('height',FS[Math.min(n.d,3)]*1.15); r.setAttribute('rx',3); r.setAttribute('class','mmhit'); g.appendChild(r); }
+        const t=document.createElementNS(NS,'text'); t.setAttribute('x',n.x); t.setAttribute('y',n.y+FS[Math.min(n.d,3)]*0.3); t.setAttribute('style',`font:${font(n)}`); t.textContent=n.t; g.appendChild(t);
+        if(n.k){ const k=document.createElementNS(NS,'text'); k.setAttribute('x',n.x+n.lw+8); k.setAttribute('y',n.y+FS[Math.min(n.d,3)]*0.3); k.setAttribute('class','mmk'); k.setAttribute('style',`font:${font(n,1)}`); k.textContent=n.k; g.appendChild(k); }
+        const u=document.createElementNS(NS,'line'); u.setAttribute('x1',n.x); u.setAttribute('x2',n.x+n.w); u.setAttribute('y1',ly(n)); u.setAttribute('y2',ly(n)); u.setAttribute('stroke',n.col); u.setAttribute('class','mmu'); g.appendChild(u);
+        if(n.c&&n.c.length){ const c=document.createElementNS(NS,'circle'); c.setAttribute('cx',n.x+n.w+4); c.setAttribute('cy',ly(n)); c.setAttribute('r',4); c.setAttribute('stroke',n.col); c.setAttribute('fill',n.open?'var(--card)':n.col); g.appendChild(c); }
+        nodes.appendChild(g); }); }
+    const setVb=()=>svg.setAttribute('viewBox',vb.join(' '));
+    function fit(){ const r=svg.getBoundingClientRect(); if(!r.width) return false; const vis=[]; const v=n=>{ vis.push(n); n.kids.forEach(v); }; v(root);
+      const x0=Math.min(...vis.map(n=>n.x))-24, x1=Math.max(...vis.map(n=>n.x+n.w+16))+24, y0=Math.min(...vis.map(n=>n.y-n.h))-16, y1=Math.max(...vis.map(n=>n.y+n.h))+16;
+      const s=Math.max((x1-x0)/r.width,(y1-y0)/r.height,0.5); vb=[x0-(r.width*s-(x1-x0))/2,y0-(r.height*s-(y1-y0))/2,r.width*s,r.height*s]; setVb(); return true; }
+    function render(keep){ const before=keep?{x:keep.x,y:keep.y}:null; layout(); draw(); if(before&&vb){ vb[0]+=keep.x-before.x; vb[1]+=keep.y-before.y; setVb(); } else fit(); }
+    setOpen(2); layout(); draw();
+    new ResizeObserver(()=>{ if(svg.getBoundingClientRect().width&&!vb) fit(); }).observe(wrap);
+    svg.addEventListener('click',e=>{ if(moved) return; const g=e.target.closest('g.mmn'); if(!g) return; const n=all[+g.dataset.i];
+      if(n.id&&!(n.c&&n.c.length)){ if(window.ovOpen) window.ovOpen(n.id); return; } if(n.c&&n.c.length){ n.open=!n.open; render(n); } });
+    const zoomAt=(k,px,py)=>{ const r=svg.getBoundingClientRect(), x=vb[0]+(px-r.left)/r.width*vb[2], y=vb[1]+(py-r.top)/r.height*vb[3]; vb=[x-(x-vb[0])*k,y-(y-vb[1])*k,vb[2]*k,vb[3]*k]; setVb(); };
+    svg.addEventListener('wheel',e=>{ e.preventDefault(); if(!vb&&!fit()) return; zoomAt(e.deltaY>0?1.12:1/1.12,e.clientX,e.clientY); },{passive:false});
+    let drag=null, moved=false; svg.addEventListener('mousedown',e=>{ if(!vb&&!fit()) return; drag={x:e.clientX,y:e.clientY,vb:vb.slice()}; moved=false; svg.classList.add('drag'); });
+    window.addEventListener('mousemove',e=>{ if(!drag) return; const r=svg.getBoundingClientRect(), dx=(e.clientX-drag.x)/r.width*vb[2], dy=(e.clientY-drag.y)/r.height*vb[3]; if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>3) moved=true; vb=[drag.vb[0]-dx,drag.vb[1]-dy,vb[2],vb[3]]; setVb(); });
+    window.addEventListener('mouseup',()=>{ drag=null; svg.classList.remove('drag'); setTimeout(()=>{ moved=false; },0); });
+    wrap.querySelectorAll('[data-mz]').forEach(b=>b.addEventListener('click',()=>{ if(!vb&&!fit()) return; if(b.dataset.mz==='fit') fit(); else { const r=svg.getBoundingClientRect(); zoomAt(b.dataset.mz==='in'?1/1.3:1.3,r.left+r.width/2,r.top+r.height/2); } }));
+    wrap.querySelectorAll('[data-mm]').forEach(b=>b.addEventListener('click',()=>{ hits=new Set(); if(inp) inp.value=''; if(empty) empty.hidden=true; setOpen(b.dataset.mm==='all'?9:2); render(); }));
+    if(inp) inp.addEventListener('input',()=>{ const q=inp.value.trim().toLowerCase(); hits=new Set(); if(!q){ setOpen(2); if(empty) empty.hidden=true; render(); return; }
+      all.forEach(n=>{ n.open=false; }); all.forEach(n=>{ if(n.d>0&&(n.t+' '+(n.k||'')).toLowerCase().includes(q)){ hits.add(n); for(let p=n.p;p;p=p.p) p.open=true; } }); root.open=true;
+      if(empty) empty.hidden=!!hits.size; render(); });
+  })();
   document.querySelectorAll('[data-dtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.dtab==='rel'?'#/data/rel':b.dataset.dtab==='term'?'#/data/term':'#/data'; }));
   const setThh=()=>document.querySelectorAll('.view:not([hidden]) .tbl').forEach(t=>{const th=t.querySelector('th'); if(th&&th.offsetHeight)t.style.setProperty('--thh',th.offsetHeight+'px');});
   { const r2=route; route=function(){r2(); requestAnimationFrame(setThh);}; }

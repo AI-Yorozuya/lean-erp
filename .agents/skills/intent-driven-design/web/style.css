@@ -314,9 +314,9 @@ table.pmx{table-layout:auto;width:100%;margin-bottom:20px}table.pmx th.c,table.p
 .lcard[hidden]{display:none!important}.lcard .lempty{font-size:14px;color:var(--muted-foreground)}
 /* 模組表的為什麼存在：整句寫完，可以換行（2026-10-25） */
 table.olist td.why{min-width:320px;white-space:normal;line-height:1.7}
-/* 模組頁的樹狀圖（2026-10-25） */
-.treew{padding:8px 12px 16px}.mtree,.mtree ul{list-style:none;margin:0;padding:0}.mtree summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:8px 6px;border-radius:var(--r-md)}.mtree summary::-webkit-details-marker{display:none}.mtree summary::before{content:'';flex:none;align-self:center;width:6px;height:6px;border-right:1.5px solid var(--muted-foreground);border-bottom:1.5px solid var(--muted-foreground);transform:rotate(-45deg);transition:transform .15s;margin-right:4px}.mtree details[open]>summary::before{transform:rotate(45deg)}.mtree summary:hover{background:var(--nav-hover)}
-li.tmod{border-bottom:1px solid var(--border);padding:4px 0}li.tmod:last-child{border-bottom:0}li.tmod>details>summary>b{font-size:16px;font-weight:700}.tpur{flex-basis:100%;margin-left:14px;font-size:13.5px;line-height:1.7;color:var(--muted-foreground)}
-ul.tdats{margin-left:22px!important;border-left:1px solid var(--border);padding-left:10px!important}li.tdat>details>summary>b{font-size:14.5px;font-weight:600}.tchain{font-size:12.5px}.tcnt{font-size:12.5px;color:var(--muted-foreground);white-space:nowrap}
-ul.tfns{margin:0 0 6px 22px!important;border-left:1px dashed var(--border);padding-left:10px!important}ul.tfns a.tfn{display:flex;align-items:baseline;gap:10px;padding:5px 6px;border-radius:var(--r-md);color:var(--foreground);text-decoration:none;font-size:14px}ul.tfns a.tfn:hover{background:var(--nav-hover)}.tfn .tno{min-width:28px;font-size:12px;color:var(--muted-foreground)}.tfn b{font-weight:500}.tfn .twho{font-size:12.5px;color:var(--muted-foreground)}
-li.tother>details>summary>b{font-weight:500;color:var(--muted-foreground)}
+/* 模組頁的心智圖（2026-10-25） */
+.mmw{position:relative;flex:1 1 auto;min-height:0;margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:var(--card)}
+.mmsvg{display:block;width:100%;height:100%;cursor:grab;user-select:none}.mmsvg.drag{cursor:grabbing}
+.mml{fill:none;stroke-width:1.6;opacity:.85}.mmu{stroke-width:2}.mmn.d0 .mmu{stroke-width:3}.mmn{cursor:pointer}.mmn text{fill:var(--foreground)}.mmn .mmk{fill:var(--muted-foreground)}.mmn.oth text:not(.mmk){fill:var(--muted-foreground)}.mmn.fn:hover text:not(.mmk){fill:var(--blue)}.mmn.ok .mmk{fill:var(--ok)}.mmhit{fill:#fff3bf}
+.mmw .mmbar{position:absolute;left:12px;top:12px;display:flex;gap:8px}.mmw .mmbar .ib{height:28px;font-size:12.5px;background:var(--card)}
+.mmw .mmzoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px}.mmw .mmzoom button{width:30px;height:30px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);cursor:pointer;font-size:15px;color:var(--foreground)}
