@@ -308,3 +308,5 @@ table.pmx{table-layout:auto;width:100%;margin-bottom:20px}table.pmx th.c,table.p
 
 /* 功能表：編號、模組、資料、誰不換行，寬度出頁時照內容算 */
 .qtbl td.c-no,.qtbl td.c-role,.qtbl td.gc,.qtbl td.gc span{white-space:nowrap}
+/* 資料的欄位表在表裡捲、表頭固定，跟功能對話框一樣（2026-10-25 使用者） */
+.dsec.dfill{display:flex;flex-direction:column;overflow:hidden}.dlgc.fflex>.dsec.dfill{flex:1 1 auto;min-height:120px}.dfill>h3{flex:none}.dfill>.dscroll{flex:1 1 auto;min-height:0;overflow:auto}.dfill>.dscroll>table.dtbl{min-width:760px}.dscroll thead th{position:sticky;top:0;z-index:1;background:var(--table-head)}
