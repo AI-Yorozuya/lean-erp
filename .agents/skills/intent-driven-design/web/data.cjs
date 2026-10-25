@@ -15,11 +15,10 @@ const fieldTable = d => `<table class="dtbl"><colgroup><col class="c-st"><col cl
 const objChip = (x, feature, code) => { if (!x || !x.mark || x.mark === 'src') return ''; const r = code ? INF.find(i => i.code === code) : null; let k; if (r) k = r.state; else if (x.mark === 'dec') k = 'ok'; else k = 'ask'; const chip = `<span class="qst st-${k}">${STATE[k]}</span>`; return code ? `<a class="lnk" href="#/infer/${esc(code)}">${chip}</a>` : chip; };
 // 回答鈕：鈕上的字、寫給 AI 的話、要不要寫一句
 const aboutRule = (d, k) => J.principles.find(p => p.about === k && p.data === d.id);
-// 資料的對話框只看欄位（2026-10-25 使用者：一切在功能裡點開看，資料可以看欄位）：狀態怎麼轉在功能的動作頁籤、規則掛在功能、關係在關係圖
+// 資料的對話框只看欄位（2026-10-25 使用者：一切在功能裡點開看，資料可以看欄位）；程式名（model 名）放在上面那張卡：狀態怎麼轉在功能的動作頁籤、規則掛在功能、關係在關係圖
 const dataDialog = d => { const par = parentOf(d), kids = J.data.filter(x => parentOf(x) === d);
   return `<template id="dlg-${esc(d.id)}" data-head="資料：${esc(d.name)}（${esc(d.id)}）">
 <h2 class="ds">${esc(d.name)}</h2>
-<dl class="dmeta">${isMarked(d) ? `<dt>狀態</dt><dd>${objChip(d, '', d.id)}</dd>` : ''}${par ? `<dt>從屬於</dt><dd><a class="lnk" href="#/data/${esc(par.id)}">${esc(par.name)}</a></dd>` : ''}<dt>誰用</dt><dd>${dataRoles(d).map(roleName).map(esc).join('、')}</dd>${d.mark && d.mark !== 'src' && d.tag ? `<dt>為什麼有它</dt><dd>${esc(whyOf(d))}</dd>` : ''}${kids.length ? `<dt>含</dt><dd>${kids.map(k => `<a class="lnk" href="#/data/${esc(k.id)}">${esc(k.name)}</a>`).join('、')}</dd>` : ''}</dl>
+<dl class="dmeta">${isMarked(d) ? `<dt>狀態</dt><dd>${objChip(d, '', d.id)}</dd>` : ''}<dt>程式名</dt><dd><code>${esc(d.id)}</code></dd>${par ? `<dt>從屬於</dt><dd><a class="lnk" href="#/data/${esc(par.id)}">${esc(par.name)}</a></dd>` : ''}<dt>誰用</dt><dd>${dataRoles(d).map(roleName).map(esc).join('、')}</dd>${d.mark && d.mark !== 'src' && d.tag ? `<dt>為什麼有它</dt><dd>${esc(whyOf(d))}</dd>` : ''}${kids.length ? `<dt>含</dt><dd>${kids.map(k => `<a class="lnk" href="#/data/${esc(k.id)}">${esc(k.name)}</a>`).join('、')}</dd>` : ''}</dl>
 <section class="dsec dfill"><h3>欄位</h3><div class="dscroll">${fieldTable(d)}</div></section>
-<div class="dft"><code>${esc(d.id)}</code></div>
 </template>`; };
