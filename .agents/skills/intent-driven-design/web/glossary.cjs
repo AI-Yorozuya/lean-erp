@@ -7,6 +7,6 @@ ${listCard(`${modTh()}<th>資料</th><th>生命週期</th><th>頁面</th><th>功
 ${relPane()}
 ${listCard(`${modTh()}<th>詞</th><th>種類</th><th>是什麼</th><th>別名（不要說成）</th>`, glossRows(), MODS.length ? 5 : 4).replace('<div class="card tbl">', '<div class="card tbl" data-pane="term" hidden>')}
 </section>`;
-const pageView = `<section class="view" data-view="page" data-title="頁面" hidden>
+const pageView = `<section class="view fill" data-view="page" data-title="頁面" hidden>
 ${listCard(`${byDataTh()}<th class="c-stc">狀態</th><th>頁面</th><th>做到哪</th><th>打開</th><th>程式</th>`, byData(J.pages, p => dataById(p.data), pageRow), MODS.length ? 7 : 6)}
 </section>`;

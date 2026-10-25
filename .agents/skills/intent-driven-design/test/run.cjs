@@ -145,6 +145,16 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     const r1 = run(dir), h1 = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), permOf = id => { const m = (h1.match(new RegExp(`<template id="dlg-${id}"[\\s\\S]*?<\\/template>`)) || [''])[0], i = [...m.matchAll(/data-ftab="(\d+)"[^>]*>([^<]+)/g)].find(x => x[2] === '權限'); return i ? (m.split(`data-fpane="${i[1]}"`)[1] || '').split('data-fpane=')[0] : ''; };
     const crud = permOf('feature_quote'), q = permOf('feature_quote_query');
     if (!/<td class="key">查看詳細<\/td>/.test(crud) || /查看列表/.test(crud) || !/<td class="key">查看列表<\/td>/.test(q) || !/只看自己開的單/.test(q) || /<td class="key">「/.test(q) || /〈報價單列表〉/.test((r1.out.match(/提醒：\d+ 個列表頁沒有「查詢」[^\n]*/) || [''])[0])) fail(`增刪改那條列查看詳細、查詢列查看列表和看得到哪幾筆（exit ${r1.rc}）`); else ok(); }
+  // 打開：人在真的系統裡怎麼走到這一頁（2026-10-25 使用者退「對話框全都是 /sales-order/create（門片對話框）」）：
+  //   一個檔好幾個網址的從列表點一筆進去；按鈕打開的寫按哪顆；不是按鈕打開的照 open_by；都沒寫提醒、寫在〈頁〉裡
+  { const cellOf = (h, id) => { const m = h.match(new RegExp(`<tr id="page-${id}">([\\s\\S]*?)</tr>`)), tds = m ? [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => x[1].replace(/<[^>]+>/g, '')) : []; return tds[tds.length - 2] || ''; };
+    const html = () => fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');
+    reset(dir); const r0 = run(dir), h0 = html();
+    reset(dir); jedit(dir, J => { J.pages.find(p => p.id === 'customer_picker').open_by = '在「客戶」那一格按「選擇」'; }); const r1 = run(dir), h1 = html();
+    const bad = [cellOf(h0, 'quote_detail') === '/quotes→點一筆進去' || `報價單詳細是「${cellOf(h0, 'quote_detail')}」`, cellOf(h0, 'customer_detail') === '/customers→按「新增客戶」' || `客戶對話框是「${cellOf(h0, 'customer_detail')}」`,
+      cellOf(h0, 'customer_picker') === '/quotes→點一筆進去→在〈報價單詳細〉裡' || `沒寫怎麼打開的選客戶對話框是「${cellOf(h0, 'customer_picker')}」`, /個互動元件沒寫怎麼打開（〈選客戶對話框〉/.test(r0.out) || '沒寫怎麼打開要提醒',
+      cellOf(h1, 'customer_picker') === '/quotes→點一筆進去→在「客戶」那一格按「選擇」' || `寫了 open_by 是「${cellOf(h1, 'customer_picker')}」`, !/〈選客戶對話框〉/.test((r1.out.match(/個互動元件沒寫怎麼打開[^\n]*/) || [''])[0]) || '寫了 open_by 還在提醒'].filter(x => x !== true);
+    if (bad.length) fail(`打開：${bad.join('；')}`); else ok(); }
   reset(dir); };
 // scope 太長、帶括號要提醒（2026-10-24）
 const scopeCheck = dir => { reset(dir); jedit(dir, J => { J.pages.find(p => p.id === 'quote_list').scope.sales = '自己的（業務是自己）'; }); const r = run(dir);

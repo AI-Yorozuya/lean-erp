@@ -14,9 +14,9 @@ const itemLabel = id => { const st = byId(J.features, id); if (st) return `功�
   for (const pg of J.pages) for (const a of (pg.actions || [])) if (typeof a === 'object' && a.id === id) return `${pg.name}：按「${a.label}」`; return id; };
 const verLink = id => INF.some(r => r.code === id && r.kind !== '功能') ? `<a class="lnk" href="#" data-open="${esc(id)}">${esc(itemLabel(id))}</a>` : esc(itemLabel(id));
 const stepVer = s => (s.verifies || []).map(verLink).join('、');
-const caseHtml = (c, k) => { const pg = pageById(c.page), lst = caseVia(pg), go = lst || pg;
+const caseHtml = (c, k) => { const pg = pageById(c.page);
   return `<li class="case"><div class="caseh"><span class="caseno">${k + 1}</span><b>${esc(c.title)}</b><span class="crev">${tOf(c)}</span></div>
-<dl class="idl"><dt>用誰的帳號</dt><dd>${esc(verifier(byId(J.features, c.feature)))}</dd><dt>去哪一頁</dt><dd>${esc(pg.name)}${lst ? `（從${esc(lst.name)}點進去）` : ''}${openLink(go) ? `　${openLink(go, '打開')}` : ''}</dd><dt>先準備</dt><dd>${esc(c.given)}</dd></dl>
+<dl class="idl"><dt>用誰的帳號</dt><dd>${esc(verifier(byId(J.features, c.feature)))}</dd><dt>去哪一頁</dt><dd>${esc(pg.name)}${howToOpen(pg) ? `　${openCell(pg)}` : ''}</dd><dt>先準備</dt><dd>${esc(c.given)}</dd></dl>
 <table class="csteps"><colgroup><col class="c-sno"><col class="c-sdo"><col class="c-ssee"><col></colgroup><thead><tr><th></th><th>做什麼</th><th>應該看到</th><th>驗的是</th></tr></thead><tbody>${c.steps.map((s, i) => `<tr><td class="c-no">${i + 1}</td><td>${esc(s.do)}</td><td>${esc(s.see)}</td><td>${stepVer(s) || '這條功能'}</td></tr>`).join('')}</tbody></table></li>`; };
 // 改了什麼分兩張表（使用者 2026-10-12 定）：
 //   功能上的改動：已驗收、又被改到的功能（原本會過、現在可能不會過）。照改動列，同一句只寫一次，後面條列要重走的驗收案例和影響的頁面。
@@ -85,4 +85,4 @@ const verCard = !LIVE ? firstCard : tabCard({ id: 'ver', h3: `下一版 ${NEXT_V
   empty: '上線之後還沒改過' });
 // 功能上的改動、畫面上的改動：上線前要重走、重看的，有才出現
 const chgCard = CHG.length ? `<article class="card ovbox"><h3>功能上的改動</h3><div class="ovbody"><div class="vtw"><table class="dtbl vchg"><colgroup><col class="c-vwhat"><col><col class="c-vpg"></colgroup><thead><tr><th>改了什麼</th><th>要重走的驗收案例</th><th>影響的頁面</th></tr></thead><tbody>${CHG.map(x => `<tr><td>${esc(x.s)}</td><td>${chgCases(x.cs)}</td><td>${chgPgs(x.pgs)}</td></tr>`).join('')}</tbody></table></div></div></article>` : '';
-const scrCard = SCR_WHY.length ? `<article class="card ovbox"><h3>畫面上的改動</h3><div class="ovbody"><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vsc"></colgroup><thead><tr><th>改了什麼</th><th>要重看的頁面</th></tr></thead><tbody>${SCR_WHY.map(x => `<tr><td>${esc(x.why)}</td><td>${ulOf(x.pgs.map(p => `${esc(p.name)}${openLink(p, '打開') ? `　${openLink(p, '打開')}` : ''}`))}</td></tr>`).join('')}</tbody></table></div></div></article>` : '';
+const scrCard = SCR_WHY.length ? `<article class="card ovbox"><h3>畫面上的改動</h3><div class="ovbody"><div class="vtw"><table class="dtbl vchg"><colgroup><col><col class="c-vsc"></colgroup><thead><tr><th>改了什麼</th><th>要重看的頁面</th></tr></thead><tbody>${SCR_WHY.map(x => `<tr><td>${esc(x.why)}</td><td>${ulOf(x.pgs.map(p => `${esc(p.name)}${howToOpen(p) ? `　${openCell(p)}` : ''}`))}</td></tr>`).join('')}</tbody></table></div></div></article>` : '';
