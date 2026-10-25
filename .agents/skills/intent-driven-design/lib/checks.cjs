@@ -207,6 +207,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   [...(J.pages || []), ...(J.data || [])].forEach(x => { if (x.built !== undefined) dup.push(`${x.id} 的 built 不再使用：頁做到哪（尚無頁面、只有頁面、接好後端）由產生器從程式算，把它拿掉`); });
   // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段
   (J.data || []).forEach(d => { if (!d.life) return; const miss = (d.states || []).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
+  // 帳戶型的 life 只講什麼時候建、什麼時候結束（2026-10-25 使用者：餘額怎麼加減不是生命週期）。同一段裡講到加總那一欄、又講加或減，就是在講餘額怎麼算
+  (J.data || []).forEach(d => { if (!d.life || !Object.values(ACCT_OF).includes(d.id)) return; const sums = (d.fields || []).filter(f => f && typeof f === 'object' && f.type === '金額' && f.calc && /加總|合計|總和/.test(f.calc)).map(f => f.text).filter(Boolean);
+    const hit = sums.filter(n => d.life.split(/[；。]/).some(s => s.includes(n) && /[加減扣]/.test(s.split(n).join(''))));
+    if (hit.length) dup.push(`資料 ${d.id} 是帳戶型，life 講了〈${hit.join('、')}〉怎麼加減：那是業務邏輯（加總寫在那一欄的 calc，每個動作怎麼加減寫在那條功能的規則），life 只講它什麼時候建、什麼時候結束`); });
   // 意圖.md（舊專案是功能清單.md）：「先不做」「沒討論好的」都不對 json，只數進地圖（OUT_N、UNSETTLED）
   { const dir = path.dirname(src), cands = ['意圖.md', '功能清單.md', '意圖清單.md'].map(x => path.join(dir, x)), f = cands.find(x => fs.existsSync(x)), nm = f ? path.basename(f, '.md') : '';
     if (!f && (SYS.intents || []).length) LATE_NOTES.push(`提醒：系統架構寫了 ${(SYS.intents || []).length} 件意圖，intents/ 裡沒有 意圖.md：意圖的正本是 意圖.md，照 設計.md 第 1 步建一份（從 system.intents 抄）`);

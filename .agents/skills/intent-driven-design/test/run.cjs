@@ -220,6 +220,13 @@ const modChecks = dir => {
     reset(dir); aedit(dir, 'mod_quote', acct('這家客戶全部往來明細的金額加總')); const m1 = run(dir, '--map').out;
     reset(dir); aedit(dir, 'mod_quote', acct('最後一筆往來明細的日期')); const m2 = run(dir, '--map').out;
     if (!m1.includes('客戶 customer（主要資料）') || !m1.includes('資料 customer 是主要資料，要寫 life') || m2.includes('客戶 customer（主要資料）')) fail(`帳戶型要算主要資料、不是加總的不算（加總：${(m1.match(/客戶 customer（[^）]*）/) || [''])[0]}；不是加總：${(m2.match(/客戶 customer（[^）]*）/) || [''])[0]}）`); else ok(); }
+  // 帳戶型的 life 只講什麼時候建、什麼時候結束（2026-10-25 使用者）：講餘額怎麼加減的不出頁；講建和刪的照出
+  { const acct = life => J => { J.data.push({ id: 'ledger', name: '往來明細', module: 'mod_quote', refs: [{ to: 'customer', text: '一筆往來記在一家客戶' }], fields: [{ text: '金額', id: 'amount', type: '金額' }], mark: 'ai', reason: '測試' });
+      const c = J.data.find(d => d.id === 'customer'); c.life = life; c.fields.push({ text: '餘額', id: 'balance', type: '金額', calc: '這家客戶全部往來明細的金額加總', mark: 'ai', reason: '測試' });
+      J.pages.find(p => p.id === 'customer_detail').actions.push({ label: '記往來', id: 'act_customer_ledger', feature: 'feature_customer', makes: ['ledger'], mark: 'ai', reason: '測試' }); };
+    reset(dir); aedit(dir, 'mod_quote', acct('業務建客戶；記往來，餘額加；退款，餘額減。')); const r1 = run(dir);
+    reset(dir); aedit(dir, 'mod_quote', acct('業務建客戶就有；有往來明細的客戶刪不掉。')); const r2 = run(dir);
+    if (!r1.out.includes('資料 customer 是帳戶型，life 講了〈餘額〉怎麼加減') || r2.out.includes('是帳戶型，life 講了')) fail(`帳戶型的 life 講餘額怎麼加減要擋、講建和刪的不擋（講加減：exit ${r1.rc}；講建和刪：${r2.out.includes('是帳戶型，life 講了') ? '被擋了' : '沒擋'}）`); else ok(); }
   // 切功能的檢查（2026-10-23 使用者定：一個角色、一次做完、一個結果）：沒弄壞一條都不出；每一種故意弄壞一次，一定要提醒
   { const CUTS = /^提醒：(不是同一個角色|一條功能塞了|一條一個動詞|同名的功能|這幾條多半是|同一個轉換|功能沒掛在|建立就是新增|狀態用下拉|背景機制|「查看」帶了|不存資料的按鈕|試算有自己的算法)/m;
     reset(dir); const r0 = run(dir); if (r0.rc !== 0 || CUTS.test(r0.out)) fail(`沒弄壞的專案不該有切功能的提醒：${(r0.out.match(CUTS) || [''])[0]}`); else ok();
