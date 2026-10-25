@@ -10,7 +10,7 @@ AI 推論的：13 項（要問人 1 項（另有人說過先不決定的 2 項�
 提醒：19 條規則沒有短名（rule_quote_followup、rule_quote_remind、rule_quote_remind_show、rule_quote_remind_job、rule_quote_visibility…）：principles 寫 name，名詞片語、八個字左右，功能對話框第一欄就是它
 
 rc=0
-html sha256=e6175465976c34511bcaf7e3b7b37061f7f4f17ed34585ed6180bb8ff9304b28
+html sha256=9934b71971f5ea877e58cfb0abaa1671250bac89fdc71a66278fe23426bdbc31
 
 --- AGENTS.md 的地圖（產生器寫的那段）---
 ## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）
