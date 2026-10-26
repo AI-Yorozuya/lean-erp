@@ -1,10 +1,10 @@
 # 權限對照（管理員什麼都能做，不列）
 
 ## 後端
-- staff/apis.py 第 60 行的 list_employees：老闆｜頁〈員工列表〉
-- staff/apis.py 第 101 行的 update_employee：老闆｜〈員工列表〉的「離職」、〈員工列表〉的「復職」、〈員工對話框〉的「儲存」
-- staff/apis.py 第 76 行的 get_employee：老闆｜頁〈員工對話框〉
-- staff/apis.py 第 82 行的 create_employee：老闆｜〈員工對話框〉的「儲存」
+- staff/apis.py 第 63 行的 list_employees：老闆｜頁〈員工列表〉
+- staff/apis.py 第 105 行的 update_employee：老闆｜〈員工列表〉的「離職」、〈員工列表〉的「復職」、〈員工對話框〉的「儲存」
+- staff/apis.py 第 77 行的 get_employee：老闆｜頁〈員工對話框〉
+- staff/apis.py 第 83 行的 create_employee：老闆｜〈員工對話框〉的「儲存」
 
 ## 路由
 - /employees：老闆｜頁〈員工列表〉

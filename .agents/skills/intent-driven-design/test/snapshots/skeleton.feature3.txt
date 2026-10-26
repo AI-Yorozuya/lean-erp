@@ -62,7 +62,7 @@
 5. 做：小陳復職，再用 xiaochen 登入 → 應該看到：登得進來（驗：act_employee_back）
 
 ## 程式在哪
-區段：apps/lean-backend/apps/staff/apis.py:100（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py:13（資料 employee）
+區段：apps/lean-backend/apps/staff/apis.py:104（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py:13（資料 employee）
 頁的檔：views/EmployeeListView.vue
 指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-backend/apps/staff/apis.py（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py（資料 employee）；apps/lean-backend/apps/staff/apis.py list_employees；apps/lean-backend/apps/staff/apis.py update_employee；apps/lean-backend/apps/staff/models.py Employee
 

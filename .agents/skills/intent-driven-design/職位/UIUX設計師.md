@@ -4,7 +4,7 @@
 **管哪個資料夾**：`apps/lean-admin/src`（`views/` 的頁、`components/` 的對話框、`router/index.js`、側欄 `components/layout/AppShell.vue`），和 `系統架構.json` 的 `pages`。
 **交出什麼**：每種資料的頁和按鈕寫進系統架構；做那條功能時，lean-admin 上真的那一頁。
 
-做畫面前先載入 `admin-ui` skill（有的話）：lean-admin 的列表、詳細頁、對話框照 top-admin 的版型和 `components/base`，不自己發明。
+做畫面前先載入 `admin-ui` skill（`.agents/skills/admin-ui/`）：lean-admin 的列表、詳細頁、對話框照它萃好的版型和 `components/base`，不自己發明；手機版、對外的前台照它的 `.agents/skills/admin-ui/手機與前台.md`（web 和手機分開做、手機骨架、浮動按鈕、底部抽屜、首頁輪播、觸控尺寸）。
 
 ## 目錄
 
@@ -60,5 +60,7 @@
 | 防錯優先於報錯 | 不能做的事在畫面先擋（灰掉、不出現）；後端照樣擋，訊息用那條業務邏輯的詞 |
 | 辨識勝於回想 | 選別的資料用選取對話框或下拉，顯示人認得的欄位（名字、型號、價錢），不讓人打 id |
 | 錯誤訊息講怎麼辦 | 「還沒選客戶」「密碼至少 8 個字」：講哪裡不對，不講代碼 |
+| 手機另外設計（作者三套上線系統的做法） | 手機一頁一個元件、下方導覽列最多 5 格、拇指位置一個浮動按鈕、底部抽屜四段固定、卡片取代表格；照 `.agents/skills/admin-ui/手機與前台.md` |
+| 觸控目標（WCAG 2.5.5、Apple HIG） | 點擊範圍至少 44×44，看起來可以比較小；手機輸入框字級至少 16px |
 
 出處：Nielsen Norman Group〈10 Usability Heuristics for User Interface Design〉。

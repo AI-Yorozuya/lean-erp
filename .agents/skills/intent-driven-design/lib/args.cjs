@@ -15,7 +15,7 @@ if (ARGV.includes('--selfcheck')) {
   const me = GEN_FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n'), bad = [];
   const gone = [...new Set([...me.matchAll(/([a-z_]+)`? 不再使用/g)].map(m => m[1]))];
   const ver = (me.match(/<title>意圖驅動設計 (v[\d.]+)<\/title>/) || [])[1];
-  // 職位/ 底下的檔一起查（2026-10-22：skill 照三段路 × 六頂帽子分檔）
+  // 職位/ 底下的檔一起查（2026-10-22：skill 照三段路 × 七頂帽子分檔（10-26 加資安工程師））
   const mds = [...fs.readdirSync(__dirname).filter(f => f.endsWith('.md')), ...(fs.existsSync(path.join(__dirname, '職位')) ? fs.readdirSync(path.join(__dirname, '職位')).filter(f => f.endsWith('.md')).map(f => '職位/' + f) : [])];
   // 檔跟檔之間的指引：寫了 `職位/x.md`、`x.md` 就要有這個檔
   mds.forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(/`((?:職位\/)?[^`\/\s]+\.md)`/g)) if (!['意圖.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'DEPLOY.md', '功能清單.md', '頁面清單.md', '意圖清單.md', '變更紀錄.md'].includes(m[1]) && !fs.existsSync(path.join(__dirname, m[1]))) bad.push(`${f} 第 ${i + 1} 行指到 ${m[1]}，skill 裡沒有這個檔`); }));
