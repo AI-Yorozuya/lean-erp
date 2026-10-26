@@ -173,7 +173,10 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     if (noOf(J2).get(first) !== N + 1 || J2.no_used.features !== N + 1) bad.push(`拿掉號碼的要配下一號 ${N + 1}，拿到 ${noOf(J2).get(first)}`);
     const t0 = J2.no_used.terms; jedit(dir, J => { J.terms = [...(J.terms || []), { text: '配號測試甲', means: '測試' }]; }); run(dir); const J3 = rj();
     jedit(dir, J => { J.terms = J.terms.filter(t => t.text !== '配號測試甲').concat({ text: '配號測試乙', means: '測試' }); }); run(dir); const J4 = rj();
-    if (J3.term_no['配號測試甲'] !== t0 + 1 || J4.term_no['配號測試乙'] !== t0 + 2) bad.push('詞的號碼要接著配、刪掉的不回收');
+    if (J3.term_no['詞:配號測試甲'] !== t0 + 1 || J4.term_no['詞:配號測試乙'] !== t0 + 2) bad.push('詞的號碼要接著配、刪掉的不回收');
+    // 角色、資料改名號碼不變（2026-10-26 稽核：原本用字當 key，「業務」改「業務員」就換號）
+    const rNo = J4.term_no['角色:sales']; jedit(dir, J => { J.roles.find(r => r.id === 'sales').name = '業務員'; }); run(dir); const J5 = rj();
+    if (rNo == null || J5.term_no['角色:sales'] !== rNo || J5.no_used.terms !== J4.no_used.terms) bad.push(`角色改名要保留號碼（原本 ${rNo}，改名後 ${J5.term_no['角色:sales']}）`);
     jedit(dir, J => { J.features[1].no = J.features[0].no; }); const r5 = run(dir); if (r5.rc === 0 || !/功能編號重複/.test(r5.out)) bad.push('號碼重複要擋');
     if (bad.length) fail(`配號：${bad.join('；')}`); else ok(); reset(dir); }
 

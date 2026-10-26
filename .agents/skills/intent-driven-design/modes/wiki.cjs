@@ -15,7 +15,7 @@ if (OPT.wiki) {
   // ── 一、在哪一版上產生：把那一版 git archive 出來，用這支產生器在那份上跑 ──
   if (!OPT['wiki-here']) {
     const isVer = n => /^v\d+$/.test(n), tag = OPT.tag || (LIVE && LIVE.name) || null;
-    if (OPT.tag && !TAGS.some(t => t.name === OPT.tag)) { console.error(`沒有版本 ${OPT.tag}：版本號是 v 加數字，有的是 ${TAGS.map(t => t.name).join('、') || '（還沒定過版本）'}`); process.exit(1); }
+    if (OPT.tag && !TAGS.some(t => t.name === OPT.tag)) { console.error(`沒有版本 ${OPT.tag}：版本號是 v 加數字，${TAGS.length ? `有的是 ${TAGS.map(t => t.name).join('、')}` : '還沒定過版本（不帶 --tag 產生開發中的）'}`); process.exit(1); }
     if (tag && isVer(tag)) {
       const os = require('os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ids-wiki-')); let status = 1;
       try {

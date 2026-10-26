@@ -20,7 +20,8 @@ if (ARGV.includes('--selfcheck')) {
   // 檔跟檔之間的指引：寫了 `職位/x.md`、`x.md` 就要有這個檔
   mds.forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(/`((?:職位\/)?[^`\/\s]+\.md)`/g)) if (!['意圖.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'DEPLOY.md', '功能清單.md', '頁面清單.md', '意圖清單.md', '變更紀錄.md'].includes(m[1]) && !fs.existsSync(path.join(__dirname, m[1]))) bad.push(`${f} 第 ${i + 1} 行指到 ${m[1]}，skill 裡沒有這個檔`); }));
   mds.forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => {
-    gone.forEach(k => { if (l.includes('`' + k + '`') && !/不再使用|舊的/.test(l)) bad.push(`${f} 第 ${i + 1} 行還在用 ${k}（產生器不再收它）`); });
+    gone.forEach(k => { if (new RegExp('`(?:[\\w\\[\\]]+\\.)?' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '`').test(l) && !/不再使用|舊的/.test(l))   // `system.out` 這種帶上一層的也算（2026-10-26 稽核漏抓）
+      bad.push(`${f} 第 ${i + 1} 行還在用 ${k}（產生器不再收它）`); });
     for (const m of l.matchAll(/〈意圖驅動設計〉(v[\d.]+)/g)) if (ver && m[1] !== ver) bad.push(`${f} 第 ${i + 1} 行寫方法頁是 ${m[1]}，產生器出的是 ${ver}`); }));
   console.log(bad.length ? bad.join('\n') : `skill 的文件跟產生器對得上（不再使用的欄位 ${gone.length} 個、方法頁 ${ver}）`); process.exit(bad.length ? 1 : 0); }
 // 系統架構和程式對不上：出頁、關卡、驗收、版本說明一律停（exit 1）。只讀的模式（--map、--feature、--ask、--cases、--impact、--perms）照樣印，

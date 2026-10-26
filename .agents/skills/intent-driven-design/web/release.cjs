@@ -52,7 +52,8 @@ const tabCard = o => { const mc = MODS.length > 0, all = o.groups.flatMap(g => g
   const rows = all.map(({ x, m }) => { const mid = m ? m.id : '_'; return withCells(o.row(x, ++n, mid), (mc ? gc(mid, m ? esc(m.name) : '整套系統') : '') + (o.gh ? (g => gc(`${mid}|${g.key}`, g.html))(o.gh(x)) : '')); }).join('');
   const cols = [...(mc ? ['c-mod'] : []), ...(o.gh ? ['c-grp'] : []), ...o.cols], head = [...(mc ? ['模組'] : []), ...(o.gh ? [o.ghHead || ''] : []), ...o.head];
   const modSel = mc && o.groups.length > 1 ? selBox(`m-${o.id}`, '模組', [['', '全部'], ...o.groups.map(g => [g.m ? g.m.id : '_', g.m ? g.m.name : '整套系統'])], 'm') : '';
-  const sels = all.length ? modSel + (o.tool || '') : '', tool = sels || o.right ? `<div class="qtool dtool ftool">${sels}${o.right ? `<div class="fright">${o.right}</div>` : ''}</div>${sels ? '<p class="oempty dempty" hidden>沒有符合的</p>' : ''}` : '';
+  const srch = all.length ? `<div class="srch"><input type="search" class="fsearch" placeholder="${esc(o.ph || '搜尋')}" aria-label="搜尋"><span aria-hidden="true">${SRCH_ICON}</span></div>` : '';   // 上面搜尋，跟功能頁一致（2026-10-26 稽核）
+  const sels = all.length ? srch + modSel + (o.tool || '') : '', tool = sels || o.right ? `<div class="qtool dtool ftool">${sels}${o.right ? `<div class="fright">${o.right}</div>` : ''}</div>${sels ? '<p class="oempty dempty" hidden>沒有符合的</p>' : ''}` : '';
   const table = all.length ? `<div class="otw ovscroll"><table class="dtbl"><colgroup>${cols.map(c => `<col${c ? ` class="${c}"` : ''}>`).join('')}</colgroup><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="oempty">${o.empty}</p>`;
   if (o.bare) return `${tool}${o.top || ''}${table}`;
   return `<article class="card ovbox ocard"><h3>${o.h3}</h3>${o.top || ''}${tool}${table}</article>`; };

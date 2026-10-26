@@ -14,6 +14,7 @@ if (OPT.gate) { const out = [], held = new Set(HOLDS.map(st => st.id));
       return CASES.filter(c => !held.has(c.feature)).flatMap(c => (c.steps || []).flatMap((s, i) => (s.verifies || []).filter(id => heldActs.has(id)).map(id => `- 案例〈${c.title}〉第 ${i + 1} 步驗的「${heldActs.get(id).label}」屬於先不上的功能：這一版走不到，改案例或把那條功能做完`))); })()];
   if (out.length) { console.log('上線關卡沒過：\n' + out.join('\n') + (warn.length ? '\n人要知道的（不擋）：\n' + warn.join('\n') : '')); process.exit(3); }   // 3＝關卡沒過（人要去驗、AI 要修程式）；1＝系統架構本身有錯（AI 修）
   console.log(`上線關卡過了（系統架構這一關；後端測試由 ./ops 另外跑）：這一版上線 ${SHIP.length} 條功能${HOLDS.length ? `，先不上 ${HOLDS.length} 條` : ''}${warn.length ? '\n人要知道的（不擋）：\n' + warn.join('\n') : ''}`); process.exit(0); }
-if (OPT.notes) { console.log(SHIP.length ? `上線的功能：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
+if (OPT.notes) { const unver = new Set(UNVER.map(st => st.id));   // 關卡沒過時單獨跑也不誤導：待驗收的標出來（2026-10-26 稽核）
+  console.log(SHIP.length ? `上線的功能${unver.size ? `（還有 ${unver.size} 條待驗收，關卡沒過前上不了）` : ''}：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${unver.has(st.id) ? '（待驗收）' : ''}${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
   const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
   console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }

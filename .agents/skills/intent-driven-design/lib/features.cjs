@@ -76,7 +76,6 @@ const CUT = { role: [], many: [], name: [], dup: [], same: [], twin: [], where: 
 const actRoles = (p, a) => (a.roles || p.roles || dataRoles(dataById(p.data) || {})).filter(r => r !== 'admin');
 // 建立的鈕（turns 沒有 from）和儲存、刪除這類增刪改的鈕；它們順便轉的狀態（改了就回到草稿）不算動作
 // 一顆按鈕做的事：轉哪些狀態、記哪些資料（判兩顆按鈕是不是同一個動作）
-const actKey = (p, a) => { const ts = (a.turns || []).map(t => `${t.data || p.data}|${t.from || ''}>${t.to}`).sort(), ms = (a.makes || []).slice().sort(), cs = (a.changes || []).map(c => c.data).sort(); return ts.length || ms.length || cs.length ? ts.join(',') + '#' + ms.join(',') + '~' + cs.join(',') : null; };
 const actKeys = (p, a) => [...(a.turns || []).map(t => `${t.data || p.data}|${t.from || ''}>${t.to}`), ...(a.makes || []).map(m => '#' + m)];   // 有一個轉換或記的資料一樣，就是同一個動作
 const isCrudAct = a => (a.turns || []).some(t => !t.from) || /^(新增|建立|儲存|確認|更新|刪除|修改|編輯|取消)/.test(a.label || '');
 // 同一種資料從同一個狀態到同一個狀態，哪幾條功能的按鈕在做（只算功能自己那種資料的轉換）

@@ -4,7 +4,6 @@ const tagHtml = (c, cls) => c.reason ? `<span class="tag">${esc(c.reason)}</span
 const li = (c, extra = '') => { c = cell(c); return `<li class="${c.mark || 'src'}${extra}">${esc(c.text)}${tagHtml(c)}</li>`; };
 const cjkW = (s, px) => { let w = 0; for (const ch of String(s)) w += /[⺀-﫿＀-￯]/.test(ch) ? px : px * 0.58; return w; };
 
-const KIND = { list: '列表頁', detail: '詳細頁', widget: '對話框', report: '報表頁' };
 const pagesOfData = d => J.pages.filter(p => p.data === d.id);
 const prinOfData = d => J.principles.filter(p => p.data === d.id);
 // 表不用分段列（2026-10-23 使用者：「用欄位把同樣模組收一起就好，不要真的有 group row」「模組之類的還是每一 row 都出現好了」）：
@@ -24,7 +23,6 @@ let MK = 0;
 const featureShort = st => st.name ? `${st.n}　${fdName(st)}：${st.name}` : `功能 ${st.n}`;   // 帶資料名：報價單、客戶、商品都有「新增、修改、刪除」，不帶分不出來（2026-10-22 使用者）
 // 功能的狀態 chip：全站只有兩種，AI 推論的、人決定的（在推論管理的模型算好後才用得到）
 const ruleChip = id => { const r = INF.find(x => x.code === id); return r ? `<span class="qst st-${r.state}">${STATE[r.state]}</span>` : ''; };
-const ORIGIN = { src: '人講的', dec: '人回答的' };
 const fnStageKey = st => chkOf(st).show;
 const stageTag = st => `<span class="ovst ovst-${fnStageKey(st)}"${st.hold ? ` title="${esc(st.hold)}"` : !chkOf(st).built ? ` title="${esc(stuckPages(st))}"` : ''}>${esc(fnStage(st))}</span>`;
 const kidsOf = d => J.data.filter(x => parentOf(x) === d);
