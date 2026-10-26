@@ -16,6 +16,14 @@
 # name 釘死：不釘的話專案名會取 compose 檔所在目錄（infra），volume 名跟著漂。
 name: lean-stack-prod
 
+# 容器 log 的上限：每個容器最多 5 份、每份 50MB，舊的自動丟。不設的話 docker 的 json log 會一直長，
+# 跑幾個月把資料碟塞滿，整台停擺（top-erp commit 48ebab9 踩過）。log 裡的密碼由 Django 的 LOGGING 先遮掉。
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -31,6 +39,7 @@ services:
       timeout: 5s
       retries: 5
     restart: always
+    logging: *default-logging
 
   redis:
     image: redis:7-alpine
@@ -41,6 +50,7 @@ services:
       timeout: 3s
       retries: 5
     restart: always
+    logging: *default-logging
 
   backend:
     build:
@@ -60,6 +70,7 @@ services:
       redis:
         condition: service_healthy
     restart: always
+    logging: *default-logging
 
   # 背景 worker：重用 backend image，跑 celery worker（與 local 同構）。
   celery-worker:
@@ -75,6 +86,7 @@ services:
       redis:
         condition: service_healthy
     restart: always
+    logging: *default-logging
 
   # 排程：到點把任務丟進佇列，執行的還是 worker。排程表在 settings 的 CELERY_BEAT_SCHEDULE。只能開一個。
   celery-beat:
@@ -88,6 +100,7 @@ services:
       redis:
         condition: service_healthy
     restart: always
+    logging: *default-logging
 
   caddy:
     build:
@@ -107,6 +120,7 @@ services:
     depends_on:
       - backend
     restart: always
+    logging: *default-logging
 
 volumes:
   lean-stack-pg-data-prod:

@@ -27,6 +27,23 @@
 	# 媒體檔（上傳）prod 走 S3，由 S3 直接服務，所以這裡不處理 /media。
 	# 若改用本機檔案系統（USE_S3=False），在這裡加一段 handle /media/* 並把 volume 掛進來。
 
+	# 安全標頭（OWASP A05）：
+	# - nosniff：瀏覽器不准猜檔案類型（上傳的檔被當成網頁執行）
+	# - X-Frame-Options DENY：不准別的網站用 iframe 把後台包起來騙人點（clickjacking）
+	# - Referrer-Policy：連到外站時不把後台的網址（可能帶單號）送過去
+	# - Permissions-Policy：後台用不到相機、麥克風、定位，直接關掉
+	# - HSTS：綁了網域、走過一次 HTTPS 之後，瀏覽器一年內只用 HTTPS 連（純 HTTP 試跑時瀏覽器會忽略它）
+	# - -Server：不告訴別人跑的是什麼伺服器
+	# 沒加 Content-Security-Policy：要先盤點前端用到的每個外部來源，寫錯整個後台會白畫面；要加時另外測。
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
 	encode gzip
 	log
 }
