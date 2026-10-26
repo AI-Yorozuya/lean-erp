@@ -8,6 +8,7 @@
 //   - nav 支援兩種：單一項（有 to）與群組（有 children）。加頁往這個陣列加一筆。
 //   - active 用 derive（讀 route，不用 watch）；含 active 子項的群組自動展開。
 //   - 可收合（w-56 完整 ⇄ w-16 icon-only），狀態存 localStorage、小螢幕自動收。
+//   - 手機（寬度 < 768）換成 MobileShell：同一份 nav，改成上面一條＋下方導覽列（.agents/skills/admin-ui/手機與前台.md）。
 import { ref, computed, watch, nextTick, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 // 選單 icon 一律取「同一套 lucide、視覺重量相近的實心輪廓物件」——參 top-admin 的
@@ -16,6 +17,8 @@ import { LayoutDashboard, ListChecks, ChevronDown, ChevronsLeft, ChevronsRight, 
 import { getHealth } from '@/api'
 import { useSession } from '@/session'
 import HealthBadge from '@/components/HealthBadge.vue'
+import MobileShell from '@/components/layout/MobileShell.vue'
+import { useDevice, DESKTOP_MIN } from '@/composables/useDevice'
 import Toaster from '@/components/Toaster.vue'
 // 品牌標：UNCAPPABLE 識別 v0.2 的 app icon（未封頂的 U）＋外框化字標。字標一律全大寫，不改成小寫。
 import brandIcon from '@/assets/brand/app-icon.svg'
@@ -36,14 +39,17 @@ const router = useRouter()
 // ── 離開再回來，捲動位置要在原地 ──
 // 會捲的是下面那個 <main>（overflow-auto），不是視窗——所以 vue-router 的 savedPosition
 // 讀不到，得自己記。從清單捲到一半點進單子、按上一頁回來，眼睛要落回原本那一行。
+const { isMobile } = useDevice()
 const mainRef = ref(null)
+const mobileRef = ref(null)
+const scrollEl = () => (isMobile.value ? mobileRef.value?.main : mainRef.value)
 const scrollMemory = new Map()
 router.beforeEach((to, from) => {
-  if (mainRef.value) scrollMemory.set(from.fullPath, mainRef.value.scrollTop)
+  if (scrollEl()) scrollMemory.set(from.fullPath, scrollEl().scrollTop)
 })
 router.afterEach((to) => {
   nextTick(() => {
-    if (mainRef.value) mainRef.value.scrollTop = scrollMemory.get(to.fullPath) ?? 0
+    if (scrollEl()) scrollEl().scrollTop = scrollMemory.get(to.fullPath) ?? 0
   })
 })
 
@@ -82,11 +88,11 @@ watch(
 // ── 收合狀態（localStorage 持久化 + 小螢幕自動收）──
 const expanded = ref(true)
 const STORAGE_KEY = 'leanSidebarExpanded'
-const MOBILE_BP = 1024
-const isMobile = () => typeof window !== 'undefined' && window.innerWidth < MOBILE_BP
+// 寬度不到桌機（< 1024，平板）側欄自動收；斷點的正本在 composables/useDevice.js
+const isNarrow = () => typeof window !== 'undefined' && window.innerWidth < DESKTOP_MIN
 
 onBeforeMount(() => {
-  if (isMobile()) {
+  if (isNarrow()) {
     expanded.value = false
     return
   }
@@ -102,7 +108,7 @@ function toggle() {
 function handleResize() {
   // 小螢幕自動收；回到大螢幕要把使用者原本的偏好放回來——不然載入途中視窗短暫變窄
   // （像預覽面板拉開的那一瞬間）就會把側欄永久收起，而且還蓋掉 localStorage 的選擇。
-  if (isMobile()) {
+  if (isNarrow()) {
     if (expanded.value) expanded.value = false
   } else if (localStorage.getItem(STORAGE_KEY) !== 'false') {
     expanded.value = true
@@ -149,7 +155,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex h-screen w-screen overflow-hidden">
+  <MobileShell v-if="isMobile" ref="mobileRef" :nav="visibleNav" :status="status" :user="session.user.value" @logout="doLogout">
+    <slot />
+    <Toaster />
+  </MobileShell>
+  <div v-else class="flex h-screen w-screen overflow-hidden">
     <!-- ── 左側 sidebar（白底極簡，可收合）───────────────── -->
     <aside
       class="flex h-full flex-col overflow-hidden border-r border-border bg-card transition-[width] duration-200"

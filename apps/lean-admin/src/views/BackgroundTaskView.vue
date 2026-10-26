@@ -10,10 +10,13 @@ import { listJobs, startDemoJob } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { BaseFab } from '@/components/base'
+import { useDevice } from '@/composables/useDevice'
 
 // 狀態 → badge 樣式（黑白語彙；失敗用紅）
 const STATUS = { PENDING: 'outline', RUNNING: 'secondary', SUCCESS: 'default', FAILED: 'destructive' }
 
+const { isMobile } = useDevice()
 const jobs = ref([])
 const loading = ref(false)
 const running = ref(false) // 派工中（按鈕 disabled 用）
@@ -60,7 +63,27 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex h-full flex-col">
+  <!-- 手機：卡片＋浮動按鈕（標題已經在 MobileShell 上面那條）。表格太寬，手機上一律改卡片 -->
+  <div v-if="isMobile" class="flex flex-col gap-3 pb-20">
+    <div v-for="j in jobs" :key="j.id" class="surface flex flex-col gap-2 p-4">
+      <div class="flex items-center justify-between gap-2">
+        <span class="truncate font-medium">{{ j.name }}</span>
+        <Badge :variant="STATUS[j.status]">{{ j.status_display }}</Badge>
+      </div>
+      <div class="bg-secondary h-2 w-full overflow-hidden rounded-full">
+        <div class="h-full rounded-full transition-all duration-300" :class="j.status === 'FAILED' ? 'bg-destructive' : 'bg-primary'" :style="{ width: j.progress + '%' }" />
+      </div>
+      <div class="flex justify-between text-sm text-muted-foreground tabular-nums">
+        <span>{{ j.trigger_display }}・{{ fmtTime(j.started_at) }}</span>
+        <span>{{ fmtElapsed(j.elapsed_seconds) }}</span>
+      </div>
+      <div v-if="j.message" class="truncate text-sm text-muted-foreground">{{ j.message }}</div>
+    </div>
+    <p v-if="!loading && jobs.length === 0" class="py-16 text-center text-muted-foreground">還沒有背景任務——按下面「跑一個示範任務」開始</p>
+    <BaseFab label="跑一個示範任務" :icon="Play" :disabled="running" @click="runDemo" />
+  </div>
+
+  <div v-else class="flex h-full flex-col">
     <div class="flex shrink-0 items-center justify-between gap-2">
       <h1 class="text-lg font-semibold leading-none tracking-tight">背景任務</h1>
       <div class="flex items-center gap-2">

@@ -52,9 +52,9 @@ export function me() {
 }
 
 // ── 背景任務（progress）─────────────────────────────────────
-// GET /api/v1/progress → 所有背景任務清單（最新在前）。有 RUNNING 就每 2 秒輪詢。
+// GET /api/v1/progress → 背景任務清單（最新在前、最多 50 筆；一般人只看得到自己按的）。有 RUNNING 就每 2 秒輪詢。
 export function listJobs() {
-  return http.get('/progress').then((res) => res.data)
+  return http.get('/progress').then((res) => res.data.items)
 }
 
 // POST /api/v1/progress/demo → 派一個示範任務，回 job 資料
