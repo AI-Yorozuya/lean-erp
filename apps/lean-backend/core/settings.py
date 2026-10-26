@@ -59,6 +59,18 @@ else:
     # 例如 http://localhost:5174（Vite dev server）。
     CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=[])
 
+# ---- HTTPS（綁了網域才開）--------------------------------------------------
+# SITE_ADDRESS 是 `./ops domain` 寫進 infra/.env.prod 的網域；Caddy 拿它申請憑證。
+# 有網域＝走 HTTPS：cookie 只在 HTTPS 送（被偷聽也拿不到 session）、Caddy 轉來的 https 要認得、
+# CSRF 只信自己的網域。沒網域（剛開機、用 IP 試跑，純 HTTP）不能開，不然 cookie 送不出去、登不進去。
+SITE_ADDRESS = env('SITE_ADDRESS', default='').strip()
+HTTPS = bool(SITE_ADDRESS) and not SITE_ADDRESS.startswith(':') and not DEBUG
+if HTTPS:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    CSRF_TRUSTED_ORIGINS = [f'https://{SITE_ADDRESS}']
+
 # ---- Apps -----------------------------------------------------------------
 INSTALLED_APPS = [
     'django.contrib.contenttypes',
@@ -75,6 +87,17 @@ INSTALLED_APPS = [
 
 # 自訂 User（帳號／密碼雜湊／顯示名稱）——起手就換，事後換是 Django 最痛的手術。
 AUTH_USER_MODEL = 'accounts.User'
+
+# 密碼規則（老闆開員工帳號時檢查，apps/staff/apis.py）：至少 8 個字、不能全是數字、不能是常見密碼。
+# 「不能跟帳號太像」那條不開：帳號、初始密碼都是老闆開的，擋了只會讓人寫在紙上。
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
+
+# 登入 session 放多久：7 天（每天開的後台，一週登入一次；Django 預設兩週）。
+SESSION_COOKIE_AGE = 7 * 24 * 60 * 60
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -151,6 +174,29 @@ CELERY_TIMEZONE = 'Asia/Taipei'
 #       '每天凌晨統計': {'task': 'apps.xxx.tasks.some_task', 'schedule': crontab(hour=3, minute=0)},
 #   }
 CELERY_BEAT_SCHEDULE = {}
+
+# ---- cache --------------------------------------------------------------------
+# 登入失敗次數記在這裡（apps/accounts/throttle.py）。用 redis：正式環境好幾個 gunicorn worker 要看同一份；
+# 跟 celery 同一台 redis，換一個 db 編號（broker 用 0，cache 用 1）。
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': env('CACHE_URL', default=CELERY_BROKER_URL.rsplit('/', 1)[0] + '/1'),
+    }
+}
+
+# ---- log --------------------------------------------------------------------
+# 印到 stdout（docker 收、`docker compose logs` 看得到；容器 log 的大小上限在 docker-compose.prod.yml）。
+# 每一行先過 SensitiveDataFilter：密碼、token、金鑰遮成 ***（apps/_common/logging.py）。
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {'mask_secrets': {'()': 'apps._common.logging.SensitiveDataFilter'}},
+    'formatters': {'plain': {'format': '{asctime} {levelname} {name} {message}', 'style': '{'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'plain', 'filters': ['mask_secrets']}},
+    'root': {'handlers': ['console'], 'level': 'INFO'},
+    'loggers': {'django.db.backends': {'level': 'WARNING'}},
+}
 
 # ---- 國際化 ---------------------------------------------------------------
 LANGUAGE_CODE = 'zh-hant'

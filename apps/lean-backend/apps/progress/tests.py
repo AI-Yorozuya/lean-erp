@@ -8,6 +8,7 @@ from django.test import TestCase
 from core.celery import app as celery_app
 
 from apps.progress.models import Job
+from apps.staff.models import Employee
 
 
 class JobModelTests(TestCase):
@@ -34,12 +35,48 @@ class JobApiTests(TestCase):
         self.assertEqual(self.client.get('/api/v1/progress').status_code, 401)
 
     def test_list_after_login(self):
-        get_user_model().objects.create_user(username='dev', password='dev1234')
+        user = get_user_model().objects.create_user(username='dev', password='dev1234')
         self.client.login(username='dev', password='dev1234')
-        Job.objects.create(name='示範任務')
+        Job.objects.create(name='示範任務', created_by=user)
         r = self.client.get('/api/v1/progress')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()[0]['name'], '示範任務')
+        self.assertEqual((r.json()['count'], r.json()['items'][0]['name']), (1, '示範任務'))
+
+    def test_only_own_jobs_unless_boss(self):
+        """一般人只看得到自己按的任務；老闆看全部，排程跑的（沒有人按）也看得到。"""
+        User = get_user_model()
+        mei = User.objects.create_user(username='mei', password='pw-mei-123')
+        chen = User.objects.create_user(username='chen', password='pw-chen-123')
+        boss = User.objects.create_user(username='boss', password='pw-boss-123')
+        Employee.objects.create(name='小美', role=Employee.Role.SALES, user=mei)
+        Employee.objects.create(name='小陳', role=Employee.Role.SALES, user=chen)
+        Employee.objects.create(name='老闆', role=Employee.Role.BOSS, user=boss)
+        mine = Job.objects.create(name='小美的', created_by=mei)
+        theirs = Job.objects.create(name='小陳的', created_by=chen)
+        Job.objects.create(name='排程的', trigger=Job.Trigger.SCHEDULE)
+
+        self.client.login(username='mei', password='pw-mei-123')
+        self.assertEqual([j['name'] for j in self.client.get('/api/v1/progress').json()['items']], ['小美的'])
+        self.assertEqual(self.client.get(f'/api/v1/progress/{mine.id}').status_code, 200)
+        self.assertEqual(self.client.get(f'/api/v1/progress/{theirs.id}').status_code, 404)
+
+        self.client.login(username='boss', password='pw-boss-123')
+        self.assertEqual(self.client.get('/api/v1/progress').json()['count'], 3)
+
+    def test_page_size_is_capped(self):
+        """前端傳再大的 page_size，一頁最多 100 筆。"""
+        get_user_model().objects.create_superuser(username='admin', password='pw-admin-123')
+        self.client.login(username='admin', password='pw-admin-123')
+        Job.objects.bulk_create([Job(name=f'任務{i}') for i in range(105)])
+        r = self.client.get('/api/v1/progress?page_size=100000').json()
+        self.assertEqual((r['count'], len(r['items'])), (105, 100))
+
+    def test_demo_job_records_who_started_it(self):
+        user = get_user_model().objects.create_user(username='dev', password='dev1234')
+        self.client.login(username='dev', password='dev1234')
+        with mock.patch('apps.progress.apis.run_demo_job.delay'):
+            r = self.client.post('/api/v1/progress/demo')
+        self.assertEqual(Job.objects.get(pk=r.json()['id']).created_by, user)
 
 
 class ScheduleTests(TestCase):

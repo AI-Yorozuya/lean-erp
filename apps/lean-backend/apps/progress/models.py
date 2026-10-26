@@ -4,6 +4,7 @@
 而是「都讀寫同一張 Job 表」。這是最白話、最好教的 async 進度做法
 （不用 websocket、不用 celery result 細節，一張表就懂）。
 """
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -24,6 +25,8 @@ class Job(TimeStampedModel):
         SCHEDULE = 'schedule', '排程'
 
     name = models.CharField(max_length=100)
+    # 誰按的（排程跑的是空的）。背景任務清單一般人只看得到自己開的，老闆、管理員看全部（apps/progress/apis.py）。
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     trigger = models.CharField(max_length=10, choices=Trigger.choices, default=Trigger.MANUAL)  # 誰叫它跑的
     status = models.CharField(
         max_length=20,

@@ -60,3 +60,21 @@ class ProdSettingsFailLoudTests(SimpleTestCase):
     def test_debug_mode_keeps_dev_defaults(self):
         r = run_check(DEBUG='True', DJANGO_SECRET_KEY='dev-only-insecure-change-me', ALLOWED_HOSTS='')
         self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class HttpsSettingsTests(SimpleTestCase):
+    """綁了網域才把 cookie 鎖在 HTTPS；用 IP 試跑（純 HTTP）時不能鎖，不然登不進去。"""
+
+    def flags(self, **overrides):
+        code = 'from django.conf import settings as s; print(s.SESSION_COOKIE_SECURE, s.CSRF_COOKIE_SECURE, getattr(s, "CSRF_TRUSTED_ORIGINS", []))'
+        env = {**os.environ, **PROD_OK, **overrides, 'DJANGO_SETTINGS_MODULE': 'core.settings'}
+        r = subprocess.run([sys.executable, '-c', f'import django; django.setup(); {code}'],
+                           cwd=BASE_DIR, env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.strip()
+
+    def test_domain_turns_on_secure_cookies(self):
+        self.assertEqual(self.flags(SITE_ADDRESS='erp.example.com'), "True True ['https://erp.example.com']")
+
+    def test_no_domain_keeps_http_working(self):
+        self.assertEqual(self.flags(SITE_ADDRESS=''), 'False False []')

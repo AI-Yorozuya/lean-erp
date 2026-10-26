@@ -5,6 +5,7 @@ from ninja import Router, Schema
 from ninja.errors import HttpError
 from ninja.security import django_auth
 
+from apps.accounts import throttle
 from apps.staff.permissions import role_of
 
 # 門預設是關的：router 層掛 auth，之後新增的端點沒寫 auth 就是「要登入」。
@@ -36,9 +37,14 @@ def csrf(request):
 
 @router.post('/login', auth=None)
 def login_view(request, data: LoginIn):
+    ip = throttle.client_ip(request)
+    if throttle.is_locked(data.username, ip):
+        raise HttpError(429, '登入失敗太多次，15 分鐘後再試')
     user = authenticate(request, username=data.username, password=data.password)
     if user is None:
+        throttle.record_failure(data.username, ip)
         raise HttpError(401, '帳號或密碼不對')
+    throttle.clear(data.username, ip)
     login(request, user)
     return {'ok': True, 'display_name': user.shown_name}
 

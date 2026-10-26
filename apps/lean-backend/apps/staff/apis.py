@@ -7,6 +7,8 @@
 沒有刪除：走了就離職、不刪（規則 rule_employee_no_delete）。全部只有老闆能用（規則 rule_employee_roles）；不能把自己離職（rule_employee_leave_self）。
 """
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -15,6 +17,7 @@ from ninja.errors import HttpError
 from ninja.security import django_auth
 
 from apps.staff.models import Employee
+from core.pagination import paginate
 from apps.staff.permissions import require_role
 
 router = Router(tags=['employees'], auth=django_auth)
@@ -68,9 +71,7 @@ def list_employees(request, q: str = '', status: str = 'active', page: int = 1, 
     q = q.strip()
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(user__username__icontains=q))
-    count = qs.count()
-    start = (max(page, 1) - 1) * page_size
-    return {'items': list(qs[start:start + page_size]), 'count': count}
+    return paginate(qs, page, page_size)   # 排序照 model 的 Meta.ordering：在職的在前
 
 
 @router.get('/{int:emp_id}', response=EmployeeOut)
@@ -87,11 +88,14 @@ def create_employee(request, data: EmployeeCreate):
         raise HttpError(422, '名字要填')
     if not username:
         raise HttpError(422, '帳號要填')
-    if len(data.password) < 8:
-        raise HttpError(422, '密碼至少 8 個字')
     User = get_user_model()
     if User.objects.filter(username=username).exists():
         raise HttpError(422, '這個帳號已經有人用了')
+    # 密碼規則照 settings 的 AUTH_PASSWORD_VALIDATORS：至少 8 個字、不能全是數字、不能是常見密碼
+    try:
+        validate_password(data.password, User(username=username, display_name=name))
+    except ValidationError as e:
+        raise HttpError(422, ' '.join(e.messages))
     with transaction.atomic():
         user = User.objects.create_user(username=username, password=data.password, display_name=name)
         return Employee.objects.create(name=name, role=data.role, user=user)
