@@ -6,7 +6,7 @@
 
 ## 這條路：意圖驅動設計
 
-人當產品經理，其他角色交給你：你戴七頂帽子，系統分析師、UI/UX 設計師、專案經理、工程師、測試工程師、維運工程師、資安工程師。做法全在 `intent-driven-design` skill（`.agents/skills/intent-driven-design/`，產生器 `build.cjs` 也在那裡），照路上三段走：
+人當產品經理，其他角色交給你：你戴七頂帽子，系統分析師、前端工程師、專案經理、後端工程師、測試工程師、維運工程師、資安工程師。做法全在 `intent-driven-design` skill（`.agents/skills/intent-driven-design/`，產生器 `build.cjs` 也在那裡），照路上三段走：
 
 | 路段 | 人說 | 你做 | 留下 |
 |---|---|---|---|
@@ -117,7 +117,7 @@ skill 的檔照兩個軸分：**三段路是順序**，一段一檔，講每一�
 | 資料夾 | 放什麼 | 誰管 |
 |---|---|---|
 | `intents/` | 判斷放這裡：意圖.md（已確認、待釐清）、原話、系統架構（先有這個，程式才長）；地圖在 AGENTS.md；知識庫/ 是每一版給 AI 知識助理和員工讀的（產生器出的，不手改） | 系統分析師；案例、驗收紀錄是測試工程師；知識庫是專案經理 |
-| `apps/lean-admin` | Vue3 + shadcn-vue 後台（登入頁、空的儀表板、員工、背景任務頁） | UI/UX 設計師；`src/api/index.js` 是工程師 |
-| `apps/lean-backend` | Django-Ninja；`core/` 設定與 API 註冊，`apps/` 各功能（accounts、staff、progress、health）和測試 | 工程師 |
+| `apps/lean-admin` | Vue3 + shadcn-vue 後台（登入頁、空的儀表板、員工、背景任務頁） | 前端工程師；`src/api/index.js` 是後端工程師 |
+| `apps/lean-backend` | Django-Ninja；`core/` 設定與 API 註冊，`apps/` 各功能（accounts、staff、progress、health）和測試 | 後端工程師 |
 | `infra/`、`ops` | 部署：terraform、compose、伺服器端 script；`ops` 是維運唯一入口 | 維運工程師 |
 | `.agents/skills/` | skills 正本（`.claude/skills` 指向這裡）：intent-driven-design 是整套做法（三段路三檔、`職位/` 七檔、系統架構欄位與網頁規格兩份參考）、骨架.json（第一次建系統架構的起點）和系統架構產生器（`build.cjs` 入口，`lib/`、`modes/`、`web/`，`lib/stacks/` 是讀程式的掃描器、一套 stack 一個檔，`test/` 是它的回歸測試） | 改方法的人 |

@@ -48,7 +48,7 @@ if (OPT.wiki) {
     const pageRoles = p => p.roles || dataRoles(dataById(p.data) || {}), actRoles = (a, p) => a.roles || pageRoles(p);
     const pages = J.pages.filter(p => dset.has(p.data) && has(pageRoles(p)));
     const press = (a, p) => has(actRoles(a, p));
-    // 規定：資料看得到；寫了 roles 照它；沒寫的，講到他看不到的欄位就不放（產生器另外擋：講到只給某些角色看的欄位的規定要寫 roles）；工程做法是給工程師的，不放
+    // 規定：資料看得到；寫了 roles 照它；沒寫的，講到他看不到的欄位就不放（產生器另外擋：講到只給某些角色看的欄位的規定要寫 roles）；工程做法是給後端工程師的，不放
     const ruleOk = p => dset.has(p.data) && ruleKind(p) !== '工程做法' && (p.roles ? has(p.roles) : !hiddenFields.some(({ d, f }) => d.id === p.data && [p.text, p.reason, p.decided && p.decided.reason, p.alt && p.alt.text, p.alt && p.alt.effect].some(t => mentions(t, f))));
     const heldIds = new Set(ST.filter(st => st.hold).map(st => st.id)), rules = (J.principles || []).filter(p => ruleOk(p) && !heldIds.has(p.feature));
     // 按鈕屬於哪條功能：寫了 feature 就是它；沒寫的（儲存、新增這種）算那種資料的「新增、修改、刪除」（2026-10-22 稽核：沒寫 feature 的鈕被算到整頁每一條功能）
