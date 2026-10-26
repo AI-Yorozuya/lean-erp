@@ -1,5 +1,5 @@
 'use strict';
-// 待決定（獨立一張卡；2026-10-15 使用者定，原本叫還沒回答的）：意圖.md 沒討論好的裡該進系統架構的題、手冊和程式對不上要人決定的。答了 AI 寫回系統架構，那一題就拿掉。
+// 待決定（獨立一張卡；2026-10-15 使用者定，原本叫還沒回答的）：意圖.md 待釐清裡該進系統架構的題、手冊和程式對不上要人決定的。答了 AI 寫回系統架構，那一題就拿掉。
 //   每題的 about 指到它牽涉的功能、業務邏輯或按鈕，點了打開那一條；分了模組就照模組分段、上面可以只看一塊；問誰照那一題的 ask，沒寫就是拍板的人。表在卡片裡捲、表頭固定
 const OPEN = (J.system && J.system.open) || [];
 const aboutOf = id => { { const d0 = byId(J.data, id); if (d0) return { d: d0, label: d0.name, title: `資料：${d0.name}`, full: `資料：${d0.name}`, href: `#/data/${id}`, open: id }; } const st = byId(J.features, id); if (st) return { d: featureData(st), label: `功能 ${st.n}`, title: fnLabel(st), full: `功能 ${st.n}〈${fnLabel(st)}〉`, href: `#/infer/${id}` };

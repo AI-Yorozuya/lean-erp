@@ -11,7 +11,7 @@ AI 推論的：13 項（要問人 1 項（另有人說過先不決定的 2 項�
 提醒：19 條規則沒有短名（rule_quote_followup、rule_quote_remind、rule_quote_remind_show、rule_quote_remind_job、rule_quote_visibility…）：principles 寫 name，名詞片語、八個字左右，功能對話框第一欄就是它
 
 rc=0
-html sha256=41959171305291d71ffd715721f63538084c143cec41e52175c74da1ce03de53
+html sha256=e421218725e73f41547c6f998e3599384c8db6eb36d6c0f8a6cf4750e1548baa
 
 --- AGENTS.md 的地圖（產生器寫的那段）---
 ## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）
@@ -23,7 +23,7 @@ html sha256=41959171305291d71ffd715721f63538084c143cec41e52175c74da1ce03de53
 
 角色：老闆 boss、業務 sales、管理員 admin
 版本：線上 v0；下一版 v1；已驗收 10 / 10 條
-待決定 0 題；AI 推論的 13 項、人決定的 26 項；沒討論好的 1 件、先不做 0 件（intents/意圖.md；新需求先對照先不做）
+待決定 0 題；AI 推論的 13 項、人決定的 26 項；待釐清 1 件、先不做 0 件（intents/意圖.md；新需求先對照先不做）
 權限 4 條：找得到同名測試 4 條
 
 ### 模組 1 報價 mod_quote（核心；檔：系統架構/mod_quote.json；怎麼分是 AI 推論的）

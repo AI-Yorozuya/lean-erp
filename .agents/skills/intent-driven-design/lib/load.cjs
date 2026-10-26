@@ -42,9 +42,9 @@ const RAW = JSON.stringify(J);
 (J.pages || []).forEach(p => { if (p && typeof p === 'object' && p.actions !== undefined && !Array.isArray(p.actions)) p.actions = []; });
 // 專案根：從資料檔所在的資料夾往上找，有 apps/ 的那一層
 const ROOT = (() => { let dir = path.resolve(path.dirname(src)); for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(dir, 'apps'))) return dir; dir = path.dirname(dir); } return null; })();
-// 意圖.md「沒討論好的」：講過但還沒想清楚、還沒進系統架構的，一行一件；數進地圖，不對 json（2026-10-21 使用者定：意圖.md 分討論好的、沒討論好的）
-const UNSETTLED = (() => { const f = path.join(path.dirname(src), '意圖.md'); if (!fs.existsSync(f)) return 0; const ls = fs.readFileSync(f, 'utf8').split('\n'), a = ls.findIndex(l => /^##\s*沒討論好的\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < ls.length && !/^##?\s/.test(ls[k]); k++) if (/^\s*[-*]\s+\S/.test(ls[k])) n++; return n; })();
-// 意圖.md「先不做」（討論好的那一段裡）：人說過之後再做的，一行一件、附原因。正本只在意圖.md，json 不抄、網頁不列（2026-10-23 使用者定）；
+// 意圖.md「待釐清」：講過但還沒想清楚、還沒進系統架構的，一行一件；數進地圖，不對 json（2026-10-21 使用者定：意圖.md 分已確認、待釐清）
+const UNSETTLED = (() => { const f = path.join(path.dirname(src), '意圖.md'); if (!fs.existsSync(f)) return 0; const ls = fs.readFileSync(f, 'utf8').split('\n'), a = ls.findIndex(l => /^##\s*(待釐清|沒討論好的)\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < ls.length && !/^##?\s/.test(ls[k]); k++) if (/^\s*[-*]\s+\S/.test(ls[k])) n++; return n; })();
+// 意圖.md「先不做」（已確認的那一段裡）：人說過之後再做的，一行一件、附原因。正本只在意圖.md，json 不抄、網頁不列（2026-10-23 使用者定）；
 //   件數寫進地圖，AI 收到新需求先對照它（設計.md 第 2 步）
 const OUT_N = (() => { const f = path.join(path.dirname(src), '意圖.md'); if (!fs.existsSync(f)) return 0; const ls = fs.readFileSync(f, 'utf8').split('\n'), a = ls.findIndex(l => /^#{2,3}\s*先不做(的)?\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < ls.length && !/^#{1,3}\s/.test(ls[k]); k++) if (/^\s*[-*]\s+\S/.test(ls[k])) n++; return n; })();
 // 程式在哪：系統架構.json 的 code，路徑都相對專案根；沒寫的照 lean-stack 的位置。
