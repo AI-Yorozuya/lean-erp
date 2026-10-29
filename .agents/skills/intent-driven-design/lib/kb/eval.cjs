@@ -11,7 +11,10 @@ KB.eval = (() => { const T = KB.text;
   const TYPES = [['howto', '怎麼做'], ['where', '在哪看'], ['rule', '規定'], ['term', '詞彙'], ['alias', '別名'], ['contrast', '對照'], ['param', '參數'], ['state', '狀態'], ['cannot', '看不到'], ['notyet', '還沒有']];
   const NAME = new Map(TYPES);
   // 短名本身就是問句（「議價損失怎麼算」「為什麼要留紀錄」）就直接問，不然問它怎麼規定
+  // ask 是員工真的問過的；ask_ai 是模型照規則意思改寫的口語問法（2026-10-29 ns-erp：短名出的題 100% 必中，量不到換個講法撈不撈得到），
+  // 兩種都出題、題目標 source 分開統計，不混成一個數字
   const asks = p => [].concat(p.ask || []).map(s => String(s).trim()).filter(Boolean);
+  const asksAi = p => [].concat(p.ask_ai || []).map(s => String(s).trim()).filter(Boolean);
   const ruleQ = (p, d, title) => /[？?]$/.test(title) ? title : /怎麼|為什麼|多少|幾|嗎|哪/.test(title) ? `${title}？` : `${d ? `${d.name}的` : ''}「${title}」是怎麼規定的？`;
   const build = (records, views) => { const out = [], used = new Map(), errors = [];
     const PR = new Map((J.principles || []).map(p => [p.id, p])), byBase = new Map(); records.forEach(r => { const b = base(r.id); if (!byBase.has(b)) byBase.set(b, []); byBase.get(b).push(r); });
@@ -30,7 +33,8 @@ KB.eval = (() => { const T = KB.text;
           if (press) add('howto', st.id, role, `${d.name}要怎麼${/新增|修改|刪除/.test(st.name || '') ? '新增' : st.name || '處理'}？`, { must_cite: [b], must_include: [pg.name] });
           else add('where', st.id, role, `${fnLabel(st)}要去哪裡看？`, { must_cite: [b], must_include: [pg.name] }); }); }
       else if (r.kind === 'rule') { const p = PR.get(b); if (!p) return; const d = dataById(p.data), role = answerer(p, all), qs = asks(p);
-        (qs.length ? qs : [ruleQ(p, d, r.title)]).forEach(q => add('rule', b, role, q, { must_cite: [b] })); }
+        (qs.length ? qs : [ruleQ(p, d, r.title)]).forEach(q => add('rule', b, role, q, { must_cite: [b] }));
+        asksAi(p).forEach(q => add('rule', b, role, q, { must_cite: [b], source: 'ai' })); }
       else if (r.kind === 'term') { const w = b.replace(/^term:/, ''), g = GLOSS.find(x => x.w === w);
         add('term', w, all[0], `「${w}」是什麼意思？`, { must_cite: [b] });
         ((g && g.aliases) || []).forEach(al => add('alias', al, all[0], `「${al}」是什麼？`, { must_cite: [b], must_include: [w] })); }
