@@ -7,7 +7,7 @@
   document.querySelectorAll('nav .navh').forEach(b=>b.addEventListener('click',()=>b.parentNode.classList.toggle('open')));
   let route=function(){
     let p=(location.hash.replace(/^#\/?/,'')||'ver').split('/');
-    const relHash=p[0]==='rel'||(p[0]==='data'&&p[1]==='rel'), termHash=p[0]==='data'&&p[1]==='term';
+    const relHash=p[0]==='rel'||(p[0]==='data'&&p[1]==='rel'), termHash=p[0]==='data'&&p[1]==='term', paramHash=p[0]==='data'&&p[1]==='param';
     if(ALIAS[p[0]]) p[0]=ALIAS[p[0]];
     // 功能和原則沒有自己的對話框：帶程式名就到帳本那一列（功能＝篩那個功能）
     if(p[0]==='rule'){ const c=(p[1]||'').replace(/^rule-/,''); history.replaceState(null,'','#/infer'+(c?'/'+c:'')); p=['infer',c]; }
@@ -15,11 +15,11 @@
     // 關係頁只剩資料：沒帶模組就開第一塊（整體圖搬到模組頁；舊網址 #/data/rel/all 也開第一塊）
     const firstMc=(document.querySelector('[data-mc]')||{dataset:{mc:'sys'}}).dataset.mc;
     const relMod=p[0]==='data'&&relHash?(p[2]&&p[2]!=='all'?p[2]:firstMc):'';
-    if(p[0]==='data'&&(relHash||termHash)) p[1]='';   // #/data 表、#/data/rel 圖；帶程式名的網址（#/data/quote）開那種資料的對話框
+    if(p[0]==='data'&&(relHash||termHash||paramHash)) p[1]='';   // #/data 表、#/data/rel 圖；帶程式名的網址（#/data/quote）開那種資料的對話框
     let v=views.find(x=>x.dataset.view===p[0]); if(!v)v=views[0];
     ptitle.textContent=v.dataset.title||'';
     views.forEach(x=>x.hidden=x!==v);
-    if(v.dataset.view==='data'){ const k=relHash?'rel':termHash?'term':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-dtab]').forEach(b=>b.classList.toggle('on',b.dataset.dtab===k)); if(relMod){ v.querySelectorAll('.relbox>.relwrap').forEach(w=>w.hidden=w.dataset.mp!==relMod); v.querySelectorAll('[data-mc]').forEach(a=>a.classList.toggle('on',a.dataset.mc===relMod)); } }
+    if(v.dataset.view==='data'){ const k=relHash?'rel':termHash?'term':paramHash?'param':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-dtab]').forEach(b=>b.classList.toggle('on',b.dataset.dtab===k)); if(relMod){ v.querySelectorAll('.relbox>.relwrap').forEach(w=>w.hidden=w.dataset.mp!==relMod); v.querySelectorAll('[data-mc]').forEach(a=>a.classList.toggle('on',a.dataset.mc===relMod)); } }
     // 模組頁：模組（表，#/module）／關係（圖，#/module/rel）；#/module/<模組 id> 開那一塊的模組卡
     if(v.dataset.view==='module'){ const k=p[1]==='rel'?'rel':p[1]==='list'?'list':'tree'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-mtab]').forEach(b=>b.classList.toggle('on',b.dataset.mtab===k)); p[1]=''; }
     if(v.dataset.view==='infer'){ if(window.inferRoute) window.inferRoute(p[1],p[2]); } else if(window.openByCode) window.openByCode(p[1],p[2]);
@@ -104,7 +104,7 @@
       all.forEach(n=>{ n.open=false; }); all.forEach(n=>{ if(n.d>0&&(n.t+' '+(n.k||'')).toLowerCase().includes(q)){ hits.add(n); for(let p=n.p;p;p=p.p) p.open=true; } }); root.open=true;
       if(empty) empty.hidden=!!hits.size; render(); });
   })();
-  document.querySelectorAll('[data-dtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.dtab==='rel'?'#/data/rel':b.dataset.dtab==='term'?'#/data/term':'#/data'; }));
+  document.querySelectorAll('[data-dtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.dtab==='rel'?'#/data/rel':b.dataset.dtab==='term'?'#/data/term':b.dataset.dtab==='param'?'#/data/param':'#/data'; }));
   const setThh=()=>document.querySelectorAll('.view:not([hidden]) .tbl').forEach(t=>{const th=t.querySelector('th'); if(th&&th.offsetHeight)t.style.setProperty('--thh',th.offsetHeight+'px');});
   { const r2=route; route=function(){r2(); requestAnimationFrame(setThh);}; }
   // 框裡自己捲的表：表頭、表身拆成兩張表，共用欄寬；捲軸只在表身，表頭留一樣寬的空位，橫向跟著表身捲（照 top-admin 的表格）

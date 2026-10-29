@@ -1,32 +1,127 @@
-知識庫寫到 intents/知識庫：開發中（還沒定版本）；2 個角色（老闆 8833 字、業務 8243 字）、評測 35 題
+知識的提醒 1 處（不擋）：
+  4 條權限規則（about: roles）沒寫 roles，照資料的讀者給了每個看得到的人：寫上它講的是哪幾個角色（rule_quote_visibility、rule_product_roles、rule_employee_roles、rule_product_cost_roles）
+知識庫寫到 intents/知識庫：開發中（還沒定版本）；2 個角色（老闆 7152 字、業務 5681 字）、評測 40 題
 
 rc=0
+
+--- meta.json ---
+{
+  "system": "跟進報價",
+  "purpose": "幫業務管理報價單：開單、匯出 PDF 傳給客戶、送出後跟進到成交或沒成交，交出一份要跟進的報價清單，看哪幾張傳出去還沒回。",
+  "version": "開發中",
+  "commit": "…",
+  "spec_hash": "1205985da1d0d3d1",
+  "for_employees": false,
+  "generated_at": "…",
+  "contacts": {
+    "access": null,
+    "unknown": "管理員"
+  },
+  "roles": [
+    {
+      "id": "boss",
+      "name": "老闆",
+      "also": []
+    },
+    {
+      "id": "sales",
+      "name": "業務",
+      "also": []
+    }
+  ],
+  "counts": {
+    "role": 2,
+    "howto": 9,
+    "rule": 15,
+    "term": 3,
+    "data": 5,
+    "state": 6,
+    "blocked": 7,
+    "cannot": 1
+  },
+  "total": 48
+}
+
+--- 知識.jsonl ---
+{"id":"blocked:act_employee_back","kind":"blocked","title":"「復職」按不了","text":"〈員工列表〉的「復職」只有離職的員工按得了。","roles":["boss"],"data":"employee","feature":"feature_employee_leave","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["employee_list"],"actions":["act_employee_back"],"features":[]},"keywords":["復職","員工列表"],"formula":null,"hash":"74ad2e032aef2092"}
+{"id":"blocked:act_employee_leave","kind":"blocked","title":"「離職」按不了","text":"〈員工列表〉的「離職」只有在職的員工按得了。\n員工是離職之後：帳號停用，登不進來","roles":["boss"],"data":"employee","feature":"feature_employee_leave","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["employee_list"],"actions":["act_employee_leave"],"features":[]},"keywords":["離職","員工列表"],"formula":null,"hash":"29d9ec8a5dc4e185"}
+{"id":"blocked:act_quote_accept","kind":"blocked","title":"「成交」按不了","text":"〈報價單詳細〉的「成交」只有已送出的報價單按得了。\n報價單是成交之後：不能改、不能刪；按錯了撤銷","roles":["boss","sales"],"data":"quote","feature":"feature_quote_accept","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["quote_detail"],"actions":["act_quote_accept"],"features":[]},"keywords":["成交","報價單詳細"],"formula":null,"hash":"dd596134ce81aa24"}
+{"id":"blocked:act_quote_accept_undo","kind":"blocked","title":"「撤銷成交」按不了","text":"〈報價單詳細〉的「撤銷成交」只有成交的報價單按得了。","roles":["boss","sales"],"data":"quote","feature":"feature_quote_accept","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["quote_detail"],"actions":["act_quote_accept_undo"],"features":[]},"keywords":["撤銷成交","報價單詳細"],"formula":null,"hash":"cbda143db39efc72"}
+{"id":"blocked:act_quote_lose","kind":"blocked","title":"「沒成交」按不了","text":"〈報價單詳細〉的「沒成交」只有已送出的報價單按得了。\n報價單是沒成交之後：不能改、不能刪；按錯了撤銷","roles":["boss","sales"],"data":"quote","feature":"feature_quote_lose","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["quote_detail"],"actions":["act_quote_lose"],"features":[]},"keywords":["沒成交","報價單詳細"],"formula":null,"hash":"93b1be288f96c1a8"}
+{"id":"blocked:act_quote_lose_undo","kind":"blocked","title":"「撤銷沒成交」按不了","text":"〈報價單詳細〉的「撤銷沒成交」只有沒成交的報價單按得了。","roles":["boss","sales"],"data":"quote","feature":"feature_quote_lose","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["quote_detail"],"actions":["act_quote_lose_undo"],"features":[]},"keywords":["撤銷沒成交","報價單詳細"],"formula":null,"hash":"e79128402c4ed763"}
+{"id":"blocked:act_quote_send","kind":"blocked","title":"「送出」按不了","text":"〈報價單詳細〉的「送出」只有草稿的報價單按得了。\n報價單是已送出之後：改了就回到草稿、要再送出一次","roles":["boss","sales"],"data":"quote","feature":"feature_quote_send","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["quote_detail"],"actions":["act_quote_send"],"features":[]},"keywords":["送出","報價單詳細"],"formula":null,"hash":"da320b339993abc3"}
+{"id":"cannot:employee","kind":"cannot","title":"看不到〈員工〉","text":"你看不到〈員工〉：只有老闆能用；要看請找老闆。","roles":["sales"],"data":"employee","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工"],"formula":null,"hash":"455265a55435791b"}
+{"id":"customer","kind":"data","title":"客戶","text":"客戶\n你看得到哪幾筆：全部","roles":["boss","sales"],"data":"customer","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["客戶","公司名","聯絡人","電話","選客戶對話框","客戶列表","客戶對話框"],"formula":null,"hash":"06bb4dfade450e0d"}
+{"id":"employee","kind":"data","title":"員工","text":"員工\n狀態：在職、離職\n你看得到哪幾筆：全部","roles":["boss"],"data":"employee","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","名字","角色","帳號","狀態","員工列表","員工對話框"],"formula":null,"hash":"d1dbbb3fe172f782"}
+{"id":"howto:feature_customer","kind":"howto","title":"客戶：新增、修改、刪除","text":"維護客戶名單：公司名、聯絡人、電話；開報價單時從這裡選（客戶）\n去哪裡：側欄〈客戶〉進〈客戶列表〉\n- 在〈客戶列表〉按「新增客戶」；打開〈客戶對話框〉\n- 在〈客戶列表〉按「刪除」\n去哪裡：側欄〈客戶〉進〈客戶列表〉，按「新增客戶」打開〈客戶對話框〉\n- 在〈客戶對話框〉按「儲存」\n- 修改：在〈客戶列表〉點那一筆，打開〈客戶對話框〉改，改完按「儲存」\n相關規定：開過報價單的客戶不能刪","roles":["boss","sales"],"data":"customer","feature":"feature_customer","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_customer_delete"],"terms":[],"params":[],"contrast":[],"pages":["customer_detail","customer_list"],"actions":[],"features":[]},"keywords":["客戶","客戶列表","客戶對話框"],"formula":null,"hash":"0b6ab8aec963a830"}
+{"id":"howto:feature_employee","kind":"howto","title":"員工：新增、修改","text":"維護員工名單和角色：誰是業務、誰是老闆，各自有帳號登入（員工）\n去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉\n- 在〈員工列表〉按「新增員工」；打開〈員工對話框〉\n去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉，按「新增員工」打開〈員工對話框〉\n- 在〈員工對話框〉按「儲存」\n- 修改：在〈員工列表〉點那一筆，打開〈員工對話框〉改，改完按「儲存」\n相關規定：員工名單只有老闆看得到、改得到、老闆、業務各用自己的帳號登入","roles":["boss"],"data":"employee","feature":"feature_employee","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_employee_login","rule_employee_roles"],"terms":[],"params":[],"contrast":[],"pages":["employee_detail","employee_list"],"actions":[],"features":[]},"keywords":["員工","員工列表","員工對話框"],"formula":null,"hash":"f50be9597b48dccf"}
+{"id":"howto:feature_employee_leave","kind":"howto","title":"員工：離職","text":"讓走了的員工離職，帳號一起停用、人不刪；回來的復職（員工）\n去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉\n- 在〈員工列表〉按「離職」：只有在職的時候按得了；按了：在職 → 離職（之後帳號停用，登不進來）\n- 在〈員工列表〉按「復職」：只有離職的時候按得了；按了：離職 → 在職\n相關規定：不能把自己離職","roles":["boss"],"data":"employee","feature":"feature_employee_leave","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_employee_leave_self"],"terms":[],"params":[],"contrast":[],"pages":["employee_list"],"actions":["act_employee_back","act_employee_leave"],"features":[]},"keywords":["員工","員工列表"],"formula":null,"hash":"aa62a13ab91af7e1"}
+{"id":"howto:feature_product","kind":"howto","title":"商品：新增、修改、刪除","text":"維護商品：型號、單價；業務開報價單時從這裡選（商品）\n去哪裡：側欄〈商品〉進〈商品列表〉\n- 在〈商品列表〉按「新增商品」；打開〈商品對話框〉\n- 在〈商品列表〉按「刪除」\n去哪裡：側欄〈商品〉進〈商品列表〉，按「新增商品」打開〈商品對話框〉\n- 在〈商品對話框〉按「儲存」\n- 修改：在〈商品列表〉點那一筆，打開〈商品對話框〉改，改完按「儲存」\n相關規定：報價單用過的商品不能刪、商品只有老闆能新增、修改、刪除、成本價業務也看得到","roles":["boss"],"data":"product","feature":"feature_product","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_product_cost_roles","rule_product_delete","rule_product_roles"],"terms":[],"params":[],"contrast":[],"pages":["product_detail","product_list"],"actions":[],"features":[]},"keywords":["商品","商品列表","商品對話框"],"formula":null,"hash":"77a8952f8774fb7b"}
+{"id":"howto:feature_quote","kind":"howto","title":"報價單：新增、修改、刪除","text":"替來問價的客戶開一張報價單，選商品、填數量；還沒送出的可以改、可以刪（報價單）\n去哪裡：側欄〈報價單〉進〈報價單列表〉\n- 在〈報價單列表〉按「新增報價單」；打開〈報價單詳細〉\n去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉\n- 在〈報價單詳細〉按「儲存」；按了：建好就是「草稿」；已送出 → 草稿\n- 在〈報價單詳細〉按「刪除」\n- 修改：在〈報價單列表〉點那一筆，打開〈報價單詳細〉改\n相關規定：業務只看得到、改得到自己開的報價…、品項的單價帶入商品的售價","roles":["boss","sales"],"data":"quote","feature":"feature_quote","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_quote_item_price","rule_quote_visibility"],"terms":[],"params":[],"contrast":[],"pages":["quote_detail","quote_list"],"actions":["act_quote_save"],"features":[]},"keywords":["報價單","報價單列表","報價單詳細","選客戶對話框"],"formula":null,"hash":"d92941525a495d2f"}
+{"id":"howto:feature_quote_accept","kind":"howto","title":"報價單：成交","text":"在客戶答應後，成交這張報價單，不再跟進（報價單）\n去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉\n- 在〈報價單詳細〉按「成交」：只有已送出的時候按得了；按了：已送出 → 成交（之後不能改、不能刪；按錯了撤銷）\n- 在〈報價單詳細〉按「撤銷成交」：只有成交的時候按得了；按了：成交 → 已送出\n相關規定：成交、沒成交之後不能改、不能刪","roles":["boss","sales"],"data":"quote","feature":"feature_quote_accept","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_quote_closed_lock"],"terms":[],"params":[],"contrast":[],"pages":["quote_detail"],"actions":["act_quote_accept","act_quote_accept_undo"],"features":[]},"keywords":["報價單","報價單詳細"],"formula":null,"hash":"3d5caf68fe3b3c4f"}
+{"id":"howto:feature_quote_export","kind":"howto","title":"報價單：匯出 PDF","text":"把報價單匯出 PDF，傳給客戶（報價單）\n去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉\n- 在〈報價單詳細〉按「匯出 PDF」\n相關規定：PDF 照單上現在的客戶、品項、…","roles":["boss","sales"],"data":"quote","feature":"feature_quote_export","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_quote_pdf"],"terms":[],"params":[],"contrast":[],"pages":["quote_detail"],"actions":[],"features":[]},"keywords":["報價單","報價單詳細"],"formula":null,"hash":"ae0988dc54267757"}
+{"id":"howto:feature_quote_lose","kind":"howto","title":"報價單：沒成交","text":"在客戶說不要或跟別家買了之後，沒成交這張報價單，不再跟進（報價單）\n去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉\n- 在〈報價單詳細〉按「沒成交」：只有已送出的時候按得了；按了：已送出 → 沒成交（之後不能改、不能刪；按錯了撤銷）\n- 在〈報價單詳細〉按「撤銷沒成交」：只有沒成交的時候按得了；按了：沒成交 → 已送出","roles":["boss","sales"],"data":"quote","feature":"feature_quote_lose","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["quote_detail"],"actions":["act_quote_lose","act_quote_lose_undo"],"features":[]},"keywords":["報價單","報價單詳細"],"formula":null,"hash":"ad9c43454f9fe80b"}
+{"id":"howto:feature_quote_send","kind":"howto","title":"報價單：送出","text":"在 PDF 傳給客戶之後，送出這張報價單，記下送出日，開始跟進（報價單）\n去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉\n- 在〈報價單詳細〉按「送出」：只有草稿的時候按得了；按了：草稿 → 已送出（之後改了就回到草稿、要再送出一次）\n相關規定：要跟進的報價清單就是已送出的報價…、送出後還能改、能刪","roles":["boss","sales"],"data":"quote","feature":"feature_quote_send","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_quote_followup","rule_quote_sent_lock"],"terms":[],"params":[],"contrast":[],"pages":["quote_detail"],"actions":["act_quote_send"],"features":[]},"keywords":["報價單","報價單列表","報價單詳細"],"formula":null,"hash":"782b83425f799e80"}
+{"id":"product","kind":"data","title":"商品","text":"商品\n你看得到哪幾筆：全部","roles":["boss","sales"],"data":"product","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["商品","型號","售價","成本價","商品列表","商品對話框"],"formula":null,"hash":"5a5e3c8707e0345f"}
+{"id":"quote#boss","kind":"data","title":"報價單","text":"報價單：業務開單是草稿，匯出 PDF 傳給客戶後送出，變成已送出；送出超過 3 天客戶還沒回，清單上標成到期提醒業務跟進；客戶答應就成交，說不要或跟別家買了就沒成交。\n狀態：草稿、已送出、成交、沒成交\n你看得到哪幾筆：全部\n底下的明細：報價單品項\n系統自己算的欄位：單號、日期、業務、送出日、總額、報價單品項的單價、報價單品項的小計","roles":["boss"],"data":"quote","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單","報價單品項","單號","日期","客戶","業務","狀態","送出日","總額","商品","數量","單價","小計","報價單列表","報價單詳細"],"formula":null,"hash":"824340a227ef1786"}
+{"id":"quote#sales","kind":"data","title":"報價單","text":"報價單：業務開單是草稿，匯出 PDF 傳給客戶後送出，變成已送出；送出超過 3 天客戶還沒回，清單上標成到期提醒業務跟進；客戶答應就成交，說不要或跟別家買了就沒成交。\n狀態：草稿、已送出、成交、沒成交\n你看得到哪幾筆：只看自己開的單\n底下的明細：報價單品項\n系統自己算的欄位：單號、日期、業務、送出日、總額、報價單品項的單價、報價單品項的小計","roles":["sales"],"data":"quote","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單","報價單品項","單號","日期","客戶","業務","狀態","送出日","總額","商品","數量","單價","小計","報價單列表","報價單詳細"],"formula":null,"hash":"0ddc229f47fd3e10"}
+{"id":"role:boss","kind":"role","title":"老闆的工作","text":"老闆在這套系統做的事：報價單：新增、修改、刪除、匯出 PDF、送出、成交、沒成交；客戶：新增、修改、刪除；商品：新增、修改、刪除；員工：新增、修改、離職","roles":["boss"],"data":null,"feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":["feature_customer","feature_employee","feature_employee_leave","feature_product","feature_quote","feature_quote_accept","feature_quote_export","feature_quote_lose","feature_quote_send"]},"keywords":["老闆","報價單"],"formula":null,"hash":"983586694605d806"}
+{"id":"role:sales","kind":"role","title":"業務的工作","text":"業務在這套系統做的事：報價單：新增、修改、刪除、匯出 PDF、送出、成交、沒成交；客戶：新增、修改、刪除","roles":["sales"],"data":null,"feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":["feature_customer","feature_quote","feature_quote_accept","feature_quote_export","feature_quote_lose","feature_quote_send"]},"keywords":["業務","報價單","商品"],"formula":null,"hash":"0a4057aa553222f6"}
+{"id":"rule_customer_delete","kind":"rule","title":"開過報價單的客戶不能刪","text":"客戶：開過報價單的客戶不能刪；沒開過的可以","roles":["boss","sales"],"data":"customer","feature":"feature_customer","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["客戶","客戶列表","客戶對話框"],"formula":null,"hash":"451b3b761c4a0d33"}
+{"id":"rule_employee_leave_self","kind":"rule","title":"不能把自己離職","text":"員工：不能把自己離職","roles":["boss"],"data":"employee","feature":"feature_employee_leave","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","員工列表"],"formula":null,"hash":"cb514c5978b4600f"}
+{"id":"rule_employee_login","kind":"rule","title":"老闆、業務各用自己的帳號登入","text":"員工：老闆、業務各用自己的帳號登入，只做得到自己角色的事；員工不刪，走了就離職","roles":["boss"],"data":"employee","feature":"feature_employee","module":null,"chapter":null,"status":"live","confirmed":false,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","員工列表","員工對話框"],"formula":null,"hash":"559da9da8b191c07"}
+{"id":"rule_employee_roles","kind":"rule","title":"員工名單只有老闆看得到、改得到","text":"員工：員工名單只有老闆看得到、改得到；業務看不到","roles":["boss"],"data":"employee","feature":"feature_employee","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","員工列表","員工對話框"],"formula":null,"hash":"247aa2d5d7ececa4"}
+{"id":"rule_product_cost_roles","kind":"rule","title":"成本價業務也看得到","text":"商品：成本價業務也看得到：商品列表、開單選商品時，型號、售價、成本價都看得到","roles":["boss","sales"],"data":"product","feature":"feature_product","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["商品","商品列表","商品對話框"],"formula":null,"hash":"392e9a702f28aec1"}
+{"id":"rule_product_delete","kind":"rule","title":"報價單用過的商品不能刪","text":"商品：報價單用過的商品不能刪；沒用過的可以","roles":["boss","sales"],"data":"product","feature":"feature_product","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["商品","商品列表","商品對話框"],"formula":null,"hash":"e2b94b459df9e920"}
+{"id":"rule_product_roles","kind":"rule","title":"商品只有老闆能新增、修改、刪除","text":"商品：商品只有老闆能新增、修改、刪除；業務看得到，開單時選","roles":["boss","sales"],"data":"product","feature":"feature_product","module":null,"chapter":null,"status":"live","confirmed":false,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["商品","商品列表","商品對話框"],"formula":null,"hash":"e7d3807e6558992a"}
+{"id":"rule_quote_closed_lock","kind":"rule","title":"成交、沒成交之後不能改、不能刪","text":"報價單：成交、沒成交之後不能改、不能刪；按錯了可以撤銷，回到已送出，再成交或沒成交一次","roles":["boss","sales"],"data":"quote","feature":"feature_quote_accept","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單","報價單詳細"],"formula":null,"hash":"974d51380c3d4184"}
+{"id":"rule_quote_followup","kind":"rule","title":"要跟進的報價清單就是已送出的報價…","text":"報價單：要跟進的報價清單就是已送出的報價單（客戶還沒回的），每張看得到送出幾天；送出超過 3 天的標成到期、排最前面；成交、沒成交的不在上面","roles":["boss","sales"],"data":"quote","feature":"feature_quote_send","module":null,"chapter":null,"status":"live","confirmed":false,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單","報價單列表","報價單詳細"],"formula":null,"hash":"6a9ede39a1f6203c"}
+{"id":"rule_quote_item_price","kind":"rule","title":"品項的單價帶入商品的售價","text":"報價單品項：品項的單價帶入商品的售價，業務可以改；存下來的是單上那個價，商品之後改售價，已經開的單不變","roles":["boss","sales"],"data":"quote_item","feature":"feature_quote","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單品項","報價單","報價單列表","報價單詳細","選客戶對話框"],"formula":null,"hash":"1f68cd5699c4978b"}
+{"id":"rule_quote_pdf","kind":"rule","title":"PDF 照單上現在的客戶、品項、…","text":"報價單：PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀態，送出要另外按","roles":["boss","sales"],"data":"quote","feature":"feature_quote_export","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單","報價單詳細"],"formula":null,"hash":"996d13eeb5c65f07"}
+{"id":"rule_quote_remind","kind":"rule","title":"已送出的報價單","text":"報價單：已送出的報價單，送出超過 3 天客戶還沒回，就是到期，提醒業務去跟進；剛好 3 天還不算","roles":["boss","sales"],"data":"quote","feature":"feature_quote_remind","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單","報價單列表"],"formula":null,"hash":"e8ffe69c871293dc"}
+{"id":"rule_quote_remind_show","kind":"rule","title":"到期提醒只在系統裡","text":"報價單：到期提醒只在系統裡：到期的單在要跟進的清單上排最前面、標成到期；不寄信、不發 LINE","roles":["boss","sales"],"data":"quote","feature":"feature_quote_remind","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單","報價單列表"],"formula":null,"hash":"9198b88fef0f4408"}
+{"id":"rule_quote_sent_lock","kind":"rule","title":"送出後還能改、能刪","text":"報價單：送出後還能改、能刪；改了就回到草稿、送出日清掉，要再送出一次，送出日重算","roles":["boss","sales"],"data":"quote","feature":"feature_quote_send","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單","報價單列表","報價單詳細"],"formula":null,"hash":"8aa5aa5131a3eff4"}
+{"id":"rule_quote_visibility","kind":"rule","title":"業務只看得到、改得到自己開的報價…","text":"報價單：業務只看得到、改得到自己開的報價單；老闆看得到全部","roles":["boss","sales"],"data":"quote","feature":"feature_quote","module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["報價單","報價單列表","報價單詳細","選客戶對話框"],"formula":null,"hash":"a78a5b630ee71632"}
+{"id":"state:employee.active","kind":"state","title":"員工的「在職」","text":"員工的「在職」：按「復職」從離職進來","roles":["boss"],"data":"employee","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["在職","員工"],"formula":null,"hash":"6fe4127585e5ba6b"}
+{"id":"state:employee.left","kind":"state","title":"員工的「離職」","text":"員工的「離職」：按「離職」從在職進來，之後帳號停用，登不進來","roles":["boss"],"data":"employee","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["離職","員工"],"formula":null,"hash":"17a3f1f92eac3fd1"}
+{"id":"state:quote.accepted","kind":"state","title":"報價單的「成交」","text":"報價單的「成交」：按「成交」從已送出進來，之後不能改、不能刪；按錯了撤銷","roles":["boss","sales"],"data":"quote","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["成交","報價單"],"formula":null,"hash":"1d48ae5ca53424c1"}
+{"id":"state:quote.draft","kind":"state","title":"報價單的「草稿」","text":"報價單的「草稿」：按「儲存」建立時、從已送出進來","roles":["boss","sales"],"data":"quote","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["草稿","報價單"],"formula":null,"hash":"463935430590bd9b"}
+{"id":"state:quote.lost","kind":"state","title":"報價單的「沒成交」","text":"報價單的「沒成交」：按「沒成交」從已送出進來，之後不能改、不能刪；按錯了撤銷","roles":["boss","sales"],"data":"quote","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["沒成交","報價單"],"formula":null,"hash":"065fd2e6bfb9712f"}
+{"id":"state:quote.sent","kind":"state","title":"報價單的「已送出」","text":"報價單的「已送出」：按「送出」從草稿進來，之後改了就回到草稿、要再送出一次；按「撤銷成交」從成交進來；按「撤銷沒成交」從沒成交進來","roles":["boss","sales"],"data":"quote","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["已送出","報價單"],"formula":null,"hash":"76b6cdf7dda3854f"}
+{"id":"term:到期","kind":"term","title":"到期","text":"到期：已送出超過 3 天客戶還沒回；開清單時照送出日算出來、標在那張單上，不是另一個狀態","roles":["boss","sales"],"data":"quote","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["到期"],"formula":null,"hash":"a491c0770f824f15"}
+{"id":"term:跟進","kind":"term","title":"跟進","text":"跟進：送出後客戶還沒回，業務去問客戶要不要；要跟進的清單就是已送出和到期的報價單","roles":["boss","sales"],"data":"quote","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["跟進"],"formula":null,"hash":"1aef25dc448cd927"}
+{"id":"term:送出","kind":"term","title":"送出","text":"送出：PDF 傳給客戶之後，在系統裡按送出、記下送出日；要不要提醒從這天算。傳 PDF 是系統外的事，系統只記送出","roles":["boss","sales"],"data":"quote","feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["送出"],"formula":null,"hash":"35c32cd0c46aea28"}
 
 --- README.md ---
 # 跟進報價 知識庫
 
 > 開發中（還沒定版本）：不要給員工用。定版本之後重產生。由系統架構產生（node build.cjs intents/ --wiki），不手改：要改內容，先改系統架構。
 
-給公司的 AI 知識助理和員工讀。一個角色一份，只寫那個角色看得到、做得到的事；每段開頭的〔id〕是出處。每份開頭的 front matter 有 role（角色 id）、version、for_employees（開發中是 false）。
+## 給 AI 知識助理：知識.jsonl
 
-## 每個角色一份
+一行一筆知識，一件事只寫一筆（規定、怎麼做、詞彙、容易搞混的、資料、狀態、為什麼按不了、看不到、系統設定的數字、還沒有的功能）。共 48 筆：role 2、howto 9、rule 15、term 3、data 5、state 6、blocked 7、cannot 1。
+
+1. 照登入者的角色過濾：`roles` 裡有他的角色 id 的才給（產生器已經把「業務也是全體人員」這種算進去了，不要再合併別的角色）；管理員看全部，但不給 kind 是 cannot 的。讀哪一個角色由後端決定，不收前端的參數。
+2. 檢索：`title` + `text` + `keywords`（keywords 是畫面上的字，只拿來找、不給模型看）；給模型看 `title`、`text`，出處用 `id`。每筆最多 900 字，不用再切。
+3. `status` 都是 live（還沒做的功能只有一筆 notyet：問到就說這一版還沒有）；`confirmed` 是 false 的是 AI 推論、還沒有人確認過的規定，回答時講一聲。
+4. 回答的規矩放在 meta.json：權限的事找誰（contacts.access，沒寫就是那一筆寫的角色）、知識庫沒寫的找誰（contacts.unknown：管理員）；版本記 meta.json 的 version 和 commit，員工回報答錯時才查得到是哪一版。
+5. 即時的數字（業績、欠款、某一筆的狀態）不靠知識庫：讓助理用登入者自己的 session 打系統既有的 API，誰能看什麼由後端照系統架構擋，不另寫一套權限。
+6. `hash` 是標題加內文的雜湊：之後做 embedding 只重算 hash 變了的。
+
+## 給人審閱：一個角色一份
+
+角色 md 跟知識.jsonl 同一套「誰看得到」，給人從頭讀；助理不讀它。
 
 | 角色 id | 角色 | 檔 | 做幾條功能 | 看得到幾種資料 | 規定 | 大小 |
 |---|---|---|---|---|---|---|
-| boss | 老闆 | [角色/boss.md](角色/boss.md) | 9 | 4 | 15 | 8833 字 |
-| sales | 業務 | [角色/sales.md](角色/sales.md) | 6 | 3 | 12 | 8243 字 |
+| boss | 老闆 | [角色/boss.md](角色/boss.md) | 9 | 4 | 15 | 7152 字 |
+| sales | 業務 | [角色/sales.md](角色/sales.md) | 6 | 3 | 12 | 5681 字 |
 
-- [評測題](評測.json)：35 題
+## 評測題
 
-## 怎麼接到 AI 知識助理
+[評測.json](評測.json)：40 題，檢索的回歸題（抓「檢索改壞了」，不是能力指標）。怎麼做 15、規定 15、詞彙 3、狀態 6、看不到 1。題號 `{type}:{target}@{role}` 跟著出題的那一筆知識走，加一條規定其他題號不動；每題有 role、q，判分用程式：照 role 過濾後檢索，must_cite 的 id 要撈到（變體 #角色 都算），must_include 的字回答裡都要有。改一條規定只要跑掛在它底下的題（must_cite 有它的）。員工真的問過、答錯的題另外收進回歸集，回頭補系統架構（不是補知識庫）。
 
-1. 後端照登入者的角色 id 讀 `角色/<角色 id>.md`，整份放在 system prompt 最前面、開 prompt caching（一份幾萬字，用 token counting 量一次；遠小於模型的上下文就不用向量檢索）。讀哪一份由後端決定，不收前端的參數；一個人不讀好幾個角色的；for_employees 是 false 的不給員工用。
-2. 回答的規矩：只照這份回答；引用〔id〕；開頭標【操作教學】【規則確認】【可能異常】【超出範圍】；找不到就說「知識庫沒寫」，請問老闆（老闆自己問就請產品經理補進系統架構）；不心算金額。
-3. 即時的數字（業績、欠款、某一筆的狀態）不靠知識庫：讓助理用登入者自己的 session 打系統既有的 API，誰能看什麼由後端照系統架構擋，不另寫一套權限。
-4. 回答記下知識庫的版本（front matter 的 version），員工回報答錯時才查得到是哪一版。
-5. 評測.json 每次定版本跑一次。每題有 role（用哪一份回答）、q（問題），判分用程式：must_cite 的〔id〕回答裡都要引用、must_not_cite 的都不准引用（權限題）、must_include 的字回答裡都要有。真實提問答錯的，回頭補系統架構（不是補知識庫），再加進題目。
-
---- 角色/boss.md ---
+--- 角色/boss.md（前 40 行）---
 ---
 system: 跟進報價
 role: boss
@@ -38,7 +133,7 @@ for_employees: false
 # 跟進報價 知識庫：老闆
 
 > 開發中（還沒定版本）：這份是系統架構現在的樣子，還沒驗收，不要給員工用。
-> 這份只寫老闆看得到、做得到的事。每段開頭的〔id〕是出處：回答時引用它；這份沒寫到的，就說知識庫沒寫，請問產品經理。產品經理是決定這套系統怎麼做的人，最後拍板的是老闆。
+> 這份只寫老闆看得到、做得到的事，給人審閱用（助理讀的是 知識.jsonl）。每段開頭的〔id〕是出處；這份沒寫到的，請問管理員。
 
 ## 開始：你在這套系統裡做什麼
 
@@ -68,279 +163,7 @@ for_employees: false
 
 替來問價的客戶開一張報價單，選商品、填數量；還沒送出的可以改、可以刪（報價單）
 
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉
-- 按「新增報價單」；打開〈報價單詳細〉
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「儲存」〔act_quote_save〕；按了：新的 → 草稿；已送出 → 草稿
-- 按「刪除」
-- 修改：在〈報價單列表〉點那一筆，打開〈報價單詳細〉改，改完按「儲存」
-- 要注意的規定：〔rule_quote_visibility〕業務只看得到、改得到自己開的報價單；老闆看得到全部；〔rule_quote_item_price〕品項的單價帶入商品的售價，業務可以改；存下來的是單上那個價，商品之後改售價，已經開的單不變
-
-### 〔feature_quote_export〕報價單：匯出 PDF
-
-把報價單匯出 PDF，傳給客戶（報價單）
-
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「匯出 PDF」
-- 要注意的規定：〔rule_quote_pdf〕PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀態，送出要另外按
-
-### 〔feature_quote_send〕報價單：送出
-
-在 PDF 傳給客戶之後，送出這張報價單，記下送出日，開始跟進（報價單）
-
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「送出」〔act_quote_send〕：只有草稿的時候按得了；按了：草稿 → 已送出（之後改了就回到草稿、要再送出一次）
-- 要注意的規定：〔rule_quote_followup〕要跟進的報價清單就是已送出的報價單（客戶還沒回的），每張看得到送出幾天；送出超過 3 天的標成到期、排最前面；成交、沒成交的不在上面；〔rule_quote_sent_lock〕送出後還能改、能刪；改了就回到草稿、送出日清掉，要再送出一次，送出日重算
-
-### 〔feature_quote_accept〕報價單：成交
-
-在客戶答應後，成交這張報價單，不再跟進（報價單）
-
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「成交」〔act_quote_accept〕：只有已送出的時候按得了；按了：已送出 → 成交（之後不能改、不能刪；按錯了撤銷）
-- 按「撤銷成交」〔act_quote_accept_undo〕：只有成交的時候按得了；按了：成交 → 已送出
-- 要注意的規定：〔rule_quote_closed_lock〕成交、沒成交之後不能改、不能刪；按錯了可以撤銷，回到已送出，再成交或沒成交一次
-
-### 〔feature_quote_lose〕報價單：沒成交
-
-在客戶說不要或跟別家買了之後，沒成交這張報價單，不再跟進（報價單）
-
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「沒成交」〔act_quote_lose〕：只有已送出的時候按得了；按了：已送出 → 沒成交（之後不能改、不能刪；按錯了撤銷）
-- 按「撤銷沒成交」〔act_quote_lose_undo〕：只有沒成交的時候按得了；按了：沒成交 → 已送出
-
-### 〔feature_customer〕客戶：新增、修改、刪除
-
-維護客戶名單：公司名、聯絡人、電話；開報價單時從這裡選（客戶）
-
-- 去哪裡：側欄〈客戶〉進〈客戶列表〉
-- 按「新增客戶」；打開〈客戶對話框〉
-- 按「刪除」
-- 去哪裡：側欄〈客戶〉進〈客戶列表〉，按「新增客戶」打開〈客戶對話框〉
-- 按「儲存」
-- 修改：在〈客戶列表〉點那一筆，打開〈客戶對話框〉改，改完按「儲存」
-- 要注意的規定：〔rule_customer_delete〕開過報價單的客戶不能刪；沒開過的可以
-
-### 〔feature_product〕商品：新增、修改、刪除
-
-維護商品：型號、單價；業務開報價單時從這裡選（商品）
-
-- 去哪裡：側欄〈商品〉進〈商品列表〉
-- 按「新增商品」；打開〈商品對話框〉
-- 按「刪除」
-- 去哪裡：側欄〈商品〉進〈商品列表〉，按「新增商品」打開〈商品對話框〉
-- 按「儲存」
-- 修改：在〈商品列表〉點那一筆，打開〈商品對話框〉改，改完按「儲存」
-- 要注意的規定：〔rule_product_delete〕報價單用過的商品不能刪；沒用過的可以；〔rule_product_roles〕商品只有老闆能新增、修改、刪除；業務看得到，開單時選；〔rule_product_cost_roles〕成本價業務也看得到：商品列表、開單選商品時，型號、售價、成本價都看得到
-
-例子（示範資料，不是真的資料）：老闆新增、改價、刪商品；用過的刪不了；業務只能看
-- 1. 新增商品：32 吋螢幕 S3222，售價 12,000、成本價 9,500，儲存 → 商品列表看得到 S3222、售價 12,000、成本價 9,500
-- 2. 把 S3222 的售價改成 12,500，儲存 → 列表上售價是 12,500
-- 3. 刪掉 S3222 → 列表上沒有了
-- 4. 刪 U2723Q → 刪不了：刪除鈕是灰的，滑鼠移過去寫「報價單用過的商品不能刪」
-- 5. 小美看 U2723Q 那一列，再開一張報價單選它 → 列表和開單選商品都看得到成本價 8,000
-
-### 〔feature_employee〕員工：新增、修改
-
-維護員工名單和角色：誰是業務、誰是老闆，各自有帳號登入（員工）
-
-- 去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉
-- 按「新增員工」；打開〈員工對話框〉
-- 去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉，按「新增員工」打開〈員工對話框〉
-- 按「儲存」
-- 修改：在〈員工列表〉點那一筆，打開〈員工對話框〉改，改完按「儲存」
-- 要注意的規定：〔rule_employee_roles〕員工名單只有老闆看得到、改得到；業務看不到；〔rule_employee_login〕老闆、業務各用自己的帳號登入，只做得到自己角色的事；員工不刪，走了就離職
-
-### 〔feature_employee_leave〕員工：離職
-
-讓走了的員工離職，帳號一起停用、人不刪；回來的復職（員工）
-
-- 去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉
-- 按「離職」〔act_employee_leave〕：只有在職的時候按得了；按了：在職 → 離職（之後帳號停用，登不進來）
-- 按「復職」〔act_employee_back〕：只有離職的時候按得了；按了：離職 → 在職
-- 要注意的規定：〔rule_employee_leave_self〕不能把自己離職
-
-例子（示範資料，不是真的資料）：員工離職，再復職
-- 1. 小陳離職，再把列表上面的篩選從「在職」切到「全部」 → 在職的列表上沒有小陳了；切到全部，小陳還在、狀態是離職
-- 2. 看老闆自己那一列 → 離職的鈕是灰的
-
-## 查：資料、狀態、詞彙
-
-### 〔quote〕報價單
-
-報價單的生命週期：業務開單是草稿，匯出 PDF 傳給客戶後送出，變成已送出；送出超過 3 天客戶還沒回，清單上標成到期提醒業務跟進；客戶答應就成交，說不要或跟別家買了就沒成交。
-
-狀態：草稿、已送出、成交、沒成交
-你看得到哪幾筆：全部
-欄位：單號（系統算：系統自動往下編：Q-001、Q-002…）、日期（系統算：帶入開單那天）、客戶、業務（系統算：帶入開單的那個人）、狀態、送出日（系統算：送出那天記下來；到期提醒從這天算）、總額（系統算：各品項小計加總）、報價單品項的商品、報價單品項的數量、報價單品項的單價（系統算：帶入商品的售價，業務可以改）、報價單品項的小計（系統算：數量乘單價）
-誰能按什麼：「新增報價單」業務、老闆；「儲存」業務、老闆；「刪除」業務、老闆；「匯出 PDF」業務、老闆；「送出」業務、老闆；「成交」業務、老闆；「撤銷成交」業務、老闆；「沒成交」業務、老闆；「撤銷沒成交」業務、老闆
-誰能用：業務、老闆
-
-### 〔customer〕客戶
-
-你看得到哪幾筆：全部
-欄位：公司名、聯絡人、電話
-誰能按什麼：「新增客戶」業務、老闆；「刪除」業務、老闆；「儲存」業務、老闆
-誰能用：業務、老闆
-
-### 〔product〕商品
-
-你看得到哪幾筆：全部
-欄位：型號、售價、成本價
-誰能按什麼：「新增商品」老闆；「刪除」老闆；「儲存」老闆
-誰能用：業務、老闆
-
-### 〔employee〕員工
-
-狀態：在職、離職
-你看得到哪幾筆：全部
-欄位：名字、角色、帳號、狀態
-誰能按什麼：「新增員工」老闆；「離職」老闆；「復職」老闆；「儲存」老闆
-誰能用：老闆
-
-### 詞彙
-
-- 〔詞彙：到期〕到期：已送出超過 3 天客戶還沒回；開清單時照送出日算出來、標在那張單上，不是另一個狀態
-- 〔詞彙：送出〕送出：PDF 傳給客戶之後，在系統裡按送出、記下送出日；要不要提醒從這天算。傳 PDF 是系統外的事，系統只記送出
-- 〔詞彙：跟進〕跟進：送出後客戶還沒回，業務去問客戶要不要；要跟進的清單就是已送出和到期的報價單
-
-## 為什麼：規定和決定
-
-### 〔rule_quote_followup〕要跟進的報價清單就是已送出的報價單（客戶還沒回的），每張看得到送出幾天；送出超過…
-
-報價單：要跟進的報價清單就是已送出的報價單（客戶還沒回的），每張看得到送出幾天；送出超過 3 天的標成到期、排最前面；成交、沒成交的不在上面
-誰定的：系統設計時的推論，還沒有人確認過
-用在：〔feature_quote_send〕報價單：送出
-
-### 〔rule_quote_remind〕已送出的報價單，送出超過 3 天客戶還沒回，就是到期，提醒業務去跟進；剛好 3 …
-
-報價單：已送出的報價單，送出超過 3 天客戶還沒回，就是到期，提醒業務去跟進；剛好 3 天還不算
-為什麼：送出超過 3 天就提醒業務
-誰定的：產品經理 2026-10-21 決定
-用在：〔feature_quote_remind〕報價單：到期提醒
-
-### 〔rule_quote_remind_show〕到期提醒只在系統裡：到期的單在要跟進的清單上排最前面、標成到期；不寄信、不發 L…
-
-報價單：到期提醒只在系統裡：到期的單在要跟進的清單上排最前面、標成到期；不寄信、不發 LINE
-為什麼：提醒只在系統裡，清單上標到期、排最前面；不寄信、不發 LINE
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：到期時寄一封信或 LINE 給那個業務；業務不開系統也會知道；代價是要接寄信或 LINE，提醒的時間、內容都要定。
-用在：〔feature_quote_remind〕報價單：到期提醒
-
-### 〔rule_quote_visibility〕業務只看得到、改得到自己開的報價單；老闆看得到全部
-
-報價單：業務只看得到、改得到自己開的報價單；老闆看得到全部
-為什麼：業務看自己的單，老闆看全部
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：每個業務都看得到所有報價單；同事請假時接得了他的客戶；代價是會改到別人的單。
-用在：〔feature_quote〕報價單：新增、修改、刪除
-
-### 〔rule_quote_sent_lock〕送出後還能改、能刪；改了就回到草稿、送出日清掉，要再送出一次，送出日重算
-
-報價單：送出後還能改、能刪；改了就回到草稿、送出日清掉，要再送出一次，送出日重算
-為什麼：可以改，但狀態要退回（回到草稿、再送出一次）。能刪是照這個決定推的：改了都能回草稿，刪也不用擋
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：送出後客戶、品項、單價不能改，單不能刪；要改就再開一張新的；單上永遠跟客戶手上的 PDF 一樣、跟進天數不會重算；代價是改個數量要重開一張。
-用在：〔feature_quote_send〕報價單：送出
-
-### 〔rule_quote_closed_lock〕成交、沒成交之後不能改、不能刪；按錯了可以撤銷，回到已送出，再成交或沒成交一次
-
-報價單：成交、沒成交之後不能改、不能刪；按錯了可以撤銷，回到已送出，再成交或沒成交一次
-為什麼：成交、沒成交可以撤銷，回到已送出（按錯了自己改得回來）
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：成交、沒成交之後鎖住：不能改、不能刪，也不能撤銷回已送出；客戶的答覆記下來就是紀錄；代價是按錯了要找人改資料。
-用在：〔feature_quote_accept〕報價單：成交
-
-### 〔rule_quote_item_price〕品項的單價帶入商品的售價，業務可以改；存下來的是單上那個價，商品之後改售價，已經…
-
-報價單品項：品項的單價帶入商品的售價，業務可以改；存下來的是單上那個價，商品之後改售價，已經開的單不變
-為什麼：沒有人說不能殺價，單上存的是報出去的價，商品改售價舊單不變
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：單價一律照商品的售價，業務不能改；一個型號一個價，報錯價的機會少；代價是要給客戶折扣得先請老闆改商品的售價。
-用在：〔feature_quote〕報價單：新增、修改、刪除
-
-### 〔rule_quote_pdf〕PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀…
-
-報價單：PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀態，送出要另外按
-為什麼：PDF 是從單印出來的文件，傳沒傳到客戶系統不知道，送出另外按
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：匯出 PDF 同時就算送出；少按一次；代價是先印出來看一眼也算送出，跟進天數從那時算。
-用在：〔feature_quote_export〕報價單：匯出 PDF
-
-### 〔rule_customer_delete〕開過報價單的客戶不能刪；沒開過的可以
-
-客戶：開過報價單的客戶不能刪；沒開過的可以
-為什麼：刪了客戶，他的報價單就不知道開給誰
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：有報價單也能刪，報價單一起刪；名單乾淨；代價是報價紀錄跟著消失。
-用在：〔feature_customer〕客戶：新增、修改、刪除
-
-### 〔rule_product_delete〕報價單用過的商品不能刪；沒用過的可以
-
-商品：報價單用過的商品不能刪；沒用過的可以
-為什麼：刪了商品，舊單上的品項就對不到型號
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：加一個停售狀態，不賣了就停售、不刪；停售的在舊單上還看得到、開新單選不到；代價是多一條功能。
-用在：〔feature_product〕商品：新增、修改、刪除
-
-### 〔rule_product_roles〕商品只有老闆能新增、修改、刪除；業務看得到，開單時選
-
-商品：商品只有老闆能新增、修改、刪除；業務看得到，開單時選
-為什麼：單價是報給客戶的底，推論由老闆定；沒有人講過。
-誰定的：系統設計時的推論，還沒有人確認過
-用在：〔feature_product〕商品：新增、修改、刪除
-
-### 〔rule_employee_roles〕員工名單只有老闆看得到、改得到；業務看不到
-
-員工：員工名單只有老闆看得到、改得到；業務看不到
-為什麼：誰是業務、誰是老闆、帳號密碼，是老闆的事
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：業務也看得到名單；業務知道有哪些同事；代價是帳號管理大家都看得到。
-用在：〔feature_employee〕員工：新增、修改
-
-### 〔rule_employee_login〕老闆、業務各用自己的帳號登入，只做得到自己角色的事；員工不刪，走了就離職
-
-員工：老闆、業務各用自己的帳號登入，只做得到自己角色的事；員工不刪，走了就離職
-誰定的：系統設計時的推論，還沒有人確認過
-用在：〔feature_employee〕員工：新增、修改
-
-### 〔rule_employee_leave_self〕不能把自己離職
-
-員工：不能把自己離職
-為什麼：老闆自己離職，就沒有人能登入管員工
-誰定的：產品經理 2026-10-21 決定
-用在：〔feature_employee_leave〕員工：離職
-
-### 〔rule_product_cost_roles〕成本價業務也看得到：商品列表、開單選商品時，型號、售價、成本價都看得到
-
-商品：成本價業務也看得到：商品列表、開單選商品時，型號、售價、成本價都看得到
-為什麼：業務也看得到成本價（業務殺價時知道底線）
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：成本價只有老闆看得到；業務只看得到型號和售價；成本是老闆的底；代價是業務殺價時不知道底線。
-用在：〔feature_product〕商品：新增、修改、刪除
-
-## 為什麼按不了、為什麼看不到
-
-- 〔act_quote_send〕〈報價單詳細〉的「送出」按不了：只有草稿的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_accept〕〈報價單詳細〉的「成交」按不了：只有已送出的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_accept_undo〕〈報價單詳細〉的「撤銷成交」按不了：只有成交的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_lose〕〈報價單詳細〉的「沒成交」按不了：只有已送出的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_lose_undo〕〈報價單詳細〉的「撤銷沒成交」按不了：只有沒成交的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_employee_leave〕〈員工列表〉的「離職」按不了：只有在職的員工按得了；看那一筆現在是什麼狀態。
-- 〔act_employee_back〕〈員工列表〉的「復職」按不了：只有離職的員工按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_send〕報價單是已送出之後：改了就回到草稿、要再送出一次
-- 〔act_quote_accept〕報價單是成交之後：不能改、不能刪；按錯了撤銷
-- 〔act_quote_lose〕報價單是沒成交之後：不能改、不能刪；按錯了撤銷
-- 〔act_employee_leave〕員工是離職之後：帳號停用，登不進來
-
-## 這份答不了的
-
-### 〔ask_boss〕要去哪裡問
-
-- 即時的數字和某一筆現在的狀態（我的單有幾張、這張單送出了沒）：知識庫不記；到上面「怎麼做」寫的那一頁看，或請助理用你的帳號查。
-- 這份沒寫到的：知識庫沒寫，請問產品經理；規定要改，你決定之後請產品經理改進系統架構，知識庫下一版就會跟著改。
-
---- 角色/sales.md ---
+--- 角色/sales.md（前 40 行）---
 ---
 system: 跟進報價
 role: sales
@@ -352,7 +175,7 @@ for_employees: false
 # 跟進報價 知識庫：業務
 
 > 開發中（還沒定版本）：這份是系統架構現在的樣子，還沒驗收，不要給員工用。
-> 這份只寫業務看得到、做得到的事。每段開頭的〔id〕是出處：回答時引用它；這份沒寫到的，就說知識庫沒寫，請問老闆。產品經理是決定這套系統怎麼做的人，最後拍板的是老闆。
+> 這份只寫業務看得到、做得到的事，給人審閱用（助理讀的是 知識.jsonl）。每段開頭的〔id〕是出處；這份沒寫到的，請問管理員。
 
 ## 開始：你在這套系統裡做什麼
 
@@ -379,249 +202,8 @@ for_employees: false
 你的工作：管理報價單。
 去哪裡看：側欄〈報價單〉進〈報價單列表〉
 
-例子（示範資料，不是真的資料）：到期提醒：超過 3 天的標成到期、排最前面，剛好 3 天的不算
-- 1. 看報價單列表的「要跟進」 → Q-003 標成到期、排最前面；Q-004 剛好 3 天，還是已送出、沒標到期
-- 2. 打開 Q-003 → 狀態還是已送出，旁邊標到期（標題寫「已送出・到期」）；列表上也一樣，狀態那一欄是已送出、旁邊標到期
-
 ## 怎麼做
 
-### 〔feature_quote〕報價單：新增、修改、刪除
-
-替來問價的客戶開一張報價單，選商品、填數量；還沒送出的可以改、可以刪（報價單）
-
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉
-- 按「新增報價單」；打開〈報價單詳細〉
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「儲存」〔act_quote_save〕；按了：新的 → 草稿；已送出 → 草稿
-- 按「刪除」
-- 修改：在〈報價單列表〉點那一筆，打開〈報價單詳細〉改，改完按「儲存」
-- 要注意的規定：〔rule_quote_visibility〕業務只看得到、改得到自己開的報價單；老闆看得到全部；〔rule_quote_item_price〕品項的單價帶入商品的售價，業務可以改；存下來的是單上那個價，商品之後改售價，已經開的單不變
-
-例子（示範資料，不是真的資料）：開一張報價單，改單價和數量，再刪掉
-- 1. 替小島咖啡工作室開一張報價單，選 U2723Q，數量 2 → 單價自己帶 10,000，小計 20,000，總額 20,000；單號自己編成 Q-008
-- 2. 把單價改成 9,500，儲存 → 存得起來，總額 19,000；狀態草稿；報價單列表看得到 Q-008
-- 3. 老闆把商品 U2723Q 的單價改成 11,000，小美再打開 Q-008 → 單價還是 9,500，總額 19,000
-- 4. 數量改成 3，儲存 → 總額 28,500
-- 5. 刪掉 Q-008 → 報價單列表上沒有了
-
-### 〔feature_quote_export〕報價單：匯出 PDF
-
-把報價單匯出 PDF，傳給客戶（報價單）
-
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「匯出 PDF」
-- 要注意的規定：〔rule_quote_pdf〕PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀態，送出要另外按
-
-例子（示範資料，不是真的資料）：匯出 PDF，改過再匯出一次，送出後也能匯出
-- 1. 打開 Q-006，匯出 PDF → PDF 上是小島咖啡工作室、U2723Q 一台 10,000、總額 10,000；狀態還是草稿
-- 2. 數量改成 2，儲存，再匯出 → PDF 上是兩台、總額 20,000；狀態還是草稿
-
-### 〔feature_quote_send〕報價單：送出
-
-在 PDF 傳給客戶之後，送出這張報價單，記下送出日，開始跟進（報價單）
-
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「送出」〔act_quote_send〕：只有草稿的時候按得了；按了：草稿 → 已送出（之後改了就回到草稿、要再送出一次）
-- 要注意的規定：〔rule_quote_followup〕要跟進的報價清單就是已送出的報價單（客戶還沒回的），每張看得到送出幾天；送出超過 3 天的標成到期、排最前面；成交、沒成交的不在上面；〔rule_quote_sent_lock〕送出後還能改、能刪；改了就回到草稿、送出日清掉，要再送出一次，送出日重算
-
-例子（示範資料，不是真的資料）：送出一張單，出現在要跟進的清單上；改了退回草稿、再送出
-- 1. 打開 Q-007，送出 → 狀態已送出，送出日是今天
-- 2. 看報價單列表的「要跟進」 → 有 Q-003（到期，送出 4 天）、Q-004（送出 3 天）、Q-007（送出 0 天）三張，Q-003 排最前面；成交的 Q-002、沒成交的 Q-001 不在
-- 3. 打開 Q-007，數量改成 5，儲存 → 存得起來；狀態回到草稿，送出日清掉；「要跟進」裡沒有它了
-- 4. 再送出 Q-007 → 狀態已送出，送出日是今天
-
-### 〔feature_quote_accept〕報價單：成交
-
-在客戶答應後，成交這張報價單，不再跟進（報價單）
-
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「成交」〔act_quote_accept〕：只有已送出的時候按得了；按了：已送出 → 成交（之後不能改、不能刪；按錯了撤銷）
-- 按「撤銷成交」〔act_quote_accept_undo〕：只有成交的時候按得了；按了：成交 → 已送出
-- 要注意的規定：〔rule_quote_closed_lock〕成交、沒成交之後不能改、不能刪；按錯了可以撤銷，回到已送出，再成交或沒成交一次
-
-例子（示範資料，不是真的資料）：客戶答應了，成交；按錯了撤銷
-- 1. 打開 Q-007（草稿） → 沒有成交、沒成交的鈕
-- 2. 客戶答應了，Q-004 成交 → 狀態成交；「要跟進」裡沒有它了
-- 3. 打開已經到期的 Q-003 → 有成交的鈕
-- 4. Q-003 成交 → 狀態成交
-- 5. 撤銷成交 Q-003 → 回到已送出，送出日不變（還是 4 天前，到期）
-
-### 〔feature_quote_lose〕報價單：沒成交
-
-在客戶說不要或跟別家買了之後，沒成交這張報價單，不再跟進（報價單）
-
-- 去哪裡：側欄〈報價單〉進〈報價單列表〉，點一筆進〈報價單詳細〉
-- 按「沒成交」〔act_quote_lose〕：只有已送出的時候按得了；按了：已送出 → 沒成交（之後不能改、不能刪；按錯了撤銷）
-- 按「撤銷沒成交」〔act_quote_lose_undo〕：只有沒成交的時候按得了；按了：沒成交 → 已送出
-
-例子（示範資料，不是真的資料）：客戶跟別家買了，沒成交；按錯了撤銷
-- 1. 客戶說跟別家買了，Q-005 沒成交 → 狀態沒成交
-- 2. 看「要跟進」 → 空的，沒有要跟進的單
-- 3. 撤銷沒成交 Q-003 → 回到已送出，送出日不變
-
-### 〔feature_customer〕客戶：新增、修改、刪除
-
-維護客戶名單：公司名、聯絡人、電話；開報價單時從這裡選（客戶）
-
-- 去哪裡：側欄〈客戶〉進〈客戶列表〉
-- 按「新增客戶」；打開〈客戶對話框〉
-- 按「刪除」
-- 去哪裡：側欄〈客戶〉進〈客戶列表〉，按「新增客戶」打開〈客戶對話框〉
-- 按「儲存」
-- 修改：在〈客戶列表〉點那一筆，打開〈客戶對話框〉改，改完按「儲存」
-- 要注意的規定：〔rule_customer_delete〕開過報價單的客戶不能刪；沒開過的可以
-
-例子（示範資料，不是真的資料）：新增、修改、刪除客戶；開過單的刪不了
-- 1. 新增客戶：遠望科技股份有限公司、鄭經理、02-8792-6650，儲存 → 客戶列表看得到遠望科技股份有限公司
-- 2. 再新增一個公司名也叫「遠望科技股份有限公司」的客戶 → 存不起來，說這家已經有了
-- 3. 把遠望科技的電話改成 02-8792-6651，儲存 → 列表上是新電話
-- 4. 刪掉遠望科技股份有限公司 → 列表上沒有了
-- 5. 刪晨光設計有限公司 → 刪不了：刪除鈕是灰的，滑鼠移過去寫「開過報價單的客戶不能刪」
-
-## 查：資料、狀態、詞彙
-
-### 〔quote〕報價單
-
-報價單的生命週期：業務開單是草稿，匯出 PDF 傳給客戶後送出，變成已送出；送出超過 3 天客戶還沒回，清單上標成到期提醒業務跟進；客戶答應就成交，說不要或跟別家買了就沒成交。
-
-狀態：草稿、已送出、成交、沒成交
-你看得到哪幾筆：只看自己開的單
-欄位：單號（系統算：系統自動往下編：Q-001、Q-002…）、日期（系統算：帶入開單那天）、客戶、業務（系統算：帶入開單的那個人）、狀態、送出日（系統算：送出那天記下來；到期提醒從這天算）、總額（系統算：各品項小計加總）、報價單品項的商品、報價單品項的數量、報價單品項的單價（系統算：帶入商品的售價，業務可以改）、報價單品項的小計（系統算：數量乘單價）
-誰能按什麼：「新增報價單」業務、老闆；「儲存」業務、老闆；「刪除」業務、老闆；「匯出 PDF」業務、老闆；「送出」業務、老闆；「成交」業務、老闆；「撤銷成交」業務、老闆；「沒成交」業務、老闆；「撤銷沒成交」業務、老闆
-誰能用：業務、老闆
-
-### 〔customer〕客戶
-
-你看得到哪幾筆：全部
-欄位：公司名、聯絡人、電話
-誰能按什麼：「新增客戶」業務、老闆；「刪除」業務、老闆；「儲存」業務、老闆
-誰能用：業務、老闆
-
-### 〔product〕商品
-
-你看得到哪幾筆：全部
-欄位：型號、售價、成本價
-誰能按什麼：「新增商品」老闆；「刪除」老闆；「儲存」老闆
-誰能用：業務、老闆
-
-### 詞彙
-
-- 〔詞彙：到期〕到期：已送出超過 3 天客戶還沒回；開清單時照送出日算出來、標在那張單上，不是另一個狀態
-- 〔詞彙：送出〕送出：PDF 傳給客戶之後，在系統裡按送出、記下送出日；要不要提醒從這天算。傳 PDF 是系統外的事，系統只記送出
-- 〔詞彙：跟進〕跟進：送出後客戶還沒回，業務去問客戶要不要；要跟進的清單就是已送出和到期的報價單
-
-## 為什麼：規定和決定
-
-### 〔rule_quote_followup〕要跟進的報價清單就是已送出的報價單（客戶還沒回的），每張看得到送出幾天；送出超過…
-
-報價單：要跟進的報價清單就是已送出的報價單（客戶還沒回的），每張看得到送出幾天；送出超過 3 天的標成到期、排最前面；成交、沒成交的不在上面
-誰定的：系統設計時的推論，還沒有人確認過
-用在：〔feature_quote_send〕報價單：送出
-
-### 〔rule_quote_remind〕已送出的報價單，送出超過 3 天客戶還沒回，就是到期，提醒業務去跟進；剛好 3 …
-
-報價單：已送出的報價單，送出超過 3 天客戶還沒回，就是到期，提醒業務去跟進；剛好 3 天還不算
-為什麼：送出超過 3 天就提醒業務
-誰定的：產品經理 2026-10-21 決定
-用在：〔feature_quote_remind〕報價單：到期提醒
-
-### 〔rule_quote_remind_show〕到期提醒只在系統裡：到期的單在要跟進的清單上排最前面、標成到期；不寄信、不發 L…
-
-報價單：到期提醒只在系統裡：到期的單在要跟進的清單上排最前面、標成到期；不寄信、不發 LINE
-為什麼：提醒只在系統裡，清單上標到期、排最前面；不寄信、不發 LINE
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：到期時寄一封信或 LINE 給那個業務；業務不開系統也會知道；代價是要接寄信或 LINE，提醒的時間、內容都要定。
-用在：〔feature_quote_remind〕報價單：到期提醒
-
-### 〔rule_quote_visibility〕業務只看得到、改得到自己開的報價單；老闆看得到全部
-
-報價單：業務只看得到、改得到自己開的報價單；老闆看得到全部
-為什麼：業務看自己的單，老闆看全部
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：每個業務都看得到所有報價單；同事請假時接得了他的客戶；代價是會改到別人的單。
-用在：〔feature_quote〕報價單：新增、修改、刪除
-
-### 〔rule_quote_sent_lock〕送出後還能改、能刪；改了就回到草稿、送出日清掉，要再送出一次，送出日重算
-
-報價單：送出後還能改、能刪；改了就回到草稿、送出日清掉，要再送出一次，送出日重算
-為什麼：可以改，但狀態要退回（回到草稿、再送出一次）。能刪是照這個決定推的：改了都能回草稿，刪也不用擋
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：送出後客戶、品項、單價不能改，單不能刪；要改就再開一張新的；單上永遠跟客戶手上的 PDF 一樣、跟進天數不會重算；代價是改個數量要重開一張。
-用在：〔feature_quote_send〕報價單：送出
-
-### 〔rule_quote_closed_lock〕成交、沒成交之後不能改、不能刪；按錯了可以撤銷，回到已送出，再成交或沒成交一次
-
-報價單：成交、沒成交之後不能改、不能刪；按錯了可以撤銷，回到已送出，再成交或沒成交一次
-為什麼：成交、沒成交可以撤銷，回到已送出（按錯了自己改得回來）
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：成交、沒成交之後鎖住：不能改、不能刪，也不能撤銷回已送出；客戶的答覆記下來就是紀錄；代價是按錯了要找人改資料。
-用在：〔feature_quote_accept〕報價單：成交
-
-### 〔rule_quote_item_price〕品項的單價帶入商品的售價，業務可以改；存下來的是單上那個價，商品之後改售價，已經…
-
-報價單品項：品項的單價帶入商品的售價，業務可以改；存下來的是單上那個價，商品之後改售價，已經開的單不變
-為什麼：沒有人說不能殺價，單上存的是報出去的價，商品改售價舊單不變
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：單價一律照商品的售價，業務不能改；一個型號一個價，報錯價的機會少；代價是要給客戶折扣得先請老闆改商品的售價。
-用在：〔feature_quote〕報價單：新增、修改、刪除
-
-### 〔rule_quote_pdf〕PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀…
-
-報價單：PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀態，送出要另外按
-為什麼：PDF 是從單印出來的文件，傳沒傳到客戶系統不知道，送出另外按
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：匯出 PDF 同時就算送出；少按一次；代價是先印出來看一眼也算送出，跟進天數從那時算。
-用在：〔feature_quote_export〕報價單：匯出 PDF
-
-### 〔rule_customer_delete〕開過報價單的客戶不能刪；沒開過的可以
-
-客戶：開過報價單的客戶不能刪；沒開過的可以
-為什麼：刪了客戶，他的報價單就不知道開給誰
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：有報價單也能刪，報價單一起刪；名單乾淨；代價是報價紀錄跟著消失。
-用在：〔feature_customer〕客戶：新增、修改、刪除
-
-### 〔rule_product_delete〕報價單用過的商品不能刪；沒用過的可以
-
-商品：報價單用過的商品不能刪；沒用過的可以
-為什麼：刪了商品，舊單上的品項就對不到型號
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：加一個停售狀態，不賣了就停售、不刪；停售的在舊單上還看得到、開新單選不到；代價是多一條功能。
-用在：〔feature_product〕商品：新增、修改、刪除
-
-### 〔rule_product_roles〕商品只有老闆能新增、修改、刪除；業務看得到，開單時選
-
-商品：商品只有老闆能新增、修改、刪除；業務看得到，開單時選
-為什麼：單價是報給客戶的底，推論由老闆定；沒有人講過。
-誰定的：系統設計時的推論，還沒有人確認過
-用在：〔feature_product〕商品：新增、修改、刪除
-
-### 〔rule_product_cost_roles〕成本價業務也看得到：商品列表、開單選商品時，型號、售價、成本價都看得到
-
-商品：成本價業務也看得到：商品列表、開單選商品時，型號、售價、成本價都看得到
-為什麼：業務也看得到成本價（業務殺價時知道底線）
-誰定的：產品經理 2026-10-21 決定
-沒選的做法：成本價只有老闆看得到；業務只看得到型號和售價；成本是老闆的底；代價是業務殺價時不知道底線。
-用在：〔feature_product〕商品：新增、修改、刪除
-
-## 為什麼按不了、為什麼看不到
-
-- 〔act_quote_send〕〈報價單詳細〉的「送出」按不了：只有草稿的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_accept〕〈報價單詳細〉的「成交」按不了：只有已送出的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_accept_undo〕〈報價單詳細〉的「撤銷成交」按不了：只有成交的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_lose〕〈報價單詳細〉的「沒成交」按不了：只有已送出的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_lose_undo〕〈報價單詳細〉的「撤銷沒成交」按不了：只有沒成交的報價單按得了；看那一筆現在是什麼狀態。
-- 〔act_quote_send〕報價單是已送出之後：改了就回到草稿、要再送出一次
-- 〔act_quote_accept〕報價單是成交之後：不能改、不能刪；按錯了撤銷
-- 〔act_quote_lose〕報價單是沒成交之後：不能改、不能刪；按錯了撤銷
-- 〔perm_employee〕看不到〈員工〉：只有老闆能用。要看，請老闆處理。
-
-## 這份答不了的
-
-### 〔ask_sales〕要去哪裡問
-
-- 即時的數字和某一筆現在的狀態（我的單有幾張、這張單送出了沒）：知識庫不記；到上面「怎麼做」寫的那一頁看，或請助理用你的帳號查。
-- 這份沒寫到的：知識庫沒寫，請問老闆；規定要改，是老闆決定。
 
 --- 評測.json ---
-35 題：怎麼做、規定、詞彙、在哪看、看不到
+40 題：怎麼做、規定、詞彙、狀態、看不到

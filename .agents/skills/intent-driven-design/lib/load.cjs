@@ -4,7 +4,8 @@ const out = POS[1] || (isDir ? path.join(arg, '系統架構.html') : src.replace
 //   系統架構.json 留整套共用的（system、roles、modules、code…）和不屬於任何一塊的；系統架構/<模組 id>.json 放那一塊的資料、功能、頁、規則、案例、數值、詞。
 //   一項住哪個檔不讓人挑，照它跟著的那種資料（archHome）；合起來照模組的順序排（穩定排序），所以拆了再合跟沒拆一字不差，功能編號也不變。
 //   fingerprint.cjs 讀某一版、wiki.cjs 讀上一版也用這兩支，三處合法一樣
-const ARCH_KEYS = ['data', 'features', 'pages', 'principles', 'cases', 'numbers', 'terms'];
+// params：系統設定好的數字 (每才 70 元…) 只宣告一次，文字用 {param_…} 引用 (2026-10-29 ns-erp)；寫在哪個檔都可以 (沒掛 data 的不檢查住哪)
+const ARCH_KEYS = ['data', 'features', 'pages', 'principles', 'cases', 'numbers', 'terms', 'params'];
 const archHome = R => { const D = new Map(), F = new Map(), P = new Map(); (R.data || []).forEach(d => d && D.set(d.id, d)); (R.features || []).forEach(f => f && F.set(f.id, f)); (R.pages || []).forEach(p => p && P.set(p.id, p));
   const ofData = (id, seen = new Set()) => { const d = D.get(id); if (!d || seen.has(id)) return null; seen.add(id); if (d.module) return d.module; const p = (Array.isArray(d.refs) ? d.refs : []).find(r => r && r.part); return p ? ofData(p.to, seen) : null; };
   const ofFeature = f => { if (!f) return null; if (f.data) return ofData(f.data); const ps = (f.pages || []).map(id => P.get(id)).filter(Boolean), p = ps.find(x => x.kind !== 'widget') || ps[0]; return p ? ofData(p.data) : null; };
@@ -12,7 +13,9 @@ const archHome = R => { const D = new Map(), F = new Map(), P = new Map(); (R.da
     if (k === 'data') return ofData(x.id); if (k === 'features') return ofFeature(x); if (k === 'pages') return ofData(x.data);
     if (k === 'cases') return ofFeature(F.get(x.feature));
     if (k === 'principles' || k === 'numbers') return x.data ? ofData(x.data) : ofFeature(F.get(x.feature));
-    if (k === 'terms') return x.data ? ofData(x.data) : null; return null; }; };
+    if (k === 'terms') return x.data ? ofData(x.data) : null;
+    if (k === 'params') return x.data ? ofData(x.data) : ANY_HOME; return null; }; };
+const ANY_HOME = Symbol('any');
 // 模組的分類（Bounded Context Canvas 的 Strategic Classification）：核心（這套系統為它而存在）、支援（核心要用、不是差異所在）、通用（帳號、批次任務這類每家都一樣的）
 const MOD_KINDS = { core: '核心', supporting: '支援', generic: '通用' };
 const archWhere = m => m ? `系統架構/${m}.json` : '系統架構.json';
@@ -26,9 +29,9 @@ const assembleArch = (index, parts) => {
   if (parts.length) { const home = archHome(R), seen = new Map();
     ARCH_KEYS.forEach(k => (R[k] || []).forEach(x => { const h = home(k, x), f = from.get(x), id = (x && (x.id || x.text)) || '?';
       if (x && x.id) { const key = `${k}:${x.id}`; if (seen.has(key) && seen.get(key) !== f) problems.push(`${k} ${x.id} 同時寫在 ${archWhere(seen.get(key))} 和 ${archWhere(f)}：一項只住一個檔`); seen.set(key, f); }
-      if (h !== f && !(h && !mids.includes(h))) problems.push(`${k} ${id} 寫在 ${archWhere(f)}，應該在 ${archWhere(h)}（一項住哪個檔，照它跟著的那種資料決定）`); })); }
+      if (h !== ANY_HOME && h !== f && !(h && !mids.includes(h))) problems.push(`${k} ${id} 寫在 ${archWhere(f)}，應該在 ${archWhere(h)}（一項住哪個檔，照它跟著的那種資料決定）`); })); }
   if (mids.length) { const home = archHome(R), ord = m => m == null ? mids.length : mids.indexOf(m);
-    ARCH_KEYS.forEach(k => { if (Array.isArray(R[k])) R[k] = R[k].map((x, i) => ({ x, i, o: ord(home(k, x)) })).sort((a, b) => (a.o - b.o) || (a.i - b.i)).map(y => y.x); }); }
+    ARCH_KEYS.forEach(k => { if (Array.isArray(R[k])) R[k] = R[k].map((x, i) => ({ x, i, o: home(k, x) === ANY_HOME ? ord(from.get(x)) : ord(home(k, x)) })).sort((a, b) => (a.o - b.o) || (a.i - b.i)).map(y => y.x); }); }
   return { R, problems }; };
 const parseArch = (text, name) => { try { return JSON.parse(text); } catch (e) { console.error(`${name} 不是合法的 JSON：${e.message}`); process.exit(1); } };
 const ARCH_DIR = path.basename(src) === '系統架構.json' ? path.join(path.dirname(src), '系統架構') : null;
@@ -37,7 +40,7 @@ const { R: J, problems: ARCH_PROBLEMS } = assembleArch(parseArch(fs.readFileSync
 // 指紋比的是合起來的那一份（還沒補空陣列之前的樣子）
 const RAW = JSON.stringify(J);
 // 少寫的陣列當空的，不要讓整支產生器 TypeError 崩掉（2026-10-22 稽核：資料沒寫 fields）
-['features', 'data', 'pages', 'principles', 'cases', 'roles', 'numbers', 'terms'].forEach(k => { if (J[k] === undefined) J[k] = []; });
+['features', 'data', 'pages', 'principles', 'cases', 'roles', 'numbers', 'terms', 'params'].forEach(k => { if (J[k] === undefined) J[k] = []; });
 (J.data || []).forEach(d => { if (d && typeof d === 'object') { if (!Array.isArray(d.fields)) d.fields = []; if (!Array.isArray(d.refs)) d.refs = d.refs ? [].concat(d.refs) : []; } });
 (J.pages || []).forEach(p => { if (p && typeof p === 'object' && p.actions !== undefined && !Array.isArray(p.actions)) p.actions = []; });
 // 專案根：從資料檔所在的資料夾往上找，有 apps/ 的那一層

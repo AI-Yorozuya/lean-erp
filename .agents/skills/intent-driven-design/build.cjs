@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 系統架構產生器：讀 系統架構.json，出 系統架構.html（一頁式、自足、不載函式庫）。
-// 用法：node build.cjs <json 檔或專案資料夾> [輸出 html] [--pass 功能,功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--cases [功能]] [--impact id] [--perms] [--method] [--wiki] [--split] [--selfcheck]
+// 用法：node build.cjs <json 檔或專案資料夾> [輸出 html] [--pass 功能,功能 --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--cases [功能]] [--impact id] [--perms] [--method] [--wiki] [--manual] [--split] [--selfcheck]
 //   node build.cjs 專案/                → 專案/系統架構.html
 //   node build.cjs 範例.json 範例.html
 //   node build.cjs intents/ --pass feature_quote   人驗收那條功能：把它現在用到的東西記進 驗收紀錄.json（只能這樣寫，不手改）
@@ -8,7 +8,8 @@
 //   node build.cjs intents/ --notes              這一版的版本說明：上線之後改到哪些功能（./ops deploy 打 tag 用）
 //   node build.cjs intents/ --map                給 AI 讀的全貌：模組、每條功能一行、每種資料一行（不出頁）
 //   node build.cjs intents/ --feature 27         給 AI 讀的一條功能：寫程式要的那一塊（功能 id 或編號；不出頁）
-//   node build.cjs intents/ --wiki [--tag vN]   知識庫：定版本那一版，一個角色一份（給 AI 知識助理和員工；不出頁）
+//   node build.cjs intents/ --wiki [--tag vN]   知識庫：定版本那一版，一件事一筆（知識.jsonl，給 AI 知識助理照角色檢索；不出頁）；入口檔寫了 manuals[] 就連員工手冊一起出
+//   node build.cjs intents/ --manual [--tag vN] 員工手冊：同一批知識照 manuals[] 的章節排版（intents/手冊/manuals.json 加每一章的 md；不出頁）
 //   node build.cjs intents/ --split              分了模組：一塊一個檔 系統架構/<模組 id>.json（第一次從骨架起也跑）
 //   node build.cjs --selfcheck   改了這支就跑：skill 的 .md 跟產生器對不對得上（不用專案資料夾）
 //   node build.cjs intents/ [出到哪.html] --method   方法頁單獨出成一頁〈意圖驅動設計〉（預設 intents/意圖驅動設計.html），內容跟側欄「方法」同一份
@@ -55,6 +56,13 @@ const ORDER = [
   "modes/ask.cjs",
   "lib/map-text.cjs",
   "modes/map.cjs",
+  "lib/kb/text.cjs",
+  "lib/kb/audience.cjs",
+  "lib/kb/changes.cjs",
+  "lib/kb/records.cjs",
+  "lib/kb/checks.cjs",
+  "lib/kb/manual.cjs",
+  "lib/kb/eval.cjs",
   "modes/wiki.cjs",
   "web/logo.cjs",
   "web/helpers.cjs",

@@ -1,5 +1,6 @@
 'use strict';
-fs.writeFileSync(out, htmlOut);
+// 參數 {param_…} 換成「70 元 / 才」(2026-10-29 ns-erp)：整頁一次換，每個頁籤、對話框都一致；沒宣告的留原樣 (知識庫那邊會擋)
+fs.writeFileSync(out, KB.text.fillParams(htmlOut));
 // 配了新號碼就寫回 json（2026-10-25 使用者：要配號）：重讀原檔，只在還沒號碼的那一項加 no（接在 id 後面），入口檔加 term_no、no_used；其他一字不動
 if (Object.values(NEW_NO).some(m => m.size) || TERM_KEYS_MOVED) { const withNo = (x, n) => { const y = {}; Object.keys(x).forEach(k => { y[k] = x[k]; if (k === 'id') y.no = n; }); return y; };   // 號碼插在 id 後面，其他欄位的順序不動
   const files = [{ f: src, index: true }, ...ARCH_PARTS.map(pt => ({ f: path.join(ARCH_DIR, pt.name.replace(/^系統架構\//, '')) }))];

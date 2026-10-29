@@ -321,3 +321,5 @@ table.olist td.why{min-width:320px;white-space:normal;line-height:1.7}
 .mmw .mmbar{position:absolute;left:12px;top:12px;display:flex;gap:8px}.mmw .mmbar .ib{height:28px;font-size:12.5px;background:var(--card)}
 .mmw .mmzoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px}.mmw .mmzoom button{width:30px;height:30px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);cursor:pointer;font-size:15px;color:var(--foreground)}
 .mmcopy{cursor:pointer}.mmcopy rect{fill:var(--card);stroke:var(--border)}.mmcopy text{font:500 11.5px Inter,"Noto Sans TC",sans-serif;fill:var(--muted-foreground)}.mmcopy:hover rect{fill:var(--nav-hover)}.mmcopy:hover text{fill:var(--foreground)}
+/* 規則的公式、對照 (2026-10-29)：算式一行一筆、例子灰字；對照兩欄表 */
+.rfm{margin-top:6px;font-size:13px;line-height:1.6}.rfm b{font-weight:600}.rct{margin-top:6px;border-collapse:collapse;font-size:13px}.rct th,.rct td{border:1px solid var(--border);padding:3px 8px;text-align:left;vertical-align:top}.rct th{background:var(--table-head);font-weight:600}.rct td:first-child{color:var(--muted-foreground);white-space:nowrap}

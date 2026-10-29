@@ -43,14 +43,24 @@ const snapshot = (name, dir) => {
     if (UPDATE || !fs.existsSync(f)) { fs.mkdirSync(SNAP, { recursive: true }); fs.writeFileSync(f, text); ok(); continue; }
     const want = fs.readFileSync(f, 'utf8'); if (want === text) ok(); else { const a = want.split('\n'), b = text.split('\n'), i = a.findIndex((l, k) => l !== b[k]);
       fail(`快照 ${name} ${args.join(' ') || '出頁'} 不一樣（第 ${i + 1} 行）：\n    原本：${(a[i] || '').slice(0, 160)}\n    現在：${(b[i] || '').slice(0, 160)}`); } }
-  // 知識庫：README、每個角色那一份、評測題數
+  // 知識庫（2026-10-29 改成一筆一筆的知識）：meta.json（commit、產生時間每次不同，遮掉）、知識.jsonl 照 id 一行一筆、README、審閱用的角色 md 前 40 行、評測題數
   { reset(dir); const r = run(dir, '--wiki'), kb = path.join(dir, 'intents', '知識庫'); let text = `${r.out}\nrc=${r.rc}\n`;
-    if (fs.existsSync(kb)) { text += '\n--- README.md ---\n' + fs.readFileSync(path.join(kb, 'README.md'), 'utf8');
-      fs.readdirSync(path.join(kb, '角色')).sort().forEach(f => { text += `\n--- 角色/${f} ---\n` + fs.readFileSync(path.join(kb, '角色', f), 'utf8'); });
+    if (fs.existsSync(kb)) { const meta = JSON.parse(fs.readFileSync(path.join(kb, 'meta.json'), 'utf8')); meta.commit = meta.commit ? '…' : meta.commit; meta.generated_at = '…';
+      text += '\n--- meta.json ---\n' + JSON.stringify(meta, null, 2) + '\n';
+      text += '\n--- 知識.jsonl ---\n' + fs.readFileSync(path.join(kb, '知識.jsonl'), 'utf8').split('\n').filter(Boolean).sort((a, b) => { const x = JSON.parse(a).id, y = JSON.parse(b).id; return x < y ? -1 : x > y ? 1 : 0; }).join('\n') + '\n';
+      text += '\n--- README.md ---\n' + fs.readFileSync(path.join(kb, 'README.md'), 'utf8');
+      fs.readdirSync(path.join(kb, '角色')).sort().forEach(f => { text += `\n--- 角色/${f}（前 40 行）---\n` + fs.readFileSync(path.join(kb, '角色', f), 'utf8').split('\n').slice(0, 40).join('\n') + '\n'; });
       const ev = JSON.parse(fs.readFileSync(path.join(kb, '評測.json'), 'utf8')); text += `\n--- 評測.json ---\n${ev.questions.length} 題：${[...new Set(ev.questions.map(q => q.type))].join('、')}\n`; }
     const f = path.join(SNAP, `${name}.wiki.txt`);
     if (UPDATE || !fs.existsSync(f)) { fs.mkdirSync(SNAP, { recursive: true }); fs.writeFileSync(f, text); ok(); }
     else if (fs.readFileSync(f, 'utf8') === text) ok(); else fail(`快照 ${name} --wiki 不一樣：跑 node test/run.cjs --update 前先看差異（git diff test/snapshots）`); }
+  // 員工手冊（2026-10-29）：沒寫 manuals[] 照角色、模組出預設的章；印目錄和每一章全文
+  { reset(dir); const r = run(dir, '--manual'), mo = path.join(dir, 'intents', '手冊'); let text = `${r.out}\nrc=${r.rc}\n`;
+    if (fs.existsSync(mo)) { text += '\n--- manuals.json ---\n' + fs.readFileSync(path.join(mo, 'manuals.json'), 'utf8');
+      const M = JSON.parse(fs.readFileSync(path.join(mo, 'manuals.json'), 'utf8')); Object.entries(M).forEach(([c, es]) => es.forEach(e => { text += `\n--- ${c}/${e.file} ---\n` + fs.readFileSync(path.join(mo, c, e.file), 'utf8'); })); }
+    const f = path.join(SNAP, `${name}.manual.txt`);
+    if (UPDATE || !fs.existsSync(f)) { fs.mkdirSync(SNAP, { recursive: true }); fs.writeFileSync(f, text); ok(); }
+    else if (fs.readFileSync(f, 'utf8') === text) ok(); else fail(`快照 ${name} --manual 不一樣：跑 node test/run.cjs --update 前先看差異（git diff test/snapshots）`); }
   reset(dir); };
 
 // ── 二、擋得住：稽核（2026-10-22）找到的洞，各一則 ──
@@ -78,6 +88,8 @@ const blockers = dir => { for (const [title, mutate, args, rc, must, mustNot] of
   reset(dir); };
 
 // ── 三、知識庫：看不到的不准寫進去；只照版本號那一版產生 ──
+// 知識.jsonl 讀成一筆一筆（2026-10-29）
+const kbOf = dir => { const f = path.join(dir, 'intents', '知識庫', '知識.jsonl'); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []; };
 const wikiChecks = dir => {
   reset(dir); jedit(dir, J => { const c = J.data.find(d => d.id === 'product').fields.find(f => f.text === '成本價'); c.roles = ['boss']; });
   { const r = run(dir, '--wiki'), t = fs.readFileSync(path.join(dir, 'intents', '知識庫', '角色', 'sales.md'), 'utf8');
@@ -92,7 +104,91 @@ const wikiChecks = dir => {
   ];
   for (const [title, mut, mustNot] of LEAKS) { reset(dir); jedit(dir, mut); const r = run(dir, '--wiki'), f = path.join(dir, 'intents', '知識庫', '角色', 'sales.md'), t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
     const doing = (t.split('## 怎麼做')[1] || '').split('\n## ')[0], hit = mustNot.filter(x => x.endsWith('\n') ? doing.includes('### ' + x.trim()) : t.includes(x));
+    // 知識.jsonl 同一條洞（2026-10-29）：〔id〕＝沒有那一筆給業務；功能標題＝業務沒有那條功能的 howto；其他字＝業務的每一筆內文都沒有
+    const mine = kbOf(dir).filter(x => x.roles.includes('sales')), base = x => x.id.split('#')[0];
+    hit.push(...mustNot.filter(x => { const m = x.match(/^〔([^〕]+)〕(.*)$/s); if (m && m[2].endsWith('\n')) return mine.some(y => base(y) === `howto:${m[1]}`); if (m) return mine.some(y => base(y) === m[1]); return mine.some(y => (y.title + y.text).includes(x)); }).map(x => `知識.jsonl：${x.trim()}`));
     if (r.rc !== 0 || hit.length) fail(`知識庫：${title}（exit ${r.rc}${hit.length ? `，業務那一份出現 ${hit.join('、')}` : ''}：${r.out.slice(0, 160)}）`); else ok(); }
+  // 一件事一筆（2026-10-29 稽核 B08：功能段把規定全文抄一次、4,218 字被檢索端截斷）：規定的全文只在那一筆；內文沒有〔〕、程式名；一筆超過 900 字、內文的 id 換不成名字、功能把規定抄一遍都擋
+  { reset(dir); const r = run(dir, '--wiki'), K = kbOf(dir), rules = K.filter(x => x.kind === 'rule'), J = archRead(dir);
+    const copied = rules.filter(x => { const t = J.principles.find(p => p.id === x.id).text; return t.length >= 20 && K.some(y => y !== x && y.kind !== 'change' && y.text.includes(t)); }).map(x => x.id);
+    const dirty = K.filter(x => /〔|\{param_|(?<![A-Za-z0-9_])(rule|feature|act|perm|param)_[a-z0-9_]+/.test(x.title + x.text)).map(x => x.id);
+    if (r.rc !== 0 || !rules.length || copied.length || dirty.length || K.some(x => x.text.length > 900) || !K.find(x => x.id === 'howto:feature_quote_send') || /rule_quote_sent_lock/.test((K.find(x => x.id === 'howto:feature_quote_send') || {}).text || ''))
+      fail(`知識：規定全文只在一筆、內文乾淨（exit ${r.rc}；抄了全文的 ${copied.join('、') || '0'}；內文有 id 的 ${dirty.join('、') || '0'}）`); else ok(); }
+  for (const [title, mut, must] of [
+    ['一筆超過 900 字擋', J => { J.principles.find(p => p.id === 'rule_quote_remind').text += '。' + '要跟進的報價單照送出日排，'.repeat(70); }, '超過 900'],
+    ['內文的 id 換不成名字擋', J => { J.principles.find(p => p.id === 'rule_quote_remind').text += '（見 rule_nope_missing）'; }, '內文有程式名 rule_nope_missing'],
+    ['功能的一句抄了規定全文擋', J => { const f = J.features.find(x => x.id === 'feature_quote_send'); f.text += '；改了就回到草稿、送出日清掉，要再送出一次，送出日重算'; }, '抄了規定 rule_quote_sent_lock 的全文'],
+  ]) { reset(dir); jedit(dir, mut); const r = run(dir, '--wiki'); if (r.rc !== 1 || !r.out.includes(must) || fs.existsSync(path.join(dir, 'intents', '知識庫', '知識.jsonl'))) fail(`知識：${title}（要 exit 1、出現「${must}」、不寫檔；實際 exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
+  { reset(dir); jedit(dir, J => { J.principles.find(p => p.id === 'rule_quote_remind').text += '（見 rule_quote_sent_lock）'; }); const r = run(dir, '--wiki'), x = kbOf(dir).find(y => y.id === 'rule_quote_remind');
+    if (r.rc !== 0 || !x || !/見「[^」]+」/.test(x.text) || !x.refs.rules.includes('rule_quote_sent_lock')) fail(`知識：內文的 rule_ id 換成短名、記進 refs（exit ${r.rc}：${x ? x.text : r.out.slice(0, 160)}）`); else ok(); }
+  // 第 3 批（2026-10-29 知識庫稽核）：每個洞一則
+  const kbMeta = () => JSON.parse(fs.readFileSync(path.join(dir, 'intents', '知識庫', 'meta.json'), 'utf8'));
+  const allMd = () => { const d = path.join(dir, 'intents', '知識庫', '角色'); return fs.existsSync(d) ? fs.readdirSync(d).map(f => fs.readFileSync(path.join(d, f), 'utf8')).join('\n') : ''; };
+  const ofId = (K, id) => K.filter(x => x.id.split('#')[0] === id);
+  // B01/B02：有效角色。全體人員（everyone）看不到報價單，業務也是全體人員，業務不准拿到「看不到〈報價單〉」；also 寫業務的助理拿得到業務的
+  { reset(dir); jedit(dir, J => { J.roles.splice(J.roles.findIndex(r => r.id === 'admin'), 0, { id: 'staff', name: '全體人員', everyone: true }, { id: 'clerk', name: '助理', also: ['sales'] }); });
+    const r = run(dir, '--wiki'), K = kbOf(dir), cq = ofId(K, 'cannot:quote'), m = r.rc === 0 ? kbMeta() : { roles: [] }, also = id => ((m.roles.find(x => x.id === id) || {}).also || []);
+    if (r.rc !== 0 || !cq.some(x => x.roles.includes('staff')) || cq.some(x => x.roles.includes('sales') || x.roles.includes('clerk')) || !ofId(K, 'howto:feature_quote').some(x => x.roles.includes('clerk'))
+      || !also('sales').includes('staff') || !also('clerk').includes('sales') || K.some(x => x.kind === 'cannot' && x.roles.includes('sales') && /報價單|客戶|商品/.test(x.title)))
+      fail(`知識：有效角色（全體人員看不到的，業務照樣不准拿到「看不到」；also 的角色拿得到；exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  // B07：做好了沒看程式。系統自己做的功能後端找不到區段＝還沒做：它的規定不出、別筆不准引用、多一筆「還沒有」
+  { reset(dir); fedit(dir, 'apps/lean-backend/apps/sales/quotes.py', t => t.split('系統架構・功能 feature_quote_remind').join('feature_quote_remind')); const r = run(dir, '--wiki'), K = kbOf(dir);
+    if (r.rc !== 0 || K.some(x => x.id === 'rule_quote_remind' || x.refs.rules.includes('rule_quote_remind')) || !K.some(x => x.id === 'notyet:feature_quote_remind') || allMd().includes('〔rule_quote_remind〕'))
+      fail(`知識：後端沒有區段的功能當還沒做（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  // 後端一個區段標記都沒有的專案（2026-10-29 ns-erp）：掃不到不代表沒做，當做好了
+  { reset(dir); const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.py') ? [path.join(d, e.name)] : []);
+    walk(path.join(dir, 'apps', 'lean-backend')).forEach(f => { const t = fs.readFileSync(f, 'utf8'); if (t.includes('系統架構・功能')) fs.writeFileSync(f, t.split('系統架構・功能').join('功能')); });
+    const r = run(dir, '--wiki'), K = kbOf(dir); if (r.rc !== 0 || !K.some(x => x.id === 'rule_quote_remind') || K.some(x => x.kind === 'notyet')) fail(`知識：後端完全沒有區段標記，系統自己做的功能不准當成還沒做（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  // B03/B05：決策紀錄（decided.reason、alt、AI 的 reason）不進知識，角色 md 也不放
+  { reset(dir); jedit(dir, J => { const p = J.principles.find(x => x.id === 'rule_quote_sent_lock'); p.decided = { ...(p.decided || { date: '2026-10-21', who: 'boss' }), reason: 'ZZ決策的理由' }; p.alt = { text: 'ZZ決策的另一個做法', effect: 'ZZ決策的後果' }; p.reason = 'ZZ決策 AI 推論'; });
+    const r = run(dir, '--wiki'), K = kbOf(dir); if (r.rc !== 0 || !K.length || K.some(x => (x.title + x.text).includes('ZZ決策')) || allMd().includes('ZZ決策')) fail(`知識：決策紀錄不准進知識庫（exit ${r.rc}）`); else ok(); }
+  // explain：給員工看的理由寫在 principles[].explain 才出
+  { reset(dir); jedit(dir, J => { J.principles.find(x => x.id === 'rule_quote_sent_lock').explain = '客戶看到的要跟系統裡的一樣'; }); const r = run(dir, '--wiki'), x = kbOf(dir).find(y => y.id === 'rule_quote_sent_lock');
+    if (r.rc !== 0 || !x || !x.text.includes('為什麼：客戶看到的要跟系統裡的一樣') || r.out.includes('⚠')) fail(`知識：規定的 explain 要接在內文、不准有別的提醒（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  // B09：詞彙沒寫 means 擋
+  { reset(dir); jedit(dir, J => { delete J.terms.find(t => t.text === '跟進').means; }); const r = run(dir, '--wiki'); if (r.rc !== 1 || !r.out.includes('詞彙〈跟進〉沒寫 means')) fail(`知識：詞彙沒寫 means 要擋（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  // B11：驗收案例預設不當例子；人挑的（staff）才出；挑了的有測試步驟擋
+  { reset(dir); const r = run(dir, '--wiki'); if (r.rc !== 0 || kbOf(dir).some(x => x.kind === 'example') || allMd().includes('例子（示範資料')) fail(`知識：沒挑的驗收案例不准當例子（exit ${r.rc}）`); else ok(); }
+  { reset(dir); jedit(dir, J => { const c = J.cases.find(x => x.id === 'case_quote_send'); c.staff = true; c.given = '有一張今天開的草稿'; c.steps = [{ do: '在報價單詳細按送出', see: '變成已送出，記下送出日' }]; }); const r = run(dir, '--wiki'), x = kbOf(dir).find(y => y.id === 'example:case_quote_send');
+    if (r.rc !== 0 || !x || !x.text.includes('1. 在報價單詳細按送出 → 變成已送出')) fail(`知識：挑給員工的案例要出一筆情境（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  { reset(dir); jedit(dir, J => { J.cases.find(x => x.id === 'case_quote').staff = true; }); const r = run(dir, '--wiki'); if (r.rc !== 1 || !r.out.includes('案例 case_quote 挑給員工看')) fail(`知識：挑給員工的案例有測試步驟要擋（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  // B10：去找誰照 system.contacts；沒寫的，看不到找能用的那幾個角色、知識庫沒寫的找管理員；不准寫死「請營運處理」「產品經理」
+  { reset(dir); jedit(dir, J => { J.system.contacts = { access: '店長', unknown: '老闆娘' }; }); const r = run(dir, '--wiki'), K = kbOf(dir), c = K.find(x => x.id === 'cannot:employee');
+    if (r.rc !== 0 || !c || !c.text.includes('要看請找店長') || kbMeta().contacts.unknown !== '老闆娘' || !allMd().includes('請問老闆娘') || /產品經理|請營運處理/.test(allMd() + K.map(x => x.text).join('\n'))) fail(`知識：去找誰照 system.contacts（exit ${r.rc}：${c ? c.text : r.out.slice(0, 160)}）`); else ok(); }
+  { reset(dir); const r = run(dir, '--wiki'), c = kbOf(dir).find(x => x.id === 'cannot:employee'), rd = fs.readFileSync(path.join(dir, 'intents', '知識庫', 'README.md'), 'utf8');
+    if (r.rc !== 0 || !c || c.text !== '你看不到〈員工〉：只有老闆能用；要看請找老闆。' || kbMeta().contacts.unknown !== '管理員' || /system prompt/.test(rd) || !rd.includes('知識.jsonl')) fail(`知識：沒寫 contacts 的預設、README 寫檢索的接法（exit ${r.rc}：${c ? c.text : ''}）`); else ok(); }
+  // S26：權限規則寫了 roles，只給那些角色
+  { reset(dir); jedit(dir, J => { J.principles.find(x => x.id === 'rule_quote_visibility').roles = ['boss']; }); const r = run(dir, '--wiki'), x = kbOf(dir).find(y => y.id === 'rule_quote_visibility');
+    if (r.rc !== 0 || !x || x.roles.join() !== 'boss') fail(`知識：about: roles 寫了 roles 就只給那些角色（exit ${r.rc}：${x ? x.roles : ''}）`); else ok(); }
+  // 人事稽核 #4：要知道規定（readers）跟能操作（roles）分開：業務讀得到員工的規定，照樣用不了員工
+  { reset(dir); jedit(dir, J => { J.data.find(d => d.id === 'employee').readers = ['boss', 'sales']; }); const r = run(dir, '--wiki'), K = kbOf(dir), sales = id => ofId(K, id).some(x => x.roles.includes('sales'));
+    if (r.rc !== 0 || !sales('rule_employee_login') || !sales('cannot:employee') || sales('employee') || sales('howto:feature_employee')) fail(`知識：data.readers 只管規定給誰讀，不管誰能用（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  // 用得到一種資料也看頁（2026-10-29 ns-erp：薪資只有人事、營運能操作，每個員工有自己的〈我的薪資條〉）：頁自己寫的 roles 有他就不出「看不到」、資料那筆給他、規定讀得到；按不到的鈕不寫成他的怎麼做
+  { reset(dir); jedit(dir, J => { J.pages.find(p => p.id === 'employee_list').roles = ['boss', 'sales']; }); const r = run(dir, '--wiki'), K = kbOf(dir), sales = id => ofId(K, id).some(x => x.roles.includes('sales'));
+    if (r.rc !== 0 || sales('cannot:employee') || !sales('employee') || !sales('rule_employee_login') || sales('howto:feature_employee_leave') || !ofId(K, 'howto:feature_employee_leave').some(x => x.roles.includes('boss'))) fail(`知識：頁自己寫的 roles 有他就算用得到那種資料（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  { reset(dir); jedit(dir, J => { J.pages.find(p => p.id === 'employee_detail').roles = ['boss', 'sales']; }); const r = run(dir, '--wiki'), K = kbOf(dir);
+    if (r.rc !== 0 || !ofId(K, 'cannot:employee').some(x => x.roles.includes('sales'))) fail(`知識：對話框寫的 roles 只管裡面的鈕，不算用得到那種資料（exit ${r.rc}）`); else ok(); }
+  // 評測題（2026-10-29 第 6 批）：題號 {type}:{target}@{role} 跟著出題的那一筆；重產兩次一樣；加一條規定其他題號都不動、只多它的題；規定用短名、人寫的問法出題，不抄內文
+  const evOf = () => { const f = path.join(dir, 'intents', '知識庫', '評測.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).questions : []; };
+  { reset(dir); const r1 = run(dir, '--wiki'), a = evOf(), r2 = run(dir, '--wiki'), b = evOf();
+    if (r1.rc !== 0 || !a.length || JSON.stringify(a) !== JSON.stringify(b) || new Set(a.map(q => q.id)).size !== a.length || a.some(q => !/^[a-z]+:[^@]+@[a-z_]+(#\d+)?$/.test(q.id))) fail(`評測：重產兩次題號、題目要一樣，題號 {type}:{target}@{role} 不重複（exit ${r1.rc}）`); else ok(); }
+  { reset(dir); run(dir, '--wiki'); const before = evOf();
+    jedit(dir, J => { J.principles.splice(3, 0, { id: 'rule_quote_note', name: '備註不印', data: 'quote', feature: 'feature_quote', text: '報價單的內部備註不印在 PDF 上', mark: 'dec', decided: { date: '2026-10-29', who: 'boss', reason: '內部看的' } }); });
+    const r = run(dir, '--wiki'), after = evOf(), key = q => JSON.stringify(q), was = new Set(before.map(key)), added = after.filter(q => !was.has(key(q)));
+    if (r.rc !== 0 || before.some(q => !after.some(x => key(x) === key(q))) || added.length !== 1 || added[0].id !== `rule:rule_quote_note@${added[0].role}`) fail(`評測：加一條規定其他題號不動、只多它那一題（exit ${r.rc}：多了 ${added.map(q => q.id).join('、')}）`); else ok(); }
+  { reset(dir); jedit(dir, J => { const p = J.principles.find(x => x.id === 'rule_quote_sent_lock'); p.name = '送出後再改'; J.principles.find(x => x.id === 'rule_quote_closed_lock').ask = ['成交了還能改嗎？', '按錯成交怎麼辦？']; });
+    const r = run(dir, '--wiki'), E = evOf(), q1 = E.find(q => q.id.startsWith('rule:rule_quote_sent_lock@')), q2 = E.filter(q => q.id.startsWith('rule:rule_quote_closed_lock@'));
+    const copied = E.filter(q => q.type === '規定').filter(q => { const p = archRead(dir).principles.find(p => p.id === q.must_cite[0]); return p.name && p.text.length > 16 && q.q.includes(p.text.slice(0, 16)); });   // 沒寫 name 的舊規定只能拿第一個子句當短名（產生器另外提醒補 name）
+    if (r.rc !== 0 || !q1 || q1.q !== '報價單的「送出後再改」是怎麼規定的？' || q2.map(q => q.q).join('/') !== '成交了還能改嗎？/按錯成交怎麼辦？' || !q2[1].id.endsWith('#2') || copied.length) fail(`評測：規定用短名、ask 出題，不抄內文（exit ${r.rc}：${q1 ? q1.q : ''}；抄了內文的 ${copied.map(q => q.id).join('、') || 0}）`); else ok(); }
+  // 新題型：參數（答案要有那個數）、對照、還沒有、狀態；must_cite 是知識.jsonl 的 id
+  { reset(dir); jedit(dir, J => { J.params = [{ id: 'param_remind_days', name: '跟進天數', value: 3, unit: '天', where: '寫在程式裡' }]; const t = J.terms.find(x => x.text === '到期'); t.means = t.means.replace('超過 3 天', '超過 {param_remind_days}');
+      J.terms.find(t => t.text === '到期').contrast = { a: '到期', b: '已送出', rows: [{ aspect: '是什麼', a: '算出來的標記', b: '報價單的狀態' }] }; });
+    fedit(dir, QUOTES, t => t.split('系統架構・功能 feature_quote_remind').join('feature_quote_remind'));
+    const r = run(dir, '--wiki'), E = evOf(), K = kbOf(dir), has = (id, fn = () => true) => E.some(q => q.id.split('@')[0] === id && fn(q));
+    const ids = new Set(K.map(x => x.id.split('#')[0]));
+    if (r.rc !== 0 || !has('param:param_remind_days', q => q.type === '參數' && q.must_include.includes('3') && q.q === '跟進天數是多少？') || !has('contrast:到期|已送出', q => q.type === '對照') || !has('notyet:feature_quote_remind', q => q.type === '還沒有')
+      || !has('state:quote.sent', q => q.type === '狀態') || E.some(q => q.must_cite.some(id => !ids.has(id)))) fail(`評測：參數、對照、還沒有、狀態的題，must_cite 都是知識的 id（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
+  { reset(dir); jedit(dir, J => { J.roles.find(r => r.id === 'sales').also = ['nobody']; }); const r = run(dir, '--wiki'); if (r.rc !== 1 || !r.out.includes('also 寫了 nobody')) fail(`知識：also 寫了不存在的角色要擋（exit ${r.rc}）`); else ok(); }
   { reset(dir); jedit(dir, J => { J.roles.push({ id: 'guest', name: '客人', outside: true }); }); const r = run(dir, '--wiki'); if (r.rc !== 0 || fs.existsSync(path.join(dir, 'intents', '知識庫', '角色', 'guest.md'))) fail('知識庫：系統外的角色不出員工的知識庫'); else ok(); }
   reset(dir);
   gitQuiet(dir, 'tag', '-a', 'v1', '-m', '第一版'); jedit(dir, J => { const r = J.principles.find(p => p.id === 'rule_quote_remind'); r.text = r.text.replace('3 天', '5 天'); r.decided = { date: '2026-10-25', who: 'boss', reason: '三天太趕' }; });
@@ -100,7 +196,46 @@ const wikiChecks = dir => {
   jedit(dir, J => { J.principles.find(p => p.id === 'rule_quote_remind').text = '工作目錄還沒 commit 的改動'; });
   { const r = run(dir, '--wiki'), kb = path.join(dir, 'intents', '知識庫'), t = fs.readFileSync(path.join(kb, '角色', 'sales.md'), 'utf8'), ch = (t.split('## 這一版改了什麼')[1] || '').split('\n## ')[0];
     if (r.rc !== 0 || !t.includes('版本 v2') || !t.includes('5 天') || t.includes('工作目錄還沒 commit') || !ch.includes('〔rule_quote_remind〕') || fs.readdirSync(require('os').tmpdir()).some(f => f.startsWith('ids-wiki-') && fs.statSync(path.join(require('os').tmpdir(), f)).mtimeMs > Date.now() - 60000)) fail(`知識庫：要照 v2 那一版產生、「這一版改了什麼」要有改的那條、暫存資料夾要清掉（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
-  gitQuiet(dir, 'tag', '-d', 'v1', 'v2'); gitQuiet(dir, 'reset', '-q', '--hard', 'HEAD~1'); reset(dir); };
+  gitQuiet(dir, 'tag', '-d', 'v1', 'v2'); gitQuiet(dir, 'reset', '-q', '--hard', 'HEAD~1'); reset(dir);
+  // 版本號也認 semver（2026-10-29 ns-erp 的 tag 是 v1.0.0）
+  gitQuiet(dir, 'tag', '-a', 'v1.0.0', '-m', '第一版');
+  { const r = run(dir, '--wiki'), m = r.rc === 0 ? kbMeta() : {}; if (r.rc !== 0 || !String(m.version || '').startsWith('v1.0.0') || m.for_employees !== true) fail(`知識庫：v1.0.0 這種版本號也是定版本（exit ${r.rc}：${m.version}）`); else ok(); }
+  gitQuiet(dir, 'tag', '-d', 'v1.0.0'); reset(dir); };
+
+// ── 三之二、員工手冊（2026-10-29）：同一批知識照 manuals[] 的章節排，一筆只在一章；產生不了的原樣帶過去；定版本時每一筆都要有一章 ──
+const manualChecks = dir => { const mo = path.join(dir, 'intents', '手冊'), md = (c, f) => { const x = path.join(mo, c, f); return fs.existsSync(x) ? fs.readFileSync(x, 'utf8') : ''; };
+  const DECL = [{ id: 'm_sales', category: 'manual', group: '工作流程', title: '業務手冊', file: '業務手冊.md', covers: { roles: ['sales'] }, intro: '業務每天在系統做的事。', flowchart: '報價流程' },
+    { id: 'r_quote', category: 'rule', group: '規則', title: '報價', file: '報價.md', covers: { data: ['quote'] } },
+    { id: 'org', category: 'org', title: '組織', file: '組織.md', source: 'docs/組織.md' }];
+  const withDecl = J => { J.manuals = JSON.parse(JSON.stringify(DECL)); }, org = d => { fs.mkdirSync(path.join(d, 'docs'), { recursive: true }); fs.writeFileSync(path.join(d, 'docs', '組織.md'), '## 組織\n\n王小明：店長\n'); };
+  // 照宣告分章：規定只在它那一章、目錄跟公司文件讀的一樣、原樣帶過去的一字不差、沒分到的提醒、只跑 --manual 不寫知識庫
+  { reset(dir); jedit(dir, withDecl); org(dir); const r = run(dir, '--manual'), M = fs.existsSync(path.join(mo, 'manuals.json')) ? JSON.parse(fs.readFileSync(path.join(mo, 'manuals.json'), 'utf8')) : {};
+    const all = ['manual/業務手冊.md', 'rule/報價.md'].map(x => md(...x.split('/'))), rule = md('rule', '報價.md'), man = md('manual', '業務手冊.md');
+    const lock = '改了就回到草稿、送出日清掉', bad = all.join('\n').match(/〔|\{param_|(?<![A-Za-z0-9_])(rule|feature|act|perm|param|case)_[a-z0-9_]+/);
+    if (r.rc !== 0 || Object.keys(M).join() !== 'manual,rule,org' || JSON.stringify(M.rule[0]) !== '{"file":"報價.md","title":"報價","depts":"*","group":"規則"}' || !rule.includes('## 規則') || !rule.includes(lock) || man.includes(lock)
+      || !man.includes('{{flowchart 報價流程}}') || !man.includes('> 業務每天在系統做的事。') || !man.includes('## 你在這套系統做的事') || !man.includes('（見〈報價〉）') || !rule.includes('### 報價單：送出') || md('org', '組織.md') !== '## 組織\n\n王小明：店長\n'
+      || bad || !r.out.includes('沒分到手冊的任何一章') || gitQuiet(dir, 'status', '--porcelain', '--', 'intents/知識庫').trim())
+      fail(`手冊：照 manuals[] 分章（exit ${r.rc}${bad ? `，內文有 ${bad[0]}` : ''}：${r.out.slice(0, 240)}）`); else ok(); }
+  // 項目自己寫的 chapter、根據指到那一章的檔，都排在 covers 前面
+  { reset(dir); jedit(dir, J => { withDecl(J); J.principles.find(p => p.id === 'rule_customer_delete').chapter = 'r_quote'; J.principles.find(p => p.id === 'rule_product_delete').basis = ['docs/wiki/rule/報價.md §商品']; }); org(dir);
+    const r = run(dir, '--manual'), rule = md('rule', '報價.md'); if (r.rc !== 0 || !rule.includes('開過報價單的客戶不能刪') || !rule.includes('報價單用過的商品不能刪')) fail(`手冊：chapter、basis 決定進哪一章（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  // 宣告寫錯擋：covers 寫了沒有的資料、chapter 指到沒有的章、source 找不到、原樣帶過去的又寫 covers
+  for (const [title, mut, must] of [
+    ['covers 寫了沒有的資料', J => { withDecl(J); J.manuals[1].covers.data.push('nope'); }, 'covers.data 寫了 nope'],
+    ['chapter 指到沒有的章', J => { withDecl(J); J.principles[0].chapter = 'nochap'; }, 'chapter 寫了 nochap'],
+    ['source 找不到', J => { withDecl(J); J.manuals[2].source = 'docs/沒有.md'; }, 'source 找不到 docs/沒有.md'],
+    ['原樣帶過去的又寫 covers', J => { withDecl(J); J.manuals[2].covers = { data: ['quote'] }; }, '不能再寫 covers'],
+    ['同一個檔宣告兩次', J => { withDecl(J); J.manuals.push({ ...J.manuals[1], id: 'r_quote2' }); }, '宣告了兩次'],
+  ]) { reset(dir); jedit(dir, mut); org(dir); const r = run(dir, '--manual'); if (r.rc !== 1 || !r.out.includes(must) || fs.existsSync(mo)) fail(`手冊：${title}要擋（要 exit 1、出現「${must}」、不寫檔；實際 exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
+  // --wiki：入口檔寫了 manuals[] 就連手冊一起出
+  { reset(dir); jedit(dir, withDecl); org(dir); const r = run(dir, '--wiki'); if (r.rc !== 0 || !fs.existsSync(path.join(mo, 'manuals.json')) || !fs.existsSync(path.join(dir, 'intents', '知識庫', '知識.jsonl'))) fail(`手冊：寫了 manuals[]，--wiki 連手冊一起出（exit ${r.rc}）`); else ok(); }
+  // 只管知識庫、手冊的欄位（規則的 ask、chapter，入口檔的 manuals）改了，已驗收的不准變回待驗收
+  { reset(dir); const g0 = run(dir, '--gate'); jedit(dir, J => { withDecl(J); const p = J.principles.find(x => x.id === 'rule_quote_sent_lock'); p.ask = ['送出了還能改嗎？']; p.chapter = 'r_quote'; }); org(dir); const g1 = run(dir, '--gate');
+    if (g1.rc !== g0.rc || g1.out !== g0.out) fail(`手冊：加 ask、chapter、manuals 不准讓已驗收的變回待驗收（之前 exit ${g0.rc}、之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
+  // 定版本的手冊：沒分到章的擋（在版本上產生，原本的不動）
+  reset(dir); jedit(dir, withDecl); org(dir); gitQuiet(dir, 'add', '-A'); gitQuiet(dir, 'commit', '-qm', 'manuals'); gitQuiet(dir, 'tag', '-a', 'v1', '-m', '第一版');
+  { const r = run(dir, '--manual'); if (r.rc !== 1 || !r.out.includes('定版本的手冊每一筆都要有一章') || fs.existsSync(mo)) fail(`手冊：定版本時沒分到章的要擋（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
+  gitQuiet(dir, 'tag', '-d', 'v1'); gitQuiet(dir, 'reset', '-q', '--hard', 'HEAD~1'); reset(dir); };
 
 // ── 五、網頁的格子要有內容（2026-10-24 使用者退「要有這一頁」：一格只重複另一欄就是沒內容）；頁、不是功能做的資料沒標 mark 要提醒 ──
 const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); }); const r = run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');
@@ -153,9 +288,9 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
       /<div class="card qcard lcard"><div class="qtool"><div class="srch"><input type="search" class="lsearch"/.test(view) || '權限頁要跟功能頁同一張卡：上面搜尋', !/<div class="scope">/.test(view) || '勾底下不放長句',
       (/<a class="lnk" href="#\/perm\/scope-quote_list">部分<\/a>/.test(view) && /<template id="dlg-scope-quote_list"/.test(h)) || '只看得到某些筆寫「部分」、點了開那一頁看得到哪幾筆'].filter(x => x !== true);
     if (bad.length) fail(`權限頁：${bad.join('；')}`); else ok(); }
-  // 列表頁跟功能頁一致（2026-10-25 使用者）：資料、詞彙、頁面、權限、模組都是一張大卡，上面搜尋，表在卡裡
+  // 列表頁跟功能頁一致（2026-10-25 使用者）：資料、詞彙、頁面、權限、模組都是一張大卡，上面搜尋，表在卡裡；資料頁三張 (資料、詞彙、參數)
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), v = id => (h.match(new RegExp(`<section class="view fill" data-view="${id}"[\\s\\S]*?</section>`)) || [''])[0];
-    const miss = [['data', 2], ['page', 1], ['perm', 1], ['module', 1]].filter(([id, n]) => (v(id).match(/<div class="card qcard lcard"[^>]*><div class="qtool"><div class="srch">/g) || []).length !== n || /<div class="card tbl"/.test(v(id))).map(([id]) => id);
+    const miss = [['data', 3], ['page', 1], ['perm', 1], ['module', 1]].filter(([id, n]) => (v(id).match(/<div class="card qcard lcard"[^>]*><div class="qtool"><div class="srch">/g) || []).length !== n || /<div class="card tbl"/.test(v(id))).map(([id]) => id);
     if (miss.length) fail(`這幾頁的表沒有用跟功能頁一樣的卡：${miss.join('、')}`); else ok(); }
   // 模組頁的心智圖（2026-10-25 使用者：像 Obsidian 的心智圖）：預設頁籤；每條功能出現一次、帶程式名（點了開功能對話框）；資料節點帶狀態鏈
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8'));
@@ -339,7 +474,7 @@ fs.mkdirSync(WORK, { recursive: true });
 // 基準專案釘在一個 commit：範例（course/final）之後怎麼改都不會讓產生器的回歸測試亂跳；要換基準就改這裡、看過差異、--update
 const CF_REF = '4d8a417a46358b24897b6c0a9b148bf852c0d3fa';   // course/final：方法 v1.5 的跟進報價範例
 const cf = fixture('course-final', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); });
-if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); webChecks(cf); scopeCheck(cf);
+if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); manualChecks(cf); webChecks(cf); scopeCheck(cf);
   const md = fixture('modular', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); jedit(d, MODS_FIX); }); modChecks(md); } else console.log(`略過 course/final：這個 repo 沒有 ${CF_REF}（git fetch origin course/final）`);
 // 骨架用這個 checkout 現在的程式（還沒 commit 的改動也算），只拿 apps/、intents/、AGENTS.md
 const sk = (() => { const dir = path.join(WORK, 'skeleton'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
