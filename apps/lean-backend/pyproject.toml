@@ -22,6 +22,9 @@ dependencies = [
     # 非同步任務：celery worker + redis broker（local 與 prod 同構，見 core/celery.py）
     "celery>=5.3",
     "redis>=5.0",
+    # 智能助理共用件 (lean_assistant):名稱同音比對、叫 OpenAI 相容的模型
+    "pypinyin>=0.55.0",
+    "httpx2>=2.16",
 ]
 
 [dependency-groups]
