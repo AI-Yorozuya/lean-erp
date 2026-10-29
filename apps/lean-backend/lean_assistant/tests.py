@@ -129,6 +129,11 @@ class TextTest(unittest.TestCase):
     def test_clean_answer(self):
         raw = '**合計** 12 張 <tool_call>{"x":1}</tool_call>\n- 看 [說明](https://x.com/a)\n客户'
         self.assertEqual(clean_answer(raw), '合計 12 張 \n・看 說明\n客戶')
+        # 知識的 id 漏出來:包成標籤的、出處直接寫編號的都拿掉,出處行空了整行拿掉
+        self.assertEqual(clean_answer('按「新增服務」。\n<service:新增、查看、修改、刪除>'), '按「新增服務」。')
+        self.assertEqual(clean_answer('三種狀態。\n參考來源：rule_work_log_item_status'), '三種狀態。')
+        self.assertNotIn('query_', clean_answer('可以用 query_sales_orders 查他最近的單。'))
+        self.assertEqual(clean_answer('要找人事。\n出處：〈人員〉(employee#sales)、派工 (term:派工)、id: '), '要找人事。\n出處：〈人員〉、派工')
         self.assertTrue(only_announces('我來查一下明細:'))
         self.assertFalse(only_announces('一共 3 張。'))
 

@@ -49,9 +49,19 @@ _LEAKED_LINE = re.compile(r'^.*(?:這段對話查過的資料|這一題系統先
 _CODE_PATH = re.compile(r'[ \t]*[(（]?`?[A-Za-z0-9_./-]*[A-Za-z0-9_]\.py\b`?[)）]?')
 # 知識庫段落的編號〔rule_x〕〔詞彙：x〕(防模型從先前的回答或記憶照抄);拿掉後只剩「出處:」的行整行拿掉
 _SPEC_ID = re.compile(r'〔(?:[a-z][a-z0-9_]*|詞彙[：:][^〕]*)〕')
-_EMPTY_SOURCE = re.compile(r'^[ \t]*[(（]?(?:出處|來源|見)[：:][\s、,，]*[)）]?[ \t]*$\n?', re.M)
+_TRAIL_SEP = re.compile(r'[ \t]*[、,，;；]+[ \t]*$', re.M)      # 拿掉編號後行尾剩下的頓號
+_EMPTY_PAREN = re.compile(r'[ \t]*[(（][\s、,，;；]*[)）]')   # 編號拿掉後剩下的空括號
+_EMPTY_SOURCE = re.compile(r'^[ \t]*[(（]?(?:參考|資料)?(?:出處|來源|見)[：:][\s、,，]*[)）]?[ \t]*$\n?', re.M)
 # 模型學 XML 格式留下的殘標籤:結尾「<短收>」「<source>停班</source>」;出處標籤連內容拿掉
-_STRAY_TAG = re.compile(r'<(source|出處)>.*?</\1>|</?[一-鿿A-Za-z_]{1,12}>')
+_STRAY_TAG = re.compile(r'<(source|出處)>.*?</\1>|</?[一-鿿A-Za-z_]{1,12}>'
+                        # 知識的 id 包成標籤:「<service:新增、查看、修改、刪除>」(ns-erp 抽題評測 2026-10-29)
+                        r'|<[a-z][a-z0-9_]*:[^<>\n]{0,60}>')
+# 知識庫 / 系統架構的編號直接講出來:「參考來源：rule_work_log_item_status」「出處:howto:feature_todo」
+_BARE_ID = re.compile(r'\b(?:howto|rule|term|state|cannot|where|role|contrast|alias):[^\s,，。、;；)）\]]+'
+                      r'|\b[a-z][a-z0-9_]*#[a-z_]+\b|\bid[:：][ \t]*'
+                      r'|\b(?:rule|feature|act|param|num)_[a-z0-9_]+\b'
+                      # 工具名、參數名:「用 query_sales_orders 帶 client_name 查」(ns-erp 驗收題 HO-K02)
+                      r'|\b(?:query|search|list|get|create|update|delete)_[a-z0-9_]+\b')
 
 
 def leaked_call(text: str) -> bool:
@@ -62,7 +72,7 @@ def strip_internal(text: str) -> str:
     text = _LEAKED_CALL.sub('', text or '')   # 先整段拿掉漏出來的工具呼叫,再清殘標籤 (反過來會留下呼叫內容)
     text = _STRAY_TAG.sub('', text)
     text = _LEAKED_LINE.sub('', text)
-    text = _EMPTY_SOURCE.sub('', _SPEC_ID.sub('', text))
+    text = _EMPTY_SOURCE.sub('', _TRAIL_SEP.sub('', _EMPTY_PAREN.sub('', _BARE_ID.sub('', _SPEC_ID.sub('', text)))))
     return _CODE_PATH.sub('', text).strip()
 
 

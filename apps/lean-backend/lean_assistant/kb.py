@@ -129,7 +129,11 @@ class KnowledgeBase:
 
     def search(self, query: str, role: str, limit: int = 4, question: str = '') -> list[dict]:
         records, df = self.ensure().by_role.get(role, ([], Counter()))
+        asked = question or CURRENT_QUESTION.get()
+        # 使用者原句的字也算:模型常把問句縮成幾個關鍵字,丟掉的正好是規則名稱 (「品項三種狀態」「何時能完成審核」,
+        # ns-erp 抽題評測 2026-10-29:兩題撈不到那條規則,模型自己補)
         q = Counter(terms(query))
+        q.update(t for t in terms(asked) if t not in q)
         if not q or not records:
             return []
         # BM25:依長度正規化 —— TF-IDF 讓長的光靠字多就贏過剛好在講這件事的短條目
@@ -148,7 +152,7 @@ class KnowledgeBase:
                 score *= 1 + 0.5 * sum(1 for t in q if t in r['head_terms'])   # 標題命中:問的就是這一筆
                 scored.append((score, r))
         scored.sort(key=lambda x: -x[0])
-        text = query + ' ' + (question or CURRENT_QUESTION.get())
+        text = query + ' ' + asked
         wanted = self.linked_terms(text)
         linked = [r for r in records if r['kind'] == 'term' and r['title'] in wanted][:MAX_LINKED_TERMS]
         linked += self.linked_contrasts(records, text, wanted)[:MAX_LINKED_CONTRASTS]
