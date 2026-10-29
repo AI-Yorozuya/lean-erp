@@ -108,12 +108,16 @@ class GuardTest(unittest.TestCase):
 
 class GroundingTest(unittest.TestCase):
     def test_numbers(self):
+        # 相乘:回答自己寫出來的兩個查到的數字相乘也算有根據
+        self.assertEqual(ungrounded('牌價 600、28 才,門片本體 16,800 元', '{"price": 600, "cuft": 28}'), [])
         self.assertEqual(ungrounded('這個月 120 張。', '{"count": 120}'), [])
         self.assertEqual(ungrounded('這個月 130 張。', '{"count": 120}'), ['130'])
         self.assertEqual(ungrounded('佔 25.0%。', '{"a": 25, "b": 100}'), [])        # 算出來的比率
         self.assertEqual(ungrounded('2026 年 10 月 3 號', ''), [])                     # 講時間不算
 
     def test_pages_and_fields(self):
+        # 側欄、選單後面引號裡的名字也要是系統真的有的頁
+        self.assertEqual(ungrounded('到側邊欄的「公司」→「業績」找看看', '', {'業績'}), ['〈公司〉'])
         self.assertEqual(ungrounded('到〈庫存〉頁看', '', pages={'訂單列表'}), ['〈庫存〉'])
         self.assertEqual(ungrounded('到〈訂單列表〉看', '', pages={'訂單列表'}), [])
         self.assertEqual(ungrounded('客戶:王大明', ''), ['「王大明」'])

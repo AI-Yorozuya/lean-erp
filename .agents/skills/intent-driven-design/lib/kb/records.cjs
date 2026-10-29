@@ -90,8 +90,10 @@ KB.records = (() => { const T = KB.text;
       const L = [`〈${p.name}〉的「${a.label}」${froms.length ? `只有${froms.join('、')}的${dn}按得了` : '什麼狀態都按得了'}。`, ...(only ? [`只有${T.roleNames(who)}能按。`] : []), ...locks.map(t => `${dn}是${stateName(p.data, t.to)}之後：${t.lock.replace(/^之後/, '')}`)];
       put({ id: `blocked:${a.id}`, kind: 'blocked', title: `「${a.label}」按不了`, text: L.join('\n'), data: p.data, feature: a.feature, keywords: [a.label, p.name] }, refs); }));
     // 看不到：只給看不到的人；要看去找誰照 system.contacts，沒寫就找能用的那幾個角色
-    V.hidden.forEach(d => put({ id: `cannot:${d.id}`, kind: 'cannot', title: `看不到〈${d.name}〉`, text: T.cannotText(d), data: d.id, keywords: [d.name] }));
-    V.hiddenFields.forEach(({ d, f }) => put({ id: `cannot:${d.id}.${f.id || f.text}`, kind: 'cannot', title: `看不到〈${d.name}〉的〈${f.text}〉`, text: T.cannotText(d, f), data: d.id, keywords: [d.name, f.text] }));
+    // 「看不到」的 keywords 放員工問權限的講法：問「我可以看業績頁嗎」要撈到這一筆，不是撈到一堆講業績的規定（2026-10-29 ns-erp 角色評測 F05）
+    const CANNOT_WORDS = ['看不到', '看得到', '可以看', '能看', '能不能看', '有權限', '沒權限', '打不開', '頁面'];
+    V.hidden.forEach(d => put({ id: `cannot:${d.id}`, kind: 'cannot', title: `看不到〈${d.name}〉`, text: T.cannotText(d), data: d.id, keywords: [d.name, `${d.name}頁`, ...CANNOT_WORDS] }));
+    V.hiddenFields.forEach(({ d, f }) => put({ id: `cannot:${d.id}.${f.id || f.text}`, kind: 'cannot', title: `看不到〈${d.name}〉的〈${f.text}〉`, text: T.cannotText(d, f), data: d.id, keywords: [d.name, f.text, ...CANNOT_WORDS] }));
     // 還沒有的功能：問到就說還沒有
     V.notyet.forEach(st => put({ id: `notyet:${st.id}`, kind: 'notyet', title: fnLabel(st), text: `${fnLabel(st)}：這一版還沒有。`, data: featureData(st).id, feature: st.id, keywords: [featureData(st).name] }));
     // 這一版改了什麼

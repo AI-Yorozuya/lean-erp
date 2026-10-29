@@ -21,7 +21,9 @@ NUMBER = re.compile(r'\d[\d,]*(?:\.\d+)?')
 _PAGE = re.compile(r'〈([^〉]{1,20})〉'
                    r'|(?:到|去|進入?|打開|開啟|點選?|切到|前往|看)\s*[「『]?([一-鿿A-Za-z0-9]{2,12}?)[」』]?'
                    r'\s*(?:頁面|頁|報表|模組|分頁)'
-                   r'|(?:列印|印出?)\s*[「『]([^」』]{2,15})[」』]')
+                   r'|(?:列印|印出?)\s*[「『]([^」』]{2,15})[」』]'
+                   # 「到側邊欄的「公司」→「業績」找看看」:側欄、選單後面引號裡的也是在指路 (ns-erp 角色評測 2026-10-29 F05 編了側欄路徑)
+                   r'|(?:側欄|側邊欄|選單|功能表)[^「『\n]{0,8}[「『]([^」』]{2,12})[」』]')
 # 指示詞開頭的不是頁名 (「看這份報表」)
 _DEMONSTRATIVE = ('這', '那', '此', '該', '本', '各', '每', '哪', '系統對應', '對應')
 # 標明欄位的名稱 (專案可以換成自己的)
@@ -81,7 +83,9 @@ def derived(n: str, known: set, shown: set = None) -> bool:
             target = float(n)
         except ValueError:
             return False
+        # 相乘也算 (規則的例子「600 × 28 才」模型自己算出 16,800;ns-erp 角色評測 2026-10-29 S02 被標沒根據);兩個都要是回答寫出來、查得到的
         if any(abs(a + b - target) < 0.5 or abs(a - b - target) < 0.5 or abs((a + b) / 2 - target) < 1
+               or (a >= 2 and b >= 2 and abs(a * b - target) < 0.5)
                for i, a in enumerate(both) for b in both[i + 1:] + both[:i]):
             return True
         # 三個佔比加起來 (32.6 + 27.2 + 24.3 = 84%);回答寫出來的數字少才比,免得湊巧
@@ -136,7 +140,7 @@ def ungrounded(answer: str, evidence: str, pages: set = frozenset(), results: st
     out = [n for n in sorted(numbers(answer)) if n not in known and not derived(n, known, shown)
            and not (n in wan and wan_rounded(n, known))]
     for m in _PAGE.finditer(answer or ''):
-        name = m.group(1) or m.group(2) or m.group(3) or ''
+        name = m.group(1) or m.group(2) or m.group(3) or m.group(4) or ''
         if len(name) >= 2 and not name.startswith(_DEMONSTRATIVE) \
                 and name not in page_src and not known_page(name, pages):
             out.append(f'〈{name}〉')
