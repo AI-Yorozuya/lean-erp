@@ -63,7 +63,7 @@ class JobApiTests(TestCase):
         self.client.login(username='boss', password='pw-boss-123')
         self.assertEqual(self.client.get('/api/v1/progress').json()['count'], 3)
 
-    def test_page_size_is_capped(self):
+    def test_pagination_is_capped(self):
         """前端傳再大的 page_size，一頁最多 100 筆。"""
         get_user_model().objects.create_superuser(username='admin', password='pw-admin-123')
         self.client.login(username='admin', password='pw-admin-123')

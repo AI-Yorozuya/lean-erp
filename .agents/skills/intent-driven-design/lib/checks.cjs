@@ -134,7 +134,9 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   (J.features || []).forEach(st => noEx(st, `功能 ${st.id}`));
   { const allRoles = (J.roles || []).filter(r => r.id !== 'admin').map(r => r.id);   // 管理員是系統帳號，什麼都能做，不算在「全部角色」裡（系統架構欄位.md 權限那節；2026-10-22 乾跑）
     (J.data || []).forEach(d => { const has = k => (J.principles || []).some(p => p.about === k && p.data === d.id);
-      if (d.roles && allRoles.some(r => !d.roles.includes(r)) && !has('roles')) dup.push(`資料 ${d.id} 不是全部角色都能用，要有一條 about: "roles" 的原則講權限：誰看得到、誰做得到`);
+      // 權限寫在結構就夠：它的頁或按鈕寫了 roles，產生器會出「看不到」「按不了」，不用再寫一條只重述的規則（2026-10-29 ns-erp 砍掉 60 條）
+      const structured = (J.pages || []).some(pg => pg.data === d.id && (pg.roles || (pg.actions || []).some(a => a && typeof a === 'object' && a.roles)));
+      if (d.roles && allRoles.some(r => !d.roles.includes(r)) && !has('roles') && !structured) dup.push(`資料 ${d.id} 不是全部角色都能用，要有一條 about: "roles" 的原則講權限（或在它的頁、按鈕寫 roles）：誰看得到、誰做得到`);
     }); }
   { const codes = new Set(), items = [];
     (J.data || []).forEach(d => { codes.add(d.id); items.push([d.id, d]); (d.fields || []).forEach(f => { if (f && typeof f === 'object' && f.id) { codes.add(`${d.id}.${f.id}`); items.push([`${d.id}.${f.id}`, f]); } }); });
@@ -278,8 +280,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     // 每條規則、每顆會改狀態或產生資料的按鈕，都要有某一步驗它（工程做法有同名測試就算）：沒有的就是沒人會走到的規則（ISTQB 狀態轉換覆蓋：每條轉換走一次）
     (J.principles || []).forEach(p => { if (!covered.has(p.id) && p.about !== 'sop' && !(p.mark === 'eng' && TEST_NAMES && TEST_NAMES.has(`test_${p.id}`))) dup.push(`原則 ${p.id} 沒有案例的步驟驗它：在它那條功能的案例補一步（verifies 寫 ${p.id}）${p.mark === 'eng' ? '，或寫同名測試' : ''}`); });
     actIds.forEach(id => { if (!covered.has(id)) dup.push(`按鈕 ${id} 會改狀態或產生資料，沒有案例的步驟驗它：補一步（verifies 寫 ${id}）`); });
-    // 孤兒測試：程式裡有 test_rule_x／test_act_x，系統架構卻沒有 rule_x／act_x，規則拿掉了測試要一起刪
-    if (TEST_NAMES) [...TEST_NAMES].filter(t => /^test_(rule|act)_/.test(t)).map(t => t.slice(5)).filter(x => !ids.has(x)).forEach(x => dup.push(`程式裡有 test_${x}，系統架構沒有 ${x}：規則拿掉了，測試要一起刪${SKELETON_IDS.has(x) ? `；這條是 lean-stack 骨架帶的（骨架.json 有），從 lean-stack 拉了更新就照 骨架.json 把它加進系統架構（設計.md 第 3 步「拉 lean-stack 的更新」）` : ''}`)); }
+    // 孤兒測試：程式裡有 test_rule_x／test_act_x／test_page_x，系統架構卻沒有 rule_x／act_x／頁 x，規則拿掉了測試要一起刪
+    // 頁的權限（誰看得到）也可以掛同名測試 test_page_<頁 id>：權限只寫在結構（頁、按鈕的 roles），不另寫一條只重述的規則（2026-10-29 ns-erp：砍掉 60 條「某頁只有某部門」的規則）
+    const testIds = new Set([...ids, ...(J.pages || []).map(p => p.id)]);
+    if (TEST_NAMES) [...TEST_NAMES].filter(t => /^test_(rule|act|page)_/.test(t)).map(t => t.startsWith('test_page_') ? t.slice(10) : t.slice(5)).filter(x => !testIds.has(x)).forEach(x => dup.push(`程式裡有 test_${x}，系統架構沒有 ${x}：規則拿掉了，測試要一起刪${SKELETON_IDS.has(x) ? `；這條是 lean-stack 骨架帶的（骨架.json 有），從 lean-stack 拉了更新就照 骨架.json 把它加進系統架構（設計.md 第 3 步「拉 lean-stack 的更新」）` : ''}`)); }
   // 版本是上線時打的 git tag，改了什麼由產生器算；已驗收記在 驗收紀錄.json。這兩樣不寫在系統架構裡
   if (J.releases) dup.push('releases 不再使用：版本是 ./ops deploy 上線時打的 git tag，改了什麼由產生器算；誰決定、為什麼寫在每一項的 decided');
   (J.features || []).forEach(st => { if (st.checked !== undefined) dup.push(`功能 ${st.id} 的 checked 不再使用：人驗收就跑 node build.cjs intents/ --pass ${st.id}`);

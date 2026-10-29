@@ -72,8 +72,8 @@ globalThis.STACK_IMPL = (() => {
             // 模組層：import（patch 改名匯入）、setUpModule、寫在最外層的 patch(...).start()，查「換成假的」一起看
             const modTop = ls.filter(l => /^\S/.test(l) && !/^(def|class|@)\b/.test(l)).join('\n') + ls.map((l, k) => /^def setUpModule\s*\(/.test(l) ? '\n' + blockAt(k, 0) : '').join('');
             ls.forEach((l, i) => { const m = l.match(/^(\s*)def (test_[A-Za-z0-9_]+)\s*\(/); if (!m) return; const ind = m[1].length, text = blockAt(i, ind);
-              if (/^test_(rule|act)_/.test(m[2]) && !checks(text.split('\n').slice(1).join('\n'))) { TEST_EMPTY.add(m[2]); return; }
-              names.add(m[2]); if (!/^test_(rule|act)_/.test(m[2])) return;
+              if (/^test_(rule|act|page)_/.test(m[2]) && !checks(text.split('\n').slice(1).join('\n'))) { TEST_EMPTY.add(m[2]); return; }
+              names.add(m[2]); if (!/^test_(rule|act|page)_/.test(m[2])) return;
               // 它那個 class：class 上的裝飾器、setUp／setUpClass／setUpTestData 也算進來（patch 寫在那裡一樣是換成假的）
               let c = i - 1; while (c >= 0 && !(new RegExp(`^\\s{0,${Math.max(ind - 1, 0)}}class `).test(ls[c]))) c--;
               let ctx = modTop; if (c >= 0) { const cind = ls[c].match(/^\s*/)[0].length; let d0 = c; while (d0 > 0 && new RegExp(`^\\s{${cind}}@`).test(ls[d0 - 1])) d0--; ctx += '\n' + ls.slice(d0, c + 1).join('\n');

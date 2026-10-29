@@ -1,7 +1,7 @@
 'use strict';
 // 測試：從資料檔所在的資料夾往上找專案根（有 apps/ 的那一層），掃 apps 底下的測試檔，收集 test_ 開頭的函式名
 // 找不到程式（示範資料夾、還沒有專案）就是 null
-const TEST_BODIES = new Map();   // test_rule_x／test_act_x → { file, text, ctx }（ctx：它那個 class 的裝飾器和 setUp，查「換成假的」用）
+const TEST_BODIES = new Map();   // test_rule_x／test_act_x／test_page_x → { file, text, ctx }（ctx：它那個 class 的裝飾器和 setUp，查「換成假的」用）
 const TEST_XFAIL = new Set();    // 同名測試標了 @unittest.expectedFailure：程式沒照規則做、還不能修（要人先定），上線關卡擋
 const TEST_EMPTY = new Set();    // 有同名測試的名字，但裡面沒有任何檢查（assert）：不算有測試
 const TEST_NAMES = (() => { let dir = path.resolve(path.dirname(src)), root = null;
