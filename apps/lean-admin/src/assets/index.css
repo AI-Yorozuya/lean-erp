@@ -19,7 +19,7 @@
 :root {
   /* 圓角基準 6px：後台要專業感。sm/md/lg/xl 由這個值推導（見 @theme）。 */
   --radius: 0.375rem;
-  /* 手機：底部要留多少只有這一個變數（浮動按鈕、PWA 時的內容區都從它算；.agents/skills/admin-ui/手機與前台.md）。
+  /* 手機：底部要留多少只有這一個變數（浮動按鈕、PWA 時的內容區都從它算；.agents/skills/intent-driven-design/畫面心法.md Layout 第 5 條）。
      瀏覽器裡＝下方導覽列 48＋安全區；加到主畫面時導覽列變浮動膠囊，留更多。 */
   --bottom-reserve: calc(48px + env(safe-area-inset-bottom));
   /* 上方安全區只在加到主畫面時才加：瀏覽器裡網址列收合會讓頂部抖動 */
@@ -358,10 +358,10 @@ code, kbd, pre, .font-mono {
   padding: var(--spacing-card);
 }
 
-/* 加到主畫面（PWA）：下方導覽列變浮動膠囊（54 高、離底 18），底部預留跟著變大；上方墊安全區 */
+/* 加到主畫面（PWA）：下方導覽列變浮動膠囊（56 高、離底 12），底部預留＝膠囊＋離底＋上方留白 12＋安全區；上方墊安全區 */
 @media (display-mode: standalone) {
   :root {
-    --bottom-reserve: calc(54px + 18px + 16px + env(safe-area-inset-bottom));
+    --bottom-reserve: calc(56px + 12px + 12px + env(safe-area-inset-bottom));
     --safe-top: env(safe-area-inset-top);
   }
 }

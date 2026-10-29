@@ -1,5 +1,5 @@
 <script setup>
-// 手機的浮動按鈕：拇指位置只放一個（.agents/skills/admin-ui/手機與前台.md 第三節）。
+// 手機的浮動按鈕：拇指位置只放一個（.agents/skills/intent-driven-design/手機與前台.md 第三節）。
 // 置中的膠囊、最小寬 120、高 36（點擊範圍用 ::before 撐到 44），擺在下方導覽列上面；
 // 往下捲就藏、往上捲就回來。通常是打開一個抽屜（「新增」「篩選」）。只在手機用；桌機用頁首的按鈕。
 // 捲動容器由 MobileShell provide（'scrollEl'）。內容區底部要留 80px，最後一張卡才不會被它擋住。

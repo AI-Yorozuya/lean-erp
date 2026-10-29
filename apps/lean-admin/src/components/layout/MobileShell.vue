@@ -1,5 +1,5 @@
 <script setup>
-// 手機的殼（寬度 < 768，AppShell 切過來用；.agents/skills/admin-ui/手機與前台.md 第二節）。
+// 手機的殼（寬度 < 768，AppShell 切過來用；.agents/skills/intent-driven-design/畫面心法.md Layout 第 6 條、手機與前台.md 第二節）。
 //   上面固定一條、中間內容自己捲、下方導覽列最多 5 格（☰ 算一格），其他收進 ☰ 打開的抽屜。
 //   拇指搆得到的是螢幕下緣，所以常用的放下面；登入的人、登出、重新整理收在 ☰。
 // 選單的正本還是 AppShell 的 nav（產生器從那裡讀側欄的角色），這裡只是換個樣子顯示同一份。
@@ -80,9 +80,11 @@ defineExpose({ main: mainRef })
 </template>
 
 <style scoped>
-/* 下方導覽列：每格高 48、圖示 20、字 12，底部墊安全區；hover 只給有滑鼠的裝置 */
+/* 下方導覽列：每格高 48、圖示 20、字 12；底部和左右都墊安全區，最左、最右那一格不落進圓角、瀏海；hover 只給有滑鼠的裝置 */
 .bottom-nav {
   padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 .tab {
   display: flex;
@@ -116,21 +118,22 @@ defineExpose({ main: mainRef })
   }
 }
 
-/* 加到主畫面（PWA）：導覽列變成浮動膠囊，內容區底部讓出它的高度 */
+/* 加到主畫面（PWA）：導覽列變成浮動膠囊，左右至少留 24（避開裝置圓角）、離底 12＋安全區；
+   不設 overflow:hidden（會切掉紅點）。內容區底部讓出它的高度（--bottom-reserve） */
 @media (display-mode: standalone) {
   .bottom-nav {
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(env(safe-area-inset-bottom) + 18px);
-    height: 54px;
-    padding-bottom: 0;
+    left: max(24px, env(safe-area-inset-left));
+    right: max(24px, env(safe-area-inset-right));
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    height: 56px;
+    padding: 0;
     border: 1px solid var(--border);
-    border-radius: 27px;
+    border-radius: 24px;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
   }
   .tab {
-    height: 54px;
+    height: 56px;
   }
   .mobile-main {
     padding-bottom: var(--bottom-reserve);
