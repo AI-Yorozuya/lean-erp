@@ -55,8 +55,9 @@ KB.records = (() => { const T = KB.text;
     V.rules.forEach(p => { const d = dataById(p.data), st = featureOf(p), refs = newRefs();
       const L = [`${d ? `${d.name}：` : ''}${resolve(p.text, refs)}`, ...T.formulaText(p).map(l => resolve(l, refs)), ...(p.explain ? [`為什麼：${resolve(p.explain, refs)}`] : [])];
       if (T.contrastOf(p)) refs.contrast.add(contrastId(p.contrast));
+      // 員工真的問過的問法 (ask) 也進 keywords：只拿來找、不給模型看；同一條規則換個講法才撈得到 (2026-10-29 ns-erp 角色評測 P03：「重開門片按確認議價會不會跑掉」撈不到合併鎖價)。ask_ai 不進，那是評測題
       put({ id: p.id, kind: 'rule', title: ruleName(p), text: L.join('\n'), data: p.data, feature: p.feature, chapter: p.chapter, confirmed: p.mark !== 'ai', formula: T.formulas(p).length ? T.formulas(p) : null,
-        keywords: [d && d.name, ...(st && live(st) ? [fdName(st), ...featurePages(st).filter(x => V.pages.includes(x)).map(x => x.name)] : [])] }, refs); });
+        keywords: [d && d.name, ...(st && live(st) ? [fdName(st), ...featurePages(st).filter(x => V.pages.includes(x)).map(x => x.name)] : []), ...[].concat(p.ask || []).map(q => String(q).trim()).filter(Boolean)] }, refs); });
     // 容易搞混的兩件事：規定、詞彙的 contrast，另成一筆（員工會問「A 跟 B 差在哪」）
     const contrasts = [...V.rules.filter(p => T.contrastOf(p)).map(p => ({ c: p.contrast, from: { rules: p.id }, data: p.data })), ...V.glos.filter(g => T.contrastOf(g.term)).map(g => ({ c: g.term.contrast, from: { terms: `term:${g.w}` }, data: g.term.data }))];
     contrasts.forEach(({ c, from, data }) => { const refs = newRefs(); Object.entries(from).forEach(([k, v]) => refs[k].add(v));
