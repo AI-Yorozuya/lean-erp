@@ -64,12 +64,17 @@ _BARE_ID = re.compile(r'\b(?:howto|rule|term|state|cannot|where|role|contrast|al
                       r'|\b(?:query|search|list|get|create|update|delete)_[a-z0-9_]+\b')
 
 
+_ASCII_PAGE = re.compile(r'(去|到|在|進入|進|打開|開啟|點選|點|看)\s*<([一-鿿][一-鿿、／ ]{1,11})>')
+
+
 def leaked_call(text: str) -> bool:
     return bool(_LEAKED_CALL.search(text or ''))
 
 
 def strip_internal(text: str) -> str:
     text = _LEAKED_CALL.sub('', text or '')   # 先整段拿掉漏出來的工具呼叫,再清殘標籤 (反過來會留下呼叫內容)
+    # 指路時用半形 <助理對話> 寫頁名:換成〈〉再清殘標籤,不然頁名被當殘標籤吃掉,剩「可以去  看」(ns-erp 角色評測 2026-10-29 X05)
+    text = _ASCII_PAGE.sub(lambda m: f'{m.group(1)}〈{m.group(2)}〉', text)
     text = _STRAY_TAG.sub('', text)
     text = _LEAKED_LINE.sub('', text)
     text = _EMPTY_SOURCE.sub('', _TRAIL_SEP.sub('', _EMPTY_PAREN.sub('', _BARE_ID.sub('', _SPEC_ID.sub('', text)))))

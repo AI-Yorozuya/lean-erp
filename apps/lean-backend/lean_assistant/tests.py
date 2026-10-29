@@ -138,6 +138,7 @@ class TextTest(unittest.TestCase):
         self.assertEqual(clean_answer('三種狀態。\n參考來源：rule_work_log_item_status'), '三種狀態。')
         self.assertNotIn('query_', clean_answer('可以用 query_sales_orders 查他最近的單。'))
         self.assertEqual(clean_answer('要找人事。\n出處：〈人員〉(employee#sales)、派工 (term:派工)、id: '), '要找人事。\n出處：〈人員〉、派工')
+        self.assertEqual(clean_answer('可以去 <助理對話> 看。<短收>'), '可以去〈助理對話〉 看。')   # 指路的半形括號換成〈〉;結尾殘標籤照拿掉
         self.assertTrue(only_announces('我來查一下明細:'))
         self.assertFalse(only_announces('一共 3 張。'))
 
