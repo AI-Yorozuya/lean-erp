@@ -97,6 +97,15 @@ class GuardTest(unittest.TestCase):
         self.assertIn('一次查一段期間', result['error'])
         self.assertIsNone(call_shape('q', {'x': 1}, ('date',)))
 
+    def test_per_tool_key(self):
+        # 一支工具查好幾種資料:照資料算次數 (查五種統計不是同一件事查五次)
+        g = CallGuard(max_per_tool=2, tool_key=lambda n, a: f"{n}:{a.get('metric')}")
+        for i, m in enumerate(['a', 'b', 'c', 'a']):
+            args = {'metric': m, 'x': i}
+            self.assertIsNone(g.before('q', args, f'q{i}')[0])
+            g.after('q', args, f'q{i}', {'ok': 1})
+        self.assertIn('同一種資料', g.before('q', {'metric': 'a', 'x': 9}, 'q9')[0]['error'])
+
     def test_same_reason_seen(self):
         g = CallGuard()
         _, tag = g.after('q', {'a': 1}, 's1', {'error': '找不到「甲」'})
@@ -145,6 +154,7 @@ class TextTest(unittest.TestCase):
     def test_stray_english(self):
         # 夾在中文裡的小寫英文單字;專有名詞 (PDF、Excel)、網址、單號、使用者自己講的不算
         self.assertEqual(stray_english('哪個客戶 contributions 最多?'), ['contributions'])
+        self.assertEqual(stray_english('source: 取消後訂金退回'), ['source'])   # 照抄段落的欄位名
         self.assertEqual(stray_english('可以匯出 PDF 或 Excel,單號 SO-20260101-abc,見 https://x.com/abc'), [])
         self.assertEqual(stray_english('ok 的 latex 版本', context='我要 latex'), [])
         self.assertTrue(same_numbers('業績 1,582,933 元,佔 35%', '業績 35% 是 1,582,933 元'))
@@ -282,6 +292,9 @@ class ChartsTest(unittest.TestCase):
         said = charts.findings(card)
         self.assertIn('少 20 元 (20.0%);本期還沒走完', said[0])
         self.assertIn('先不跟上一期比', said[1])
+        rate = charts.kpi_card('出貨', 'p', [{'name': '準時率', 'value': 32.6, 'unit': '%', 'prev': 51.1}])
+        self.assertEqual((rate['items'][0]['delta'], rate['items'][0]['delta_pct']), (-18.5, None))
+        self.assertIn('少 18.5 個百分點', charts.findings(rate)[0])   # 比率的差是百分點
         bar = charts.form_chart('rank', '業績・依業務', 'p', '業務', '業績', '元', [('甲', 50), ('乙', 30), ('丙', 10), ('丁', 10)])
         self.assertEqual(charts.findings(bar, '業務'), ['業績・依業務:第 1 名 甲 50 元,佔 50%;前 3 名合計佔 90% (業務共 4 個)'])
         rate = charts.form_chart('rank', '達成率', 'p', '業務', '達成率', '%', [('甲', 0), ('乙', 35.5)], ascending=True, allow_zero=True)

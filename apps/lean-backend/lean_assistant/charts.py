@@ -143,7 +143,9 @@ def kpi_card(title, subtitle, items):
             # 本期是 0、上一期不是:多半是還沒結算 / 認列 (未認列的損失金額是 0),講成少了 100% 會誤導
             row.update(prev=_clean(p), note='本期是 0,可能還沒結算或認列,先不跟上一期比')
         elif isinstance(p, (int, float)):
-            row.update(prev=_clean(p), delta=_clean(v - p), delta_pct=round((v - p) / p * 100, 1) if p else None)
+            # 比率 (%) 的差是百分點,不再算「差幾 %」(準時率 51.1% → 32.6% 是少 18.5 個百分點,不是少 18.5%;角色評測 O11)
+            row.update(prev=_clean(p), delta=_clean(round(v - p, 1) if row['unit'] == '%' else v - p),
+                       delta_pct=None if row['unit'] == '%' or not p else round((v - p) / p * 100, 1))
         out.append(row)
     return {'type': 'kpi', 'title': title, 'subtitle': subtitle, 'items': out} if out else None
 
@@ -167,8 +169,9 @@ def findings(chart, dim_label='', full_total=None):
                 continue
             word = '多' if it['delta'] > 0 else '少' if it['delta'] < 0 else '一樣'
             pct = f' ({abs(it["delta_pct"]):.1f}%)' if it['delta_pct'] is not None and it['delta'] else ''
+            diff = f'{abs(it["delta"]):.1f} 個百分點' if it['unit'] == '%' else _fmt(abs(it['delta']), it['unit'])
             line = (f'{it["name"]} {_fmt(it["value"], it["unit"])},比上一期 ({_fmt(it["prev"], it["unit"])}) '
-                    + (f'{word} {_fmt(abs(it["delta"]), it["unit"])}{pct}' if it['delta'] else '一樣'))
+                    + (f'{word} {diff}{pct}' if it['delta'] else '一樣'))
             out.append(line + (';本期還沒走完,不能直接說成下滑' if it['partial'] and it['delta'] < 0 else ''))
         return out
     if len(chart.get('series') or []) > 1:

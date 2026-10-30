@@ -30,9 +30,12 @@ class CallGuard:
     同一個查法只換日期 / 人名第 3 次 = 列舉 · 同一支工具成功太多次 · 同一個原因 (不看參數) 又錯 → 短講、標 seen。"""
 
     def __init__(self, enum_keys=ENUM_KEYS, max_attempts=MAX_ATTEMPTS, max_per_tool=MAX_CALLS_PER_TOOL,
-                 batch_hint=BATCH_HINT, per_tool_hint=None):
-        """batch_hint:列舉被擋時教它怎麼一次查完;per_tool_hint:同一支叫太多次時的說法 (沒給就用 batch_hint)。"""
+                 batch_hint=BATCH_HINT, per_tool_hint=None, tool_key=None):
+        """batch_hint:列舉被擋時教它怎麼一次查完;per_tool_hint:同一支叫太多次時的說法 (沒給就用 batch_hint);
+        tool_key:(name, args) → 算「同一支」的鍵 (沒給就是工具名)。一支工具查好幾種資料時照資料算:
+        問「這個月整體狀況」要查出貨、接單、未出貨、應收、損失五種,不是同一件事查五次 (2026-10-30 ns-erp 角色評測 O01)"""
         self.enum_keys, self.max_attempts, self.max_per_tool = enum_keys, max_attempts, max_per_tool
+        self.tool_key = tool_key or (lambda name, args: name)
         self.batch_hint, self.per_tool_hint = batch_hint, per_tool_hint or batch_hint
         self.done, self.failed, self.fail_reasons, self.shapes, self.per_tool = {}, {}, {}, {}, {}
         self.attempts = 0
@@ -52,8 +55,8 @@ class CallGuard:
         if shape and sig not in seen and len(seen) >= 2:
             return {'error': f'同一個查法換日期或人名已經查第 3 次了,不要一個一個列舉:{self.batch_hint};'
                              '已經查到的夠回答就直接回答。'}, False
-        if self.per_tool.get(name, 0) >= self.max_per_tool:
-            return {'error': f'{name} 這一題已經叫了 {self.max_per_tool} 次。不要逐日、逐人一筆一筆查:'
+        if self.per_tool.get(self.tool_key(name, args or {}), 0) >= self.max_per_tool:
+            return {'error': f'{name} 這一題同一種資料已經查了 {self.max_per_tool} 次。不要逐日、逐人一筆一筆查:'
                              f'{self.per_tool_hint};已經查到的夠回答就直接回答。'}, False
         return None, False
 
@@ -73,7 +76,8 @@ class CallGuard:
                 tag = 'new'
         elif isinstance(result, dict):
             self.done[sig] = result
-            self.per_tool[name] = self.per_tool.get(name, 0) + 1
+            key = self.tool_key(name, args or {})
+            self.per_tool[key] = self.per_tool.get(key, 0) + 1
             tag = 'new'
         shape = call_shape(name, args, self.enum_keys)
         if shape:

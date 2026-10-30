@@ -18,7 +18,7 @@ _MD_LINK = re.compile(r'\[([^\]]+)\]\([^)]*\)?')
 
 # 回答裡夾的英文單字 (小寫、三個字母以上、前後不是網址 / 路徑 / 單號的一部分):模型偶爾會漏出來
 # (2026-10-30 ns-erp 評測:「哪個客戶 contributions 最多」)。PDF、Excel、ERP 這種大寫開頭的專有名詞不算
-_STRAY_EN = re.compile(r'(?<![A-Za-z0-9_./@:-])[a-z]{3,}(?![A-Za-z0-9_./@:-])')
+_STRAY_EN = re.compile(r'(?<![A-Za-z0-9_./@:-])[a-z]{3,}(?![A-Za-z0-9_./@-]|://)')   # 「source:」要抓,「https://」不抓
 _NUMBER = re.compile(r'\d[\d,]*(?:\.\d+)?')
 
 
