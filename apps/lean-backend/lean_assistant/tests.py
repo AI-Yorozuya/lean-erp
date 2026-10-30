@@ -246,6 +246,12 @@ class ChartsTest(unittest.TestCase):
         for q, want in cases.items():
             self.assertEqual(charts.intent_from_text(q), want, q)
 
+    def test_findings_without_count(self):
+        # 兩層分組畫的長條沒有 count:結論照長條數講,不當掉 (ns-erp 泛化新題 NA02:「查詢失敗(系統錯誤)」)
+        bar = {'type': 'bar', 'title': '未出貨', 'categories': list('abcde'),
+               'series': [{'name': '張數', 'data': [5, 4, 3, 2, 1], 'unit': '張'}]}
+        self.assertIn('共 5 個', charts.findings(bar, '業務')[0])
+
     def test_select(self):
         sel = charts.select
         # 問整體:指標卡 + 分析圖;查詢分組不是分析圖 (依員工) 就不畫主圖

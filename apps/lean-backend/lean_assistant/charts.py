@@ -201,7 +201,7 @@ def findings(chart, dim_label='', full_total=None):
         return [f'{chart["title"]}:最大的是 {top}']
     line = f'{chart["title"]}:第 1 名 {top}'
     if len(data) >= 4:
-        line += f';前 3 名合計佔 {sum(data[:3]) / total * 100:.0f}% ({dim_label}共 {chart["count"]} 個)'
+        line += f';前 3 名合計佔 {sum(data[:3]) / total * 100:.0f}% ({dim_label}共 {chart.get("count") or len(data)} 個)'
     return [line]
 
 
