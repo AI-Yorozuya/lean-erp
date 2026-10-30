@@ -146,6 +146,25 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     items.forEach(([c, x]) => { if (x.weight && !['重', '輕'].includes(x.weight)) dup.push(`${c} 的 weight 只能寫「重」或「輕」`); });
     (J.principles || []).forEach(p => { if (p.data && !(J.data || []).some(d => d.id === p.data)) dup.push(`原則 ${p.id} 的 data 寫 ${p.data}，沒有這種資料`); });
     (J.numbers || []).forEach(x => { if (!x.id || !x.text) dup.push('numbers 每一筆都要有 id 和 text'); else if (codes.has(x.id)) dup.push(`numbers 的 ${x.id} 跟別的東西重名`); if (x.data && !(J.data || []).some(d => d.id === x.data)) dup.push(`numbers 的 ${x.id} 的 data 寫 ${x.data}，沒有這種資料`); }); }
+  // analyses：主管問一份資料的整體時看什麼。維度、數值是程式統計引擎的名字，這裡只擋結構；對不對得上由專案的測試對程式擋
+  { const R_IDS = new Set((J.roles || []).map(r => r.id)), FORMS = ['rank', 'share', 'trend'], seen = new Set();
+    const roleOk = rs => rs === undefined || (Array.isArray(rs) && rs.length && rs.every(r => R_IDS.has(r)));
+    (J.analyses || []).forEach((a, i) => { const who = a && a.id ? `analyses 的 ${a.id}` : `analyses 第 ${i + 1} 筆`;
+      if (!a || !a.id || !/^analysis_[a-z0-9_]+$/.test(a.id)) dup.push(`${who}：id 要寫成 analysis_英文`);
+      else if (seen.has(a.id)) dup.push(`${who} 重複了`); else seen.add(a.id);
+      if (!a || !a.name || !a.text) dup.push(`${who}：要有 name（短名）和 text（一句：問整體時看什麼）`);
+      if (!a || !a.metric) dup.push(`${who}：要寫 metric（程式裡那份統計的 id）`);
+      if (!a || !(J.data || []).some(d => d.id === a.data)) dup.push(`${who} 的 data 寫 ${a && a.data}，沒有這種資料`);
+      if (a && !roleOk(a.roles)) dup.push(`${who} 的 roles 要是角色 id 的陣列`);
+      const views = (a && a.views) || [], kpis = (a && a.kpis) || [];
+      if (!Array.isArray(views) || !Array.isArray(kpis) || !(views.length + kpis.length)) dup.push(`${who}：views（圖）、kpis（指標卡）至少要有一種，都是陣列`);
+      (Array.isArray(kpis) ? kpis : []).forEach((k, j) => { if (!k || !k.measure || !k.name) dup.push(`${who} 的 kpis 第 ${j + 1} 筆要有 measure 和 name`); });
+      (Array.isArray(views) ? views : []).forEach((v, j) => { const w = `${who} 的 views 第 ${j + 1} 筆`;
+        if (!v || !v.dim || !v.measure || !v.name) { dup.push(`${w}：要有 dim、measure、name`); return; }
+        if (!FORMS.includes(v.form)) dup.push(`${w} 的 form 只能是 rank（前幾名）、share（佔比）、trend（趨勢）`);
+        if (!roleOk(v.roles)) dup.push(`${w} 的 roles 要是角色 id 的陣列`);
+        if (v.highlight && !['self', 'my_org'].includes(v.highlight)) dup.push(`${w} 的 highlight 只能是 self（問的人自己）或 my_org（問的人的組織）`);
+        if (v.from && !v.note) dup.push(`${w} 從別份統計（from）拿：要寫 note 講口徑差在哪`); }); }); }
   (J.principles || []).forEach(p => { if (noWhy(p)) dup.push(`原則 ${p.id || p.text} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); });
   // 權限的範圍：同一頁、不同角色、看得到哪幾筆
   (J.pages || []).forEach(p => Object.keys(p.scope || {}).forEach(r => { if (!(J.roles || []).some(x => x.id === r)) dup.push(`頁 ${p.id} 的 scope 寫到的角色 ${r} 不存在`); }));

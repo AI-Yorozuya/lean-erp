@@ -10,7 +10,7 @@
 //   輸出跟公司文件讀的一樣：manuals.json（{ category: [{ file, title, depts, group, hidden }] }）加 <category>/<file>.md。
 KB.manual = (() => { const T = KB.text, A = KB.audience;
   const base = id => String(id).split('#')[0];
-  const MUST = new Set(['rule', 'term', 'contrast', 'param', 'howto']), PLACE = new Set([...MUST, 'example', 'blocked', 'role']);
+  const MUST = new Set(['rule', 'term', 'contrast', 'param', 'howto']), PLACE = new Set([...MUST, 'example', 'blocked', 'role', 'analysis']);
   const COVER_KEYS = ['data', 'features', 'roles', 'modules'];
   const safe = s => String(s || '').replace(/[\\/:*?"<>|]/g, '-').trim(), pathOf = m => `${m.category}/${m.file}`;
   // 沒宣告 manuals[]：一個角色一章工作手冊（怎麼做），一個模組一章規則（規定、詞彙…）；沒分模組的整套一章
@@ -38,9 +38,10 @@ KB.manual = (() => { const T = KB.text, A = KB.audience;
     const rest = declared ? null : gen.find(m => m.rest) || null;
     const cover = (k, v) => v ? gen.find(m => [].concat(m.covers[k] || []).includes(v)) || null : null;
     const PR = new Map((J.principles || []).map(p => [p.id, p])), TM = new Map(GLOSS.filter(g => g.term).map(g => [`term:${g.w}`, g.term]));
-    const srcOf = r => r.kind === 'rule' ? PR.get(base(r.id)) : r.kind === 'term' ? TM.get(base(r.id)) : null;
+    const AN = new Map((J.analyses || []).map(a => [`analysis:${a.id}`, a]));
+    const srcOf = r => r.kind === 'rule' ? PR.get(base(r.id)) : r.kind === 'term' ? TM.get(base(r.id)) : r.kind === 'analysis' ? AN.get(base(r.id)) : null;
     // 項目自己寫的 chapter：要是宣告過、會產生內容的那一章
-    [...(J.principles || []), ...(J.terms || [])].filter(x => x.chapter).forEach(x => { const m = ids.get(x.chapter); if (!m) errors.push(`${x.id || `詞彙〈${x.text}〉`} 的 chapter 寫了 ${x.chapter}：manuals[] 沒有這一章`); else if (m.source) errors.push(`${x.id || `詞彙〈${x.text}〉`} 的 chapter 寫了 ${x.chapter}：那一章是原樣帶過去的，不收知識`); });
+    [...(J.principles || []), ...(J.terms || []), ...(J.analyses || [])].filter(x => x.chapter).forEach(x => { const m = ids.get(x.chapter); if (!m) errors.push(`${x.id || `詞彙〈${x.text}〉`} 的 chapter 寫了 ${x.chapter}：manuals[] 沒有這一章`); else if (m.source) errors.push(`${x.id || `詞彙〈${x.text}〉`} 的 chapter 寫了 ${x.chapter}：那一章是原樣帶過去的，不收知識`); });
     if (errors.length) return { errors, warns, M, gen, home: new Map(), declared };
 
     // ── 每一筆進哪一章 ──
@@ -107,6 +108,11 @@ KB.manual = (() => { const T = KB.text, A = KB.audience;
         groups.forEach(([did, xs]) => { const d = did && dataById(did); if (groups.length > 1) L.push(`### ${d ? d.name : '其他'}`, '');
           groupBy(xs, r => base(r.id)).forEach(([, vs]) => { const lines = mergeLines(vs, (l, rs) => `${l}（給${who(rs)}）`), first = d && lines[0].startsWith(`${d.name}：`) ? lines[0].slice(d.name.length + 1) : lines[0];
             L.push(`${h} ${vs[0].title}`, '', first, ''); if (lines.length > 1) L.push(...lines.slice(1).map(l => `- ${l}`), ''); }); }); }
+      // 分析：問一份資料的整體時，助理附哪幾張圖、指標卡；某幾張圖只給某些角色的，那一行後面標給誰
+      const an = of('analysis'); if (an.length) { L.push('## 問整體時助理附的圖', '');
+        groupBy(an.sort((a, b) => idx(J.analyses || [], base(a.id).replace(/^analysis:/, '')) - idx(J.analyses || [], base(b.id).replace(/^analysis:/, ''))), r => base(r.id)).forEach(([, vs]) => {
+          const lines = mergeLines(vs, (l, rs) => `${l}（給${who(rs)}）`), first = lines[0].startsWith(`${vs[0].title}：`) ? lines[0].slice(vs[0].title.length + 1) : lines[0];
+          L.push(`### ${vs[0].title}`, '', first, '', ...lines.slice(1).map(l => /^- /.test(l) ? l : `- ${l}`), ''); }); }
       // 容易搞混的：一張表，左欄是哪一方面
       const cs = of('contrast'); if (cs.length) { L.push('## 容易搞混的', '');
         groupBy(cs, r => base(r.id)).forEach(([id, vs]) => { const [a, b] = id.replace(/^contrast:/, '').split('|'), rows = vs[0].text.split('\n').slice(1).map(l => { l = l.replace(/^- /, ''); const i = l.indexOf(`：${a}——`), j = l.indexOf(`；${b}——`, i + 1); return i < 0 || j < 0 ? [l, '', ''] : [l.slice(0, i), l.slice(i + a.length + 3, j), l.slice(j + b.length + 3)]; });

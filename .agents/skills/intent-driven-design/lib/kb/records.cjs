@@ -3,7 +3,7 @@
 //   每個角色照 lib/kb/audience.cjs 算一次看得到什麼、各出一份候選，同一個 id、內文一樣的合成一筆（roles 合併）；內文不一樣（看得到的範圍、按得到的鈕不同）就拆成變體 id#角色。
 //   內文只寫現在系統怎麼做：不寫〔id〕、程式名、決策紀錄（誰定的、沒選的做法、AI 的理由）、測試步驟；別處要提到一條規定，用 refs 加短名，不抄全文。
 KB.records = (() => { const T = KB.text;
-  const KINDS = ['role', 'howto', 'rule', 'contrast', 'term', 'data', 'state', 'blocked', 'cannot', 'param', 'notyet', 'change', 'example'];
+  const KINDS = ['role', 'howto', 'rule', 'analysis', 'contrast', 'term', 'data', 'state', 'blocked', 'cannot', 'param', 'notyet', 'change', 'example'];
   // 規定的短名：name（八個字左右）；舊的系統架構沒寫 name 的，取第一個子句的前 16 字（不准變成全文的另一份）
   const ruleName = p => p.name || T.short(String(p.text || '').split(/[，。；：]/)[0], 16);
   const ACT = new Map(J.pages.flatMap(p => actsOf(p).filter(a => a.id).map(a => [a.id, { a, p }])));
@@ -58,6 +58,17 @@ KB.records = (() => { const T = KB.text;
       // 員工真的問過的問法 (ask) 也進 keywords：只拿來找、不給模型看；同一條規則換個講法才撈得到 (2026-10-29 ns-erp 角色評測 P03：「重開門片按確認議價會不會跑掉」撈不到合併鎖價)。ask_ai 不進，那是評測題
       put({ id: p.id, kind: 'rule', title: ruleName(p), text: L.join('\n'), data: p.data, feature: p.feature, chapter: p.chapter, confirmed: p.mark !== 'ai', formula: T.formulas(p).length ? T.formulas(p) : null,
         keywords: [d && d.name, ...(st && live(st) ? [fdName(st), ...featurePages(st).filter(x => V.pages.includes(x)).map(x => x.name)] : []), ...[].concat(p.ask || []).map(q => String(q).trim()).filter(Boolean)] }, refs); });
+    // 分析：問一份資料的整體時，助理附哪幾張圖、指標卡 (analyses)；只給看得到那種資料的角色，每張圖照它的 roles 篩
+    //   員工會問「問業績會出現什麼圖」「能不能看佔比」，助理也要知道自己會附什麼 (2026-10-30 ns-erp)
+    { (J.analyses || []).forEach(a => { const d = dataById(a.data); if (!d || !V.data.includes(d) || (a.roles && !V.has(a.roles))) return;
+        const views = (a.views || []).filter(v => !v.roles || V.has(v.roles)), kpis = a.kpis || [], refs = newRefs();
+        if (!views.length && !kpis.length) return;
+        const L = [`${a.name}：${resolve(a.text, refs)}`];
+        if (kpis.length) L.push(`- 指標卡：${kpis.map(k => k.name).join('、')}（有期間的跟上一期比）`);
+        views.forEach(v => L.push(`- ${v.name}${v.note ? `（${v.note}）` : ''}`));
+        L.push('只有一組的圖不畫（例：只看得到自己的）；長條最多畫 10 個、圓餅最多 6 塊，畫不完的圖上寫明。');
+        put({ id: `analysis:${a.id}`, kind: 'analysis', title: a.name, text: L.join('\n'), data: a.data, chapter: a.chapter,
+          keywords: [d.name, a.name, '圖', '圖表', '長條圖', '圓餅圖', '佔比', '排名', '分析', ...views.map(v => v.name)] }, refs); }); }
     // 容易搞混的兩件事：規定、詞彙的 contrast，另成一筆（員工會問「A 跟 B 差在哪」）
     const contrasts = [...V.rules.filter(p => T.contrastOf(p)).map(p => ({ c: p.contrast, from: { rules: p.id }, data: p.data })), ...V.glos.filter(g => T.contrastOf(g.term)).map(g => ({ c: g.term.contrast, from: { terms: `term:${g.w}` }, data: g.term.data }))];
     contrasts.forEach(({ c, from, data }) => { const refs = newRefs(); Object.entries(from).forEach(([k, v]) => refs[k].add(v));

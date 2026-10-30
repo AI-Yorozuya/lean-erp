@@ -5,7 +5,8 @@ const out = POS[1] || (isDir ? path.join(arg, '系統架構.html') : src.replace
 //   一項住哪個檔不讓人挑，照它跟著的那種資料（archHome）；合起來照模組的順序排（穩定排序），所以拆了再合跟沒拆一字不差，功能編號也不變。
 //   fingerprint.cjs 讀某一版、wiki.cjs 讀上一版也用這兩支，三處合法一樣
 // params：系統設定好的數字 (每才 70 元…) 只宣告一次，文字用 {param_…} 引用 (2026-10-29 ns-erp)；寫在哪個檔都可以 (沒掛 data 的不檢查住哪)
-const ARCH_KEYS = ['data', 'features', 'pages', 'principles', 'cases', 'numbers', 'terms', 'params'];
+// analyses：主管問一份資料的整體時看什麼 (指標卡、前幾名、佔比、趨勢)，助理照這份附圖、算結論 (2026-10-30 ns-erp)；跟著 data 住
+const ARCH_KEYS = ['data', 'features', 'pages', 'principles', 'cases', 'numbers', 'terms', 'params', 'analyses'];
 const archHome = R => { const D = new Map(), F = new Map(), P = new Map(); (R.data || []).forEach(d => d && D.set(d.id, d)); (R.features || []).forEach(f => f && F.set(f.id, f)); (R.pages || []).forEach(p => p && P.set(p.id, p));
   const ofData = (id, seen = new Set()) => { const d = D.get(id); if (!d || seen.has(id)) return null; seen.add(id); if (d.module) return d.module; const p = (Array.isArray(d.refs) ? d.refs : []).find(r => r && r.part); return p ? ofData(p.to, seen) : null; };
   const ofFeature = f => { if (!f) return null; if (f.data) return ofData(f.data); const ps = (f.pages || []).map(id => P.get(id)).filter(Boolean), p = ps.find(x => x.kind !== 'widget') || ps[0]; return p ? ofData(p.data) : null; };
@@ -13,7 +14,7 @@ const archHome = R => { const D = new Map(), F = new Map(), P = new Map(); (R.da
     if (k === 'data') return ofData(x.id); if (k === 'features') return ofFeature(x); if (k === 'pages') return ofData(x.data);
     if (k === 'cases') return ofFeature(F.get(x.feature));
     if (k === 'principles' || k === 'numbers') return x.data ? ofData(x.data) : ofFeature(F.get(x.feature));
-    if (k === 'terms') return x.data ? ofData(x.data) : null;
+    if (k === 'terms' || k === 'analyses') return x.data ? ofData(x.data) : null;
     if (k === 'params') return x.data ? ofData(x.data) : ANY_HOME; return null; }; };
 const ANY_HOME = Symbol('any');
 // 模組的分類（Bounded Context Canvas 的 Strategic Classification）：核心（這套系統為它而存在）、支援（核心要用、不是差異所在）、通用（帳號、批次任務這類每家都一樣的）
@@ -40,7 +41,7 @@ const { R: J, problems: ARCH_PROBLEMS } = assembleArch(parseArch(fs.readFileSync
 // 指紋比的是合起來的那一份（還沒補空陣列之前的樣子）
 const RAW = JSON.stringify(J);
 // 少寫的陣列當空的，不要讓整支產生器 TypeError 崩掉（2026-10-22 稽核：資料沒寫 fields）
-['features', 'data', 'pages', 'principles', 'cases', 'roles', 'numbers', 'terms', 'params'].forEach(k => { if (J[k] === undefined) J[k] = []; });
+['features', 'data', 'pages', 'principles', 'cases', 'roles', 'numbers', 'terms', 'params', 'analyses'].forEach(k => { if (J[k] === undefined) J[k] = []; });
 (J.data || []).forEach(d => { if (d && typeof d === 'object') { if (!Array.isArray(d.fields)) d.fields = []; if (!Array.isArray(d.refs)) d.refs = d.refs ? [].concat(d.refs) : []; } });
 (J.pages || []).forEach(p => { if (p && typeof p === 'object' && p.actions !== undefined && !Array.isArray(p.actions)) p.actions = []; });
 // 專案根：從資料檔所在的資料夾往上找，有 apps/ 的那一層

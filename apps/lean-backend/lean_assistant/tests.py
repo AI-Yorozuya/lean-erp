@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from . import sync
+from . import charts, sync
 from .catalog import catalog_match
 from .errors import ArgError, AskUser
 from .evaluate import grade
@@ -216,6 +216,71 @@ class LoopTest(unittest.TestCase):
         loop = FakeLoop([_reply(calls=[_call('q', {})])], {'q': AskUser('是哪一個?', ['甲'])})
         with self.assertRaises(AskUser):
             loop.run()
+
+
+class ChartsTest(unittest.TestCase):
+    """分析圖:意圖 → 附哪幾種、資料長相 → 圖型、上限明講、結論算好 (2026-10-30 ns-erp)。"""
+
+    def test_intent_from_text(self):
+        cases = {'這個月業績如何': 'overall', '損失多少': 'overall', '各區出貨佔比': 'share', '業務業績排名': 'rank',
+                 '誰加班最多': 'rank', '每月出貨的趨勢': 'trend', '業績跟上個月比': 'compare', '昨天誰請假': 'list',
+                 '列出未認列的損失': 'list', '業務的加班時數': 'unclear', '畫成圖表': 'overall'}
+        for q, want in cases.items():
+            self.assertEqual(charts.intent_from_text(q), want, q)
+
+    def test_select(self):
+        sel = charts.select
+        # 問整體:指標卡 + 分析圖;查詢分組不是分析圖 (依員工) 就不畫主圖
+        self.assertEqual(sel('overall', has_main=True, main_by_time=False, main_points=117, main_is_view=False),
+                         {'kpi': True, 'main': None, 'views': ('rank', 'share', 'trend'), 'offer': False})
+        self.assertEqual(sel('overall', has_main=True, main_by_time=False, main_points=7, main_is_view=True)['main'], 'view')
+        # 排名、佔比:有分組畫主圖,沒有就從分析圖拿那一種
+        self.assertEqual(sel('share', has_main=True, main_by_time=False, main_points=3, main_is_view=False)['main'], 'share')
+        self.assertEqual(sel('rank', has_main=False, main_by_time=False, main_points=0, main_is_view=False)['views'], ('rank',))
+        # 名單不畫;依時間三點以上是趨勢,怎麼問都畫
+        self.assertIsNone(sel('list', has_main=True, main_by_time=False, main_points=5, main_is_view=False)['main'])
+        self.assertEqual(sel('list', has_main=True, main_by_time=True, main_points=3, main_is_view=False)['main'], 'trend')
+        # 判斷不出來給按鈕;沒給意圖 (MCP) 只畫主圖
+        self.assertTrue(sel('unclear', has_main=True, main_by_time=False, main_points=5, main_is_view=False)['offer'])
+        self.assertEqual(sel(None, has_main=True, main_by_time=False, main_points=5, main_is_view=False)['main'], 'rank')
+
+    def test_form_chart(self):
+        pairs = [(f'客戶公司{i}', 30 - i) for i in range(23)]
+        bar = charts.form_chart('rank', 't', 'p', '客戶', '金額', '元', pairs)
+        self.assertEqual((bar['type'], bar['orient'], len(bar['categories'])), ('bar', 'h', charts.CHART_MAX_BARS))
+        self.assertIn('客戶共 23 個,只畫最多的前 10 個', bar['subtitle'])
+        short = charts.form_chart('rank', 't', 'p', '組', '金額', '元', [('A', 3), ('B', 2), ('C', 1)], highlight={'B'})
+        self.assertEqual((short['orient'], short['highlight']), ('v', [1]))
+        self.assertNotIn('highlight', charts.form_chart('rank', 't', 'p', '組', 'n', '', [('A', 3), ('B', 2)], highlight={'A', 'B'}))
+        # 佔比:兩塊 → 分段條;多的併「其他」,總數不變
+        self.assertEqual(charts.form_chart('share', 't', 'p', '責任', 'n', '筆', [('業務', 8), ('公司', 7)])['type'], 'split')
+        pie = charts.form_chart('share', 't', 'p', '業務', 'n', '元', pairs)
+        self.assertEqual((pie['type'], len(pie['categories']), pie['categories'][-1]), ('pie', charts.PIE_MAX_SLICES, '其他 18 個'))
+        self.assertEqual(sum(pie['series'][0]['data']), sum(v for _, v in pairs))
+        # 趨勢要三點;只有一組不畫;全 0 只有主圖照畫
+        self.assertIsNone(charts.form_chart('trend', 't', 'p', '月', 'n', '', [('2026-09', 1), ('2026-10', 2)]))
+        self.assertEqual(charts.form_chart('trend', 't', 'p', '月', 'n', '', [('a', 1), ('b', 2), ('c', 3)])['type'], 'line')
+        self.assertIsNone(charts.form_chart('rank', 't', 'p', '業務', 'n', '', [('只有我', 5)]))
+        self.assertIsNone(charts.form_chart('rank', 't', 'p', '業務', 'n', '', [('A', 0), ('B', 0)]))
+        self.assertIsNotNone(charts.form_chart('rank', 't', 'p', '業務', 'n', '', [('A', 0), ('B', 0)], allow_zero=True))
+
+    def test_kpi_and_findings(self):
+        card = charts.kpi_card('業績分析', 'p', [{'name': '業績', 'value': 80, 'unit': '元', 'prev': 100, 'partial': True},
+                                                {'name': '損失金額', 'value': 0, 'unit': '元', 'prev': 500}])
+        self.assertEqual((card['items'][0]['delta'], card['items'][0]['delta_pct']), (-20, -20.0))
+        self.assertIsNone(card['items'][1]['delta'])   # 本期 0、上一期不是:多半還沒結算,不比
+        said = charts.findings(card)
+        self.assertIn('少 20 元 (20.0%);本期還沒走完', said[0])
+        self.assertIn('先不跟上一期比', said[1])
+        bar = charts.form_chart('rank', '業績・依業務', 'p', '業務', '業績', '元', [('甲', 50), ('乙', 30), ('丙', 10), ('丁', 10)])
+        self.assertEqual(charts.findings(bar, '業務'), ['業績・依業務:第 1 名 甲 50 元,佔 50%;前 3 名合計佔 90% (業務共 4 個)'])
+        # 圖只畫前幾名時,佔比對全部算
+        self.assertIn('佔 25%', charts.findings(bar, '業務', full_total=200)[0])
+
+    def test_follow_ups(self):
+        self.assertEqual(charts.follow_ups('業績', '這個月', trend_ok=True, top='潘俊岳'),
+                         ['業績最近六個月每月的變化', '這個月潘俊岳的業績明細'])
+        self.assertEqual(charts.follow_ups('應收', '', top='沐特'), ['沐特的應收明細'])   # 現在的狀態:沒有期間
 
 
 class GradeTest(unittest.TestCase):
