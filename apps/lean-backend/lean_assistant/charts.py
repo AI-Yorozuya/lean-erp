@@ -169,9 +169,14 @@ def findings(chart, dim_label='', full_total=None):
                 continue
             word = '多' if it['delta'] > 0 else '少' if it['delta'] < 0 else '一樣'
             pct = f' ({abs(it["delta_pct"]):.1f}%)' if it['delta_pct'] is not None and it['delta'] else ''
-            diff = f'{abs(it["delta"]):.1f} 個百分點' if it['unit'] == '%' else _fmt(abs(it['delta']), it['unit'])
-            line = (f'{it["name"]} {_fmt(it["value"], it["unit"])},比上一期 ({_fmt(it["prev"], it["unit"])}) '
-                    + (f'{word} {diff}{pct}' if it['delta'] else '一樣'))
+            if it['unit'] == '%':
+                # 比率:講從幾 % 到幾 %,再講差幾個百分點 (「差 18.5%」會被讀成掉了原本的 18.5%;2026-10-30 Nolan 要講差多少)
+                move = '升到' if it['delta'] > 0 else '降到' if it['delta'] < 0 else '一樣是'
+                line = (f'{it["name"]}從上一期的 {_fmt(it["prev"], "%")} {move} {_fmt(it["value"], "%")}'
+                        + (f',{word} {abs(it["delta"]):.1f} 個百分點' if it['delta'] else ''))
+            else:
+                line = (f'{it["name"]} {_fmt(it["value"], it["unit"])},比上一期 ({_fmt(it["prev"], it["unit"])}) '
+                        + (f'{word} {_fmt(abs(it["delta"]), it["unit"])}{pct}' if it['delta'] else '一樣'))
             out.append(line + (';本期還沒走完,不能直接說成下滑' if it['partial'] and it['delta'] < 0 else ''))
         return out
     if len(chart.get('series') or []) > 1:

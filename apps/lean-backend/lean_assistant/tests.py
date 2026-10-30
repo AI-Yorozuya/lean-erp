@@ -294,7 +294,7 @@ class ChartsTest(unittest.TestCase):
         self.assertIn('先不跟上一期比', said[1])
         rate = charts.kpi_card('出貨', 'p', [{'name': '準時率', 'value': 32.6, 'unit': '%', 'prev': 51.1}])
         self.assertEqual((rate['items'][0]['delta'], rate['items'][0]['delta_pct']), (-18.5, None))
-        self.assertIn('少 18.5 個百分點', charts.findings(rate)[0])   # 比率的差是百分點
+        self.assertIn('準時率從上一期的 51.1% 降到 32.6%,少 18.5 個百分點', charts.findings(rate)[0])   # 從幾 % 到幾 %,差幾個百分點
         bar = charts.form_chart('rank', '業績・依業務', 'p', '業務', '業績', '元', [('甲', 50), ('乙', 30), ('丙', 10), ('丁', 10)])
         self.assertEqual(charts.findings(bar, '業務'), ['業績・依業務:第 1 名 甲 50 元,佔 50%;前 3 名合計佔 90% (業務共 4 個)'])
         rate = charts.form_chart('rank', '達成率', 'p', '業務', '達成率', '%', [('甲', 0), ('乙', 35.5)], ascending=True, allow_zero=True)
