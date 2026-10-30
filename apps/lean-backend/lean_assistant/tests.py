@@ -12,7 +12,7 @@ from .grounding import ungrounded, unqueried_items
 from .guard import CallGuard, call_shape
 from .kb import KnowledgeBase
 from .loop import UNVERIFIED_NOTE, ToolLoop
-from .text import clean_answer, model_view, only_announces
+from .text import clean_answer, model_view, only_announces, same_numbers, stray_english
 
 
 class ManifestTest(unittest.TestCase):
@@ -141,6 +141,14 @@ class TextTest(unittest.TestCase):
         self.assertEqual(clean_answer('可以去 <助理對話> 看。<短收>'), '可以去〈助理對話〉 看。')   # 指路的半形括號換成〈〉;結尾殘標籤照拿掉
         self.assertTrue(only_announces('我來查一下明細:'))
         self.assertFalse(only_announces('一共 3 張。'))
+
+    def test_stray_english(self):
+        # 夾在中文裡的小寫英文單字;專有名詞 (PDF、Excel)、網址、單號、使用者自己講的不算
+        self.assertEqual(stray_english('哪個客戶 contributions 最多?'), ['contributions'])
+        self.assertEqual(stray_english('可以匯出 PDF 或 Excel,單號 SO-20260101-abc,見 https://x.com/abc'), [])
+        self.assertEqual(stray_english('ok 的 latex 版本', context='我要 latex'), [])
+        self.assertTrue(same_numbers('業績 1,582,933 元,佔 35%', '業績 35% 是 1,582,933 元'))
+        self.assertFalse(same_numbers('1,582,933 元', '1,582,930 元'))
 
     def test_model_view_shrinks_lists(self):
         view = json.loads(model_view({'rows': list(range(500)), 'summary': ['共 500 筆'], 'chart': {}}, 300))

@@ -16,6 +16,23 @@ _URL = re.compile(r'https?://\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|tw|net|org|io)(?:
 _MD_LINK = re.compile(r'\[([^\]]+)\]\([^)]*\)?')
 
 
+# 回答裡夾的英文單字 (小寫、三個字母以上、前後不是網址 / 路徑 / 單號的一部分):模型偶爾會漏出來
+# (2026-10-30 ns-erp 評測:「哪個客戶 contributions 最多」)。PDF、Excel、ERP 這種大寫開頭的專有名詞不算
+_STRAY_EN = re.compile(r'(?<![A-Za-z0-9_./@:-])[a-z]{3,}(?![A-Za-z0-9_./@:-])')
+_NUMBER = re.compile(r'\d[\d,]*(?:\.\d+)?')
+
+
+def stray_english(text: str, context: str = '') -> list:
+    """回答裡夾的英文單字;使用者自己講過的 (context) 不算。"""
+    seen = set(re.findall(r'[a-z]{3,}', (context or '').lower()))
+    return sorted({w for w in _STRAY_EN.findall(text or '') if w not in seen})
+
+
+def same_numbers(a: str, b: str) -> bool:
+    """兩段文字裡的數字一樣 (改寫後拿來確認沒動到數字)。"""
+    return sorted(_NUMBER.findall(a or '')) == sorted(_NUMBER.findall(b or ''))
+
+
 def strip_urls(text: str) -> str:
     """系統不需要模型給網址;它給的都是自己編的。Markdown 連結先換成文字,再拿掉網址 (只拿網址會留下「[標題](」)。"""
     return _URL.sub('', _MD_LINK.sub(r'\1', text))
