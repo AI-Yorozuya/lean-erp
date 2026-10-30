@@ -44,6 +44,12 @@ def copy_to(dest: Path):
     dest = dest.resolve()
     if dest == HERE:
         raise SystemExit('目的地就是正本')
+    # 目的地會整個刪掉再複製:只接受本來就是一份複製 (有 MANIFEST.json) 或還不存在、名字是 lean_assistant 的資料夾。
+    # 2026-10-30 給成專案資料夾 (apps/ns-backend 而不是 apps/ns-backend/lean_assistant),整個後端被刪掉
+    if dest.name != HERE.name:
+        raise SystemExit(f'目的地要是 lean_assistant 資料夾 (例:.../ns-backend/lean_assistant),不是 {dest}')
+    if dest.exists() and not (dest / MANIFEST).exists():
+        raise SystemExit(f'{dest} 裡沒有 {MANIFEST},看起來不是一份複製,不刪')
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(HERE, dest, ignore=shutil.ignore_patterns('__pycache__'))

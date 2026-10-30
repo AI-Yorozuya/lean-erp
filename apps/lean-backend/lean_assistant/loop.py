@@ -269,8 +269,9 @@ class ToolLoop:
                             self.tools = self.openai_tools(self.active)
                             trace.setdefault('added_tools', []).extend(sorted(extra))
                 result = self.decorate(name, args, result)
-                if isinstance(result, dict) and result.get('chart'):
-                    self.charts.append(result['chart'])
+                if isinstance(result, dict):
+                    # 一個結果可以附一張 (chart) 或好幾張 (charts:分析圖的前幾名 + 佔比)
+                    self.charts += ([result['chart']] if result.get('chart') else []) + list(result.get('charts') or [])
                 if isinstance(result, dict) and (result.get('answer') or isinstance(result.get('summary'), list)):
                     self.summaries.append(str(result.get('answer') or result['summary'][0]))
                 full = json.dumps(result, ensure_ascii=False, default=str)

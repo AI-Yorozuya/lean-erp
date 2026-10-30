@@ -33,8 +33,8 @@ def plain_text(text: str) -> str:
     return _MD_BULLET.sub(lambda m: m.group(1) + '・', text)
 
 
-# 前端在對話紀錄裡標「(這則附了長條圖:…)」讓模型知道它給過圖;模型會照抄進回答,送出前拿掉
-_CHART_MARK = re.compile(r'\n?[(（]?這則附了長條圖[^)）\n]*[)）]?')
+# 前端在對話紀錄裡標「(這則附了圖表:…)」(舊版寫長條圖) 讓模型知道它給過圖;模型會照抄進回答,送出前拿掉
+_CHART_MARK = re.compile(r'\n?[(（]?這則附了(?:長條圖|圖表)[^)）\n]*[)）]?')
 
 
 def strip_chart_mark(text: str) -> str:
@@ -126,7 +126,7 @@ def model_view(result, limit: int, first_keys=FIRST_KEYS, shrinkable=SHRINKABLE)
     if not isinstance(result, dict):
         return json.dumps(result, ensure_ascii=False, default=str)[:limit]
     view = {k: result[k] for k in first_keys if k in result}
-    view.update({k: v for k, v in result.items() if k not in view and k != 'chart'})
+    view.update({k: v for k, v in result.items() if k not in view and k not in ('chart', 'charts')})
     text = json.dumps(view, ensure_ascii=False, default=str)
     while len(text) > limit:
         key = next((k for k in shrinkable if isinstance(view.get(k), list) and len(view[k]) > 1), None)
