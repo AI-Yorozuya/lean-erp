@@ -23,9 +23,15 @@ PIE_MAX_SLICES = 6
 LONG_LABEL = 4          # 分類名字超過幾個字就畫橫條 (客戶、業務名斜著放很難讀)
 
 INTENTS = ('overall', 'rank', 'share', 'trend', 'compare', 'list', 'unclear')
-INTENT_NAMES = {'overall': '問整體 (如何、狀況、多少)', 'rank': '排名、誰最多', 'share': '佔比、分布、組成',
-                'trend': '趨勢、每月變化', 'compare': '跟上一期 / 去年比', 'list': '要名單、明細、是誰',
-                'unclear': '看不出要哪種'}
+# 給分類模型看的定義:照「要的答案長什麼樣」分,不照字面 (評測 2026-10-30:「還有多少」「幾張」被分成名單 —— 原本的定義
+# 名單寫「明細、是誰」、整體寫「多少」,模型分不出「要一個數」和「要一筆一筆」)
+INTENT_NAMES = {'overall': '要一個總數或整體概況:多少、還有多少、幾張、幾天、如何、狀況、表現 (答案是數字和概況)',
+                'rank': '要排名:誰最多 / 最少、前幾名、哪個最好 / 最差、最嚴重',
+                'share': '要組成:佔比、比例、分布、各佔多少、大部分是什麼',
+                'trend': '要一段時間怎麼變化:走勢、趨勢、每月的變化 (看很多期)',
+                'compare': '要兩期比較:跟上個月 / 去年比、多了還是少了、有沒有掉、撐不撐得住',
+                'list': '要一筆一筆的清單:列出、名單、是哪些人 / 哪幾張單 / 哪幾家、明細 (答案是名字或單號,不是數量)',
+                'unclear': '看不出要哪種,或不是在問數字'}
 
 # ── 1. 意圖:AI 分類失敗時的備案 (關鍵字) ──
 _SHARE = re.compile(r'佔比|占比|比例|比重|分布|分佈|組成|結構|各佔|佔多少|占多少|佔全|占全|佔了|佔整體')
@@ -63,7 +69,8 @@ def select(intent, *, has_main, main_by_time, main_points, main_is_view):
         if has_main and not main_by_time and main_is_view:
             out['main'] = 'view'
     elif intent == 'compare':
-        out['kpi'] = True
+        # 跟上一期比:指標卡講多了還是少了,再附前幾名、佔比看是誰撐起來的 (評測 B01「我們組業績怎樣」被分成比較,只剩一張指標卡)
+        out.update(kpi=True, views=('rank', 'share'))
         if has_main and not out['main']:
             out['main'] = 'trend' if main_by_time else 'rank'
     elif intent in ('rank', 'share'):
@@ -93,7 +100,7 @@ def form_chart(form, title, subtitle, dim_label, name, unit, pairs, *, total_cou
         return None
     n = max(total_count or 0, len(pairs))
     total = _clean(sum(v for _, v in pairs if isinstance(v, (int, float))))
-    base = {'title': title, 'subtitle': subtitle, 'total': total, 'count': n}
+    base = {'title': title, 'subtitle': subtitle, 'total': total, 'count': n, 'order': 'asc' if ascending else 'desc'}
     if form == 'trend':
         if len(pairs) < 3:
             return None
@@ -174,6 +181,10 @@ def findings(chart, dim_label='', full_total=None):
             hi = max(range(len(data)), key=lambda i: data[i] or 0)
             return [f'{chart["title"]}:最高是 {cats[hi]} ({_fmt(data[hi], unit)}),最近一期 {cats[-1]} {_fmt(data[-1], unit)}']
         return []
+    if unit == '%':
+        # 比率 (達成率、準時率):加起來沒有意義,講最低 / 最高的是誰
+        word = '最低' if chart.get('order') == 'asc' else '最高'
+        return [f'{chart["title"]}:{word}是 {cats[0]} ({_fmt(data[0], "%")})' + (f',其次 {cats[1]} ({_fmt(data[1], "%")})' if len(data) > 1 else '')]
     total = full_total or chart.get('total') or sum(v or 0 for v in data)
     if not total:
         return []

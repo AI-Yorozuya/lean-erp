@@ -240,6 +240,8 @@ class ChartsTest(unittest.TestCase):
         # 名單不畫;依時間三點以上是趨勢,怎麼問都畫
         self.assertIsNone(sel('list', has_main=True, main_by_time=False, main_points=5, main_is_view=False)['main'])
         self.assertEqual(sel('list', has_main=True, main_by_time=True, main_points=3, main_is_view=False)['main'], 'trend')
+        # 比較:指標卡 + 前幾名、佔比
+        self.assertEqual(sel('compare', has_main=False, main_by_time=False, main_points=0, main_is_view=False)['views'], ('rank', 'share'))
         # 判斷不出來給按鈕;沒給意圖 (MCP) 只畫主圖
         self.assertTrue(sel('unclear', has_main=True, main_by_time=False, main_points=5, main_is_view=False)['offer'])
         self.assertEqual(sel(None, has_main=True, main_by_time=False, main_points=5, main_is_view=False)['main'], 'rank')
@@ -274,6 +276,8 @@ class ChartsTest(unittest.TestCase):
         self.assertIn('先不跟上一期比', said[1])
         bar = charts.form_chart('rank', '業績・依業務', 'p', '業務', '業績', '元', [('甲', 50), ('乙', 30), ('丙', 10), ('丁', 10)])
         self.assertEqual(charts.findings(bar, '業務'), ['業績・依業務:第 1 名 甲 50 元,佔 50%;前 3 名合計佔 90% (業務共 4 個)'])
+        rate = charts.form_chart('rank', '達成率', 'p', '業務', '達成率', '%', [('甲', 0), ('乙', 35.5)], ascending=True, allow_zero=True)
+        self.assertEqual(charts.findings(rate, '業務'), ['達成率:最低是 甲 (0%),其次 乙 (35.5%)'])
         # 圖只畫前幾名時,佔比對全部算
         self.assertIn('佔 25%', charts.findings(bar, '業務', full_total=200)[0])
 

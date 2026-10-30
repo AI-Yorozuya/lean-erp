@@ -68,7 +68,7 @@ KB.records = (() => { const T = KB.text;
         views.forEach(v => L.push(`- ${v.name}${v.note ? `（${v.note}）` : ''}`));
         L.push('只有一組的圖不畫（例：只看得到自己的）；長條最多畫 10 個、圓餅最多 6 塊，畫不完的圖上寫明。');
         put({ id: `analysis:${a.id}`, kind: 'analysis', title: a.name, text: L.join('\n'), data: a.data, chapter: a.chapter,
-          keywords: [d.name, a.name, '圖', '圖表', '長條圖', '圓餅圖', '佔比', '排名', '分析', ...views.map(v => v.name)] }, refs); }); }
+          keywords: [d.name, a.name, '圖', '圖表', '長條圖', '圓餅圖', '佔比', '排名', '分析', ...views.map(v => v.name), ...(a.examples || []).map(e => e.q)] }, refs); }); }
     // 容易搞混的兩件事：規定、詞彙的 contrast，另成一筆（員工會問「A 跟 B 差在哪」）
     const contrasts = [...V.rules.filter(p => T.contrastOf(p)).map(p => ({ c: p.contrast, from: { rules: p.id }, data: p.data })), ...V.glos.filter(g => T.contrastOf(g.term)).map(g => ({ c: g.term.contrast, from: { terms: `term:${g.w}` }, data: g.term.data }))];
     contrasts.forEach(({ c, from, data }) => { const refs = newRefs(); Object.entries(from).forEach(([k, v]) => refs[k].add(v));

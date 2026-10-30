@@ -164,7 +164,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
         if (!FORMS.includes(v.form)) dup.push(`${w} 的 form 只能是 rank（前幾名）、share（佔比）、trend（趨勢）`);
         if (!roleOk(v.roles)) dup.push(`${w} 的 roles 要是角色 id 的陣列`);
         if (v.highlight && !['self', 'my_org'].includes(v.highlight)) dup.push(`${w} 的 highlight 只能是 self（問的人自己）或 my_org（問的人的組織）`);
-        if (v.from && !v.note) dup.push(`${w} 從別份統計（from）拿：要寫 note 講口徑差在哪`); }); }); }
+        if (v.from && !v.note) dup.push(`${w} 從別份統計（from）拿：要寫 note 講口徑差在哪`); });
+      // examples：助理開場給這些角色的範例問法（點了就問）
+      if (a && a.examples !== undefined && (!Array.isArray(a.examples) || a.examples.some(e => !e || !String(e.q || '').trim() || !roleOk(e.roles) || !e.roles)))
+        dup.push(`${who} 的 examples 每一筆要有 q（一句問法）和 roles（給哪些角色當開場範例）`); }); }
   (J.principles || []).forEach(p => { if (noWhy(p)) dup.push(`原則 ${p.id || p.text} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); });
   // 權限的範圍：同一頁、不同角色、看得到哪幾筆
   (J.pages || []).forEach(p => Object.keys(p.scope || {}).forEach(r => { if (!(J.roles || []).some(x => x.id === r)) dup.push(`頁 ${p.id} 的 scope 寫到的角色 ${r} 不存在`); }));
