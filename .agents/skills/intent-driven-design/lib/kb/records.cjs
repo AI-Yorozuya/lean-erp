@@ -63,7 +63,8 @@ KB.records = (() => { const T = KB.text;
     { (J.analyses || []).forEach(a => { const d = dataById(a.data); if (!d || !V.data.includes(d) || (a.roles && !V.has(a.roles))) return;
         const views = (a.views || []).filter(v => !v.roles || V.has(v.roles)), kpis = a.kpis || [], refs = newRefs();
         if (!views.length && !kpis.length) return;
-        const L = [`${a.name}：${resolve(a.text, refs)}`];
+        // 分析是助理回答時附的圖，不是系統的頁面：寫明，不然助理會叫人去〈出貨分析〉頁（ns-erp 角色評測 F25）
+        const L = [`${a.name}（助理回答時附的圖，不是系統的頁面）：${resolve(a.text, refs)}`];
         if (kpis.length) L.push(`- 指標卡：${kpis.map(k => k.name).join('、')}（有期間的跟上一期比）`);
         views.forEach(v => L.push(`- ${v.name}${v.note ? `（${v.note}）` : ''}`));
         L.push('只有一組的圖不畫（例：只看得到自己的）；長條最多畫 10 個、圓餅最多 6 塊，畫不完的圖上寫明。');
