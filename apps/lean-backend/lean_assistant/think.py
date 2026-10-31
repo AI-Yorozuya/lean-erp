@@ -6,6 +6,8 @@ from .llm import LLMError
 # Qwen3 官方的思考預算收尾句 (技術報告 thinking budget):想到預算時接這句,模型就照目前想到的直接回答
 THINK_END = ('\n\nConsidering the limited time by the user, I have to give the solution based on the thinking '
              'directly now.\n')
+# 收尾續寫最多幾個 token:只剩寫答案,800 夠 (回答平均 200~500);接了收尾句還在想的,到這裡就停、改不想重送
+CONTINUE_MAX_TOKENS = 800
 
 
 def answer_step(chat, convo, tools, think, trace, **kw) -> dict:
@@ -34,7 +36,10 @@ def answer_step(chat, convo, tools, think, trace, **kw) -> dict:
         partial = {'role': 'assistant', 'content': '',
                    'reasoning': reasoning + ('' if content.strip() else THINK_END)}
         try:
-            more = chat(convo + [partial], tools, think=True, continue_final=True, **kw)
+            # 續寫只給 CONTINUE_MAX_TOKENS:接了收尾句還在想的模型會一路想到上限、最後回空白再改不想重送
+            # (ns-erp prod 2026-10-31:一則 24 秒、本機 1,659 則裡 96 則走到這條);上限小,白想的時間就有底
+            more = chat(convo + [partial], tools, think=True, continue_final=True,
+                        **{**kw, 'max_tokens': min(kw.get('max_tokens') or CONTINUE_MAX_TOKENS, CONTINUE_MAX_TOKENS)})
             more['usage'] = {k: (res['usage'] or {}).get(k, 0) + (more['usage'] or {}).get(k, 0)
                              for k in set(res['usage'] or {}) | set(more['usage'] or {})
                              if isinstance((more['usage'] or {}).get(k, 0), int)}
