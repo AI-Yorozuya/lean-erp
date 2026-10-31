@@ -97,7 +97,7 @@ def run_all(cases, ask_for, repeat=3, workers=1, variant='', **kw) -> dict:
     results = []
     for c in cases:
         mine = [r for r in runs if r['id'] == c['id']]
-        results.append({'id': c['id'], 'role': c['role'], 'turns': c['turns'],
+        results.append({'id': c['id'], 'role': c['role'], 'turns': c['turns'], 'checks': c.get('checks') or [],
                         **({'expect': c['expect'], 'needs_judge': True} if c.get('expect') else {}),
                         'passed_all': all(r['passed'] for r in mine),
                         'passed_runs': sum(r['passed'] for r in mine), 'runs': mine})
@@ -108,3 +108,47 @@ def run_all(cases, ask_for, repeat=3, workers=1, variant='', **kw) -> dict:
         'p95_turn_seconds': p95([t['seconds'] for r in runs for t in r['turns']]),
     }
     return {'summary': summary, 'results': results}
+
+
+# ---- 評審 (講對講錯自動判分看不出來,要評審看;評審是人或 Claude,不另外接 API) ----
+
+def judge_pack(out: dict) -> list:
+    """評測結果 → 給評審看的一份:每一輪一筆 {key, id, run, turn, q, answer, expect, must_include, must_not_say}。
+    key 是回填用的 (id/run/turn);評審照 expect、checks 判 pass 與一句理由,寫成 [{key, pass, why}] 交回 merge_grades。"""
+    pack = []
+    for r in out.get('results') or []:
+        checks = r.get('checks') or []
+        for run in r.get('runs') or []:
+            for i, t in enumerate(run.get('turns') or []):
+                check = checks[i] if i < len(checks) else {}
+                pack.append({'key': f"{r['id']}/{run['run']}/{i}", 'id': r['id'], 'run': run['run'], 'turn': i,
+                             'q': t['q'], 'answer': t.get('answer') or '', 'expect': r.get('expect') or '',
+                             'must_include': check.get('must_include') or [], 'must_not_say': check.get('must_not_say') or [],
+                             'auto': 'pass' if not t.get('problems') else 'fail'})
+    return pack
+
+
+def merge_grades(out: dict, grades: list) -> dict:
+    """評審的結果 [{key, pass, why}] 寫回評測結果:每一輪多 judge,每題多 judged_all (每一輪評審都過),
+    summary 多 judge_pass (評審全過的題數) 和 judge_auto_disagree (自動判過、評審判錯的輪數 —— 自動判分看不出來的那些)。"""
+    by_key = {g['key']: g for g in grades if g.get('key')}
+    judged, disagree = 0, 0
+    for r in out.get('results') or []:
+        all_ok, any_judged = True, False
+        for run in r.get('runs') or []:
+            for i, t in enumerate(run.get('turns') or []):
+                g = by_key.get(f"{r['id']}/{run['run']}/{i}")
+                if g is None:
+                    all_ok = False
+                    continue
+                any_judged = True
+                t['judge'] = {'pass': bool(g.get('pass')), 'why': g.get('why') or ''}
+                if not g.get('pass'):
+                    all_ok = False
+                    if not t.get('problems'):
+                        disagree += 1
+        if any_judged:
+            r['judged_all'] = all_ok
+            judged += all_ok
+    out.setdefault('summary', {}).update(judge_pass=judged, judge_auto_disagree=disagree, judged=len(by_key))
+    return out

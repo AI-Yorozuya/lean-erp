@@ -136,10 +136,12 @@ def known_page(name: str, pages: set) -> bool:
 
 
 def ungrounded(answer: str, evidence: str, pages: set = frozenset(), results: str = None,
-               fields=FIELD_NAMES, no_sum: set = frozenset()) -> list:
-    """回答裡在根據找不到的數字、頁名、欄位值。evidence:工具結果、對話記憶、先前的回答、使用者的話;
+               fields=FIELD_NAMES, no_sum: set = frozenset(), user_text: str = '') -> list:
+    """回答裡在根據找不到的數字、頁名、欄位值。evidence:工具結果、對話記憶、先前的回答 (後端存的那份);
     pages:系統的頁名清單;results:只有工具結果和記憶 —— 頁名只認系統的頁和查到的東西,不認使用者自己講的
     (問「庫存還剩多少」,回答「到〈庫存〉頁看」不能因為問句有「庫存」就放行)。
+    user_text:使用者自己講的話 —— 只給欄位值用 (他講了客戶是誰,回答寫「客戶:…」不算編);數字不算根據:
+    使用者說「我上個月出了 50 張吧」,模型跟著講 50 張也是沒查就講 (2026-10-31 評估)。
     no_sum:不可相加的值 (見 derived),它們加出來的數字不算有根據。"""
     page_src = evidence if results is None else results
     known = evidence_numbers(evidence)
@@ -159,7 +161,7 @@ def ungrounded(answer: str, evidence: str, pages: set = frozenset(), results: st
     pattern = _FIELDS.get(fields) or _FIELDS.setdefault(fields, _field_pattern(fields))
     for m in pattern.finditer(answer or ''):
         value = m.group(1)
-        if not value.startswith(_FIELD_GENERIC) and value not in evidence:
+        if not value.startswith(_FIELD_GENERIC) and value not in evidence and value not in (user_text or ''):
             out.append(f'「{value}」')
     return out
 

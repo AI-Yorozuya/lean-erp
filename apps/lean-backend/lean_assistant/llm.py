@@ -1,12 +1,18 @@
 """
-OpenAI 相容的 chat completions 用戶端 —— 不綁哪一家:地端 vLLM、雲端都一樣,換機器只改 Config。
-
-只做一件事:送 messages (+ tools) 出去、拿回 assistant 那則訊息。對話循環在 loop.py。
+OpenAI 相容的 chat completions 用戶端:送 messages (+ tools) 出去、拿回 assistant 那則訊息。對話循環在 loop.py。
 專案自己留一支薄的 llm.py:從 settings 組 Config、持有 httpx 用戶端 (測試換掉那支就好)。
+
+訊息格式是 OpenAI 相容的,但思考模式那幾個參數 (chat_template_kwargs 的 enable_thinking / preserve_thinking、
+續寫用的 continue_final_message、思考收尾句) 是 vLLM 跑 Qwen 才有的:Config.backend 明講是哪一種後端,
+不是 vllm-qwen 就不送這些參數 —— 換成雲端模型時它們會被默默忽略 (思考關不掉、續寫變成重答),
+不如明講不支援 (2026-10-31 評估)。
 """
 from dataclasses import dataclass
 
 import httpx2
+
+# 後端種類:vllm-qwen = vLLM 跑 Qwen3 系列 (思考開關、續寫、收尾句都支援);openai = 只用標準欄位
+BACKENDS = ('vllm-qwen', 'openai')
 
 
 @dataclass
@@ -15,13 +21,18 @@ class Config:
     api_key: str = ''
     model: str = ''
     timeout: float = 120
-    # 思考模式 (先想再答):第一次只給思考預算;用完由對話迴圈接收尾句再續寫 (think.py)
+    backend: str = 'vllm-qwen'
+    # 思考模式 (先想再答):第一次只給思考預算;用完由對話迴圈接收尾句再續寫 (think.py);只有 vllm-qwen 支援
     think_max_tokens: int = 3000
     think_timeout: float = 300
     think_temperature: float = 0.6
     think_presence_penalty: float = 0.0
     disable_thinking: bool = True      # 不是思考的那幾步明講不要想 (Qwen 系列預設會想)
     contact: str = '管理員'             # 錯誤訊息叫員工找誰
+
+    @property
+    def qwen(self) -> bool:
+        return self.backend == 'vllm-qwen'
 
 
 class LLMError(Exception):
@@ -50,6 +61,11 @@ def chat(cfg: Config, client, messages: list[dict], tools: list[dict] | None = N
     """
     if not cfg.base_url:
         raise LLMError(f'智能助理還沒接上 AI 伺服器,請聯絡{cfg.contact}。', 'base_url 未設定')
+    if cfg.backend not in BACKENDS:
+        raise LLMError(f'AI 伺服器設定不對,請聯絡{cfg.contact}。', f'backend 只能是 {BACKENDS},不是 {cfg.backend!r}')
+    if continue_final and not cfg.qwen:
+        # 續寫 (接著寫到一半的回答) 只有 vLLM 支援;別的後端會把半句當成新的一則重答 → 當成失敗,讓 think.py 走退路
+        raise LLMError('AI 想太久了,請把問題問得更具體一點,或稍後再試。', f'{cfg.backend} 不支援 continue_final_message')
     body = {
         'model': cfg.model,
         'messages': messages,
@@ -62,7 +78,7 @@ def chat(cfg: Config, client, messages: list[dict], tools: list[dict] | None = N
     if response_format:
         body['response_format'] = response_format
     timeout = None
-    if think:
+    if think and cfg.qwen:
         # preserve_thinking:叫完工具、被系統提醒之後,前幾步想的還在 (Qwen 官方建議用工具時開)
         body['chat_template_kwargs'] = {'enable_thinking': True, 'preserve_thinking': True}
         # 第一次只給思考預算;用完了由對話迴圈接官方收尾句再續寫,不讓它一路想下去
@@ -72,7 +88,7 @@ def chat(cfg: Config, client, messages: list[dict], tools: list[dict] | None = N
                     presence_penalty=cfg.think_presence_penalty)
         # 不開 vLLM 的 repetition_detection:長的單號清單會被當成重複、回答尾巴被切掉;思考打轉靠思考預算 + 收尾句擋
         timeout = httpx2.Timeout(cfg.think_timeout, connect=10)
-    elif cfg.disable_thinking:
+    elif cfg.disable_thinking and cfg.qwen:
         body['chat_template_kwargs'] = {'enable_thinking': False}
     if continue_final:
         body.update(continue_final_message=True, add_generation_prompt=False)

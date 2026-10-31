@@ -4,10 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from . import charts, sync
+from . import charts, llm, sync
 from .catalog import catalog_match
 from .errors import ArgError, AskUser
-from .evaluate import grade
+from .evaluate import grade, judge_pack, merge_grades
 from .grounding import ungrounded, unqueried_items
 from .guard import CallGuard, call_shape
 from .kb import KnowledgeBase
@@ -149,6 +149,12 @@ class GroundingTest(unittest.TestCase):
         self.assertEqual(ungrounded('在〈訂單列表〉頁面按「確定申請」', '', pages={'訂單列表'}), [])
         self.assertEqual(ungrounded('客戶:王大明', ''), ['「王大明」'])
         self.assertEqual(ungrounded('客戶:全部', ''), [])
+
+    def test_user_text_is_not_evidence_for_numbers(self):
+        # 使用者自己講的話:欄位值算 (他講了客戶是誰),數字不算 (「我上個月出了 50 張吧」跟著講 50 也是沒查就講)
+        self.assertEqual(ungrounded('客戶:王大明', '', user_text='幫我查王大明的單'), [])
+        self.assertEqual(ungrounded('你上個月出了 50 張', '', user_text='我上個月出了 50 張吧?'), ['50'])
+        self.assertEqual(ungrounded('你上個月出了 50 張', '{"count": 50}', user_text='我上個月出了 50 張吧?'), [])
 
     def test_unqueried_items(self):
         tools = [{'args': {'metric': 'orders'}, 'error': ''}]
@@ -336,6 +342,61 @@ class GradeTest(unittest.TestCase):
     def test_grade(self):
         self.assertEqual(grade('共 1,234 張', {'must_include': ['1234'], 'must_not_say': ['沒有']}), [])
         self.assertEqual(grade('沒有資料', {'must_include': [['12', '十二']]}), ['少了「12 / 十二」'])
+
+    def test_judge_pack_and_merge(self):
+        # 自動判分只看字有沒有出現;評審 (人或 Claude) 照 expect 判講對講錯,結果寫回同一份,summary 多評審的數字
+        out = {'summary': {}, 'results': [
+            {'id': 'a', 'checks': [{'must_include': ['12']}], 'expect': '要講 12 張',
+             'runs': [{'run': 0, 'turns': [{'q': '幾張', 'answer': '12 張是退貨', 'problems': []}]},
+                      {'run': 1, 'turns': [{'q': '幾張', 'answer': '共 12 張', 'problems': []}]}]}]}
+        pack = judge_pack(out)
+        self.assertEqual([p['key'] for p in pack], ['a/0/0', 'a/1/0'])
+        self.assertEqual(pack[0]['auto'], 'pass')
+        merged = merge_grades(out, [{'key': 'a/0/0', 'pass': False, 'why': '把張數講成退貨'},
+                                    {'key': 'a/1/0', 'pass': True, 'why': ''}])
+        self.assertFalse(merged['results'][0]['judged_all'])
+        self.assertEqual(merged['results'][0]['runs'][0]['turns'][0]['judge']['pass'], False)
+        self.assertEqual((merged['summary']['judge_pass'], merged['summary']['judge_auto_disagree']), (0, 1))
+
+
+class _Capture:
+    """假的 httpx 用戶端:記下送出去的 body。"""
+
+    def __init__(self):
+        self.body = None
+
+    def post(self, url, json=None, headers=None, **kw):
+        self.body = json
+
+        class Res:
+            status_code = 200
+
+            def raise_for_status(self):
+                pass
+
+            @staticmethod
+            def json():
+                return {'choices': [{'message': {'role': 'assistant', 'content': 'ok'}, 'finish_reason': 'stop'}],
+                        'usage': {}}
+        return Res()
+
+
+class LLMBackendTest(unittest.TestCase):
+    def test_qwen_only_params(self):
+        # vllm-qwen 才送思考開關、續寫;openai 後端一律不送 (會被默默忽略),續寫直接當失敗讓 think.py 走退路
+        msgs = [{'role': 'user', 'content': 'hi'}]
+        cap = _Capture()
+        llm.chat(llm.Config(base_url='http://x/v1', backend='vllm-qwen'), cap, msgs)
+        self.assertEqual(cap.body['chat_template_kwargs'], {'enable_thinking': False})
+        llm.chat(llm.Config(base_url='http://x/v1', backend='vllm-qwen'), cap, msgs, think=True)
+        self.assertTrue(cap.body['chat_template_kwargs']['enable_thinking'])
+        llm.chat(llm.Config(base_url='http://x/v1', backend='openai'), cap, msgs, think=True)
+        self.assertNotIn('chat_template_kwargs', cap.body)
+        self.assertNotIn('top_k', cap.body)
+        with self.assertRaises(llm.LLMError):
+            llm.chat(llm.Config(base_url='http://x/v1', backend='openai'), cap, msgs, continue_final=True)
+        with self.assertRaises(llm.LLMError):
+            llm.chat(llm.Config(base_url='http://x/v1', backend='gemini'), cap, msgs)
 
 
 if __name__ == '__main__':
