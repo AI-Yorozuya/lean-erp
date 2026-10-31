@@ -121,6 +121,9 @@ class GroundingTest(unittest.TestCase):
         self.assertEqual(ungrounded('牌價 600、28 才,門片本體 16,800 元', '{"price": 600, "cuft": 28}'), [])
         self.assertEqual(ungrounded('這個月 120 張。', '{"count": 120}'), [])
         self.assertEqual(ungrounded('這個月 130 張。', '{"count": 120}'), ['130'])
+        # 不可相加的值 (各種假別剩餘) 加出來的數字不算有根據;可相加的照舊放行
+        self.assertEqual(ungrounded('住院 2,920、半薪 240,共 3,160 小時', '{"a": 2920, "b": 240}', no_sum={2920, 240}), ['3160'])
+        self.assertEqual(ungrounded('甲 2,920、乙 240,共 3,160 張', '{"a": 2920, "b": 240}'), [])
         self.assertEqual(ungrounded('佔 25.0%。', '{"a": 25, "b": 100}'), [])        # 算出來的比率
         self.assertEqual(ungrounded('2026 年 10 月 3 號', ''), [])                     # 講時間不算
 

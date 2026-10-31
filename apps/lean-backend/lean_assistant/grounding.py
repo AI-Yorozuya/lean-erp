@@ -70,15 +70,18 @@ def evidence_numbers(text: str) -> set:
     return {canonical(n) for n in NUMBER.findall(TIME.sub(' ', text or ''))}
 
 
-def derived(n: str, known: set, shown: set = None) -> bool:
+def derived(n: str, known: set, shown: set = None, no_sum: set = frozenset()) -> bool:
     """答案裡的比率 / 平均是查到的兩個數字算出來的,也算有根據 (25 ÷ 1,362 = 1.8%)。
     只認一位、兩位小數;除數和被除數要是回答自己也寫出來、而且查得到的數字 —— 跟所有查到的數字任兩個比,
-    幾十個數字就湊得出任何比率。"""
+    幾十個數字就湊得出任何比率。
+    no_sum:不可相加的量值 (語意層宣告的:各種假別的剩餘、比率、平均) 的值 —— 拿它們相加、相減、平均得出的數字不算有根據
+    (資料倉儲的半可加 / 不可加量值:跨那個維度加總沒有意義;模型把兩種病假剩餘加成 3,160 小時,原本被當成「兩數相加」放行)。"""
     if '.' not in n:
         # 整數:回答自己寫出來的兩個查到的數字相加、相減、平均;一定要兩個都寫在回答裡,不然幾十個數字隨便湊得出來
         if shown is None:
             return False
-        both = [float(k) for k in known & shown if k.replace('.', '').isdigit()][:60]
+        blocked = {canonical(str(x)) for x in no_sum}
+        both = [float(k) for k in known & shown if k.replace('.', '').isdigit() and k not in blocked][:60]
         try:
             target = float(n)
         except ValueError:
@@ -89,7 +92,7 @@ def derived(n: str, known: set, shown: set = None) -> bool:
                for i, a in enumerate(both) for b in both[i + 1:] + both[:i]):
             return True
         # 三個佔比加起來 (32.6 + 27.2 + 24.3 = 84%);回答寫出來的數字少才比,免得湊巧
-        small = [float(k) for k in known & shown if '.' in k][:12]
+        small = [float(k) for k in known & shown if '.' in k and k not in blocked][:12]
         return any(abs(sum(c) - target) < 0.6 for c in combinations(small, 3))
     try:
         target = float(n)
@@ -129,15 +132,16 @@ def known_page(name: str, pages: set) -> bool:
 
 
 def ungrounded(answer: str, evidence: str, pages: set = frozenset(), results: str = None,
-               fields=FIELD_NAMES) -> list:
+               fields=FIELD_NAMES, no_sum: set = frozenset()) -> list:
     """回答裡在根據找不到的數字、頁名、欄位值。evidence:工具結果、對話記憶、先前的回答、使用者的話;
     pages:系統的頁名清單;results:只有工具結果和記憶 —— 頁名只認系統的頁和查到的東西,不認使用者自己講的
-    (問「庫存還剩多少」,回答「到〈庫存〉頁看」不能因為問句有「庫存」就放行)。"""
+    (問「庫存還剩多少」,回答「到〈庫存〉頁看」不能因為問句有「庫存」就放行)。
+    no_sum:不可相加的值 (見 derived),它們加出來的數字不算有根據。"""
     page_src = evidence if results is None else results
     known = evidence_numbers(evidence)
     shown = evidence_numbers(answer)
     wan = {canonical(m.group(1)) for m in _WAN.finditer(answer or '')}
-    out = [n for n in sorted(numbers(answer)) if n not in known and not derived(n, known, shown)
+    out = [n for n in sorted(numbers(answer)) if n not in known and not derived(n, known, shown, no_sum)
            and not (n in wan and wan_rounded(n, known))]
     for m in _PAGE.finditer(answer or ''):
         name = m.group(1) or m.group(2) or m.group(3) or m.group(4) or ''
