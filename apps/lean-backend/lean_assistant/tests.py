@@ -70,6 +70,17 @@ class KnowledgeBaseTest(unittest.TestCase):
         ids = {r['id'] for r in self.kb.search('業績 結帳 議價', 'admin', limit=10)}
         self.assertIn('rule:a', ids)
         self.assertNotIn('cannot:b', ids)
+        # 問句直接講到那一條的名稱:不在這個角色的範圍也給 (手冊大家都看得到);「看不到」那種照樣不給
+        self.assertEqual([r['id'] for r in self.kb.search('退回', 'sales', question='誰能退回結帳?')][:1], ['rule:a'])
+        self.assertNotIn('cannot:b', {r['id'] for r in self.kb.search('看不到業績', 'finance', question='看不到業績')})
+
+    def test_howto_prefers_steps(self):
+        kb = _kb([_rec('rule:x', 'rule', '急件怎麼標', '訂單勾急件。', ['staff']),
+                  _rec('rule:y', 'rule', '請假規則', '請假要先送單。', ['staff']),
+                  _rec('howto:z', 'howto', '請假單:新增', '到我的請假按請假申請單。', ['staff'])])
+        ids = [r['id'] for r in kb.search('請假', 'staff', question='明天要怎麼請假')]
+        self.assertEqual(ids[0], 'howto:z')
+        self.assertNotIn('rule:x', ids)   # 「怎麼」不是在講哪件事
 
     def test_linked_term_and_contrast(self):
         ids = [r['id'] for r in self.kb.search('怎麼算', 'sales', question='議價是什麼')]
@@ -132,6 +143,10 @@ class GroundingTest(unittest.TestCase):
         self.assertEqual(ungrounded('到側邊欄的「公司」→「業績」找看看', '', {'業績'}), ['〈公司〉'])
         self.assertEqual(ungrounded('到〈庫存〉頁看', '', pages={'訂單列表'}), ['〈庫存〉'])
         self.assertEqual(ungrounded('到〈訂單列表〉看', '', pages={'訂單列表'}), [])
+        # 引號接著頁、或前面是到 / 進入的也是頁名;按鈕名稱不算 (ns-erp 矩陣評測 2026-10-31)
+        self.assertEqual(ungrounded('建議到「出貨管理」或「訂單列表」那一頁查看', '', pages={'訂單列表'}), ['〈出貨管理〉'])
+        self.assertEqual(ungrounded('進入系統中的「庫存」頁面', '', pages={'訂單列表'}), ['〈庫存〉'])
+        self.assertEqual(ungrounded('在〈訂單列表〉頁面按「確定申請」', '', pages={'訂單列表'}), [])
         self.assertEqual(ungrounded('客戶:王大明', ''), ['「王大明」'])
         self.assertEqual(ungrounded('客戶:全部', ''), [])
 

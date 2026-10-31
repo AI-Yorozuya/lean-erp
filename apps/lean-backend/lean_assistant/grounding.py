@@ -24,6 +24,10 @@ _PAGE = re.compile(r'〈([^〉]{1,20})〉'
                    r'|(?:列印|印出?)\s*[「『]([^」』]{2,15})[」』]'
                    # 「到側邊欄的「公司」→「業績」找看看」:側欄、選單後面引號裡的也是在指路 (ns-erp 角色評測 2026-10-29 F05 編了側欄路徑)
                    r'|(?:側欄|側邊欄|選單|功能表)[^「『\n]{0,8}[「『]([^」』]{2,12})[」』]')
+_Q = r'[「『][^」』]{2,12}[」』]'
+_QUOTED_PAGES = re.compile(rf'(?:{_Q}\s*(?:或|、|和|跟)\s*)*{_Q}(?=[^「『，,。\n]{{0,4}}(?:頁面|那一頁|這一頁|頁))'
+                           rf'|(?:到|去|進入|前往|打開|開啟)[^「『，,。\n]{{0,6}}{_Q}(?:\s*(?:或|、|和)\s*{_Q})*')
+_QUOTED = re.compile(r'[「『]([^」』]{2,12})[」』]')
 # 指示詞開頭的不是頁名 (「看這份報表」)
 _DEMONSTRATIVE = ('這', '那', '此', '該', '本', '各', '每', '哪', '系統對應', '對應')
 # 標明欄位的名稱 (專案可以換成自己的)
@@ -143,8 +147,12 @@ def ungrounded(answer: str, evidence: str, pages: set = frozenset(), results: st
     wan = {canonical(m.group(1)) for m in _WAN.finditer(answer or '')}
     out = [n for n in sorted(numbers(answer)) if n not in known and not derived(n, known, shown, no_sum)
            and not (n in wan and wan_rounded(n, known))]
-    for m in _PAGE.finditer(answer or ''):
-        name = m.group(1) or m.group(2) or m.group(3) or m.group(4) or ''
+    names = [m.group(1) or m.group(2) or m.group(3) or m.group(4) or '' for m in _PAGE.finditer(answer or '')]
+    for m in _QUOTED_PAGES.finditer(answer or ''):
+        # 引號接著「頁 / 頁面」、或前面是「到 / 進入 / 前往」的也是頁名,幾個用「或」連著的都算
+        # (「到「出貨管理」或「銷貨單」那一頁」「進入系統中的「請假」頁面」;ns-erp 矩陣評測 2026-10-31 編了頁名沒抓到)
+        names += _QUOTED.findall(m.group(0))
+    for name in dict.fromkeys(names):
         if len(name) >= 2 and not name.startswith(_DEMONSTRATIVE) \
                 and name not in page_src and not known_page(name, pages):
             out.append(f'〈{name}〉')

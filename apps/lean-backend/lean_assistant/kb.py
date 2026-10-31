@@ -23,6 +23,10 @@ from pathlib import Path
 BM25_K1, BM25_B = 1.5, 0.4
 KB_FILE, META_FILE = '知識.jsonl', 'meta.json'
 MAX_LINKED_TERMS, MAX_LINKED_CONTRASTS = 2, 1
+HOWTO_BOOST = 1.6
+_ASK_CHARS = set('怎麼嗎呢什')
+_HOWTO = re.compile(r'怎麼|如何|要怎|步驟|流程|操作|怎樣')
+MAX_NAMED_OTHER = 2   # 問句講到名稱、但不在這個角色範圍的,最多補幾條
 
 _CJK = re.compile(r'[一-鿿]+')
 _WORD = re.compile(r'[A-Za-z0-9]{2,}')
@@ -134,8 +138,11 @@ class KnowledgeBase:
         # ns-erp 抽題評測 2026-10-29:兩題撈不到那條規則,模型自己補)
         q = Counter(terms(query))
         q.update(t for t in terms(asked) if t not in q)
+        # 問法的字 (怎麼、什麼、嗎) 不是在講哪件事:「要怎麼請」不該對到標題叫「急件怎麼標」的那筆 (ns-erp 矩陣評測 2026-10-31)
+        q = Counter({t: n for t, n in q.items() if not set(t) & _ASK_CHARS})
         if not q or not records:
             return []
+        howto = bool(_HOWTO.search(asked or query))
         # BM25:依長度正規化 —— TF-IDF 讓長的光靠字多就贏過剛好在講這件事的短條目
         n = len(records)
         avg_len = sum(r['length'] for r in records) / n
@@ -150,6 +157,8 @@ class KnowledgeBase:
                     score += idf * tf * (BM25_K1 + 1) / (tf + norm)
             if score:
                 score *= 1 + 0.5 * sum(1 for t in q if t in r['head_terms'])   # 標題命中:問的就是這一筆
+                if howto and r['kind'] == 'howto':
+                    score *= HOWTO_BOOST   # 問怎麼做:操作步驟那筆優先 (「下週一想請特休要怎麼請」撈到特休規則、沒撈到請假單:新增)
                 scored.append((score, r))
         scored.sort(key=lambda x: -x[0])
         text = query + ' ' + asked
@@ -158,5 +167,12 @@ class KnowledgeBase:
         linked += self.linked_contrasts(records, text, wanted)[:MAX_LINKED_CONTRASTS]
         taken = {r['id'] for r in linked}
         picked = linked + [r for _, r in scored if r['id'] not in taken]
+        if role != 'admin':
+            # 問句直接講到某一條的名稱 (三個字以上),那條不在這個角色的範圍也給:員工手冊大家都看得到,只是排序照角色
+            # (ns-erp 矩陣評測 2026-10-31:業助問「業績獎金怎麼算」,業績獎金只標給業務、財務,撈不到就答「手冊沒寫」)
+            mine = {r['id'] for r in records} | {r['id'] for r in picked}
+            named = [r for r in self.by_role.get('admin', ([], None))[0]
+                     if r['id'] not in mine and len(r['title']) >= 3 and r['title'] in text]
+            picked = sorted(named, key=lambda r: -len(r['title']))[:MAX_NAMED_OTHER] + picked
         return [{'source': r['title'], 'id': r['id'], 'text': r['text'],
                  **({'confirmed': False} if r.get('confirmed') is False else {})} for r in picked[:limit]]
