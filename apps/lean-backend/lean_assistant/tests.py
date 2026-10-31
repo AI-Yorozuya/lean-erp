@@ -381,6 +381,34 @@ class _Capture:
         return Res()
 
 
+class ThinkTest(unittest.TestCase):
+    def test_no_answer_after_thinking_retries_without_think(self):
+        # 想完沒回答:不續寫 (ns-erp 1,702 則裡續寫 110 次零成功),直接改不想重送 —— 只叫兩次,第二次不帶 think
+        from .think import answer_step
+        calls = []
+
+        def chat(convo, tools, **kw):
+            calls.append(kw)
+            if kw.get('think'):
+                return {'message': {'reasoning': '想了很多', 'content': ''}, 'usage': {'completion_tokens': 1500}, 'finish_reason': 'length'}
+            return {'message': {'content': '一共 12 張。'}, 'usage': {'completion_tokens': 20}, 'finish_reason': 'stop'}
+        trace = {}
+        res = answer_step(chat, [{'role': 'user', 'content': 'q'}], [], True, trace)
+        self.assertEqual(res['message']['content'], '一共 12 張。')
+        self.assertEqual([bool(c.get('think')) for c in calls], [True, False])
+        self.assertFalse(any(c.get('continue_final') for c in calls))
+        self.assertEqual((trace['think'][0]['forced'], trace['think'][0]['think_tokens'], trace['think'][0]['fallback']),
+                         ('skipped', 1500, 'empty'))
+        # 想完有回答:一次就好
+        calls.clear()
+
+        def good(convo, tools, **kw):
+            calls.append(kw)
+            return {'message': {'reasoning': '想', 'content': '好的。'}, 'usage': {'completion_tokens': 50}, 'finish_reason': 'stop'}
+        self.assertEqual(answer_step(good, [], [], True, {})['message']['content'], '好的。')
+        self.assertEqual(len(calls), 1)
+
+
 class LLMBackendTest(unittest.TestCase):
     def test_qwen_only_params(self):
         # vllm-qwen 才送思考開關、續寫;openai 後端一律不送 (會被默默忽略),續寫直接當失敗讓 think.py 走退路

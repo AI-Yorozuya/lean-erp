@@ -6,6 +6,10 @@ from .llm import LLMError
 # Qwen3 官方的思考預算收尾句 (技術報告 thinking budget):想到預算時接這句,模型就照目前想到的直接回答
 THINK_END = ('\n\nConsidering the limited time by the user, I have to give the solution based on the thinking '
              'directly now.\n')
+# 想完沒回答 (用完預算、或想了卻沒寫) 要不要接收尾句續寫:ns-erp 1,702 則對話裡續寫試了 110 次、沒有一次寫出回答
+# (98 次回空白、7 次改叫工具、4 次重寫也空白),每次多花 10~15 秒;成功的思考 p90 只有 640 token、超過 1,200 的不到 1%,
+# 想到 1,500 預算幾乎都是在打轉。所以預設不續寫、直接改不想重送;vLLM / 範本修好續寫再打開 (2026-11-01 全面統計)
+CONTINUE_ON_BUDGET = False
 
 
 def answer_step(chat, convo, tools, think, trace, **kw) -> dict:
@@ -26,6 +30,11 @@ def answer_step(chat, convo, tools, think, trace, **kw) -> dict:
     content = msg.get('content') or ''
     # 用完思考預算 (length),或被重複偵測停在思考裡 (有想、沒回答、沒叫工具) → 收尾續寫
     if res is not None and not msg.get('tool_calls') and (
+            res['finish_reason'] == 'length' or (reasoning and not content.strip())) and not CONTINUE_ON_BUDGET:
+        # 想完沒回答:不續寫 (從來沒成功過),直接改不想重送;記下想了多少、花多久
+        step.update(forced='skipped', think_tokens=(res['usage'] or {}).get('completion_tokens'), finish=res['finish_reason'])
+        res = None
+    elif res is not None and not msg.get('tool_calls') and (
             res['finish_reason'] == 'length' or (reasoning and not content.strip())):
         step['forced'] = 'answer' if content.strip() else 'thinking'
         # vLLM 只把 reasoning 這個欄位放回範本 (reasoning_content 會被默默丟掉,用 /tokenize 實測)。
@@ -46,6 +55,8 @@ def answer_step(chat, convo, tools, think, trace, **kw) -> dict:
         # 收尾續寫後還是沒回答、也沒叫工具:改不想再送一次
         step['fallback'] = 'length' if res['finish_reason'] == 'length' else 'empty'
         res = None
+    if res is None and step.get('forced') == 'skipped':
+        step['fallback'] = 'empty'
     step['seconds'] = round(time.monotonic() - started, 1)
     if res is not None:
         step['tokens'] = (res['usage'] or {}).get('completion_tokens')
