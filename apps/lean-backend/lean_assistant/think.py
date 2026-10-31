@@ -6,10 +6,27 @@ from .llm import LLMError
 # Qwen3 官方的思考預算收尾句 (技術報告 thinking budget):想到預算時接這句,模型就照目前想到的直接回答
 THINK_END = ('\n\nConsidering the limited time by the user, I have to give the solution based on the thinking '
              'directly now.\n')
-# 想完沒回答 (用完預算、或想了卻沒寫) 要不要接收尾句續寫:ns-erp 1,702 則對話裡續寫試了 110 次、沒有一次寫出回答
-# (98 次回空白、7 次改叫工具、4 次重寫也空白),每次多花 10~15 秒;成功的思考 p90 只有 640 token、超過 1,200 的不到 1%,
-# 想到 1,500 預算幾乎都是在打轉。所以預設不續寫、直接改不想重送;vLLM / 範本修好續寫再打開 (2026-11-01 全面統計)
+# 想完沒回答 (用完預算、或想了卻沒寫) 要不要接收尾句續寫。
+# 2026-11-01 統計 ns-erp 1,702 則對話:續寫 110 次「content 全空」,一度以為續寫從沒成功;同日用 /tokenize 查到真相:
+# 範本把 reasoning 放回去時已經接上 </think>,模型生成的其實就是回答,但 vLLM 的 qwen3 reasoning parser 在生成的
+# 文字裡找不到 </think>,把整段回答歸到 reasoning 欄 (實抓一例:reasoning 是完整的 182 字回答、content 空)。
+# 所以續寫的結果要從 reasoning 欄撿回來 (_salvage);這個開關等撿回來後的實測數字再決定開不開。
 CONTINUE_ON_BUDGET = False
+
+
+def _salvage(msg: dict, thought: str) -> bool:
+    """續寫回來的訊息:範本已經把 <think>…</think> 關掉,模型生成的全是回答,但 vLLM 的 reasoning parser 在生成文字裡
+    找不到 </think>,把回答整段放進 reasoning 欄、content 空。沒叫工具、content 空、reasoning 有字 → 那就是回答,
+    搬回 content;reasoning 改放原本想的內容 (對話紀錄照常留思考)。有搬回 True。"""
+    if msg.get('tool_calls') or (msg.get('content') or '').strip():
+        return False
+    text = (msg.get('reasoning') or msg.get('reasoning_content') or '').strip()
+    if not text:
+        return False
+    msg['content'] = text
+    msg.pop('reasoning_content', None)
+    msg['reasoning'] = thought
+    return True
 
 
 def answer_step(chat, convo, tools, think, trace, **kw) -> dict:
@@ -47,6 +64,8 @@ def answer_step(chat, convo, tools, think, trace, **kw) -> dict:
             more['usage'] = {k: (res['usage'] or {}).get(k, 0) + (more['usage'] or {}).get(k, 0)
                              for k in set(res['usage'] or {}) | set(more['usage'] or {})
                              if isinstance((more['usage'] or {}).get(k, 0), int)}
+            if _salvage(more['message'], reasoning):
+                step['salvaged'] = 'reasoning'
             res = more
         except LLMError as e:
             step['fallback'] = str(e)[:80]

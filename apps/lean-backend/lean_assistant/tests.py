@@ -408,6 +408,53 @@ class ThinkTest(unittest.TestCase):
         self.assertEqual(answer_step(good, [], [], True, {})['message']['content'], '好的。')
         self.assertEqual(len(calls), 1)
 
+    def test_continuation_answer_comes_back_in_reasoning_field(self):
+        # 續寫:範本已接上 </think>,模型生成的是回答,vLLM 的 parser 卻把它放在 reasoning 欄 (2026-11-01 /tokenize 實測)
+        # → 搬回 content、思考照留;不再退到「改不想重送」
+        from . import think as T
+        calls = []
+
+        def chat(convo, tools, **kw):
+            calls.append(kw)
+            if kw.get('continue_final'):
+                self.assertEqual(convo[-1]['content'], '')
+                self.assertTrue(convo[-1]['reasoning'].endswith(T.THINK_END))
+                return {'message': {'reasoning': '\n\n全公司目前共有 117 位同事。', 'content': ''},
+                        'usage': {'completion_tokens': 150}, 'finish_reason': 'stop'}
+            return {'message': {'reasoning': '想了很多', 'content': ''}, 'usage': {'completion_tokens': 1500}, 'finish_reason': 'length'}
+        old = T.CONTINUE_ON_BUDGET
+        T.CONTINUE_ON_BUDGET = True
+        try:
+            trace = {}
+            res = T.answer_step(chat, [{'role': 'user', 'content': 'q'}], [], True, trace)
+        finally:
+            T.CONTINUE_ON_BUDGET = old
+        self.assertEqual(res['message']['content'], '全公司目前共有 117 位同事。')
+        self.assertEqual(res['message']['reasoning'], '想了很多')
+        self.assertEqual([(bool(c.get('think')), bool(c.get('continue_final'))) for c in calls], [(True, False), (True, True)])
+        step = trace['think'][0]
+        self.assertEqual((step['forced'], step['salvaged'], step['tokens'], step['finish']), ('thinking', 'reasoning', 1650, 'stop'))
+        self.assertNotIn('fallback', step)
+        # 續寫回來真的是空的 (也沒叫工具) 才退到改不想重送
+        calls.clear()
+
+        def empty(convo, tools, **kw):
+            calls.append(kw)
+            if kw.get('continue_final'):
+                return {'message': {'reasoning': '', 'content': ''}, 'usage': {}, 'finish_reason': 'stop'}
+            if kw.get('think'):
+                return {'message': {'reasoning': '想', 'content': ''}, 'usage': {}, 'finish_reason': 'length'}
+            return {'message': {'content': '退路答案'}, 'usage': {}, 'finish_reason': 'stop'}
+        T.CONTINUE_ON_BUDGET = True
+        try:
+            trace = {}
+            res = T.answer_step(empty, [], [], True, trace)
+        finally:
+            T.CONTINUE_ON_BUDGET = old
+        self.assertEqual(res['message']['content'], '退路答案')
+        self.assertEqual(trace['think'][0]['fallback'], 'empty')
+        self.assertEqual(len(calls), 3)
+
 
 class LLMBackendTest(unittest.TestCase):
     def test_qwen_only_params(self):
