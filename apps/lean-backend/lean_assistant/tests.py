@@ -73,6 +73,11 @@ class KnowledgeBaseTest(unittest.TestCase):
         # 問句直接講到那一條的名稱:不在這個角色的範圍也給 (手冊大家都看得到);「看不到」那種照樣不給
         self.assertEqual([r['id'] for r in self.kb.search('退回', 'sales', question='誰能退回結帳?')][:1], ['rule:a'])
         self.assertNotIn('cannot:b', {r['id'] for r in self.kb.search('看不到業績', 'finance', question='看不到業績')})
+        # 專案開 open_rules (規定大家都看得到,角色只管排序):不在這個角色範圍、全部條目裡排第一的規定也給;「看不到」照樣不給
+        self.kb.open_rules = True
+        self.assertIn('rule:a', {r['id'] for r in self.kb.search('退回結帳', 'sales')})
+        self.assertNotIn('cannot:b', {r['id'] for r in self.kb.search('看不到業績', 'finance')})
+        self.kb.open_rules = False
 
     def test_howto_prefers_steps(self):
         kb = _kb([_rec('rule:x', 'rule', '急件怎麼標', '訂單勾急件。', ['staff']),

@@ -26,6 +26,7 @@ MAX_LINKED_TERMS, MAX_LINKED_CONTRASTS = 2, 1
 HOWTO_BOOST = 1.6
 _ASK_CHARS = set('怎麼嗎呢什')
 _HOWTO = re.compile(r'怎麼|如何|要怎|步驟|流程|操作|怎樣')
+OTHER_ROLE_TOP = 1   # 不在這個角色範圍的,全部條目裡排第一才補
 MAX_NAMED_OTHER = 2   # 問句講到名稱、但不在這個角色範圍的,最多補幾條
 
 _CJK = re.compile(r'[一-鿿]+')
@@ -55,10 +56,12 @@ def contrast_sides(record) -> list:
 class KnowledgeBase:
     """每個角色一份索引;知識.jsonl 改了才重建。"""
 
-    def __init__(self, root, glossary=None):
-        """root:intents/ 資料夾 (或回傳它的函式);glossary:回傳系統架構 terms 的函式 (Spec.terms),詞彙對照用。"""
+    def __init__(self, root, glossary=None, open_rules=False):
+        """root:intents/ 資料夾 (或回傳它的函式);glossary:回傳系統架構 terms 的函式 (Spec.terms),詞彙對照用;
+        open_rules:規定、參數大家都看得到 (角色只管排序),不在這個角色範圍、但全部條目裡排第一的也給 —— 專案自己決定要不要開。"""
         self._root = root if callable(root) else (lambda: Path(root))
         self._glossary = glossary or (lambda: [])
+        self.open_rules = open_rules
         self._lock = threading.Lock()
         self._stamp = None
         self.records, self.meta, self.by_role, self.version = [], {}, {}, ''
@@ -119,6 +122,19 @@ class KnowledgeBase:
         hits.sort(key=lambda h: -h[0])
         return {name for _, name in hits[:MAX_LINKED_TERMS]}
 
+    def renamed_terms(self, text: str) -> set:
+        """問句用了換說法的別名、沒講正名 → 正名。只算用字大半不同的別名 (「型錄沒有的顏色」→ 其他色);
+        簡稱 (補卡 → 補打卡單、本色 → 鋁本色) 字本來就在,再加正名只會多撈 (ns-erp 檢索回歸 2026-11-01:補打卡六題掉出前四)。"""
+        out = set()
+        for t in self._glossary():
+            canon = t.get('text') or ''
+            if not canon or canon in text:
+                continue
+            said = max((a for a in t.get('aliases') or [] if a and len(a) >= 2 and a in text), key=len, default='')
+            if said and len(set(said) & set(canon)) * 2 < len(set(said)):
+                out.add(canon)
+        return out
+
     @staticmethod
     def linked_contrasts(records, text: str, wanted: set) -> list:
         """問句兩邊都講到 (業績 vs 出貨金額),或講到其中一邊的詞彙 (議價損失) 的對照;兩邊都講到的排前面。"""
@@ -140,6 +156,9 @@ class KnowledgeBase:
         q.update(t for t in terms(asked) if t not in q)
         # 問法的字 (怎麼、什麼、嗎) 不是在講哪件事:「要怎麼請」不該對到標題叫「急件怎麼標」的那筆 (ns-erp 矩陣評測 2026-10-31)
         q = Counter({t: n for t, n in q.items() if not set(t) & _ASK_CHARS})
+        # 問句講的是詞彙的別名 (「型錄沒有的顏色」= 其他色):正名也拿去找,講正名的規則才撈得到
+        # (ns-erp Claude 手寫真句第三批 R17:只撈到詞條,沒撈到「門片選其他色」)
+        q.update(t for name in self.renamed_terms(query + ' ' + (asked or '')) for t in terms(name) if t not in q)
         if not q or not records:
             return []
         howto = bool(_HOWTO.search(asked or query))
@@ -174,5 +193,20 @@ class KnowledgeBase:
             named = [r for r in self.by_role.get('admin', ([], None))[0]
                      if r['id'] not in mine and len(r['title']) >= 3 and r['title'] in text]
             picked = sorted(named, key=lambda r: -len(r['title']))[:MAX_NAMED_OTHER] + picked
+        if role != 'admin' and self.open_rules:
+            # 不在這個角色範圍、但在全部條目裡排第一的也給 (排在這個角色自己最相關的那筆後面):手冊大家都看得到
+            # (ns-erp Claude 手寫真句第四批:工務問「玻璃有算工務獎金嗎」「平日下班後算加班嗎」,那兩條標給業助 / 人事,
+            # 撈不到就答反)
+            # 只補規定、參數 (各角色同一條);操作步驟、看不到每個角色各有一份,不跨角色補
+            base = lambda i: i.split('#')[0]   # noqa: E731
+            mine = {base(r['id']) for r in records} | {base(r['id']) for r in picked}
+            best = [h for h in self.search(query, 'admin', limit=OTHER_ROLE_TOP + MAX_LINKED_TERMS, question=asked)
+                    if not h['id'].startswith(('term:', 'contrast:'))][:OTHER_ROLE_TOP]
+            every = {r['id']: r for r in self.by_role.get('admin', ([], None))[0]}
+            other = [every[h['id']] for h in best if base(h['id']) not in mine and h['id'] in every
+                     and every[h['id']]['kind'] in ('rule', 'param')]
+            if other:
+                at = len(linked) + 1
+                picked = picked[:at] + other + picked[at:]
         return [{'source': r['title'], 'id': r['id'], 'text': r['text'],
                  **({'confirmed': False} if r.get('confirmed') is False else {})} for r in picked[:limit]]
