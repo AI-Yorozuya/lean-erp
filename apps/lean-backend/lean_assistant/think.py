@@ -10,8 +10,10 @@ THINK_END = ('\n\nConsidering the limited time by the user, I have to give the s
 # 2026-11-01 統計 ns-erp 1,702 則對話:續寫 110 次「content 全空」,一度以為續寫從沒成功;同日用 /tokenize 查到真相:
 # 範本把 reasoning 放回去時已經接上 </think>,模型生成的其實就是回答,但 vLLM 的 qwen3 reasoning parser 在生成的
 # 文字裡找不到 </think>,把整段回答歸到 reasoning 欄 (實抓一例:reasoning 是完整的 182 字回答、content 空)。
-# 所以續寫的結果要從 reasoning 欄撿回來 (_salvage);這個開關等撿回來後的實測數字再決定開不開。
-CONTINUE_ON_BUDGET = False
+# 所以續寫的結果要從 reasoning 欄撿回來 (_salvage)。撿回後 A/B 實測 (預算壓到 300 / 120 token、同 24 題各跑兩邊):
+# 續寫 9 次全部撿回完整正確的回答、0 次退路;用完預算的那一步 A (續寫) 3~5 秒、B (改不想重送) 1.8 秒 + 重送 1.5~3 秒,
+# 時間打平,但 A 留住想過的內容 (prod 原案例 B 重送花了 12.9 秒)。所以開著。
+CONTINUE_ON_BUDGET = True
 
 
 def _salvage(msg: dict, thought: str) -> bool:

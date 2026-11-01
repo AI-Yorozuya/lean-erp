@@ -383,7 +383,8 @@ class _Capture:
 
 class ThinkTest(unittest.TestCase):
     def test_no_answer_after_thinking_retries_without_think(self):
-        # 想完沒回答:不續寫 (ns-erp 1,702 則裡續寫 110 次零成功),直接改不想重送 —— 只叫兩次,第二次不帶 think
+        # 續寫開關關著時:想完沒回答直接改不想重送 —— 只叫兩次,第二次不帶 think
+        from . import think as T
         from .think import answer_step
         calls = []
 
@@ -393,7 +394,12 @@ class ThinkTest(unittest.TestCase):
                 return {'message': {'reasoning': '想了很多', 'content': ''}, 'usage': {'completion_tokens': 1500}, 'finish_reason': 'length'}
             return {'message': {'content': '一共 12 張。'}, 'usage': {'completion_tokens': 20}, 'finish_reason': 'stop'}
         trace = {}
-        res = answer_step(chat, [{'role': 'user', 'content': 'q'}], [], True, trace)
+        old = T.CONTINUE_ON_BUDGET
+        T.CONTINUE_ON_BUDGET = False
+        try:
+            res = answer_step(chat, [{'role': 'user', 'content': 'q'}], [], True, trace)
+        finally:
+            T.CONTINUE_ON_BUDGET = old
         self.assertEqual(res['message']['content'], '一共 12 張。')
         self.assertEqual([bool(c.get('think')) for c in calls], [True, False])
         self.assertFalse(any(c.get('continue_final') for c in calls))
