@@ -131,6 +131,15 @@ class GroundingTest(unittest.TestCase):
         # 相乘:回答自己寫出來的兩個查到的數字相乘也算有根據
         self.assertEqual(ungrounded('牌價 600、28 才,門片本體 16,800 元', '{"price": 600, "cuft": 28}'), [])
         self.assertEqual(ungrounded('這個月 120 張。', '{"count": 120}'), [])
+        # 編號整串要對得到:A002 不是 0002 (ns-erp 2026-11-01 權限查不到卻編出工號);照抄查到的 / 使用者講的不算編;
+        # 名稱裡的英數 (F555玫金砂) 不算編號
+        self.assertEqual(ungrounded('盧東宏的員工編號是 A002。', '人員你的權限只查得到自己的,查不到盧東宏的'), ['A002'])
+        self.assertEqual(ungrounded('工號 0002。', '{"employee_id": "0002"}'), [])
+        self.assertEqual(ungrounded('單號 SO-20260910-0719 已審核。', '[{"serial": "SO-20260910-0719"}]'), [])
+        self.assertEqual(ungrounded('0012 是嚴心伶。', '{"employee": "嚴心伶"}', user_text='0012 是誰'), [])
+        self.assertEqual(ungrounded('F555玫金砂 12 片。', '{"painting": "555玫金砂", "doors": 12}'), [])
+        self.assertEqual(ungrounded('共 1,034 張。', '{"count": 1034}'), [])        # 千分位後面的 034 不是編號
+        self.assertEqual(ungrounded('共 1,034 張。', '{"count": 999}'), ['1034'])
         self.assertEqual(ungrounded('這個月 130 張。', '{"count": 120}'), ['130'])
         # 不可相加的值 (各種假別剩餘) 加出來的數字不算有根據;可相加的照舊放行
         self.assertEqual(ungrounded('住院 2,920、半薪 240,共 3,160 小時', '{"a": 2920, "b": 240}', no_sum={2920, 240}), ['3160'])

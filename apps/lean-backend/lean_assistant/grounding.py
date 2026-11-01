@@ -34,6 +34,11 @@ _DEMONSTRATIVE = ('這', '那', '此', '該', '本', '各', '每', '哪', '系�
 FIELD_NAMES = ('客戶名稱', '客戶', '業務', '廠商', '單號', '取消原因', '原因', '責任')
 # 值是這些就不是具體資料 (「原因:沒寫」「客戶:全部」)
 _FIELD_GENERIC = ('沒寫', '未填', '沒填', '全部', '不限', '無', '查無', '不明', '未指定', '其他')
+# 編號 (工號 0002 / A002 / M0002、單號 SO-20260910-0719):整串要在根據裡出現。數字比對會把 A002 讀成 2、0002 讀成 2,
+# 個位數不檢查 —— ns-erp 2026-11-01 工具回「權限查不到」,模型照樣答「員工編號是 A002」(真的是 0002) 沒被抓到。
+# 字母開頭或 0 開頭才算編號 (一般的數量照數字比對);後面接中文的是名稱的一部分 (F555玫金砂),不算
+# 前面是逗號 / 小數點的是數字的一部分 (「1,034」的 034 不是編號)
+_CODE = re.compile(r'(?<![A-Za-z0-9,.\-])(?:[A-Za-z]{1,4}-?\d{2,}(?:-\d+)*|0\d{2,})(?![\dA-Za-z一-鿿,.])')
 # 個位數後面接這些才算查到的數量;「3 個步驟」「2 種做法」是講話,不檢查 (「個」太通用,不收)
 _COUNT_UNIT = re.compile(r'\s*(?:張|筆|扇|支|片|組|件|套|才|米|公尺|公分|公厘|元|塊|%|％|成|倍|人|位|次|單|天|小時|台|座|樘|式|段)')
 # 講時間的、條列編號、第幾:語句結構,不是查來的數字;也不拿它們當出處 (今天 10-28 不能讓「10 扇」過關)
@@ -147,8 +152,15 @@ def ungrounded(answer: str, evidence: str, pages: set = frozenset(), results: st
     known = evidence_numbers(evidence)
     shown = evidence_numbers(answer)
     wan = {canonical(m.group(1)) for m in _WAN.finditer(answer or '')}
-    out = [n for n in sorted(numbers(answer)) if n not in known and not derived(n, known, shown, no_sum)
+    # 編號 (0012、A002、SO-…) 下面整串比,不再拆成數量比 (「0012 是嚴心伶」的 12 不是數量)
+    plain = _CODE.sub(' ', answer or '')
+    out = [n for n in sorted(numbers(plain)) if n not in known and not derived(n, known, shown, no_sum)
            and not (n in wan and wan_rounded(n, known))]
+    low_ev, low_user = (evidence or '').lower(), (user_text or '').lower()
+    for code in dict.fromkeys(_CODE.findall(answer or '')):
+        # 使用者自己講的編號 (「0012 是誰」) 照抄不算編
+        if code.lower() not in low_ev and code.lower() not in low_user and code not in out:
+            out.append(code)
     names = [m.group(1) or m.group(2) or m.group(3) or m.group(4) or '' for m in _PAGE.finditer(answer or '')]
     for m in _QUOTED_PAGES.finditer(answer or ''):
         # 引號接著「頁 / 頁面」、或前面是「到 / 進入 / 前往」的也是頁名,幾個用「或」連著的都算
