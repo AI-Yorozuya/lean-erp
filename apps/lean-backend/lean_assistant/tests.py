@@ -254,6 +254,20 @@ class LoopTest(unittest.TestCase):
         self.assertEqual((res['type'], res['answer']), ('answer', '一共 12 張。'))
         self.assertEqual(loop.asked[0], 'required')
 
+    def test_seeded_call_runs_before_first_step(self):
+        # 程式先組好的查詢當第一步直接執行:模型第一次被叫到時結果已經在對話裡,不用 required 那一步;寫入類不收
+        loop = FakeLoop([_reply('一共 12 張。')], {'q': {'count': 12}}, force_first=True,
+                        seed=[('q', {'metric': 'x'}), ('w', {'items': [1]})])
+        res = loop.run()
+        self.assertEqual((res['type'], res['answer']), ('answer', '一共 12 張。'))
+        self.assertEqual(loop.asked, [None])                       # 只叫了一次模型,而且不是 required
+        self.assertEqual(loop.trace['seeded'], [{'tool': 'q', 'args': {'metric': 'x'}}])
+        self.assertEqual([t['tool'] for t in loop.trace['tools']], ['q'])
+        tool_msgs = [m for m in loop.convo if m.get('role') == 'tool']
+        self.assertEqual(len(tool_msgs), 1)
+        self.assertIn('12', tool_msgs[0]['content'])
+        self.assertEqual(loop.convo[1]['tool_calls'][0]['function']['arguments'], '{"metric": "x"}')
+
     def test_reground_once_then_mark(self):
         loop = FakeLoop([_reply(calls=[_call('q', {})]), _reply('一共 99 張。'), _reply('一共 99 張。')],
                         {'q': {'count': 12}})

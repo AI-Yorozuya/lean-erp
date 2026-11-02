@@ -75,16 +75,20 @@ class ToolLoop:
     no_access_answer = '這個功能目前沒有開放給你的部門使用,有需要請聯絡管理員。'
 
     def __init__(self, convo, active, allowed, registry, trace, question='', evidence=(), memory_text='',
-                 force_first=False, think=False, think_every_step=False, guard=None):
+                 force_first=False, think=False, think_every_step=False, guard=None, seed=()):
         """convo:system + 對話;active:這一句給的工具;allowed:這個人能用的全部工具 (錯誤指去別支時補給它);
         registry:工具登記 {名稱: {'kind': 'read' / 'action' / 'write', ...}};evidence:防編造的根據
         (使用者的話、先前的回答、對話記憶);memory_text:對話記憶的文字 (查到的根據也算它);
-        force_first:第一步一定要叫工具;think:寫結論那幾步先想;think_every_step:選工具那幾步也想。"""
+        force_first:第一步一定要叫工具;think:寫結論那幾步先想;think_every_step:選工具那幾步也想;
+        seed:程式先組好、有把握的查詢 [(工具, 參數)]:當成模型第一步叫的工具直接執行 (prepare_args、misuse、guard、
+        decorate 走同一條路),模型從結果開始寫,省掉「叫模型把組好的查法抄成工具呼叫」那一步 (ns-erp 架構評估 2.3,2026-11-02);
+        只放查詢類,工具照樣開著讓模型補查、換條件。有 seed 時 force_first 不用。"""
         self.convo, self.active, self.allowed, self.registry, self.trace = convo, set(active), allowed, registry, trace
         self.question, self.memory_text = question, memory_text
         self.evidence = list(evidence)
         self.tool_texts = []     # 這一輪的工具結果 (頁名、品項檢查只認這些和記憶,不認使用者自己的話)
         self.force_first, self.think, self.think_every_step = force_first, think, think_every_step
+        self.seed = [(n, a) for n, a in seed if (registry.get(n) or {}).get('kind') != 'write']
         self.guard = guard or CallGuard()
         self.usage, self.charts, self.summaries = {}, [], []
         self.tools = self.openai_tools(self.active)
@@ -137,7 +141,15 @@ class ToolLoop:
         force_next = fail_nudges = 0
         force_answer = nudged = regrounded = False
         for round_no in range(self.max_rounds):
-            if (round_no == 0 and self.force_first) or force_next:
+            if round_no == 0 and self.seed:
+                # 程式先組好的查詢:不叫模型,直接當成它這一步叫的工具 (下面的流程一樣:補參數、擋錯用、執行、記根據)
+                calls = [{'id': f'seed{i}', 'type': 'function',
+                          'function': {'name': n, 'arguments': json.dumps(a, ensure_ascii=False)}}
+                         for i, (n, a) in enumerate(self.seed)]
+                res = {'usage': {}, 'finish_reason': 'tool_calls',
+                       'message': {'role': 'assistant', 'content': '', 'tool_calls': calls}}
+                trace['seeded'] = [{'tool': n, 'args': a} for n, a in self.seed]
+            elif (round_no == 0 and self.force_first) or force_next:
                 force_next = False
                 res = self.step(self.convo, self.tools, self.think and self.think_every_step, tool_choice='required')
             elif round_no == self.max_rounds - 1 or force_answer:
