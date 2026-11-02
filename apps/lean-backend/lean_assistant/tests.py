@@ -183,6 +183,10 @@ class TextTest(unittest.TestCase):
         # 知識的 id 漏出來:包成標籤的、出處直接寫編號的都拿掉,出處行空了整行拿掉
         self.assertEqual(clean_answer('按「新增服務」。\n<service:新增、查看、修改、刪除>'), '按「新增服務」。')
         self.assertEqual(clean_answer('三種狀態。\n參考來源：rule_work_log_item_status'), '三種狀態。')
+        # 模型照抄對話紀錄的「(這則附了圖表:…)」:圖表標題自己帶括號,整段拿掉,不留下半段
+        self.assertEqual(clean_answer('剩 11 天 (88 小時)。 (這則附了圖表:假別餘額・只含你自己 (嚴心伶) 的・假別:特休)'),
+                         '剩 11 天 (88 小時)。')
+        self.assertEqual(clean_answer('共 48 片。\n(這則附了圖表:門片・框色 (烤漆):黑砂、門片・依框型)'), '共 48 片。')
         self.assertNotIn('query_', clean_answer('可以用 query_sales_orders 查他最近的單。'))
         self.assertEqual(clean_answer('要找人事。\n出處：〈人員〉(employee#sales)、派工 (term:派工)、id: '), '要找人事。\n出處：〈人員〉、派工')
         self.assertEqual(clean_answer('可以去 <助理對話> 看。<短收>'), '可以去〈助理對話〉 看。')   # 指路的半形括號換成〈〉;結尾殘標籤照拿掉
