@@ -268,6 +268,19 @@ class LoopTest(unittest.TestCase):
         self.assertIn('12', tool_msgs[0]['content'])
         self.assertEqual(loop.convo[1]['tool_calls'][0]['function']['arguments'], '{"metric": "x"}')
 
+    def test_seeded_call_failing_forces_a_real_query(self):
+        # 先組好的查詢被擋下 (misuse / 報錯):下一步 required,模型一定要自己再查,不能拿錯誤訊息憑空答
+        class Blocking(FakeLoop):
+            def misuse(self, name, args):
+                return '這題不是查這份' if args.get('metric') == 'wrong' else ''
+        loop = Blocking([_reply(calls=[_call('q', {'metric': 'right'})]), _reply('一共 12 張。')], {'q': {'count': 12}},
+                        seed=[('q', {'metric': 'wrong'})])
+        res = loop.run()
+        self.assertEqual(res['answer'], '一共 12 張。')
+        self.assertEqual(loop.asked, ['required', None])
+        self.assertTrue(loop.trace['seed_failed'])
+        self.assertEqual([bool(t['error']) for t in loop.trace['tools']], [True, False])
+
     def test_reground_once_then_mark(self):
         loop = FakeLoop([_reply(calls=[_call('q', {})]), _reply('一共 99 張。'), _reply('一共 99 張。')],
                         {'q': {'count': 12}})

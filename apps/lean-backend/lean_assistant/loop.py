@@ -303,6 +303,11 @@ class ToolLoop:
                 if args is not None and 'error' not in result:
                     self.remember(name, args, result, text)
 
+            if round_no == 0 and self.seed and calls and all(t.get('error') for t in trace['tools'][-len(calls):]):
+                # 先組好的查詢全被擋下 / 報錯:下一步一定要模型自己再查 (原本 force_first 保證第一步有真的查詢;
+                # 不強迫它會拿錯誤訊息憑空回答)
+                force_next = True
+                trace['seed_failed'] = True
             if step_reasons and all(r == 'seen' for r in step_reasons):
                 # 這一步每個呼叫都是同一個錯重犯:下一步不給再叫工具,用查到的回答
                 force_answer = True
