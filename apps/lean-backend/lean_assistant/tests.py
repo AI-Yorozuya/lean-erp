@@ -384,6 +384,15 @@ class ChartsTest(unittest.TestCase):
 
 
 class GradeTest(unittest.TestCase):
+    def test_grade_numbers_need_boundaries(self):
+        # 期望的數字要整個對到:0 不能被 10月 / 2026 命中,3 不能被 2026-03 命中;1,234 要整個
+        self.assertTrue(grade('10月出了 5 張', {'must_include': [['0']]}))
+        self.assertFalse(grade('10月出了 0 張', {'must_include': [['0']]}))
+        self.assertTrue(grade('2026-03 出貨', {'must_include': [['3']]}))
+        self.assertFalse(grade('共 3 張', {'must_include': [['3']]}))
+        self.assertFalse(grade('金額 1,234 元', {'must_include': [['1,234']]}))
+        self.assertTrue(grade('金額 11,234 元', {'must_include': [['1,234']]}))
+
     def test_grade(self):
         self.assertEqual(grade('共 1,234 張', {'must_include': ['1234'], 'must_not_say': ['沒有']}), [])
         self.assertEqual(grade('沒有資料', {'must_include': [['12', '十二']]}), ['少了「12 / 十二」'])

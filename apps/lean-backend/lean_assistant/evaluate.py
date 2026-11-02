@@ -33,9 +33,17 @@ def norm(text: str) -> str:
 def grade(answer: str, check: dict) -> list:
     """回不過的原因;空陣列 = 過。"""
     text, problems = norm(answer), []
+
+    def found(o):
+        o = norm(o)
+        if re.fullmatch(r'[\d,]+(?:\.\d+)?', o):
+            # 純數字要整個數字對到:期望「0」不能被「10月」「2026」命中、「3」不能被「2026-03」命中 (ns-erp 第二次評估 2026-11-02)
+            return re.search(r'(?<![\d.,])' + re.escape(o) + r'(?![\d.,])', text) is not None
+        return o in text
+
     for need in check.get('must_include') or []:
         options = need if isinstance(need, list) else [need]
-        if not any(norm(o) in text for o in options):
+        if not any(found(o) for o in options):
             problems.append(f'少了「{" / ".join(options)}」')
     for pattern in check.get('must_not_say') or []:
         if re.search(pattern, answer or '') or re.search(pattern, text):
