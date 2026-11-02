@@ -27,7 +27,11 @@ _local = threading.local()
 
 
 def norm(text: str) -> str:
-    return re.sub(r'(?<=\d),(?=\d{3})', '', text or '').replace(' ', '').replace('　', '')
+    """比對前拿掉千分位逗號和空白;兩個數字之間的空白換成分隔符而不是拿掉 (「2026-10 126 張」去掉空白會黏成 10126,
+    整個數字比對就找不到 126;ns-erp 回答主幹 2026-11-03)。"""
+    text = re.sub(r'(?<=\d),(?=\d{3})', '', text or '')
+    text = re.sub(r'(?<=\d)[ 　]+(?=\d)', '|', text)
+    return text.replace(' ', '').replace('　', '')
 
 
 def grade(answer: str, check: dict) -> list:
