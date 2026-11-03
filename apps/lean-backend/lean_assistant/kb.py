@@ -56,12 +56,15 @@ def contrast_sides(record) -> list:
 class KnowledgeBase:
     """每個角色一份索引;知識.jsonl 改了才重建。"""
 
-    def __init__(self, root, glossary=None, open_rules=False):
+    def __init__(self, root, glossary=None, open_rules=False, howto=None):
         """root:intents/ 資料夾 (或回傳它的函式);glossary:回傳系統架構 terms 的函式 (Spec.terms),詞彙對照用;
-        open_rules:規定、參數大家都看得到 (角色只管排序),不在這個角色範圍、但全部條目裡排第一的也給 —— 專案自己決定要不要開。"""
+        open_rules:規定、參數大家都看得到 (角色只管排序),不在這個角色範圍、但全部條目裡排第一的也給 —— 專案自己決定要不要開;
+        howto:(問句) → 是不是在問怎麼做 (操作條目加權);專案有自己的問法詞表就傳進來,同一件事不在這裡另判一份
+        (ns-erp 第三次評估);沒給用這裡的預設。"""
         self._root = root if callable(root) else (lambda: Path(root))
         self._glossary = glossary or (lambda: [])
         self.open_rules = open_rules
+        self._howto = howto or (lambda text: bool(_HOWTO.search(text or '')))
         self._lock = threading.Lock()
         self._stamp = None
         self.records, self.meta, self.by_role, self.version = [], {}, {}, ''
@@ -161,7 +164,7 @@ class KnowledgeBase:
         q.update(t for name in self.renamed_terms(query + ' ' + (asked or '')) for t in terms(name) if t not in q)
         if not q or not records:
             return []
-        howto = bool(_HOWTO.search(asked or query))
+        howto = bool(self._howto(asked or query))
         # BM25:依長度正規化 —— TF-IDF 讓長的光靠字多就贏過剛好在講這件事的短條目
         n = len(records)
         avg_len = sum(r['length'] for r in records) / n

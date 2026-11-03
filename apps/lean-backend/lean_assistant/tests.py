@@ -288,6 +288,28 @@ class LoopTest(unittest.TestCase):
         self.assertTrue(res['answer'].endswith(UNVERIFIED_NOTE))
         self.assertEqual(loop.trace['regrounded'], ['99'])
 
+    def test_turn_time_limit_answers_with_what_it_has(self):
+        # 整題超過時間:下一步不叫工具、不想,直接用查到的回答 (一人一題的鎖不會比題目先過期)
+        loop = FakeLoop([_reply('先回到這裡。')], {'q': {'count': 12}}, think=True)
+        loop.turn_seconds = -1
+        res = loop.run()
+        self.assertEqual(res['answer'], '先回到這裡。')
+        self.assertEqual(loop.asked, ['none'])
+        self.assertIn('timed_out', loop.trace)
+
+    def test_empty_supplement_keeps_composed_answer(self):
+        # 程式已經組好回答 (回答主幹),模型的補充句是空白:照 finish('') 回,不退成「沒能整理出可靠的回答」
+        class Composed(FakeLoop):
+            def answer_ready(self):
+                return True
+
+            def finish(self, text):
+                return '主幹:一共 12 張。' + (f'\n{text}' if text else '')
+        loop = Composed([_reply(calls=[_call('q', {})]), _reply('')], {'q': {'count': 12}})
+        res = loop.run()
+        self.assertEqual(res['answer'], '主幹:一共 12 張。')
+        self.assertNotIn('fallback', [k for k, v in loop.trace.items() if v == 'no_answer'])
+
     def test_ask_user(self):
         loop = FakeLoop([_reply(calls=[_call('q', {})])], {'q': {'ask': '是哪一個?', 'choices': ['甲', '乙']}})
         self.assertEqual(loop.run()['choices'], ['甲', '乙'])
@@ -361,9 +383,12 @@ class ChartsTest(unittest.TestCase):
 
     def test_kpi_and_findings(self):
         card = charts.kpi_card('業績分析', 'p', [{'name': '業績', 'value': 80, 'unit': '元', 'prev': 100, 'partial': True},
-                                                {'name': '損失金額', 'value': 0, 'unit': '元', 'prev': 500}])
+                                                {'name': '損失金額', 'value': 0, 'unit': '元', 'prev': 500,
+                                                 'zero_note': '本期是 0,可能還沒結算或認列,先不跟上一期比'},
+                                                {'name': '曠職', 'value': 0, 'unit': '次', 'prev': 3}])
         self.assertEqual((card['items'][0]['delta'], card['items'][0]['delta_pct']), (-20, -20.0))
-        self.assertIsNone(card['items'][1]['delta'])   # 本期 0、上一期不是:多半還沒結算,不比
+        self.assertIsNone(card['items'][1]['delta'])   # 本期 0、上一期不是,而且要認列才有數字:不比
+        self.assertEqual(card['items'][2]['delta'], -3)   # 曠職 0 次是真的 0:照常比
         said = charts.findings(card)
         self.assertIn('少 20 元 (20.0%);本期還沒走完', said[0])
         self.assertIn('先不跟上一期比', said[1])
@@ -436,31 +461,10 @@ class _Capture:
 
 
 class ThinkTest(unittest.TestCase):
-    def test_no_answer_after_thinking_retries_without_think(self):
-        # 續寫開關關著時:想完沒回答直接改不想重送 —— 只叫兩次,第二次不帶 think
-        from . import think as T
+    def test_answer_after_thinking_is_one_call(self):
+        # 想完有回答:一次就好 (想完沒回答一律接收尾句續寫,見下一個測試)
         from .think import answer_step
         calls = []
-
-        def chat(convo, tools, **kw):
-            calls.append(kw)
-            if kw.get('think'):
-                return {'message': {'reasoning': '想了很多', 'content': ''}, 'usage': {'completion_tokens': 1500}, 'finish_reason': 'length'}
-            return {'message': {'content': '一共 12 張。'}, 'usage': {'completion_tokens': 20}, 'finish_reason': 'stop'}
-        trace = {}
-        old = T.CONTINUE_ON_BUDGET
-        T.CONTINUE_ON_BUDGET = False
-        try:
-            res = answer_step(chat, [{'role': 'user', 'content': 'q'}], [], True, trace)
-        finally:
-            T.CONTINUE_ON_BUDGET = old
-        self.assertEqual(res['message']['content'], '一共 12 張。')
-        self.assertEqual([bool(c.get('think')) for c in calls], [True, False])
-        self.assertFalse(any(c.get('continue_final') for c in calls))
-        self.assertEqual((trace['think'][0]['forced'], trace['think'][0]['think_tokens'], trace['think'][0]['fallback']),
-                         ('skipped', 1500, 'empty'))
-        # 想完有回答:一次就好
-        calls.clear()
 
         def good(convo, tools, **kw):
             calls.append(kw)
@@ -482,13 +486,8 @@ class ThinkTest(unittest.TestCase):
                 return {'message': {'reasoning': '\n\n全公司目前共有 117 位同事。', 'content': ''},
                         'usage': {'completion_tokens': 150}, 'finish_reason': 'stop'}
             return {'message': {'reasoning': '想了很多', 'content': ''}, 'usage': {'completion_tokens': 1500}, 'finish_reason': 'length'}
-        old = T.CONTINUE_ON_BUDGET
-        T.CONTINUE_ON_BUDGET = True
-        try:
-            trace = {}
-            res = T.answer_step(chat, [{'role': 'user', 'content': 'q'}], [], True, trace)
-        finally:
-            T.CONTINUE_ON_BUDGET = old
+        trace = {}
+        res = T.answer_step(chat, [{'role': 'user', 'content': 'q'}], [], True, trace)
         self.assertEqual(res['message']['content'], '全公司目前共有 117 位同事。')
         self.assertEqual(res['message']['reasoning'], '想了很多')
         self.assertEqual([(bool(c.get('think')), bool(c.get('continue_final'))) for c in calls], [(True, False), (True, True)])
@@ -505,18 +504,25 @@ class ThinkTest(unittest.TestCase):
             if kw.get('think'):
                 return {'message': {'reasoning': '想', 'content': ''}, 'usage': {}, 'finish_reason': 'length'}
             return {'message': {'content': '退路答案'}, 'usage': {}, 'finish_reason': 'stop'}
-        T.CONTINUE_ON_BUDGET = True
-        try:
-            trace = {}
-            res = T.answer_step(empty, [], [], True, trace)
-        finally:
-            T.CONTINUE_ON_BUDGET = old
+        trace = {}
+        res = T.answer_step(empty, [], [], True, trace)
         self.assertEqual(res['message']['content'], '退路答案')
         self.assertEqual(trace['think'][0]['fallback'], 'empty')
         self.assertEqual(len(calls), 3)
 
 
 class LLMBackendTest(unittest.TestCase):
+    def test_other_4xx_is_readable_error(self):
+        # 404 / 422 也轉成員工看得懂的 LLMError,不是 httpx 的例外
+        class NotFound(_Capture):
+            def post(self, url, json=None, headers=None, **kw):
+                class Res:
+                    status_code, text = 404, 'model not found'
+                return Res()
+        with self.assertRaises(llm.LLMError) as e:
+            llm.chat(llm.Config(base_url='http://x/v1'), NotFound(), [{'role': 'user', 'content': 'hi'}])
+        self.assertIn('404', str(e.exception))
+
     def test_qwen_only_params(self):
         # vllm-qwen 才送思考開關、續寫;openai 後端一律不送 (會被默默忽略),續寫直接當失敗讓 think.py 走退路
         msgs = [{'role': 'user', 'content': 'hi'}]

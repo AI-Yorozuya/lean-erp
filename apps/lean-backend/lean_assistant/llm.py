@@ -106,9 +106,14 @@ def chat(cfg: Config, client, messages: list[dict], tools: list[dict] | None = N
         raise LLMError('這段對話太長了,請按「新對話」重新開始再問。', f'400 {res.text[:300]}')
     if res.status_code >= 500 or res.status_code == 429:
         raise LLMError('AI 忙線中,請稍後再試。', f'{res.status_code} {res.text[:200]}')
-    res.raise_for_status()
-    data = res.json()
-    choice = data['choices'][0]
+    if res.status_code >= 400:
+        # 其他 4xx (404 模型名稱不對、422 參數不對):也轉成看得懂的錯 (ns-erp 第三次評估:原本 raise_for_status 丟出 httpx 的錯)
+        raise LLMError(f'AI 伺服器回了錯誤,請聯絡{cfg.contact}。', f'{res.status_code} {res.text[:300]}')
+    try:
+        data = res.json()
+        choice = data['choices'][0]
+    except (ValueError, KeyError, IndexError, TypeError) as e:
+        raise LLMError(f'AI 伺服器回的格式不對,請聯絡{cfg.contact}。', f'{e!r} {res.text[:200]}')
     return {'message': choice['message'], 'usage': data.get('usage') or {},
             'finish_reason': choice.get('finish_reason') or ''}
 

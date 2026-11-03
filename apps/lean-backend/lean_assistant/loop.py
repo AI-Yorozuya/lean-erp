@@ -21,6 +21,7 @@ ToolLoop 管流程 (什麼時候一定要叫工具、什麼時候逼它回答、
 """
 import json
 import logging
+import time
 
 from .errors import ArgError, ToolError
 from .guard import CallGuard
@@ -72,6 +73,11 @@ class ToolLoop:
     max_result_chars = MAX_TOOL_RESULT_CHARS
     first_keys = None      # 工具結果給模型看時排前面的鍵 (text.model_view);None = 預設
     shrinkable = None
+    # 整題的時間上限 (秒;None = 不限):超過就不再查、不再想,下一步直接用查到的回答;
+    # think_seconds = 剩不到這麼多秒就這一步不想 (想的那一步要留的時間)。
+    # 專案的「一人一題」鎖要比 turn_seconds + 想的一步最壞 + 收尾一步長 (ns-erp 第三次評估:思考步最壞 180 秒 = 鎖的期限)
+    turn_seconds = None
+    think_seconds = 0
     no_access_answer = '這個功能目前沒有開放給你的部門使用,有需要請聯絡管理員。'
 
     def __init__(self, convo, active, allowed, registry, trace, question='', evidence=(), memory_text='',
@@ -131,16 +137,30 @@ class ToolLoop:
         """回答帶給前端的其他欄位 (圖表、分類)。"""
         return {'charts': self.charts} if self.charts else {}
 
+    def answer_ready(self) -> bool:
+        """模型沒寫補充句時,程式這邊已經組好回答了嗎 (回答主幹):是就照 finish('') 回,不退回「沒能整理出回答」。"""
+        return False
+
     # ---- 流程 ----
     def _nudge(self, text):
         self.convo.append({'role': 'user', 'content': f'(系統提醒,不是使用者說的) {text}'})
+
+    def _time_left(self, started) -> float:
+        return float('inf') if not self.turn_seconds else self.turn_seconds - (time.monotonic() - started)
 
     def run(self) -> dict:
         trace, usage = self.trace, self.usage
         trace.setdefault('tools', [])
         force_next = fail_nudges = 0
         force_answer = nudged = regrounded = False
+        started = time.monotonic()
         for round_no in range(self.max_rounds):
+            left = self._time_left(started)
+            if left <= 0 and not force_answer:
+                # 整題超過時間:這一步直接用查到的回答,不再叫工具、不想
+                force_answer = True
+                trace['timed_out'] = round(time.monotonic() - started, 1)
+            think_ok = left > self.think_seconds
             if round_no == 0 and self.seed:
                 # 程式先組好的查詢:不叫模型,直接當成它這一步叫的工具 (下面的流程一樣:補參數、擋錯用、執行、記根據)
                 calls = [{'id': f'seed{i}', 'type': 'function',
@@ -151,12 +171,12 @@ class ToolLoop:
                 trace['seeded'] = [{'tool': n, 'args': a} for n, a in self.seed]
             elif (round_no == 0 and self.force_first) or force_next:
                 force_next = False
-                res = self.step(self.convo, self.tools, self.think and self.think_every_step, tool_choice='required')
+                res = self.step(self.convo, self.tools, self.think and self.think_every_step and think_ok, tool_choice='required')
             elif round_no == self.max_rounds - 1 or force_answer:
                 # 最後一步不能再叫工具,要它用已經查到的回答 —— 不然只能把查到的原始結果整串丟給使用者
-                res = self.step(self.convo, self.tools, self.think and round_no > 0, tool_choice='none')
+                res = self.step(self.convo, self.tools, self.think and round_no > 0 and think_ok, tool_choice='none')
             else:
-                res = self.step(self.convo, self.tools, self.think and round_no > 0)
+                res = self.step(self.convo, self.tools, self.think and round_no > 0 and think_ok)
             merge_usage(usage, res['usage'])
             msg = res['message']
             calls = msg.get('tool_calls') or []
@@ -174,7 +194,8 @@ class ToolLoop:
                     text = ''  # 「我來查…:」這種宣告句不是回答,當空白處理
                 results_text = '\n'.join(self.tool_texts + [self.memory_text])
                 unsupported = self.check(text, '\n'.join(self.evidence), results_text) if text else []
-                if unsupported and not regrounded:
+                late = 'timed_out' in trace   # 整題超過時間:不再退回重答、不再提醒重查,照現在有的回
+                if unsupported and not regrounded and not late:
                     # 退回去一次:講清楚哪些沒根據,要它先查或拿掉 (只退一次,免得來回卡住)。
                     # 不把剛才那版放回對話:模型看得到自己那版就會道歉、說「我剛才講錯」,使用者根本沒看過
                     regrounded = True
@@ -195,15 +216,16 @@ class ToolLoop:
                     logger.info('[lean_assistant] 重答還是沒根據 %s,照送並標記', unsupported)
                     trace['unverified'] = unsupported
                     text = f'{text}\n\n{UNVERIFIED_NOTE}'
-                if text:
+                if text or self.answer_ready():
+                    # 補充句空白 (模型沒有要補的) 但回答主幹已經組好:照主幹回,不丟掉 (ns-erp 第三次評估)
                     return {'type': 'answer', 'answer': self.finish(text), 'usage': usage, **self.answer_extra()}
-                if all_failed(trace) and fail_nudges < 2 and round_no < self.max_rounds - 2:
+                if all_failed(trace) and fail_nudges < 2 and round_no < self.max_rounds - 2 and not late:
                     # 查詢報錯就放棄:要它照錯誤說明改參數再查 —— 最多提醒兩次
                     fail_nudges += 1
                     force_next = True
                     self._nudge('剛才的查詢報錯了,照錯誤訊息的說明改參數再查一次。')
                     continue
-                if (self.summaries or any(not t.get('error') for t in trace['tools'])) and not nudged:
+                if (self.summaries or any(not t.get('error') for t in trace['tools'])) and not nudged and not late:
                     # 已經查到東西 (含手冊段落) 卻回空白:要它用查到的回答一次
                     nudged = True
                     self._nudge('上面已經查到資料了,現在直接用查到的資料回答使用者的問題;查不到的部分照實說。')

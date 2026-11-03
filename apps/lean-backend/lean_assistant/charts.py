@@ -40,7 +40,7 @@ _COMPARE = re.compile(r'(跟|和|與|比)(上個?月|上一期|上期|去年|前
 _RANK = re.compile(r'排名|排行|前\s*\d+|前[一二三四五六七八九十兩]+\s*(名|大|個)|前幾|哪(個|位|一個|家|些)[^。？?\n]{0,10}(最|比較)|誰[^。？?\n]{0,10}最'
                    r'|最(多|少|高|低|強|好|差)|比較|各(業務|客戶|部門|組織|縣市|分公司|品項)')
 _LIST = re.compile(r'名單|有誰|哪些人|是誰|誰(?![^。？?\n]{0,10}最)|哪幾張|哪幾家|哪些單|哪幾筆|有哪些|列出|列一下|明細|清單')
-_OVERALL = re.compile(r'狀況|情況|如何|怎麼樣|怎樣|表現|分析|概況|總覽|報告|多少|幾\s*[張個人位次天筆件支]|總共|合計|總額|圖|數字|看一下')
+_OVERALL = re.compile(r'狀況|情況|如何|怎麼樣|怎樣|表現|分析|概況|總覽|報告|多少|幾\s*[張個人位次天筆件支片樘米才組]|總共|合計|總額|圖|數字|看一下')
 
 
 def intent_from_text(question: str) -> str:
@@ -131,7 +131,8 @@ def form_chart(form, title, subtitle, dim_label, name, unit, pairs, *, total_cou
 
 
 def kpi_card(title, subtitle, items):
-    """指標卡:[{'name', 'value', 'unit', 'prev' (上一期,沒有就 None), 'partial' (本期還沒走完)}] → 算好差多少。"""
+    """指標卡:[{'name', 'value', 'unit', 'prev' (上一期,沒有就 None), 'partial' (本期還沒走完),
+    'zero_note' (本期 0 時要講的那句:要結算 / 認列才有數字的量值才給)}] → 算好差多少。"""
     out = []
     for it in items:
         v, p = it.get('value'), it.get('prev')
@@ -139,9 +140,10 @@ def kpi_card(title, subtitle, items):
             continue
         row = {'name': it['name'], 'value': _clean(v), 'unit': it.get('unit', ''), 'prev': None, 'delta': None,
                'delta_pct': None, 'partial': bool(it.get('partial'))}
-        if isinstance(p, (int, float)) and v == 0 and p:
-            # 本期是 0、上一期不是:多半是還沒結算 / 認列 (未認列的損失金額是 0),講成少了 100% 會誤導
-            row.update(prev=_clean(p), note='本期是 0,可能還沒結算或認列,先不跟上一期比')
+        if isinstance(p, (int, float)) and v == 0 and p and it.get('zero_note'):
+            # 本期是 0、上一期不是,而且這個量值要結算 / 認列才有數字 (未認列的損失金額是 0):講成少了 100% 會誤導。
+            # 曠職 0 次、出貨 0 張就是真的 0,照常比 (ns-erp 第三次評估:原本一律這樣講)
+            row.update(prev=_clean(p), note=it['zero_note'])
         elif isinstance(p, (int, float)):
             # 比率 (%) 的差是百分點,不再算「差幾 %」(準時率 51.1% → 32.6% 是少 18.5 個百分點,不是少 18.5%;角色評測 O11)
             row.update(prev=_clean(p), delta=_clean(round(v - p, 1) if row['unit'] == '%' else v - p),
