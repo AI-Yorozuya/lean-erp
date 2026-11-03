@@ -11,7 +11,7 @@ from .evaluate import grade, judge_pack, merge_grades
 from .grounding import ungrounded, unqueried_items
 from .guard import CallGuard, call_shape
 from .kb import KnowledgeBase
-from .loop import UNVERIFIED_NOTE, ToolLoop
+from .loop import ALL_FAILED_ANSWER, UNVERIFIED_NOTE, ToolLoop
 from .text import clean_answer, model_view, only_announces, same_numbers, stray_english
 
 
@@ -313,6 +313,17 @@ class LoopTest(unittest.TestCase):
     def test_ask_user(self):
         loop = FakeLoop([_reply(calls=[_call('q', {})])], {'q': {'ask': '是哪一個?', 'choices': ['甲', '乙']}})
         self.assertEqual(loop.run()['choices'], ['甲', '乙'])
+
+    def test_all_failed_by_permission_answers_the_reason(self):
+        # 查詢全被權限擋下、模型沒回答:回那句權限的話 (errors.Denied 的 user_message),不回通用的「查不到,請換個問法」;
+        # 給模型看的是 error (帶「照這樣講」的指示),給使用者的那句不進對話 (ns-erp 全面測試 2026-11-03)
+        denied = {'error': '你的權限只查得到自己的,查不到甲的;照這樣講,別人的請找人事。', 'denied': '你的權限只查得到自己的,查不到甲的;要看請找人事。'}
+        loop = FakeLoop([_reply(calls=[_call('q', {})]), _reply(''), _reply(''), _reply(''), _reply('')], {'q': denied})
+        res = loop.run()
+        self.assertEqual(res['answer'], '你的權限只查得到自己的,查不到甲的;要看請找人事。')
+        self.assertNotIn('要看請找人事', ''.join(m.get('content') or '' for m in loop.convo if m.get('role') == 'tool'))
+        loop = FakeLoop([_reply(calls=[_call('q', {})]), _reply(''), _reply(''), _reply(''), _reply('')], {'q': {'error': '參數不對'}})
+        self.assertEqual(loop.run()['answer'], ALL_FAILED_ANSWER)   # 其他錯照舊回通用句
 
     def test_write_previews_and_bad_args_go_back_to_model(self):
         loop = FakeLoop([_reply(calls=[_call('w', {})]), _reply(calls=[_call('w', {'items': [1]})])], {})

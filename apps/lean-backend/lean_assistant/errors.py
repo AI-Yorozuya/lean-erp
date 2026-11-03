@@ -18,6 +18,16 @@ class AskUser(ToolError):
     給使用者。訊息直接給使用者看。"""
 
 
+class Denied(ToolError):
+    """查不到是因為這個人看不到 (權限 / 範圍):這句話就是答案。message 照舊回給模型 (可以帶「照這樣講」這類指示);
+    user_message 是直接對使用者講的版本 —— 這一題的查詢全被擋、模型又沒回答時,迴圈直接回它,不回通用的「查不到,請換個問法」
+    (ns-erp 全面測試 2026-11-03:權限錯誤被換成通用句,使用者看不到為什麼)。"""
+
+    def __init__(self, message, user_message=None, choices=None):
+        super().__init__(message, choices)
+        self.user_message = user_message or message
+
+
 class ArgError(ToolError):
     """參數格式錯 (模型的事,不是使用者的):寫入工具遇到也退回給模型改,不給使用者看
     (「items 參數要是陣列」這種原文不該出現在對話裡)。"""

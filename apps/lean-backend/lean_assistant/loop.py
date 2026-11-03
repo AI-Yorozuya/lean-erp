@@ -56,6 +56,11 @@ def all_failed(trace) -> bool:
     return bool(tools) and all(t.get('error') for t in tools)
 
 
+def failed_answer(trace) -> str:
+    """查詢全部失敗時回什麼:被擋是因為權限 / 範圍 (errors.Denied) 的,那句話就是答案;其他才回通用的查不到。"""
+    return next((t['denied'] for t in reversed(trace.get('tools') or []) if t.get('denied')), ALL_FAILED_ANSWER)
+
+
 def summaries_answer(summaries, charts, usage):
     """模型講不出來時的退路:照實說沒整理出回答,附查到的答案句 (只取前 3 句、標明是原始結果,不包裝成回答 ——
     包裝成回答會把不相干的數字當成答案倒出來)。"""
@@ -210,7 +215,7 @@ class ToolLoop:
                     # 查詢全部失敗卻給了數字:那些數字一定不是查到的,不送
                     trace['unverified'] = unsupported
                     trace['fallback'] = 'all_failed'
-                    return {'type': 'answer', 'usage': usage, 'answer': ALL_FAILED_ANSWER}
+                    return {'type': 'answer', 'usage': usage, 'answer': failed_answer(trace)}
                 if unsupported:
                     # 重答還是沒根據:照原樣送出、附一句請以系統為準,標成待處理給人看 (不拿掉句子、不改寫)
                     logger.info('[lean_assistant] 重答還是沒根據 %s,照送並標記', unsupported)
@@ -234,7 +239,7 @@ class ToolLoop:
                 if self.summaries and not all_failed(trace):
                     return summaries_answer(self.summaries, self.charts, usage)
                 if all_failed(trace):
-                    return {'type': 'answer', 'usage': usage, 'answer': ALL_FAILED_ANSWER}
+                    return {'type': 'answer', 'usage': usage, 'answer': failed_answer(trace)}
                 if res['finish_reason'] == 'length':
                     return {'type': 'answer', 'answer': 'AI 回應太長被截斷了,請把問題問得更具體一點。', 'usage': usage}
                 return {'type': 'answer', 'answer': 'AI 暫時沒有回應,請換個說法或再試一次。', 'usage': usage}
@@ -302,6 +307,7 @@ class ToolLoop:
                             self.active |= extra
                             self.tools = self.openai_tools(self.active)
                             trace.setdefault('added_tools', []).extend(sorted(extra))
+                denied = result.pop('denied', '') if isinstance(result, dict) else ''   # 給使用者的那句不給模型看 (它看 error)
                 result = self.decorate(name, args, result)
                 if isinstance(result, dict):
                     # 一個結果可以附一張 (chart) 或好幾張 (charts:分析圖的前幾名 + 佔比)
@@ -318,6 +324,7 @@ class ToolLoop:
                     'tool': name, 'args': args,
                     'error': (result or {}).get('error', '') if isinstance(result, dict) else '',
                     'empty': bool(isinstance(result, dict) and result.get('empty')),
+                    'denied': denied,
                     'covers': result.get('covers', '') if isinstance(result, dict) else '',
                     'summary': result.get('summary') if isinstance(result, dict) and isinstance(result.get('summary'), list)
                     else None,
