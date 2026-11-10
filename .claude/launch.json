@@ -14,17 +14,6 @@
       "port": 8901
     },
     {
-      "name": "yorozuya-slides",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "--prefix",
-        "/Users/peiran.hsu/Workspace/_project/ai-yorozuya/docs/5-課程/影片製作/08_錄製投影片",
-        "run",
-        "dev"
-      ],
-      "port": 5173
-    },
-    {
       "name": "walk-intents",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
@@ -52,54 +41,6 @@
       "name": "lean-admin",
       "url": "http://localhost:5174",
       "port": 5174
-    },
-    {
-      "name": "scratch-pv",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8904",
-        "--directory",
-        "/private/tmp/claude-501/-Users-peiran-hsu-Workspace--project-lean-stack/91962028-9f6e-4207-a28b-582d1d8182b5/scratchpad/pv"
-      ],
-      "port": 8904
-    },
-    {
-      "name": "final-walk-intents",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8905",
-        "--directory",
-        "/Users/peiran.hsu/Workspace/_project/lean-stack/.claude/worktrees/course-final-walk-5bc167/intents"
-      ],
-      "port": 8905
-    },
-    {
-      "name": "scratch-final",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8906",
-        "--directory",
-        "/private/tmp/claude-501/-Users-peiran-hsu-Workspace--project-lean-stack/75c81565-b197-4f14-b4cb-3c5a7e80b382/scratchpad"
-      ],
-      "port": 8906
-    },
-    {
-      "name": "scratch-modular",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8907",
-        "--directory",
-        "/private/tmp/claude-501/-Users-peiran-hsu-Workspace--project-lean-stack/7dd8cae8-20a5-4cdc-8bcd-ce3c080992b0/scratchpad"
-      ],
-      "port": 8907
     }
   ]
 }
