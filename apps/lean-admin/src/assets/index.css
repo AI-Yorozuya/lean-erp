@@ -19,7 +19,7 @@
 :root {
   /* 圓角基準 6px：後台要專業感。sm/md/lg/xl 由這個值推導（見 @theme）。 */
   --radius: 0.375rem;
-  /* 手機：底部要留多少只有這一個變數（浮動按鈕、PWA 時的內容區都從它算；.agents/skills/intent-driven-design/畫面心法.md Layout 第 5 條）。
+  /* 手機：底部要留多少只有這一個變數（浮動按鈕、PWA 時的內容區都從它算；.agents/skills/engineering-craft/畫面心法.md Layout 第 5 條）。
      瀏覽器裡＝下方導覽列 48＋安全區；加到主畫面時導覽列變浮動膠囊，留更多。 */
   --bottom-reserve: calc(48px + env(safe-area-inset-bottom));
   /* 上方安全區只在加到主畫面時才加：瀏覽器裡網址列收合會讓頂部抖動 */
@@ -356,6 +356,21 @@ code, kbd, pre, .font-mono {
 }
 @utility p-card {
   padding: var(--spacing-card);
+}
+/* 點擊範圍撐到 44×44，看起來的大小不變（.agents/skills/engineering-craft/畫面心法.md 尺寸與互動第 2 條）。
+   加在看起來比 44 小的圖示鈕上。兩顆並排時，中心要隔 44 以上（32 的鈕配 gap-3），
+   不然兩塊點擊範圍會疊在一起，按到隔壁那一顆。 */
+@utility hit-44 {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* 加到主畫面（PWA）：下方導覽列變浮動膠囊（56 高、離底 12），底部預留＝膠囊＋離底＋上方留白 12＋安全區；上方墊安全區 */

@@ -124,15 +124,15 @@ const isSelf = (row) => row.username === session.user.value?.username
           <span :class="value ? 'font-medium' : 'text-muted-foreground'">{{ value ? '在職' : '離職' }}</span>
         </template>
         <template #actions="{ row }">
-          <div class="flex items-center justify-center gap-1">
-            <Button variant="ghost" size="icon" class="size-8" title="編輯" aria-label="編輯" @click="openDialog(row)">
+          <div class="flex items-center justify-center gap-3">
+            <Button variant="ghost" size="icon" class="hit-44 size-8" title="編輯" aria-label="編輯" @click="openDialog(row)">
               <Pencil class="size-4" />
             </Button>
             <Button
               v-if="row.active"
               variant="ghost"
               size="icon"
-              class="size-8 text-destructive hover:text-destructive"
+              class="hit-44 size-8 text-destructive hover:text-destructive"
               :disabled="isSelf(row)"
               :title="isSelf(row) ? '不能把自己離職' : '離職'"
               aria-label="離職"
@@ -140,7 +140,7 @@ const isSelf = (row) => row.username === session.user.value?.username
             >
               <UserX class="size-4" />
             </Button>
-            <Button v-else variant="ghost" size="icon" class="size-8" title="復職" aria-label="復職" @click="confirm = { open: true, loading: false, row }">
+            <Button v-else variant="ghost" size="icon" class="hit-44 size-8" title="復職" aria-label="復職" @click="confirm = { open: true, loading: false, row }">
               <RotateCcw class="size-4" />
             </Button>
           </div>
