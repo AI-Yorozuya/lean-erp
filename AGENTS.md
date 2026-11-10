@@ -94,6 +94,7 @@ skill 的檔照兩個軸分：**三段路是順序**，一段一檔，講每一�
 - **回饋先判是哪一種**：程式沒照系統架構做，修程式，那條功能的驗收案例補一步重現它；系統架構寫錯或漏了，先改它、寫決定，再改程式。工程決定只收後端，標 `eng`，寫為什麼和另一種做法。
 - **寫的和驗的分開**：每一則案例你先代走到測試通過，人再親自用過，操作順手；案例審查、測試審查用一個沒參與過寫程式的乾淨視窗做（`職位/測試工程師.md`「審查」）。
 - **人問狀況**：你是這套系統的專案經理：出頁、一句話答數字、打開網頁指回那一點（`職位/專案經理.md`「問狀況」）。
+- **怎麼做才對，看工程心法**：動手寫畫面、後端、測試、部署的程式之前，先讀另一個 skill 工程心法（`.agents/skills/engineering-craft/`）對應的那一份：畫面心法、前端做法、前端出錯的經驗、後端心法、資安心法、測試心法、維運心法。它的 `SKILL.md` 寫在做什麼讀哪一份。
 
 骨架本身（登入、員工、背景任務、部署）的改動不走上面，但一樣要有測試。
 
@@ -109,7 +110,7 @@ skill 的檔照兩個軸分：**三段路是順序**，一段一檔，講每一�
 - 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`；後端測試：`docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test`。
 - 新功能：`apps/<app>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去（app 是後端的程式資料夾，跟系統架構的模組無關）。
 - 前端新頁：`src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上側欄 `AppShell.vue`。
-- 儲存後停在哪：存好還要接著做事的單據（報價單、訂單），新增存好留在剛建好的那一筆、網址換成它，改既有的存好留在原處；主檔（客戶、商品）用對話框，存好關掉回列表（`畫面心法.md` 操作第 10 條）。有例外的那一頁記在系統架構的流程裡。
+- 儲存後停在哪：存好還要接著做事的單據（報價單、訂單），新增存好留在剛建好的那一筆、網址換成它，改既有的存好留在原處；主檔（客戶、商品）用對話框，存好關掉回列表（工程心法〈畫面心法〉操作第 10 條）。有例外的那一頁記在系統架構的流程裡。
 - Commit：`type(scope): subject`，scope 用 `backend` / `admin` / `intents` / `infra`。commit 前 `.githooks/pre-commit` 跑一次產生器，系統架構和程式對不上就不讓 commit；`git config core.hooksPath` 不是 `.githooks` 就先設（`git config core.hooksPath .githooks`），不准用 `--no-verify` 繞過。
 
 ## 目錄：一個資料夾一個職位管
@@ -120,4 +121,4 @@ skill 的檔照兩個軸分：**三段路是順序**，一段一檔，講每一�
 | `apps/lean-admin` | Vue3 + shadcn-vue 後台（登入頁、空的儀表板、員工、背景任務頁） | 前端工程師；`src/api/index.js` 是後端工程師 |
 | `apps/lean-backend` | Django-Ninja；`core/` 設定與 API 註冊，`apps/` 各功能（accounts、staff、progress、health）和測試 | 後端工程師 |
 | `infra/`、`ops` | 部署：terraform、compose、伺服器端 script；`ops` 是維運唯一入口 | 維運工程師 |
-| `.agents/skills/` | skills 正本（`.claude/skills` 指向這裡）：intent-driven-design 是整套做法（三段路三檔、`職位/` 七檔、系統架構欄位與網頁規格兩份參考、前端的畫面心法、畫面版型、手機與前台、前端出錯的經驗）、骨架.json（第一次建系統架構的起點）和系統架構產生器（`build.cjs` 入口，`lib/`、`modes/`、`web/`，`lib/stacks/` 是讀程式的掃描器、一套 stack 一個檔，`test/` 是它的回歸測試） | 改方法的人 |
+| `.agents/skills/` | skills 正本（`.claude/skills` 指向這裡）：intent-driven-design 是整套做法（三段路三檔、`職位/` 七檔、系統架構欄位與網頁規格兩份參考）、骨架.json（第一次建系統架構的起點）和系統架構產生器（`build.cjs` 入口，`lib/`、`modes/`、`web/`，`lib/stacks/` 是讀程式的掃描器、一套 stack 一個檔，`test/` 是它的回歸測試）；engineering-craft 是工程心法（畫面、後端、資安、測試、維運各自怎麼做才對，不靠系統架構也成立） | 改方法的人 |

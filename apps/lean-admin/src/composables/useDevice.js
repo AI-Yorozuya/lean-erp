@@ -1,4 +1,4 @@
-// 手機、平板、桌機：只看寬度，一組斷點全站共用（.agents/skills/intent-driven-design/手機與前台.md 第一節）。
+// 手機、平板、桌機：只看寬度，一組斷點全站共用（.agents/skills/engineering-craft/前端做法.md 第六節）。
 //   手機 < 768：MobileShell（上面一條、下方導覽列、☰ 抽屜），頁面可以另做 XxxMobile.vue
 //   平板 768–1023：桌機版面，側欄自動收起
 //   桌機 ≥ 1024

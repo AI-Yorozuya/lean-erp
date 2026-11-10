@@ -1,5 +1,5 @@
 <script setup>
-// 手機的殼（寬度 < 768，AppShell 切過來用；.agents/skills/intent-driven-design/畫面心法.md Layout 第 6 條、手機與前台.md 第二節）。
+// 手機的殼（寬度 < 768，AppShell 切過來用；.agents/skills/engineering-craft/畫面心法.md Layout 第 6 條、前端做法.md 第七節）。
 //   上面固定一條、中間內容自己捲、下方導覽列最多 5 格（☰ 算一格），其他收進 ☰ 打開的抽屜。
 //   拇指搆得到的是螢幕下緣，所以常用的放下面；登入的人、登出、重新整理收在 ☰。
 // 選單的正本還是 AppShell 的 nav（產生器從那裡讀側欄的角色），這裡只是換個樣子顯示同一份。

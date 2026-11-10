@@ -19,6 +19,15 @@ if (ARGV.includes('--selfcheck')) {
   const mds = [...fs.readdirSync(__dirname).filter(f => f.endsWith('.md')), ...(fs.existsSync(path.join(__dirname, '職位')) ? fs.readdirSync(path.join(__dirname, '職位')).filter(f => f.endsWith('.md')).map(f => '職位/' + f) : [])];
   // 檔跟檔之間的指引：寫了 `職位/x.md`、`x.md` 就要有這個檔
   mds.forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(/`((?:職位\/)?[^`\/\s]+\.md)`/g)) if (!['意圖.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'DEPLOY.md', '功能清單.md', '頁面清單.md', '意圖清單.md', '變更紀錄.md'].includes(m[1]) && !fs.existsSync(path.join(__dirname, m[1]))) bad.push(`${f} 第 ${i + 1} 行指到 ${m[1]}，skill 裡沒有這個檔`); }));
+  // 工程心法（2026-11-10 拆出去的另一個 skill，engineering-craft，跟這份放同一層）：不靠系統架構也成立的做法放那裡。兩邊互相指的也要查，不然拆開之後壞了沒人報。
+  //   這份寫「工程心法〈畫面心法〉」→ 那邊要有 畫面心法.md；那邊寫 `x.md` → 那邊要有；那邊寫「意圖驅動設計〈x〉」→ 這份要有 x.md 或 職位/x.md
+  { const CRAFT = path.join(__dirname, '..', 'engineering-craft'), has = fs.existsSync(CRAFT), OK = ['意圖.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'DEPLOY.md'];
+    let n = 0;
+    mds.forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => { for (const m of l.matchAll(/工程心法的?〈([^〉]+)〉/g)) { n++; if (has && !fs.existsSync(path.join(CRAFT, m[1] + '.md'))) bad.push(`${f} 第 ${i + 1} 行指到工程心法〈${m[1]}〉，engineering-craft 裡沒有 ${m[1]}.md`); } }));
+    if (!has && n) bad.push(`這份有 ${n} 處指到工程心法，但找不到那個 skill（${CRAFT}）：兩個 skill 要放在同一層資料夾`);
+    if (has) fs.readdirSync(CRAFT).filter(f => f.endsWith('.md')).forEach(f => fs.readFileSync(path.join(CRAFT, f), 'utf8').split('\n').forEach((l, i) => {
+      for (const m of l.matchAll(/`([^`\/\s]+\.md)`/g)) if (!OK.includes(m[1]) && !fs.existsSync(path.join(CRAFT, m[1]))) bad.push(`工程心法 ${f} 第 ${i + 1} 行指到 ${m[1]}，engineering-craft 裡沒有這個檔`);
+      for (const m of l.matchAll(/意圖驅動設計的?〈([^〉]+)〉/g)) if (!fs.existsSync(path.join(__dirname, m[1] + '.md')) && !fs.existsSync(path.join(__dirname, '職位', m[1] + '.md'))) bad.push(`工程心法 ${f} 第 ${i + 1} 行指到意圖驅動設計〈${m[1]}〉，這份 skill 裡沒有這個檔`); })); }
   mds.forEach(f => fs.readFileSync(path.join(__dirname, f), 'utf8').split('\n').forEach((l, i) => {
     gone.forEach(k => { if (new RegExp('`(?:[\\w\\[\\]]+\\.)?' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '`').test(l) && !/不再使用|舊的/.test(l))   // `system.out` 這種帶上一層的也算（2026-10-26 稽核漏抓）
       bad.push(`${f} 第 ${i + 1} 行還在用 ${k}（產生器不再收它）`); });

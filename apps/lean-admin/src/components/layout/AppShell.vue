@@ -8,7 +8,7 @@
 //   - nav 支援兩種：單一項（有 to）與群組（有 children）。加頁往這個陣列加一筆。
 //   - active 用 derive（讀 route，不用 watch）；含 active 子項的群組自動展開。
 //   - 可收合（w-56 完整 ⇄ w-16 icon-only），狀態存 localStorage、小螢幕自動收。
-//   - 手機（寬度 < 768）換成 MobileShell：同一份 nav，改成上面一條＋下方導覽列（.agents/skills/intent-driven-design/手機與前台.md）。
+//   - 手機（寬度 < 768）換成 MobileShell：同一份 nav，改成上面一條＋下方導覽列（.agents/skills/engineering-craft/前端做法.md 第六、七節）。
 import { ref, computed, watch, nextTick, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 // 選單 icon 一律取「同一套 lucide、視覺重量相近的實心輪廓物件」——參 top-admin 的
