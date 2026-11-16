@@ -59,12 +59,26 @@ const OUT_N = (() => { const f = path.join(path.dirname(src), '意圖.md'); if (
 //   stack：程式用哪一套（預設 django-vue），讀程式的掃描器在 lib/stacks/<stack>.cjs，判準和 json 不綁 stack（2026-10-23 使用者定：抽成掃描器介面）
 //   e2e：E2E 放哪（相對專案根，預設最上層 e2e/；一支 E2E 可能從前台走到後台，不放在哪個前端底下）
 //   auth：端點 auth= 的符號對到角色（{ admin_jwt_auth: ['ops'], jwt_auth: ['player'] }）；back_roles：後端路徑前綴（相對 back）對到角色（{ 'apps/web': ['player'] }）——後台、前台分 app 不分 require_role 的既有系統，沒寫 require_role 的端點照這兩個算誰能打（2026-10-23 gc-fantasy 冷測）
+//   fronts：另外幾個前端（前台），每個 { src, api, router, shared, nav, skip }，欄位意思跟上面一樣、路徑相對它自己的 src；沒寫時，有 apps/lean-web/src 就是它（lean-stack 的前台）。
+//     每個前端的網址前綴（後台掛在 /admin）從它的 vite.config.js 的 base 讀；路由、側欄只跟同一個前端的比，各前端的 / 不會撞在一起（2026-11-16 前台、會員）
 const CODE = (() => { const c = J.code || {}, front = c.front || 'apps/lean-admin/src', back = c.back || 'apps/lean-backend';
-  return { front, back, backApps: c.back_apps || back + '/apps', api: c.api || ['api/index.js'], router: c.router || 'router/',
-    sharedBack: c.shared_back || ['_common/', 'accounts/', 'progress/', 'health/', 'outbox/', 'staff/permissions.py'],
-    shared: c.shared || ['components/ui/', 'components/base/', 'components/layout/', 'lib/', 'composables/', 'router/', 'api/', 'assets/', 'main.js', 'App.vue', 'session.js'],
-    stack: c.stack || 'django-vue', queue: c.queue || [], auth: c.auth || {}, backRoles: c.back_roles || {}, nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue', 'views/DashboardView.vue'], url: c.url || 'http://localhost:5174', e2e: c.e2e || 'e2e' }; })();
-const inFront = f => f.startsWith(CODE.front + '/'), frontRel = f => f.slice(CODE.front.length + 1);
+  const SHARED_FE = ['components/ui/', 'components/base/', 'components/layout/', 'lib/', 'composables/', 'router/', 'api/', 'assets/', 'main.js', 'App.vue', 'session.js'];
+  const baseOf = src => { try { const m = fs.readFileSync(path.join(ROOT || '', path.posix.dirname(src), 'vite.config.js'), 'utf8').match(/^\s*base:\s*['"]([^'"]*)['"]/m); return m ? m[1].replace(/\/+$/, '') : ''; } catch (e) { return ''; } };
+  const main = { src: front, api: c.api || ['api/index.js'], router: c.router || 'router/', shared: c.shared || SHARED_FE,
+    nav: c.nav || front + '/components/layout/AppShell.vue', skip: c.skip || ['views/LoginView.vue', 'views/BackgroundTaskView.vue', 'views/DashboardView.vue'] };
+  const WEB = 'apps/lean-web/src', extra = (Array.isArray(c.fronts) ? c.fronts : ROOT && fs.existsSync(path.join(ROOT, WEB)) ? [{ src: WEB, nav: WEB + '/components/layout/WebShell.vue', skip: ['views/LoginView.vue', 'views/HomeView.vue'] }] : [])
+    .filter(f => f && f.src).map(f => ({ src: f.src, api: f.api || ['api/index.js'], router: f.router || 'router/', shared: f.shared || SHARED_FE, nav: f.nav || f.src + '/components/layout/AppShell.vue', skip: f.skip || [] }));
+  const fronts = [main, ...extra].map(f => ({ ...f, base: baseOf(f.src) }));
+  return { front, fronts, back, backApps: c.back_apps || back + '/apps', api: main.api, router: main.router,
+    sharedBack: c.shared_back || ['_common/', 'accounts/', 'progress/', 'health/', 'outbox/', 'staff/permissions.py', 'members/auth.py'],
+    shared: main.shared, stack: c.stack || 'django-vue', queue: c.queue || [], auth: { member_auth: ['member'], ...(c.auth || {}) }, backRoles: c.back_roles || {}, nav: main.nav, skip: main.skip,
+    url: c.url || (extra.length ? 'http://localhost:5173' : 'http://localhost:5174'), e2e: c.e2e || 'e2e' }; })();
+// 一個檔屬於哪個前端（最長的 src 先比）；相對它那個前端的路徑；是不是它那個前端的 api 檔、共用的檔、骨架的頁
+const frontOf = f => CODE.fronts.filter(x => f.startsWith(x.src + '/')).sort((a, b) => b.src.length - a.src.length)[0] || null;
+const inFront = f => !!frontOf(f), frontRel = f => { const x = frontOf(f); return x ? f.slice(x.src.length + 1) : f; };
+const frontApi = f => { const x = frontOf(f); return !!x && listHas(x.api, frontRel(f)); };
+const frontShared = f => { const x = frontOf(f); return !!x && listHas(x.shared, frontRel(f)); };
+const frontSkip = f => { const x = frontOf(f); return !!x && x.skip.includes(frontRel(f)); };
 const listHas = (list, rel) => list.some(x => x.endsWith('/') ? rel.startsWith(x) : rel === x);
 // 後端的 app：back_apps 底下的第一層資料夾
 const backApp = f => f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1).split('/')[0] : null;

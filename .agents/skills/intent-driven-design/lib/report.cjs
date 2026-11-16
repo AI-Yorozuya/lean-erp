@@ -27,7 +27,7 @@ STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.
     console.log(`提醒：句子裡用了別名 ${n} 處（${xs.length} 個），做到那條功能時改成正式的詞（--feature 的「用到的詞」會列）：${xs.slice(0, 6).map(([k, c]) => `${k} ${c} 處`).join('、')}${xs.length > 6 ? '…' : ''}`); } }
 LATE_NOTES.forEach(x => console.log(x));
 if (APP && !MARKED) console.log(`提醒：程式還沒標記。頁的程式開頭寫「系統架構・頁面 <id>」、後端和 api 照功能分區段，才對得到頁和程式、算得出改了程式要重驗哪幾條功能`);
-if (APP && MARKED) { const miss = APP.views.filter(v => !v.ids.length).map(v => shortFile(v.rel)).filter(f => !SKELETON_VIEWS.includes(f)); if (miss.length) console.log(`提醒：這些頁的程式開頭沒寫頁的 id：${miss.join('、')}`); }
+if (APP && MARKED) { const miss = APP.views.filter(v => !v.ids.length && !frontSkip(v.rel)).map(v => shortFile(v.rel)); if (miss.length) console.log(`提醒：這些頁的程式開頭沒寫頁的 id：${miss.join('、')}`); }
 // 狀態名是階段：兩到四個字、不帶「了」。超過或帶了就提醒（不擋，名字要人定）
 { const bad = J.data.flatMap(d => (d.states || []).filter(o => [...o.text].length > 4 || /了/.test(o.text)).map(o => `${d.name}「${o.text}」`)); if (bad.length) console.log(`提醒：這些狀態名不像階段，問人這一行叫什麼：${bad.join('、')}`); }
 // 系統總覽的上限：一套簡易後台二到五種主要資料。超過就提醒：先問是不是該切成兩套系統（功能條數不設上限）

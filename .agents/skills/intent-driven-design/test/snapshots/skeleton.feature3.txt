@@ -15,7 +15,7 @@
 
 ## 頁
 ### 員工列表 employee_list（列表頁）
-做到哪：接好後端｜網址：/employees｜程式：views/EmployeeListView.vue
+做到哪：接好後端｜網址：/admin/employees｜程式：views/EmployeeListView.vue
 同頁別條功能的按鈕（別改壞）：「新增員工」（功能 1）
 
 ## 動作

@@ -1,0 +1,47 @@
+/* 前台的樣式進入點。字體、設計 token 跟後台同一套（apps/shared/theme.css），前台自己的版面規則寫在下面。 */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* 設計 token（顏色、圓角、Tailwind 的 @theme）跟後台共用一份：apps/shared/theme.css。換主題只改那裡。 */
+@import "../../../shared/theme.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
+  }
+  /* 手機的輸入框字級至少 16px：小於 16px，iOS 一聚焦就放大整頁、退出也不縮回來 */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC',
+      'Microsoft JhengHei', 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* 點擊範圍至少 44×44（前台後台都一樣）：看起來小的連結、圖示鈕，用 ::before 把點的範圍撐大 */
+@utility hit-44 {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}

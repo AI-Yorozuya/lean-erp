@@ -15,10 +15,10 @@
 
 ## 頁
 ### 員工列表 employee_list（列表頁）
-做到哪：接好後端｜網址：/employees｜程式：views/EmployeeListView.vue
+做到哪：接好後端｜網址：/admin/employees｜程式：views/EmployeeListView.vue
 同頁別條功能的按鈕（別改壞）：「離職」（功能 3）、「復職」（功能 3）
 ### 員工對話框 employee_detail（互動元件）
-做到哪：接好後端｜網址：/employees｜程式：views/EmployeeListView.vue
+做到哪：接好後端｜網址：/admin/employees｜程式：views/EmployeeListView.vue
 在哪幾頁打開：員工列表
 
 ## 動作

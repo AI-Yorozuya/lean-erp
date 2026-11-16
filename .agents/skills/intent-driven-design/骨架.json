@@ -19,6 +19,17 @@
     {
       "id": "admin",
       "name": "管理員"
+    },
+    {
+      "id": "member",
+      "name": "會員",
+      "outside": true
+    },
+    {
+      "id": "guest",
+      "name": "訪客",
+      "outside": true,
+      "guest": true
     }
   ],
   "modules": [
@@ -32,6 +43,18 @@
         "date": "2026-10-23",
         "who": "pm",
         "reason": "骨架帶的：lean-stack 自帶員工，自己一塊"
+      }
+    },
+    {
+      "id": "mod_member",
+      "name": "會員管理",
+      "kind": "generic",
+      "purpose": "會員在前台註冊、登入、看自己的資料，老闆在後台看會員帳號、重設密碼：lean-stack 帶的，規則和測試跟著 lean-stack 更新",
+      "mark": "dec",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的：lean-stack 自帶前台的會員帳號，跟員工分開，自己一塊"
       }
     }
   ],
@@ -90,6 +113,80 @@
         "date": "2026-10-22",
         "who": "pm",
         "reason": "骨架帶的：lean-stack 自帶離職、復職"
+      }
+    },
+    {
+      "id": "feature_member_account",
+      "name": "註冊",
+      "role": "guest",
+      "text": "訪客在前台用名字、Email、密碼註冊成會員，註冊好就登入",
+      "pages": [
+        "member_register"
+      ],
+      "data": "member_account",
+      "mark": "dec",
+      "weight": "重",
+      "kp": "人員與角色",
+      "reason": "客人要在前台用自己的帳號做事，系統才知道是誰。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的：lean-stack 自帶前台的會員註冊、登入"
+      }
+    },
+    {
+      "id": "feature_member_account_view",
+      "name": "查看",
+      "role": "member",
+      "text": "會員在前台看自己的資料：名字、Email、註冊時間",
+      "pages": [
+        "member_me"
+      ],
+      "data": "member_account",
+      "mark": "dec",
+      "weight": "輕",
+      "reason": "會員要確認自己用哪個 Email 註冊、帳號是不是自己的。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的：lean-stack 自帶前台的我的資料"
+      }
+    },
+    {
+      "id": "feature_member_account_query",
+      "name": "查詢",
+      "role": "boss",
+      "text": "在會員帳號列表找會員：照名字或 Email 搜",
+      "pages": [
+        "member_account_list"
+      ],
+      "data": "member_account",
+      "mark": "dec",
+      "weight": "輕",
+      "reason": "會員打電話來問帳號的事，老闆要找得到他。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的：lean-stack 自帶會員帳號列表"
+      }
+    },
+    {
+      "id": "feature_member_account_reset",
+      "name": "重設密碼",
+      "role": "boss",
+      "text": "會員忘記密碼，老闆在後台幫他設一個新密碼，再告訴他",
+      "pages": [
+        "member_account_list",
+        "member_password_dialog"
+      ],
+      "data": "member_account",
+      "mark": "dec",
+      "weight": "重",
+      "reason": "不寄信，忘記密碼的會員只能請店家幫他重設。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的：不寄信，忘記密碼由店家在後台重設"
       }
     }
   ],
@@ -157,6 +254,47 @@
         "date": "2026-10-22",
         "who": "pm",
         "reason": "骨架帶的：lean-stack 自帶員工"
+      }
+    },
+    {
+      "id": "member_account",
+      "name": "會員帳號",
+      "module": "mod_member",
+      "kind": "人員",
+      "roles": [
+        "boss",
+        "member",
+        "guest"
+      ],
+      "fields": [
+        {
+          "text": "名字",
+          "id": "name",
+          "type": "文字",
+          "required": true
+        },
+        {
+          "text": "Email",
+          "id": "email",
+          "type": "文字",
+          "required": true,
+          "unique": true
+        },
+        {
+          "text": "註冊時間",
+          "id": "created_at",
+          "type": "日期時間",
+          "calc": "註冊那一刻系統記下"
+        }
+      ],
+      "refs": [],
+      "mark": "dec",
+      "feature": "feature_member_account",
+      "reason": "骨架帶的：前台要知道登入的是哪位會員。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的：lean-stack 自帶前台的會員帳號"
       }
     }
   ],
@@ -285,6 +423,140 @@
         "who": "pm",
         "reason": "骨架帶的"
       }
+    },
+    {
+      "id": "member_register",
+      "data": "member_account",
+      "kind": "detail",
+      "name": "註冊",
+      "roles": [
+        "guest"
+      ],
+      "api": [],
+      "actions": [
+        {
+          "label": "註冊",
+          "roles": [
+            "guest"
+          ],
+          "id": "act_member_account_register",
+          "feature": "feature_member_account",
+          "api": [
+            "member_register"
+          ],
+          "mark": "dec",
+          "reason": "註冊好就登入，直接到我的資料，不用再登入一次。",
+          "decided": {
+            "date": "2026-11-16",
+            "who": "pm",
+            "reason": "骨架帶的"
+          }
+        }
+      ],
+      "mark": "dec",
+      "feature": "feature_member_account",
+      "reason": "骨架帶的：前台的訪客在這裡註冊成會員。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的"
+      }
+    },
+    {
+      "id": "member_me",
+      "data": "member_account",
+      "kind": "detail",
+      "name": "我的資料",
+      "roles": [
+        "member"
+      ],
+      "scope": {
+        "member": "只看自己的"
+      },
+      "api": [
+        "member_me"
+      ],
+      "actions": [],
+      "mark": "dec",
+      "feature": "feature_member_account_view",
+      "reason": "骨架帶的：會員登入後看自己的帳號。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的"
+      }
+    },
+    {
+      "id": "member_account_list",
+      "data": "member_account",
+      "kind": "list",
+      "name": "會員帳號列表",
+      "roles": [
+        "boss"
+      ],
+      "api": [
+        "list_members"
+      ],
+      "actions": [
+        {
+          "label": "重設密碼",
+          "roles": [
+            "boss"
+          ],
+          "opens": "member_password_dialog",
+          "feature": "feature_member_account_reset",
+          "api": []
+        }
+      ],
+      "mark": "dec",
+      "feature": "feature_member_account_query",
+      "reason": "骨架帶的：老闆在後台看有哪些會員、幫忘記密碼的重設。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的"
+      }
+    },
+    {
+      "id": "member_password_dialog",
+      "data": "member_account",
+      "kind": "widget",
+      "name": "重設密碼對話框",
+      "used_by": [
+        "member_account_list"
+      ],
+      "roles": [
+        "boss"
+      ],
+      "api": [],
+      "actions": [
+        {
+          "label": "儲存",
+          "roles": [
+            "boss"
+          ],
+          "id": "act_member_account_reset_save",
+          "feature": "feature_member_account_reset",
+          "api": [
+            "reset_member_password"
+          ],
+          "mark": "dec",
+          "reason": "老闆設好新密碼存起來，再告訴會員。",
+          "decided": {
+            "date": "2026-11-16",
+            "who": "pm",
+            "reason": "骨架帶的"
+          }
+        }
+      ],
+      "mark": "dec",
+      "feature": "feature_member_account_reset",
+      "reason": "骨架帶的：老闆在這裡打會員的新密碼。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的"
+      }
     }
   ],
   "principles": [
@@ -378,6 +650,162 @@
       "reason": "老闆自己離職，就沒有人能登入管員工。",
       "decided": {
         "date": "2026-10-22",
+        "who": "pm",
+        "reason": "骨架帶的"
+      }
+    },
+    {
+      "id": "rule_member_register",
+      "name": "一個 Email 一個帳號",
+      "data": "member_account",
+      "feature": "feature_member_account",
+      "text": "一個 Email 只能註冊一個會員帳號，大小寫不同也算同一個 Email",
+      "field": "member_account.email",
+      "guards": [
+        "act_member_account_register"
+      ],
+      "mark": "dec",
+      "weight": "重",
+      "reason": "會員用 Email 登入，同一個 Email 兩個帳號就分不出登入的是哪一個。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的"
+      }
+    },
+    {
+      "id": "rule_member_login",
+      "name": "用 Email 登入",
+      "data": "member_account",
+      "feature": "feature_member_account",
+      "text": "會員用註冊的 Email 和密碼登入；系統不寄驗證信",
+      "field": "member_account.email",
+      "mark": "dec",
+      "weight": "重",
+      "kp": "權限與角色",
+      "reason": "不寄信就不用接寄信的服務；Email 只當登入的帳號。",
+      "alt": {
+        "text": "註冊後寄驗證信，點了連結才能登入",
+        "effect": "確定 Email 是本人的；代價是要接寄信的服務，信沒收到的客人登不進來。"
+      },
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的：先不寄信"
+      }
+    },
+    {
+      "id": "rule_member_own",
+      "name": "會員只看自己的",
+      "data": "member_account",
+      "feature": "feature_member_account_view",
+      "about": "roles",
+      "roles": [
+        "member"
+      ],
+      "text": "會員只看得到自己的會員帳號，看不到別的會員",
+      "mark": "dec",
+      "weight": "重",
+      "reason": "名字、Email 是個人資料，別的會員不該看到。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的"
+      }
+    },
+    {
+      "id": "rule_member_no_admin",
+      "name": "會員只用前台",
+      "data": "member_account",
+      "feature": "feature_member_account_view",
+      "about": "roles",
+      "roles": [
+        "member"
+      ],
+      "text": "會員只用前台：登入了也進不了後台，後台的資料碰不到",
+      "mark": "dec",
+      "weight": "重",
+      "reason": "前台、後台同一個網址，會員登入了也不能因此看到店裡的資料。",
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的"
+      }
+    },
+    {
+      "id": "rule_member_roles",
+      "name": "誰能管會員帳號",
+      "data": "member_account",
+      "feature": "feature_member_account_query",
+      "about": "roles",
+      "roles": [
+        "boss",
+        "sales"
+      ],
+      "text": "會員帳號列表、重設密碼只有老闆做得到；業務看不到",
+      "mark": "dec",
+      "weight": "重",
+      "reason": "重設密碼等於能登入那位會員的帳號，只給老闆。",
+      "alt": {
+        "text": "業務也能看列表、幫會員重設密碼",
+        "effect": "會員問帳號的事誰都能處理；代價是每個員工都能登入任何會員的帳號。"
+      },
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的"
+      }
+    },
+    {
+      "id": "rule_member_account",
+      "name": "會員和員工分開",
+      "data": "member_account",
+      "feature": "feature_member_account",
+      "text": "會員帳號和員工的帳號分開兩種：各自一張表、各自登入，會員的登入和員工的登入互不相通",
+      "mark": "eng",
+      "kp": "關注點分離",
+      "reason": "會員是系統外的人、員工是店裡的人，混在同一張帳號表，漏寫一個權限檢查會員就進得了後台。分開以後後台的端點只認員工的登入；代價是會員要另一套登入、登出的端點。",
+      "alt": {
+        "text": "會員也開成員工那種帳號，用角色分",
+        "effect": "少一張表、一套登入；代價是每支後台端點都要記得擋會員。"
+      }
+    },
+    {
+      "id": "rule_member_reset",
+      "name": "老闆重設密碼",
+      "data": "member_account",
+      "feature": "feature_member_account_reset",
+      "text": "會員忘記密碼，老闆在後台設一個新密碼，再告訴會員；系統不寄重設密碼的信",
+      "effect": [
+        "act_member_account_reset_save"
+      ],
+      "mark": "dec",
+      "weight": "重",
+      "reason": "不寄信，忘記密碼的會員只能請店家幫他重設。",
+      "alt": {
+        "text": "寄重設密碼的信，會員自己點連結重設",
+        "effect": "會員不用找店家；代價是要接寄信的服務。"
+      },
+      "decided": {
+        "date": "2026-11-16",
+        "who": "pm",
+        "reason": "骨架帶的：先不寄信"
+      }
+    },
+    {
+      "id": "rule_member_reset_logout",
+      "name": "重設後要重登",
+      "data": "member_account",
+      "feature": "feature_member_account_reset",
+      "text": "重設密碼後，會員原本的登入失效，要用新密碼重新登入",
+      "effect": [
+        "act_member_account_reset_save"
+      ],
+      "mark": "dec",
+      "weight": "重",
+      "reason": "密碼外流才要重設，舊的登入留著就等於沒重設。",
+      "decided": {
+        "date": "2026-11-16",
         "who": "pm",
         "reason": "骨架帶的"
       }
@@ -488,6 +916,116 @@
           "see": "登得進來",
           "verifies": [
             "act_employee_back"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "case_member_account",
+      "feature": "feature_member_account",
+      "title": "訪客註冊成會員，同一個 Email 不能再註冊",
+      "rev": 1,
+      "page": "member_register",
+      "given": "還沒登入。種子裡有會員阿明（aming@example.com）；還沒有 xiaolin@example.com",
+      "steps": [
+        {
+          "do": "填名字小林、Email xiaolin@example.com、密碼，按註冊",
+          "see": "到我的資料，名字是小林、Email 是 xiaolin@example.com",
+          "verifies": [
+            "act_member_account_register"
+          ]
+        },
+        {
+          "do": "登出，再用 xiaolin@example.com 和密碼登入",
+          "see": "登得進來，到我的資料",
+          "verifies": [
+            "rule_member_login",
+            "rule_member_account"
+          ]
+        },
+        {
+          "do": "登出，再用 Aming@Example.com 註冊一次",
+          "see": "註冊不了，看到「這個 Email 已經註冊過了，直接登入」",
+          "verifies": [
+            "rule_member_register"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "case_member_account_view",
+      "feature": "feature_member_account_view",
+      "title": "會員只看得到自己的資料，進不了後台",
+      "rev": 1,
+      "page": "member_me",
+      "given": "用會員阿明（aming@example.com）登入。種子裡還有會員小花",
+      "steps": [
+        {
+          "do": "打開我的資料",
+          "see": "名字是阿明、Email 是 aming@example.com，沒有小花的資料",
+          "verifies": [
+            "rule_member_own"
+          ]
+        },
+        {
+          "do": "直接用網址進後台的員工列表",
+          "see": "被帶到後台的登入頁，看不到員工列表",
+          "verifies": [
+            "rule_member_no_admin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "case_member_account_query",
+      "feature": "feature_member_account_query",
+      "title": "老闆在會員帳號列表找會員，業務看不到",
+      "rev": 1,
+      "page": "member_account_list",
+      "given": "用老闆的帳號（boss）。種子裡有會員阿明、小花",
+      "steps": [
+        {
+          "do": "打開會員帳號列表，搜「阿明」",
+          "see": "只剩阿明一列：名字、Email、註冊時間",
+          "verifies": []
+        },
+        {
+          "do": "換業務小美（xiaomei）登入，看側欄",
+          "see": "沒有會員這一項；直接用網址進會員帳號列表，被擋回首頁",
+          "verifies": [
+            "rule_member_roles"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "case_member_account_reset",
+      "feature": "feature_member_account_reset",
+      "title": "會員忘記密碼，老闆幫他重設",
+      "rev": 1,
+      "page": "member_account_list",
+      "given": "用老闆的帳號（boss）。會員阿明（aming@example.com）在另一個瀏覽器登入著",
+      "steps": [
+        {
+          "do": "在阿明那一列按重設密碼，打新密碼，儲存",
+          "see": "看到「阿明 的密碼重設好了，把新密碼告訴他」",
+          "verifies": [
+            "act_member_account_reset_save",
+            "rule_member_reset"
+          ]
+        },
+        {
+          "do": "阿明那個瀏覽器重新整理我的資料",
+          "see": "被帶到登入頁，要重新登入",
+          "verifies": [
+            "rule_member_reset_logout"
+          ]
+        },
+        {
+          "do": "阿明用舊密碼登入，再用新密碼登入",
+          "see": "舊密碼登不進來；新密碼登得進來",
+          "verifies": [
+            "rule_member_reset"
           ]
         }
       ]

@@ -19,6 +19,19 @@
 
 ---
 
+## 網址怎麼分
+
+前台、後台、後端同一個網域，登入的 cookie 同一份，不用管 CORS：
+
+| 網址 | 是什麼 | 程式 |
+|---|---|---|
+| `/` | 前台：客人用的網站（會員註冊、登入、我的資料） | `apps/lean-web` |
+| `/admin/` | 後台：員工用的系統（`/admin` 自動補斜線） | `apps/lean-admin`（vite 的 `base` 是 `/admin/`） |
+| `/api/` | 後端 | `apps/lean-backend` |
+
+正式環境由 Caddy 分（`infra/caddy/Caddyfile`，前台、後台在 Caddy 的 image 裡 build，見 `infra/caddy/Dockerfile`）；本機由前台的 vite 分（`apps/lean-web/vite.config.js`：`/api` 轉後端、`/admin` 轉後台的 vite），所以本機只開一個網址 <http://localhost:5173>，後台在 <http://localhost:5173/admin/>。
+會員和員工的登入在後端分開記（`apps/members/auth.py`）：同一個網址，會員登入了也進不了後台。
+
 ## 第一次準備（一次性）
 
 1. **AWS 帳號**：開帳號 → root 開 MFA → 建一個日常用的 IAM user（附 `AdministratorAccess` 與 `SignInLocalDevelopmentAccess`）→ Billing → Budgets 設預算警示。

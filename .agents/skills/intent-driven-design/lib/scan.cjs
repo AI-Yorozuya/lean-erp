@@ -7,18 +7,18 @@ const TEST_EMPTY = new Set();    // 有同名測試的名字，但裡面沒有�
 const TEST_NAMES = (() => { let dir = path.resolve(path.dirname(src)), root = null;
   for (let i = 0; i < 4 && !root; i++) { if (fs.existsSync(path.join(dir, 'apps'))) root = path.join(dir, 'apps'); dir = path.dirname(dir); }
   if (!root) return null; return STACK.tests({ root, TEST_BODIES, TEST_XFAIL, TEST_EMPTY }); })();
-// 頁面對到真的系統：前端在 code.front。頁的 id 寫在程式檔開頭的註解（「系統架構・頁面 quote_list」），
+// 頁面對到真的系統：前端在 code.front（和 code.fronts 的前台，每個前端都掃）。頁的 id 寫在程式檔開頭的註解（「系統架構・頁面 quote_list」），
 // 前端路由：每一筆的 path、name、它載入的檔、meta.roles（APP 的網址和權限比對共用這一份；2026-10-22 原本兩份 regex 不一樣）
 const ROUTES = STACK.routes();
 // 網址從路由檔讀。畫面直接做在前端（只有頁面的頁用前端寫死的資料），不另外做原型。找不到程式就是 null
 const APP = (() => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.front))) return null;
-  const root = ROOT, srcDir = path.join(root, CODE.front), files = {}, idsOf = {};
+  const root = ROOT, files = {}, idsOf = {};
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name);
     if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('.')) walk(f); continue; }
     if (!STACK.isFrontFile(e.name)) continue;
     const rel = path.relative(root, f).split(path.sep).join('/'), ids = [...fs.readFileSync(f, 'utf8').matchAll(/系統架構・頁面 ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/g)].flatMap(m => m[1].split(/[、,，]\s*/));
     idsOf[rel] = ids; ids.forEach(id => { files[id] = files[id] || []; if (!files[id].includes(rel)) files[id].push(rel); }); } };
-  walk(srcDir);
+  CODE.fronts.forEach(x => { if (fs.existsSync(path.join(root, x.src))) walk(path.join(root, x.src)); });
   // 路由裡每一筆的 path、name 和它載入的檔（ROUTES，權限比對也用同一份）；同一個檔有好幾個網址，取第一個不帶參數的
   const routes = {}, names = {}, nurl = {};
   ROUTES.forEach(r => { if (idsOf[r.file] === undefined) return; nurl[r.file] = (nurl[r.file] || 0) + 1;
@@ -27,5 +27,5 @@ const APP = (() => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.front))) r
   const views = Object.keys(routes).map(rel => ({ rel, ids: idsOf[rel] || [] }));
   return { files, views, routes, names, nurl };
 })();
-// 「打開」連到哪一台：code.url（預設 lean-admin 的 vite port）；要連別台，跑產生器時設 APP_URL
+// 「打開」連到哪一台：code.url（有前台是前台那個網址 5173，後台在它的 /admin；沒有前台是 lean-admin 的 5174）；要連別台，跑產生器時設 APP_URL
 const APP_URL = (process.env.APP_URL || CODE.url).replace(/\/$/, '');

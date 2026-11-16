@@ -334,7 +334,7 @@ const MODS_FIX = J => {   // 每個專案預設兩塊：這套系統的業務、
   const SK = JSON.parse(fs.readFileSync(path.join(SKILL, '骨架.json'), 'utf8'));
   J.modules = [
     { id: 'mod_quote', name: '報價', kind: 'core', purpose: '業務開報價單、追跟進、記成交或沒成交', mark: 'ai', reason: '報價單、客戶、商品的業務邏輯都是業務在講' },
-    ...SK.modules];
+    ...SK.modules.filter(m => m.id === 'mod_staff')];   // course/final 的程式沒有前台、會員，只帶員工那一塊
   const at = { quote: 'mod_quote', customer: 'mod_quote', product: 'mod_quote', employee: 'mod_staff' };
   J.data.forEach(d => { if (at[d.id]) d.module = at[d.id]; }); delete J.system.out;   // 先不做只在意圖.md
   const emp = J.data.find(d => d.id === 'employee'), ske = SK.data.find(d => d.id === 'employee'); emp.mark = ske.mark; emp.decided = ske.decided; };   // 從骨架起的專案，員工帶著「骨架帶的」
@@ -561,5 +561,17 @@ const sk = (() => { const dir = path.join(WORK, 'skeleton'); fs.rmSync(dir, { re
   run(dir, '--split');   // 新專案的第一步：從骨架起，員工自己一塊、一塊一個檔
   gitQuiet(dir, 'init', '-q'); gitQuiet(dir, 'add', '-A'); gitQuiet(dir, 'commit', '-qm', 'fixture'); return dir; })();
 snapshot('skeleton', sk);
+// ── 前台、會員（2026-11-16）：不用登入就能打的端點只給訪客、router 層的 auth 也認、前台的路由和選單只跟前台自己的比 ──
+{ const MA = 'apps/lean-backend/apps/members/apis.py', SHELL = 'apps/lean-web/src/components/layout/WebShell.vue';
+  const SK_CASES = [
+    ['骨架照原樣出頁要過（前台的註冊頁打不用登入的端點、給訪客）', null, 0, null],
+    ['註冊頁不給訪客、給會員：打不用登入的端點，權限對不上', d => aedit(d, 'mod_member', J => { const p = J.pages.find(x => x.id === 'member_register'); p.roles = ['member']; p.actions[0].roles = ['member']; }), 1, '不用登入就能打'],
+    ['註冊的端點拿掉 auth=None：給訪客的按鈕打要登入的端點，權限對不上', d => fedit(d, MA, t => t.replace("@router.post('/register', auth=None,", "@router.post('/register',")), 1, '卻要登入才打得到'],
+    ['會員的 router 改掛員工的登入：router 層的 auth 也要讀得到，權限對不上', d => fedit(d, MA, t => t.replace("router = Router(tags=['member'], auth=member_auth)", "router = Router(tags=['member'], auth=django_auth)").replace('from ninja.errors import HttpError', 'from ninja.errors import HttpError\nfrom ninja.security import django_auth')), 1, 'member_me'],
+    ['前台選單的我的資料給訪客看：前台的選單也比，權限對不上', d => fedit(d, SHELL, t => t.replace("{ to: '/me', label: '我的資料', roles: ['member'] }", "{ to: '/me', label: '我的資料', roles: ['guest'] }")), 1, '側欄的 /me'],
+  ];
+  SK_CASES.forEach(([title, mutate, rc, must]) => { reset(sk); if (mutate) mutate(sk); const r = run(sk);
+    if (r.rc !== rc || (must && !r.out.includes(must))) fail(`前台、會員：${title}（要 exit ${rc}${must ? `、出現「${must}」` : ''}；實際 exit ${r.rc}：${r.out.split('\n').filter(l => /權限|不出頁/.test(l)).slice(0, 3).join(' / ').slice(0, 300)}）`); else ok(); });
+  reset(sk); }
 console.log(`${failed ? '✗' : '✓'} 回歸測試：過 ${passed} 項${failed ? `，沒過 ${failed} 項` : ''}${UPDATE ? '（--update：快照已更新）' : ''}`);
 process.exit(failed ? 1 : 0);

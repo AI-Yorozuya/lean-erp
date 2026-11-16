@@ -13,6 +13,7 @@ globalThis.STACK_IMPL = (() => {
       const consts = {}; for (const m of t.matchAll(/^([A-Z][A-Z0-9_]*)\s*=\s*\(([^)]*)\)/gm)) consts[m[1]] = rolesIn(m[2], consts);
       for (const m of t.matchAll(/^([A-Z][A-Z0-9_]*)\s*=\s*((?:\w+\.)*Role\.[A-Z][A-Z0-9_]*|['"][a-z][a-z0-9_]*['"])\s*$/gm)) consts[m[1]] = rolesIn(m[2], consts);   // 單一值的常數（2026-10-22 走一遍）
       const lines = t.split('\n'), regs = regionsOf(t).regions;
+      const routerAuth = {}; for (const r of t.matchAll(/^(\w+)\s*=\s*Router\(([^)]*)\)/gm)) { const a = r[2].match(/\bauth\s*=\s*(\w+)/); if (a) routerAuth[r[1]] = a[1]; }
       // 同一個檔最外層的小工具（def _turn(request, …)）：裡面有 require_role，端點叫它就算端點擋了那些角色（2026-10-22 稽核：原本只看端點自己的函式本體）
       const helpers = {}; lines.forEach((l, i) => { const h = l.match(/^def\s+(\w+)\s*\(/); if (!h) return; let k = i + 1; while (k < lines.length && !(lines[k].trim() && /^\S/.test(lines[k]))) k++;
         const rr = [...lines.slice(i, k).join('\n').matchAll(/require_role\(\s*request\s*,([^)]*)\)/g)]; if (rr.length) helpers[h[1]] = [...new Set(rr.flatMap(x => rolesIn(x[1], consts)))]; });
@@ -21,13 +22,15 @@ globalThis.STACK_IMPL = (() => {
         let k = j + 1; while (k < lines.length && !(lines[k].trim() && /^\S/.test(lines[k]))) k++;
         const body = lines.slice(j, k).join('\n'), rr = [...body.matchAll(/require_role\(\s*request\s*,([^)]*)\)/g)];
         const viaHelper = [...new Set([...body.split('\n').slice(1).join('\n').matchAll(/\b(\w+)\(\s*request\b/g)].map(x => x[1]).filter(n => helpers[n] && n !== d[1]))];
-        const g = regs.filter(x => x.from <= i).pop() || null, am = lines.slice(i, j).join(' ').match(/auth\s*=\s*(\w+)/), authRoles = am && CODE.auth[am[1]] ? CODE.auth[am[1]] : null;
-        const ep = { fn: d[1], f, line: i + 1, method: m[1].toUpperCase(), path: m[2], public: /auth\s*=\s*None/.test(lines.slice(i, j).join(' ')), unread: rr.length > 0 && !rr.flatMap(x => rolesIn(x[1], consts)).length, roles: rr.length ? [...new Set(rr.flatMap(x => rolesIn(x[1], consts)))] : viaHelper.length ? [...new Set(viaHelper.flatMap(n => helpers[n]))] : authRoles || prefixRoles(f), region: g ? { kind: g.kind, ids: g.ids } : null };
+        // auth=：寫在端點上的優先，沒寫就照它那個 Router(…, auth=…)（門預設是關的：router 層掛 auth；2026-11-16 會員的 router 掛 member_auth）
+        const dm = lines.slice(i, j).join(' ').match(/auth\s*=\s*(\w+)/), rv = (l.match(/^@(\w+)\./) || [])[1], am = dm || (routerAuth[rv] ? [null, routerAuth[rv]] : null);
+        const g = regs.filter(x => x.from <= i).pop() || null, authRoles = am && CODE.auth[am[1]] ? CODE.auth[am[1]] : null;
+        const ep = { fn: d[1], f, line: i + 1, method: m[1].toUpperCase(), path: m[2], public: !!am && am[1] === 'None', unread: rr.length > 0 && !rr.flatMap(x => rolesIn(x[1], consts)).length, roles: rr.length ? [...new Set(rr.flatMap(x => rolesIn(x[1], consts)))] : viaHelper.length ? [...new Set(viaHelper.flatMap(n => helpers[n]))] : authRoles || prefixRoles(f), region: g ? { kind: g.kind, ids: g.ids } : null };
         (out[d[1]] = out[d[1]] || []).push(ep); const q = `${backApp(f)}.${d[1]}`; (ENDPOINTS_Q[q] = ENDPOINTS_Q[q] || []).push(ep); }); });
     return { byName: out, byApp: ENDPOINTS_Q, roleIds: ROLE_IDS }; }
   const ENDPOINT_DECOR = /^@\w+\.(get|post|put|patch|delete)\(\s*['"]([^'"]*)['"]/;
   const ENDPOINT_RE = /^@\w+\.(get|post|put|patch|delete)\(|^\s*@action\(|^class \w+\([^)]*(ViewSet|APIView)\b/;
-  const resolveSpec = (dir, p, files) => { if (p.startsWith('@/')) p = CODE.front + '/' + p.slice(2); else if (p.startsWith('.')) p = path.posix.normalize(dir + '/' + p); else return null;
+  const resolveSpec = (dir, p, files) => { if (p.startsWith('@/')) p = ((frontOf(dir + '/x') || {}).src || CODE.front) + '/' + p.slice(2); else if (p.startsWith('.')) p = path.posix.normalize(dir + '/' + p); else return null;
     return [p, p + '.vue', p + '.js', p + '/index.js'].find(x => files[x] !== undefined) || null; };
   const importsOf = (rel, text, files) => { const dir = path.posix.dirname(rel), outs = [], add = c => { if (c && !outs.includes(c)) outs.push(c); };
     for (const m of String(text).matchAll(/import\s+(?:([\w*\s{},$]+?)\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)) {
@@ -84,8 +87,10 @@ globalThis.STACK_IMPL = (() => {
       walk(root); return names;
     },
     endpoints,
-    routes: () => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.front))) return []; const srcDir = path.join(ROOT, CODE.front), rp = path.join(srcDir, CODE.router), rts = [], out = [];
+    // 每個前端（後台、前台）的路由各讀各的：file 相對專案根，front 是它那個前端的 src
+    routes: () => { if (!ROOT) return []; const out = [];
   const arr = s => [...String(s).matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]);
+  CODE.fronts.forEach(fr => { const srcDir = path.join(ROOT, fr.src); if (!fs.existsSync(srcDir)) return; const rp = path.join(srcDir, fr.router), rts = [];
   const walkR = d => { if (!fs.existsSync(d)) return; if (fs.statSync(d).isFile()) return rts.push(d); for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walkR(f); else if (/\.js$/.test(e.name)) rts.push(f); } };
   walkR(rp);
   rts.forEach(rt => { const t = fs.readFileSync(rt, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), vars = {}, consts = {};  // 註解裡的例子不算
@@ -93,10 +98,12 @@ globalThis.STACK_IMPL = (() => {
     for (const m of t.matchAll(/const\s+(\w+)\s*=\s*(\[[^\]]*\])/g)) consts[m[1]] = arr(m[2]);
     for (const m of t.matchAll(/\{\s*path:\s*['"]([^'"]*)['"]((?:[^{}]|\{[^{}]*\})*)\}/g)) { const c = m[2].match(/component:\s*(?:\(\)\s*=>\s*import\(['"]@\/([^'"]+)['"]\)|(\w+))/); if (!c) continue;
       const v = c[1] || vars[c[2]]; if (!v) continue; const r = m[2].match(/meta:\s*\{[^}]*\broles:\s*(\[[^\]]*\]|\w+)/), nm = (m[2].match(/\bname:\s*['"]([^'"]+)['"]/) || [])[1];
-      out.push({ path: m[1].startsWith('/') ? m[1] : '/' + m[1], file: CODE.front + '/' + v, name: nm || null, roles: r ? (r[1].startsWith('[') ? arr(r[1]) : consts[r[1]] || null) : null }); } });
+      out.push({ path: m[1].startsWith('/') ? m[1] : '/' + m[1], file: fr.src + '/' + v, front: fr.src, name: nm || null, roles: r ? (r[1].startsWith('[') ? arr(r[1]) : consts[r[1]] || null) : null }); } }); });
   return out; },
+    // 每個前端的側欄（前台是上面那排選單）各讀各的：front 是它那個前端的 src，只跟同一個前端的路由比
     nav: () => { const arr = s => [...String(s).matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]);
-    const nav = [], navF = path.join(ROOT, CODE.nav);
+    const nav = [];
+    CODE.fronts.forEach(fr => { const navF = path.join(ROOT, fr.nav);
     if (fs.existsSync(navF)) { const t = fs.readFileSync(navF, 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/[^'"\n]*$/gm, ''), s = t.search(/const\s+nav\s*=\s*\[/);
       const close = (txt, at) => { let dep = 0, q = null; for (let i = at; i < txt.length; i++) { const ch = txt[i]; if (q) { if (ch === q && txt[i - 1] !== '\\') q = null; continue; } if (ch === '"' || ch === "'" || ch === '`') q = ch; else if (ch === '[' || ch === '{') dep++; else if (ch === ']' || ch === '}') { dep--; if (!dep) return i; } } return -1; };
       const objs = txt => { const out = []; let i = 0; while ((i = txt.indexOf('{', i)) >= 0) { const e = close(txt, i); if (e < 0) break; out.push(txt.slice(i, e + 1)); i = e + 1; } return out; };
@@ -105,8 +112,8 @@ globalThis.STACK_IMPL = (() => {
         const r = own.match(/\broles:\s*(\[[^\]]*\])/), roles = r ? arr(r[1]) : inherit, to = own.match(/\bto:\s*['"]([^'"]+)['"]/);
         // 選單上的字（label）和它在哪一組底下：知識庫寫「側欄〈人事〉→〈員工〉」用
         const label = (own.match(/\blabel:\s*['"]([^'"]+)['"]/) || [])[1] || null;
-        if (to) nav.push({ to: to[1], roles, label, group: group || null }); if (kids) walkN(kids, roles, label); });
-      if (s >= 0) { const a = t.indexOf('[', s), e = close(t, a); walkN(t.slice(a + 1, e), null); } }
+        if (to) nav.push({ to: to[1], roles, label, group: group || null, front: fr.src }); if (kids) walkN(kids, roles, label); });
+      if (s >= 0) { const a = t.indexOf('[', s), e = close(t, a); walkN(t.slice(a + 1, e), null); } } });
       return nav; },
     imports: importsOf,
     defs,

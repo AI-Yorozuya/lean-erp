@@ -1,5 +1,6 @@
-# 本機開發用：一句話起整套 —— postgres + backend + redis + celery worker + celery beat（排程）+ admin 前端。
+# 本機開發用：一句話起整套 —— postgres + backend + redis + celery worker + celery beat（排程）+ web 前台 + admin 後台。
 # 跑法（repo 根目錄）：docker compose -f infra/docker-compose.local.yml up --build -d
+# 打開 http://localhost:5173 是前台、http://localhost:5173/admin/ 是後台（跟正式環境同一種分法：前台 /、後台 /admin、後端 /api）。
 # E2E 不跑在這一套：它在 docker-compose.e2e.yml 那一套（自己一個資料庫），這一套你自己建的資料不會被 E2E 清掉。
 #
 # 設計重點：
@@ -113,9 +114,11 @@ services:
       redis:
         condition: service_healthy
 
-  # ── admin 前端：node image + source volume，起來就是 vite dev ──
+  # ── admin 後台：node image + source volume，起來就是 vite dev（掛在 /admin，見 apps/lean-admin/vite.config.js 的 base）──
   # 容器內 proxy 打不到 host 的 localhost:8000，所以用 VITE_API_PROXY_TARGET
   # 指到 compose 內網的 backend（vite.config.js 會讀，沒設就 fallback localhost）。
+  # 平常從前台那個網址進來（http://localhost:5173/admin/）；直接開 http://localhost:5174/admin/ 也行。
+  # apps/shared（前後台共用的設計 token）唯讀掛在 /shared：index.css 用 ../../../shared/theme.css 找得到。
   admin:
     image: node:22-alpine
     working_dir: /app
@@ -126,9 +129,29 @@ services:
       - "${LEAN_ADMIN_PORT:-5174}:5174"
     volumes:
       - ../apps/lean-admin:/app
+      - ../apps/shared:/shared:ro
       - /app/node_modules
     depends_on:
       - backend
+
+  # ── web 前台：客人用的網站，也是本機唯一要開的網址 ──
+  # 它的 vite 把 /api 轉給 backend、/admin 轉給上面的 admin：前後台同一個網址，登入的 cookie 同一份（跟正式環境的 Caddy 一樣）。
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host"
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8000
+      VITE_ADMIN_PROXY_TARGET: http://admin:5174
+    ports:
+      - "${LEAN_WEB_PORT:-5173}:5173"
+    volumes:
+      - ../apps/lean-web:/app
+      - ../apps/shared:/shared:ro
+      - /app/node_modules
+    depends_on:
+      - backend
+      - admin
 
 
 volumes:

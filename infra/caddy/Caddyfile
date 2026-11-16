@@ -1,4 +1,10 @@
-# Caddy：服務 admin 前端 static build ＋ 反代 /api → backend:8000。
+# Caddy：服務前台、後台的 static build ＋ 反代 /api → backend:8000。
+#
+# 網址怎麼分（同一個網域，登入的 cookie 同一份；本機開發的 vite 也照這樣分，見 apps/lean-web/vite.config.js）：
+#   /api/*     後端
+#   /admin/*   後台（apps/lean-admin，build 時 vite 的 base 是 /admin/，檔案在 /srv/admin）
+#   其他       前台（apps/lean-web，檔案在 /srv/web）
+# 會員（前台登入）和員工（後台登入）在後端分開記：會員登入了也進不了後台（apps/members/auth.py）。
 #
 # 憑證怎麼來：填了真網域，Caddy 會自己去 Let's Encrypt 申請、到期前自己續期。
 # 不用 certbot、不用 cron、不用續期後 reload —— 這是它跟 nginx 差最多的地方。
@@ -17,9 +23,20 @@
 		reverse_proxy backend:8000
 	}
 
-	# 其餘都交給 admin 前端；SPA：找不到實體檔就回 index.html，交給前端 router。
+	# /admin 補上斜線，後台的網址一律 /admin/…
+	redir /admin /admin/ 308
+
+	# 後台；SPA：找不到實體檔就回後台的 index.html，交給後台的 router。
+	# root 是 /srv：網址 /admin/x 對到 /srv/admin/x，不用剝前綴。
+	handle /admin/* {
+		root * /srv
+		try_files {path} /admin/index.html
+		file_server
+	}
+
+	# 其餘都交給前台；SPA：找不到實體檔就回前台的 index.html，交給前台的 router。
 	handle {
-		root * /srv/admin
+		root * /srv/web
 		try_files {path} /index.html
 		file_server
 	}
@@ -29,7 +46,7 @@
 
 	# 安全標頭（OWASP A05）：
 	# - nosniff：瀏覽器不准猜檔案類型（上傳的檔被當成網頁執行）
-	# - X-Frame-Options DENY：不准別的網站用 iframe 把後台包起來騙人點（clickjacking）
+	# - X-Frame-Options DENY：不准別的網站用 iframe 把前台、後台包起來騙人點（clickjacking）
 	# - Referrer-Policy：連到外站時不把後台的網址（可能帶單號）送過去
 	# - Permissions-Policy：後台用不到相機、麥克風、定位，直接關掉
 	# - HSTS：綁了網域、走過一次 HTTPS 之後，瀏覽器一年內只用 HTTPS 連（純 HTTP 試跑時瀏覽器會忽略它）

@@ -1,6 +1,6 @@
 # lean-stack — 商業系統的基礎骨架
 
-一個商業系統起手就該有、但跟你的業務邏輯無關的東西，先做好放在這裡：**登入、員工、背景任務、部署**。你的資料與頁面從這裡長出來。
+一個商業系統起手就該有、但跟你的業務邏輯無關的東西，先做好放在這裡：**登入、員工、會員、背景任務、部署**。你的資料與頁面從這裡長出來。
 
 這個 repo 同時是一份教材。它自己照著「意圖驅動設計」做：人講意圖，AI 推論出系統架構（`intents/`），程式再照著它長出來。系統架構先改，程式後改。
 
@@ -13,7 +13,11 @@
 ```
 intents/            判斷放這裡：意圖.md（意圖和功能）、原話、系統架構（先有這個，程式才長）
 apps/lean-backend   Django-Ninja 後端：登入（accounts）、員工（staff）、背景任務（progress）、存活檢查（health）
-apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、空的儀表板、員工、背景任務頁
+apps/lean-backend   （續）會員帳號（members）：前台的註冊、登入、我的資料；後台的會員帳號列表、重設密碼
+apps/lean-admin     Vue3 + shadcn-vue 後台（網址 /admin）：登入頁、空的儀表板、員工、會員帳號、背景任務頁
+apps/lean-web       Vue3 + shadcn-vue 前台（網址 /，手機優先）：空的首頁、註冊、登入、我的資料
+apps/shared         前後台共用的設計 token（theme.css）
+e2e/                E2E（Playwright）：跑在自己一個資料庫的另一套，不動你本機的資料
 infra/              本機 docker compose、正式環境 compose + Caddy、Terraform
 ```
 
@@ -21,6 +25,7 @@ infra/              本機 docker compose、正式環境 compose + Caddy、Terra
 
 - 登入：session 認證，每個動作都記得到誰在操作；預設帳號 `admin / admin1234`（管理員，只在本機 DEBUG 灌）
 - 員工：老闆維護員工名單和角色（老闆、業務；開新系統時照它的角色改），每個員工接一個登入帳號，走了就離職、不刪；管理員是 superuser，不是員工
+- 會員：客人在前台用 Email 和密碼註冊、登入、看自己的資料；跟員工是兩種人，會員登入了也進不了後台。不寄信：忘記密碼由老闆在後台重設
 - 背景任務：前端按按鈕 → 後端派工 → worker 背景跑 → 前端輪詢看進度，一張 Job 表就懂；要每天自動跑，在 settings 的排程表（`CELERY_BEAT_SCHEDULE`）加一筆
 - 部署：本機一個指令全起；正式環境 Caddy 自動 HTTPS；Terraform 開機器
 

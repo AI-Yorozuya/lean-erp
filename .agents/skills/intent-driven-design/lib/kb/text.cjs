@@ -36,7 +36,7 @@ KB.text = (() => {
   const onlyFrom = (a, p) => { const ts = (a.turns || []).filter(t => (t.data || p.data) === p.data); return ts.length && ts.every(t => t.from) ? [...new Set(ts.map(t => stateName(p.data, t.from)))] : []; };
   const turnLine = (a, p) => (a.turns || []).map(t => { const did = t.data || p.data, dn = did === p.data ? '' : `${(dataById(did) || {}).name || did}：`; return `${dn}${t.from ? `${stateName(did, t.from)} → ${stateName(did, t.to)}` : `建好就是「${stateName(did, t.to)}」`}${t.lock ? `（之後${t.lock.replace(/^之後/, '')}）` : ''}`; }).join('；');
   // 去哪裡：側欄路徑靠程式的側欄檔（FRONT_PERMS.nav）；對話框寫在哪一頁按哪顆打開；對不到側欄的列表，從列表點一筆進去
-  const navOf = p => { const url = pagePath(p); return url && FRONT_PERMS ? FRONT_PERMS.nav.find(n => n.to === url) : null; };
+  const navOf = p => { const r = pageRoute(p), fr = r && frontOf(r.file); return r && FRONT_PERMS ? FRONT_PERMS.nav.find(n => n.to === r.path && (!n.front || !fr || n.front === fr.src)) : null; };
   const navPath = (p, seen = new Set()) => { if (!p || seen.has(p.id)) return ''; seen.add(p.id);
     if (p.kind === 'widget') { const host = pageById((p.used_by || [])[0]), opener = host && actsOf(host).find(a => a.opens === p.id); return host ? `${navPath(host, seen)}，按「${opener ? opener.label : '…'}」打開〈${p.name}〉` : `〈${p.name}〉`; }
     const n = navOf(p); if (n) return `側欄${n.group ? `〈${n.group}〉→` : ''}〈${n.label || p.name}〉進〈${p.name}〉`;

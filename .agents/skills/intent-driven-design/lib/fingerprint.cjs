@@ -8,7 +8,7 @@
 const REL_JSON = ROOT ? path.relative(ROOT, path.resolve(src)).split(path.sep).join('/') : null;
 const REC_FILE = path.join(path.dirname(src), '驗收紀錄.json');
 const git = args => { if (!ROOT) return null; try { return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (e) { return null; } };
-const CODE_ROOTS = [CODE.front, CODE.back];
+const CODE_ROOTS = [...CODE.fronts.map(x => x.src), CODE.back];
 // 算進來的程式：前端 .vue／.js、後端 .py。測試不算（測試改了，行為沒變）；migration 不算（跟著 model 改，model 有標記）
 const codeFile = f => STACK.isCode(f);
 const snapNow = () => { const files = {}; if (!ROOT) return { json: JSON.parse(RAW), files };
@@ -40,15 +40,15 @@ const MENTION_RE = /系統架構・(功能|資料|頁面) ([a-z0-9_]+(?:[、,，
 const PAGE_RE = /系統架構・頁面 ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/g;
 const idList = s => s.split(/[、,，]\s*/);
 // 分區段的檔：後端的模組（管理指令除外，那是假資料）和前端的 api 檔（code.api）。第一個標記之前是共用的（import、共用的小工具）
-const regionFile = f => (backApp(f) && !/\/management\//.test(f)) || (inFront(f) && listHas(CODE.api, frontRel(f)));
+const regionFile = f => (backApp(f) && !/\/management\//.test(f)) || frontApi(f);
 const regionsOf = text => { const regions = [], head = []; let cur = null;
   text.split('\n').forEach((l, i) => { const m = l.match(MARK_RE); if (m) { cur = { kind: m[1], ids: idList(m[2]), lines: [], from: i }; regions.push(cur); } (cur ? cur.lines : head).push(l); });
   return { head: head.join('\n'), regions: regions.map(r => ({ ...r, text: r.lines.join('\n') })) }; };
 // 前端共用的程式：元件庫、版面、工具、路由、api 的檔頭。被每一頁用，改了不自動要重驗
-const isSharedFE = f => inFront(f) && listHas(CODE.shared, frontRel(f));
+const isSharedFE = f => frontShared(f);
 // 一個檔 import 了哪些自己專案的檔。從 index.js 一次 export 很多個的（components/base），照 import 的名字對到那幾個檔
 const importsOf = (rel, text, files) => STACK.imports(rel, text, files);
-const shortCode = f => [CODE.backApps, CODE.back, CODE.front].reduce((x, r) => x.startsWith(r + '/') ? x.slice(r.length + 1) : x, f);
+const shortCode = f => [CODE.backApps, CODE.back, ...CODE.fronts.map(x => x.src)].reduce((x, r) => x.startsWith(r + '/') ? x.slice(r.length + 1) : x, f);
 // 一條功能用到什麼（2026-10-21：AI 要守的、改了要重驗的、網頁上列的，都用這一個算法）。R 是系統架構的 json（現在的或某個 tag 那時候的）
 //   頁：功能的 pages。按鈕：那些頁上屬於這條功能的（沒寫 feature 的算用到這頁的每條功能）。
 //   資料（base）：功能的 data、頁的 data、自己按鈕改狀態或產生的、自己規則的；主資料和它的從屬資料一起。

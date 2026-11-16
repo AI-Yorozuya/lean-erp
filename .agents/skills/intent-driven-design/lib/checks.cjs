@@ -335,17 +335,17 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const pset = new Set((J.pages || []).map(x => x.id));
     Object.entries(NOWS.files).forEach(([f, t]) => { if (/\/management\//.test(f)) return; t.split('\n').forEach((l, i) => { for (const m of l.matchAll(MENTION_RE)) idList(m[2]).forEach(id => { if (!(m[1] === '功能' ? sids : m[1] === '資料' ? dset : pset).has(id)) dup.push(`${shortCode(f)} 第 ${i + 1} 行寫的${m[1]} ${id} 不存在`); }); }); });
     if (REGION_MARKED) Object.entries(NOWS.files).forEach(([f, t]) => { if (!regionFile(f)) return; const r = regionsOf(t), lines = t.split('\n'), regionAt = i => r.regions.filter(g => g.from <= i).pop();
-      if (!bizApps.has(backApp(f))) return;
+      if (!bizApps.has(backApp(f)) || isSharedBack(f)) return;   // 骨架帶的共用程式（code.shared_back，例會員的登入 members/auth.py）不屬於哪條功能，不分區段
       lines.forEach((l, i) => { if (STACK.isEndpointLine(l) && !regionAt(i)) dup.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
         const mn = STACK.isModelFile(f) ? STACK.modelAt(l) : null; if (mn && models[mn]) { const g = regionAt(i); if (!g || g.kind !== '資料' || !g.ids.includes(models[mn])) dup.push(`${shortCode(f)} 第 ${i + 1} 行的 ${mn} 沒在「系統架構・資料 ${models[mn]}」的區段裡`); } }); }); }
   // 先不上只給新功能：上一版已經上線的功能被改壞了，要修好或把改壞它的改動撤回，不能藏起來（藏起來等於這一版功能變少）
   if (BASEP && BASEP.json) (J.features || []).forEach(st => { const old = (BASEP.json.features || []).find(x => x.id === st.id); if (st.hold && old && !old.hold) dup.push(`功能 ${st.id} 在 ${LIVE.name} 已經${LIVE_ONLINE ? '上線' : '定版本'}，不能標先不上：被改壞了就修好，或把改壞它的改動撤回`); });
   // 先不上的功能：只有它用的列表頁、詳細頁、報表頁不能在側欄（人點得到，就等於上線了）。跟別的功能共用的頁，AI 把那顆鈕藏起來
-  if (APP) { const shell = path.join(ROOT || '', CODE.nav), navT = fs.existsSync(shell) ? fs.readFileSync(shell, 'utf8') : '';
-    const navTo = new Set([...navT.matchAll(/['"]([^'"\n]+)['"]/g)].map(m => m[1]));
+  if (APP) { const navTos = {}; CODE.fronts.forEach(x => { const shell = path.join(ROOT || '', x.nav), navT = fs.existsSync(shell) ? fs.readFileSync(shell, 'utf8') : ''; navTos[x.src] = new Set([...navT.matchAll(/['"]([^'"\n]+)['"]/g)].map(m => m[1])); });
+    const navOfFile = f => navTos[(frontOf(f) || {}).src] || new Set();
     (J.features || []).filter(st => st.hold).forEach(st => (st.pages || []).forEach(pid => { const p = (J.pages || []).find(x => x.id === pid); if (!p || p.kind === 'widget') return;
       if ((J.features || []).some(o => !o.hold && (o.pages || []).includes(pid))) return;
-      (APP.files[pid] || []).forEach(f => { const r = APP.routes[f]; if (r && (navTo.has(r) || navTo.has(APP.names[f]))) dup.push(`功能 ${st.id} 先不上，但它的「${p.name}」（${r}）還在側欄：從 ${path.posix.basename(CODE.nav)} 拿掉`); }); })); }
+      (APP.files[pid] || []).forEach(f => { const r = APP.routes[f], navTo = navOfFile(f); if (r && (navTo.has(r) || navTo.has(APP.names[f]))) dup.push(`功能 ${st.id} 先不上，但它的「${p.name}」（${r}）還在側欄：從 ${path.posix.basename((frontOf(f) || CODE).nav)} 拿掉`); }); })); }
   // 一條功能一個動作：資料的新增、修改、刪除一條；改狀態（停用也算）、產生別的資料的動作各自一條。同一條功能不能同時有建立的鈕和動作的鈕
   { const by = {}; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.feature) return; const ts = a.turns || [], k = by[a.feature] = by[a.feature] || { make: [], act: [] };
       if (ts.some(t => !t.from)) k.make.push(a.label); else if (ts.some(t => t.from && t.from !== t.to) || (a.makes || []).length) k.act.push(a.label); }));
@@ -353,6 +353,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   (J.numbers || []).forEach(x => { if (x.feature && !(J.features || []).some(st => st.id === x.feature)) dup.push(`numbers 的 ${x.id} 的 feature 寫 ${x.feature}，沒有這個功能`); });
   // code 寫的位置要找得到
   if (J.code && ROOT) ['front', 'back', 'back_apps', 'nav', 'logo'].forEach(k => { if (J.code[k] && !fs.existsSync(path.join(ROOT, J.code[k]))) dup.push(`code.${k} 寫的 ${J.code[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); });
+  if (J.code && ROOT && Array.isArray(J.code.fronts)) J.code.fronts.forEach((x, i) => ['src', 'nav'].forEach(k => { if (x && x[k] && !fs.existsSync(path.join(ROOT, x[k]))) dup.push(`code.fronts 第 ${i + 1} 個的 ${k} 寫的 ${x[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); }));
   if (APP) Object.keys(APP.files).forEach(id => { if (!(J.pages || []).some(p => p.id === id)) dup.push(`程式 ${APP.files[id].join('、')} 寫了頁 ${id}，系統架構沒有這一頁`); });
   // 詞彙（2026-10-15 使用者定）：一件事一個詞、兩件事不共用一個詞。資料、角色、模組、頁彼此不同名；
   //   不算撞名：頁用它那種資料的名字（「銀行帳號」頁就是銀行帳號的列表）、模組用角色的名字（業務的那一塊叫業務）或它裡面那種資料的名字、不同資料用同一個狀態名（同一個意思）。
@@ -383,20 +384,23 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const all = (J.roles || []).map(r => r.id), rName = id => ((J.roles || []).find(r => r.id === id) || {}).name || id, nm = rs => rs.length ? rs.map(rName).join('、') : '沒有人';
     const dRoles = id => { const d = (J.data || []).find(x => x.id === id); return (d && d.roles) || all; };
     const pRoles = p => p.roles || dRoles(p.data), aRoles = (a, p) => a.roles || pRoles(p), norm = rs => [...new Set(rs)].filter(r => r !== 'admin').sort(), same = (a, b) => a.join() === b.join();
+    const isGuest = id => !!((J.roles || []).find(r => r.id === id) || {}).guest;
     const want = {}, who = {}, add = (fn, rs, by) => { want[fn] = want[fn] || new Set(); rs.forEach(r => want[fn].add(r)); (who[fn] = who[fn] || []).push(by); };
     (J.pages || []).forEach(p => { (p.api || []).forEach(fn => add(fn, pRoles(p), `頁〈${p.name}〉`)); (p.actions || []).forEach(a => { if (typeof a === 'object') (a.api || []).forEach(fn => add(fn, aRoles(a, p), `〈${p.name}〉的「${a.label}」`)); }); });
     Object.entries(want).forEach(([fn, set]) => { const eps = epOf(fn); if (!eps) return PERM_MISSING.push({ fn, by: who[fn] });
       if (eps.length > 1) return dup.push(`後端有 ${eps.length} 支端點都叫 ${fn}（${eps.map(e => shortCode(e.f)).join('、')}）：改成不同的名字，或 api 寫 app.函式名（${eps.map(e => `${backApp(e.f)}.${fn}`).join('、')}）才對得到`);
       const e = eps[0], need = norm([...set]), at = `${shortCode(e.f)} 第 ${e.line} 行的 ${fn}`;
-      if (e.public) return dup.push(`權限對不上：${at} 不用登入就能打，系統架構的${who[fn].join('、')}只給 ${nm(need)}`);
+      // 不用登入就能打的端點（auth=None）：系統架構要寫訪客（角色 guest: true，還沒登入的人）用得到它，例前台的註冊、看商品（2026-11-16）
+      if (e.public) { if (need.some(isGuest)) { PERM_ROWS.push({ k: '後端', at, have: need, need, by: who[fn] }); return; } return dup.push(`權限對不上：${at} 不用登入就能打，系統架構的${who[fn].join('、')}只給 ${nm(need)}：要給還沒登入的人用，頁或按鈕的 roles 寫訪客（guest: true 的角色）；不然端點拿掉 auth=None`); }
+      if (need.some(isGuest)) return dup.push(`權限對不上：系統架構的${who[fn].join('、')}給訪客（還沒登入的人）用，${at} 卻要登入才打得到：端點寫 auth=None，或 roles 拿掉訪客`);
       if (e.unread) return dup.push(`讀不出 ${at} 的 require_role 給哪些角色：寫成 require_role(request, Employee.Role.X)、一個大寫常數（BOSS = Employee.Role.BOSS）、*TUPLE 或 'boss'`);
       const have = norm(e.roles || all); PERM_ROWS.push({ k: '後端', at, have, need, by: who[fn] }); if (!same(have, need)) dup.push(`權限對不上：${at} 讓 ${nm(have)} 打；系統架構的${who[fn].join('、')}寫 ${nm(need)}。照系統架構改程式；要改的是權限，先改系統架構`); });
     // 前端：一頁的路由（同一個檔有好幾個網址就合起來）、側欄那一項，跟頁的 roles 一樣。對話框跟著打開它的頁，不另外比
-    if (APP && FRONT_PERMS) { const skip = f => CODE.skip.some(s => f === CODE.front + '/' + s), pagesIn = f => (J.pages || []).filter(p => p.kind !== 'widget' && (APP.files[p.id] || []).includes(f));
+    if (APP && FRONT_PERMS) { const skip = f => frontSkip(f), pagesIn = f => (J.pages || []).filter(p => p.kind !== 'widget' && (APP.files[p.id] || []).includes(f));
       const byFile = {}; FRONT_PERMS.routes.forEach(r => { if (!skip(r.file)) (byFile[r.file] = byFile[r.file] || []).push(r); });
       Object.entries(byFile).forEach(([f, rs]) => { const have = rs.some(r => !r.roles) ? norm(all) : norm(rs.flatMap(r => r.roles));
         pagesIn(f).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '路由', at: rs.map(r => r.path).join('、'), have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) dup.push(`權限對不上：前端路由 ${rs.map(r => r.path).join('、')} 讓 ${nm(have)} 進〈${p.name}〉；系統架構寫 ${nm(need)}（${shortCode(f)}）`); }); });
-      FRONT_PERMS.nav.forEach(n => { const r = FRONT_PERMS.routes.find(x => x.path === n.to); if (!r || skip(r.file)) return; const have = norm(n.roles || all);
-        pagesIn(r.file).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '側欄', at: n.to, have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) dup.push(`權限對不上：側欄的 ${n.to} 給 ${nm(have)} 看〈${p.name}〉；系統架構寫 ${nm(need)}（${path.posix.basename(CODE.nav)}）`); }); }); } }
+      FRONT_PERMS.nav.forEach(n => { const r = FRONT_PERMS.routes.find(x => x.path === n.to && (!n.front || !x.front || x.front === n.front)); if (!r || skip(r.file)) return; const have = norm(n.roles || all);
+        pagesIn(r.file).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '側欄', at: n.to, have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) dup.push(`權限對不上：側欄的 ${n.to} 給 ${nm(have)} 看〈${p.name}〉；系統架構寫 ${nm(need)}（${path.posix.basename((CODE.fronts.find(x => x.src === n.front) || CODE).nav)}）`); }); }); } }
   if (dup.length) dataProblems(dup);
 })();

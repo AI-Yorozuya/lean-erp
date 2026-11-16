@@ -13,7 +13,7 @@ if (OPT.impact !== undefined) { const id = String(OPT.impact).trim(), hit = k =>
   // 打錯的 id 不准回「沒有功能用到它」：先確定它真的存在（2026-10-22 稽核）
   { const known = [...(J.principles || []).map(x => x.id), ...(J.data || []).map(x => x.id), ...(J.data || []).flatMap(d => (d.fields || []).filter(f => f && f.id).map(f => `${d.id}.${f.id}`)), ...(J.pages || []).map(x => x.id),
       ...(J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id).map(a => a.id)), ...(J.features || []).map(x => x.id), ...(J.numbers || []).map(x => x.id), ...Object.keys(ENDPOINTS)];
-    const isFile = ROOT && [id, path.join(CODE.back, id), path.join(CODE.backApps, id), path.join(CODE.front, id)].some(f => fs.existsSync(path.join(ROOT, f)));
+    const isFile = ROOT && [id, path.join(CODE.back, id), path.join(CODE.backApps, id), ...CODE.fronts.map(x => path.join(x.src, id))].some(f => fs.existsSync(path.join(ROOT, f)));
     if (!known.includes(id) && !isFile && !Object.values(NOWP.S).some(o => Object.keys(o).some(k => k.endsWith(':def:' + id)))) { console.error(`找不到 ${id}：不是系統架構裡的規則、資料、資料.欄位、頁、按鈕、功能、數值，也不是後端函式或程式檔。跑 --map 或 --feature 看 id`); process.exit(1); } }
   console.log(`# 改 ${id} 會影響的功能（${fs_.length} 條）`); fs_.forEach(st => console.log(`- 功能 ${st.n}〈${fnLabel(st)}〉 ${st.id}｜${fnStage(st)}`));
   const vs = x => x === id || x.startsWith(id + '.'), steps = fs_.flatMap(st => casesOf(st).flatMap(c => (c.steps || []).map((s, i) => ({ st, c, i, s })).filter(x => (x.s.verifies || []).some(vs))));

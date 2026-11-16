@@ -12,6 +12,8 @@ from ninja import NinjaAPI
 
 from apps.accounts.apis import router as auth_router
 from apps.health.apis import router as health_router
+from apps.members.apis import router as member_router
+from apps.members.staff_apis import router as members_router
 from apps.outbox.apis import router as outbox_router
 from apps.progress.apis import router as progress_router
 from apps.staff.apis import router as staff_router
@@ -27,5 +29,7 @@ api.add_router('/health', health_router)      # 公開：存活檢查
 api.add_router('/auth', auth_router)          # 登入／登出／我是誰
 api.add_router('/progress', progress_router)  # 背景任務（要登入）
 api.add_router('/employees', staff_router)    # 員工（只有老闆）
+api.add_router('/member', member_router)      # 前台的會員：註冊、登入、我的資料（會員登入，跟員工分開）
+api.add_router('/members', members_router)    # 後台的會員名單、重設密碼（只有老闆）
 if settings.OUTBOX_ONLY:
     api.add_router('/outbox', outbox_router)  # 寄件匣（老闆、管理員）：只在本機、測試環境，E2E 看往外送的那一則

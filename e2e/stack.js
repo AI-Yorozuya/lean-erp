@@ -9,6 +9,7 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const COMPOSE_FILE = path.join(ROOT, 'infra', 'docker-compose.e2e.yml')
 export const PROJECT = process.env.LEAN_E2E_PROJECT || 'lean-stack-e2e'
 export const PORT = process.env.LEAN_E2E_PORT || '5274'
+// 瀏覽器打的網址：前台在 /、後台在 /admin/、後端在 /api/（跟正式環境一樣同一個網址）
 export const URL = `http://localhost:${PORT}`
 // docker compose -p <專案> -f infra/docker-compose.e2e.yml <args…>
 export const compose = (...args) => ['compose', '-p', PROJECT, '-f', COMPOSE_FILE, ...args]

@@ -155,7 +155,7 @@ const dataWhat = d => { if (d.life) return d.life; const fs_ = (d.fields || []).
 const dataSay = d => `〈${d.name}〉${dataWhat(d)}`;
 
 // 單純的按鈕（沒有 turns、makes、opens）按了會怎樣：儲存、刪除、修改、文件、匯入、新增照動詞說；都不是的說不出來，出頁時提醒補 turns、makes 或 opens（2026-10-24 使用者退只寫「按「刪除」」的列）
-const PLAIN_ACT = [[/^(儲存|存檔|確定)$|^確認(編輯|修改|新增|儲存)?$/, d => `存這筆${d}`], [/刪除|刪掉|移除/, d => `刪掉這筆${d}`], [/^(修改|編輯)$|^更新/, d => `改這筆${d}`], [DOC_VERB, () => '產生文件'], [/^匯入/, d => `匯入一批${d}`], [/^(套用|帶入)/, d => `把算出來的填進這筆${d}`], [/^(新增|建立|開立|開單|新建)/, d => `新增一筆${d}`]];
+const PLAIN_ACT = [[/^(儲存|存檔|確定)$|^確認(編輯|修改|新增|儲存)?$/, d => `存這筆${d}`], [/刪除|刪掉|移除/, d => `刪掉這筆${d}`], [/^(修改|編輯)$|^更新/, d => `改這筆${d}`], [DOC_VERB, () => '產生文件'], [/^匯入/, d => `匯入一批${d}`], [/^(套用|帶入)/, d => `把算出來的填進這筆${d}`], [/^(新增|建立|開立|開單|新建|註冊|下單)/, d => `新增一筆${d}`]];
 const plainActSay = (p, a) => { const dn = (dataById(p.data) || {}).name || ''; const hit = PLAIN_ACT.find(([re]) => re.test(a.label)); return hit ? hit[1](dn) : null; };
 const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {}).name || a.opens}〉` : '', plain = !((a.turns || []).length || (a.makes || []).length || (a.changes || []).length);
   return `在〈${p.name}〉按「${a.label}」：${op || (plain ? (plainActSay(p, a) || '按了會怎樣沒寫（turns、makes、opens）') : '')}`; };   // 一句寫完整：在哪一頁按哪顆、按了會怎樣（2026-10-24 使用者）

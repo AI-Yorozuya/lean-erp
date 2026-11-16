@@ -2,10 +2,10 @@
 
 〔一句話：誰用它做什麼、交出什麼〕
 
-角色：老闆 boss、業務 sales、管理員 admin
-版本：線上 v0；下一版 v1；已驗收 0 / 3 條
-待決定 0 題；AI 推論的 1 項、人決定的 11 項；待釐清 0 件、先不做 0 件（intents/意圖.md；新需求先對照先不做）
-權限 1 條：找得到同名測試 1 條
+角色：老闆 boss、業務 sales、管理員 admin、會員 member、訪客 guest
+版本：線上 v0；下一版 v1；已驗收 0 / 7 條
+待決定 0 題；AI 推論的 2 項、人決定的 23 項；待釐清 0 件、先不做 0 件（intents/意圖.md；新需求先對照先不做）
+權限 4 條：找得到同名測試 4 條
 
 ## 模組 1 員工管理 mod_staff（通用；檔：系統架構/mod_staff.json）
 員工帳號、登入、離職：lean-stack 帶的，規則和測試跟著 lean-stack 更新
@@ -15,5 +15,15 @@
 - 功能 1 feature_employee｜老闆｜員工：新增、查看、修改｜待驗收
 - 功能 2 feature_employee_query｜老闆｜員工：查詢｜待驗收
 - 功能 3 feature_employee_leave｜老闆｜員工：離職｜待驗收
+
+## 模組 2 會員管理 mod_member（通用；檔：系統架構/mod_member.json）
+會員在前台註冊、登入、看自己的資料，老闆在後台看會員帳號、重設密碼：lean-stack 帶的，規則和測試跟著 lean-stack 更新
+資料：
+- 資料 2 會員帳號 member_account（被選來用的）
+功能：
+- 功能 4 feature_member_account｜訪客｜會員帳號：註冊｜待驗收
+- 功能 5 feature_member_account_view｜會員｜會員帳號：查看｜待驗收
+- 功能 6 feature_member_account_query｜老闆｜會員帳號：查詢｜待驗收
+- 功能 7 feature_member_account_reset｜老闆｜會員帳號：重設密碼｜待驗收
 
 rc=0

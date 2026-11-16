@@ -1,6 +1,6 @@
 知識的提醒 1 處（不擋）：
   1 條權限規則（about: roles）沒寫 roles，照資料的讀者給了每個看得到的人：寫上它講的是哪幾個角色（rule_employee_roles）
-知識庫寫到 intents/知識庫：開發中（還沒定版本）；2 個角色（老闆 2078 字、業務 572 字）、評測 10 題
+知識庫寫到 intents/知識庫：開發中（還沒定版本）；2 個角色（老闆 3605 字、業務 633 字）、評測 18 題
 提醒：系統的名字、一句話還是骨架的佔位字（〔系統名〕）：填上，知識庫每一份開頭都會寫它
 
 rc=0
@@ -11,7 +11,7 @@ rc=0
   "purpose": "〔一句話：誰用它做什麼、交出什麼〕",
   "version": "開發中",
   "commit": "…",
-  "spec_hash": "fc612f8045dec331",
+  "spec_hash": "0c3e19d64b3b3ac4",
   "for_employees": false,
   "generated_at": "…",
   "contacts": {
@@ -32,30 +32,39 @@ rc=0
   ],
   "counts": {
     "role": 2,
-    "howto": 3,
-    "rule": 4,
-    "data": 1,
+    "howto": 5,
+    "rule": 9,
+    "data": 2,
     "state": 2,
     "blocked": 2,
-    "cannot": 1
+    "cannot": 2
   },
-  "total": 15
+  "total": 24
 }
 
 --- 知識.jsonl ---
 {"id":"blocked:act_employee_back","kind":"blocked","title":"「復職」按不了","text":"〈員工列表〉的「復職」只有離職的員工按得了。","roles":["boss"],"data":"employee","feature":"feature_employee_leave","module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["employee_list"],"actions":["act_employee_back"],"features":[]},"keywords":["復職","員工列表"],"formula":null,"hash":"74ad2e032aef2092"}
 {"id":"blocked:act_employee_leave","kind":"blocked","title":"「離職」按不了","text":"〈員工列表〉的「離職」只有在職的員工按得了。\n員工是離職之後：帳號停用，登不進來","roles":["boss"],"data":"employee","feature":"feature_employee_leave","module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["employee_list"],"actions":["act_employee_leave"],"features":[]},"keywords":["離職","員工列表"],"formula":null,"hash":"29d9ec8a5dc4e185"}
 {"id":"cannot:employee","kind":"cannot","title":"看不到〈員工〉","text":"你看不到〈員工〉：只有老闆能用；要看請找老闆。","roles":["sales"],"data":"employee","feature":null,"module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","員工頁","看不到","看得到","可以看","能看","能不能看","有權限","沒權限","打不開","頁面"],"formula":null,"hash":"455265a55435791b"}
+{"id":"cannot:member_account","kind":"cannot","title":"看不到〈會員帳號〉","text":"你看不到〈會員帳號〉：只有老闆、會員、訪客能用；要看請找老闆、會員或訪客。","roles":["sales"],"data":"member_account","feature":null,"module":"mod_member","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["會員帳號","會員帳號頁","看不到","看得到","可以看","能看","能不能看","有權限","沒權限","打不開","頁面"],"formula":null,"hash":"261cb630ab4fcb7d"}
 {"id":"employee","kind":"data","title":"員工","text":"員工\n狀態：在職、離職\n你看得到哪幾筆：全部","roles":["boss"],"data":"employee","feature":null,"module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","名字","角色","帳號","狀態","員工列表","員工對話框"],"formula":null,"hash":"d1dbbb3fe172f782"}
 {"id":"howto:feature_employee","kind":"howto","title":"員工：新增、查看、修改","text":"維護員工名單和角色：誰是哪種角色，各自有帳號登入（員工）\n去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉\n- 在〈員工列表〉按「新增員工」；打開〈員工對話框〉\n去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉，按「新增員工」打開〈員工對話框〉\n- 在〈員工對話框〉按「儲存」；按了：建好就是「在職」\n- 修改：在〈員工列表〉點那一筆，打開〈員工對話框〉改，改完按「儲存」\n相關規定：誰能管員工、各用自己帳號","roles":["boss"],"data":"employee","feature":"feature_employee","module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_employee_login","rule_employee_roles"],"terms":[],"params":[],"contrast":[],"pages":["employee_detail","employee_list"],"actions":["act_employee_save"],"features":[]},"keywords":["員工","員工列表","員工對話框"],"formula":null,"hash":"0234aac7ed8966fa"}
 {"id":"howto:feature_employee_leave","kind":"howto","title":"員工：離職","text":"讓走了的員工離職，帳號一起停用、人不刪；回來的復職（員工）\n去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉\n- 在〈員工列表〉按「離職」：只有在職的時候按得了；按了：在職 → 離職（之後帳號停用，登不進來）\n- 在〈員工列表〉按「復職」：只有離職的時候按得了；按了：離職 → 在職\n相關規定：員工不刪、不能離職自己","roles":["boss"],"data":"employee","feature":"feature_employee_leave","module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_employee_leave_self","rule_employee_no_delete"],"terms":[],"params":[],"contrast":[],"pages":["employee_list"],"actions":["act_employee_back","act_employee_leave"],"features":[]},"keywords":["員工","員工列表"],"formula":null,"hash":"b611c2dcef0e4aa3"}
 {"id":"howto:feature_employee_query","kind":"howto","title":"員工：查詢","text":"在員工列表找員工：照名字或帳號搜，看在職的或全部的（員工）\n去哪裡看：側欄〈人事〉→〈員工〉進〈員工列表〉","roles":["boss"],"data":"employee","feature":"feature_employee_query","module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":["employee_list"],"actions":[],"features":[]},"keywords":["員工","員工列表"],"formula":null,"hash":"c7a1d581197114bf"}
-{"id":"role:boss","kind":"role","title":"老闆的工作","text":"老闆在這套系統做的事：員工：新增、查看、修改、查詢、離職","roles":["boss"],"data":null,"feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":["feature_employee","feature_employee_leave","feature_employee_query"]},"keywords":["老闆"],"formula":null,"hash":"32e20b4bc33a1c4a"}
+{"id":"howto:feature_member_account_query","kind":"howto","title":"會員帳號：查詢","text":"在會員帳號列表找會員：照名字或 Email 搜（會員帳號）\n去哪裡看：側欄〈會員〉進〈會員帳號列表〉\n相關規定：誰能管會員帳號","roles":["boss"],"data":"member_account","feature":"feature_member_account_query","module":"mod_member","chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_member_roles"],"terms":[],"params":[],"contrast":[],"pages":["member_account_list"],"actions":[],"features":[]},"keywords":["會員帳號","會員帳號列表"],"formula":null,"hash":"bf74058382785f38"}
+{"id":"howto:feature_member_account_reset","kind":"howto","title":"會員帳號：重設密碼","text":"會員忘記密碼，老闆在後台幫他設一個新密碼，再告訴他（會員帳號）\n去哪裡：側欄〈會員〉進〈會員帳號列表〉\n- 在〈會員帳號列表〉按「重設密碼」；打開〈重設密碼對話框〉\n去哪裡：側欄〈會員〉進〈會員帳號列表〉，按「重設密碼」打開〈重設密碼對話框〉\n- 在〈重設密碼對話框〉按「儲存」\n相關規定：老闆重設密碼、重設後要重登","roles":["boss"],"data":"member_account","feature":"feature_member_account_reset","module":"mod_member","chapter":null,"status":"live","confirmed":true,"refs":{"rules":["rule_member_reset","rule_member_reset_logout"],"terms":[],"params":[],"contrast":[],"pages":["member_account_list","member_password_dialog"],"actions":["act_member_account_reset_save"],"features":[]},"keywords":["會員帳號","會員帳號列表","重設密碼對話框"],"formula":null,"hash":"65b3d45653bd696f"}
+{"id":"member_account","kind":"data","title":"會員帳號","text":"會員帳號\n你看得到哪幾筆：全部\n系統自己算的欄位：註冊時間","roles":["boss"],"data":"member_account","feature":null,"module":"mod_member","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["會員帳號","名字","Email","註冊時間","會員帳號列表","重設密碼對話框"],"formula":null,"hash":"5588e23b3a800e63"}
+{"id":"role:boss","kind":"role","title":"老闆的工作","text":"老闆在這套系統做的事：員工：新增、查看、修改、查詢、離職；會員帳號：查詢、重設密碼","roles":["boss"],"data":null,"feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":["feature_employee","feature_employee_leave","feature_employee_query","feature_member_account_query","feature_member_account_reset"]},"keywords":["老闆","會員帳號"],"formula":null,"hash":"5d2753aa4337ae10"}
 {"id":"role:sales","kind":"role","title":"業務的工作","text":"業務在這套系統做的事：沒有自己按的功能","roles":["sales"],"data":null,"feature":null,"module":null,"chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["業務"],"formula":null,"hash":"736d60ee63a39d76"}
 {"id":"rule_employee_leave_self","kind":"rule","title":"不能離職自己","text":"員工：不能把自己離職","roles":["boss"],"data":"employee","feature":"feature_employee_leave","module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","員工列表"],"formula":null,"hash":"763076c4c8741cff"}
 {"id":"rule_employee_login","kind":"rule","title":"各用自己帳號","text":"員工：每個人用自己的帳號登入，只做得到自己角色的事","roles":["boss"],"data":"employee","feature":"feature_employee","module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","員工列表","員工對話框"],"formula":null,"hash":"bd0d8ef998396728"}
 {"id":"rule_employee_no_delete","kind":"rule","title":"員工不刪","text":"員工：員工不刪：走了就離職，名單裡還在，以前做過的事看得到是誰做的","roles":["boss"],"data":"employee","feature":"feature_employee_leave","module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","員工列表"],"formula":null,"hash":"3658d70c65a76b9a"}
 {"id":"rule_employee_roles","kind":"rule","title":"誰能管員工","text":"員工：員工名單只有老闆看得到、改得到；別的角色看不到","roles":["boss"],"data":"employee","feature":"feature_employee","module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["員工","員工列表","員工對話框"],"formula":null,"hash":"6d87769f47d1f473"}
+{"id":"rule_member_login","kind":"rule","title":"用 Email 登入","text":"會員帳號：會員用註冊的 Email 和密碼登入；系統不寄驗證信","roles":["boss"],"data":"member_account","feature":"feature_member_account","module":"mod_member","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["會員帳號"],"formula":null,"hash":"74d0972f04125719"}
+{"id":"rule_member_register","kind":"rule","title":"一個 Email 一個帳號","text":"會員帳號：一個 Email 只能註冊一個會員帳號，大小寫不同也算同一個 Email","roles":["boss"],"data":"member_account","feature":"feature_member_account","module":"mod_member","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["會員帳號"],"formula":null,"hash":"a25a62af41d15fde"}
+{"id":"rule_member_reset","kind":"rule","title":"老闆重設密碼","text":"會員帳號：會員忘記密碼，老闆在後台設一個新密碼，再告訴會員；系統不寄重設密碼的信","roles":["boss"],"data":"member_account","feature":"feature_member_account_reset","module":"mod_member","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["會員帳號","會員帳號列表","重設密碼對話框"],"formula":null,"hash":"845d4d9f7f82aaee"}
+{"id":"rule_member_reset_logout","kind":"rule","title":"重設後要重登","text":"會員帳號：重設密碼後，會員原本的登入失效，要用新密碼重新登入","roles":["boss"],"data":"member_account","feature":"feature_member_account_reset","module":"mod_member","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["會員帳號","會員帳號列表","重設密碼對話框"],"formula":null,"hash":"5c0c9e7a3e5daac4"}
+{"id":"rule_member_roles","kind":"rule","title":"誰能管會員帳號","text":"會員帳號：會員帳號列表、重設密碼只有老闆做得到；業務看不到","roles":["boss"],"data":"member_account","feature":"feature_member_account_query","module":"mod_member","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["會員帳號","會員帳號列表"],"formula":null,"hash":"ddf919b55ac70ec3"}
 {"id":"state:employee.active","kind":"state","title":"員工的「在職」","text":"員工的「在職」：按「復職」從離職進來；按「儲存」建立時進來","roles":["boss"],"data":"employee","feature":null,"module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["在職","員工"],"formula":null,"hash":"15659e103b8b7c85"}
 {"id":"state:employee.left","kind":"state","title":"員工的「離職」","text":"員工的「離職」：按「離職」從在職進來，之後帳號停用，登不進來","roles":["boss"],"data":"employee","feature":null,"module":"mod_staff","chapter":null,"status":"live","confirmed":true,"refs":{"rules":[],"terms":[],"params":[],"contrast":[],"pages":[],"actions":[],"features":[]},"keywords":["離職","員工"],"formula":null,"hash":"17a3f1f92eac3fd1"}
 
@@ -66,7 +75,7 @@ rc=0
 
 ## 給 AI 知識助理：知識.jsonl
 
-一行一筆知識，一件事只寫一筆（規定、怎麼做、詞彙、容易搞混的、資料、狀態、為什麼按不了、看不到、系統設定的數字、還沒有的功能）。共 15 筆：role 2、howto 3、rule 4、data 1、state 2、blocked 2、cannot 1。
+一行一筆知識，一件事只寫一筆（規定、怎麼做、詞彙、容易搞混的、資料、狀態、為什麼按不了、看不到、系統設定的數字、還沒有的功能）。共 24 筆：role 2、howto 5、rule 9、data 2、state 2、blocked 2、cannot 2。
 
 1. 照登入者的角色過濾：`roles` 裡有他的角色 id 的才給（產生器已經把「業務也是全體人員」這種算進去了，不要再合併別的角色）；管理員看全部，但不給 kind 是 cannot 的。讀哪一個角色由後端決定，不收前端的參數。
 2. 檢索：`title` + `text` + `keywords`（keywords 是畫面上的字，只拿來找、不給模型看）；給模型看 `title`、`text`，出處用 `id`。每筆最多 900 字，不用再切。
@@ -81,12 +90,14 @@ rc=0
 
 | 角色 id | 角色 | 檔 | 做幾條功能 | 看得到幾種資料 | 規定 | 大小 |
 |---|---|---|---|---|---|---|
-| boss | 老闆 | [角色/boss.md](角色/boss.md) | 3 | 1 | 4 | 2078 字 |
-| sales | 業務 | [角色/sales.md](角色/sales.md) | 0 | 0 | 0 | 572 字 |
+| boss | 老闆 | [角色/boss.md](角色/boss.md) | 5 | 2 | 9 | 3605 字 |
+| sales | 業務 | [角色/sales.md](角色/sales.md) | 0 | 0 | 0 | 633 字 |
+
+系統外的角色（會員、訪客）不出員工的知識庫。
 
 ## 評測題
 
-[評測.json](評測.json)：10 題，檢索的回歸題（抓「檢索改壞了」，不是能力指標）。怎麼做 2、在哪看 1、規定 4、狀態 2、看不到 1。題號 `{type}:{target}@{role}` 跟著出題的那一筆知識走，加一條規定其他題號不動；每題有 role、q，判分用程式：照 role 過濾後檢索，must_cite 的 id 要撈到（變體 #角色 都算），must_include 的字回答裡都要有。改一條規定只要跑掛在它底下的題（must_cite 有它的）。員工真的問過、答錯的題另外收進回歸集，回頭補系統架構（不是補知識庫）。
+[評測.json](評測.json)：18 題，檢索的回歸題（抓「檢索改壞了」，不是能力指標）。怎麼做 3、在哪看 2、規定 9、狀態 2、看不到 2。題號 `{type}:{target}@{role}` 跟著出題的那一筆知識走，加一條規定其他題號不動；每題有 role、q，判分用程式：照 role 過濾後檢索，must_cite 的 id 要撈到（變體 #角色 都算），must_include 的字回答裡都要有。改一條規定只要跑掛在它底下的題（must_cite 有它的）。員工真的問過、答錯的題另外收進回歸集，回頭補系統架構（不是補知識庫）。
 
 --- 角色/boss.md（前 40 行）---
 ---
@@ -112,8 +123,14 @@ for_employees: false
 - 〔feature_employee〕員工：新增、查看、修改：維護員工名單和角色：誰是哪種角色，各自有帳號登入
 - 〔feature_employee_query〕員工：查詢：在員工列表找員工：照名字或帳號搜，看在職的或全部的
 - 〔feature_employee_leave〕員工：離職：讓走了的員工離職，帳號一起停用、人不刪；回來的復職
+- 〔feature_member_account_query〕會員帳號：查詢：在會員帳號列表找會員：照名字或 Email 搜
+- 〔feature_member_account_reset〕會員帳號：重設密碼：會員忘記密碼，老闆在後台幫他設一個新密碼，再告訴他
 
-用到的資料：員工
+別人做、或系統自己做，你看得到結果的：
+- 〔feature_member_account〕會員帳號：註冊：訪客；訪客在前台用名字、Email、密碼註冊成會員，註冊好就登入
+- 〔feature_member_account_view〕會員帳號：查看：會員；會員在前台看自己的資料：名字、Email、註冊時間
+
+用到的資料：員工、會員帳號
 
 ## 怎麼做
 
@@ -123,12 +140,6 @@ for_employees: false
 
 - 去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉
 - 按「新增員工」；打開〈員工對話框〉
-- 去哪裡：側欄〈人事〉→〈員工〉進〈員工列表〉，按「新增員工」打開〈員工對話框〉
-- 按「儲存」〔act_employee_save〕；按了：建好就是「在職」
-- 修改：在〈員工列表〉點那一筆，打開〈員工對話框〉改，改完按「儲存」
-- 要注意的規定：〔rule_employee_roles〕員工名單只有老闆看得到、改得到；別的角色看不到；〔rule_employee_login〕每個人用自己的帳號登入，只做得到自己角色的事
-
-### 〔feature_employee_query〕員工：查詢
 
 --- 角色/sales.md（前 40 行）---
 ---
@@ -166,11 +177,11 @@ for_employees: false
 ## 為什麼按不了、為什麼看不到
 
 - 〔perm_employee〕你看不到〈員工〉：只有老闆能用；要看請找老闆。
+- 〔perm_member_account〕你看不到〈會員帳號〉：只有老闆、會員、訪客能用；要看請找老闆、會員或訪客。
 
 ## 這份答不了的
 
 ### 〔ask_sales〕要去哪裡問
 
-
 --- 評測.json ---
-10 題：怎麼做、在哪看、規定、狀態、看不到
+18 題：怎麼做、在哪看、規定、狀態、看不到

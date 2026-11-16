@@ -8,7 +8,6 @@ const HOLDS = ST.filter(st => st.hold);
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好、驗收，或拿掉
 const STALE_HOLD = BASEP ? HOLDS.filter(st => ((BASEP.json.features || []).find(x => x.id === st.id) || {}).hold) : [];
 const CHANGED = BASEP ? ST.filter(st => sinceLive(st).length) : [];
-const SKELETON_VIEWS = CODE.skip;
 // 用誰的帳號驗：功能的角色；系統自己做的，用看得到那一頁的人。請誰來驗也看這個
 const verifier = st => { if (!st) return ''; if (st.role && st.role !== 'system') return roleName(st.role); const rs = [...new Set(featurePages(st).filter(p => p.kind !== 'widget').flatMap(p => p.roles || dataRoles(dataById(p.data))))]; return roleName(rs[0] || ''); };
 const pageUrl = pg => { const r = pg ? pagePath(pg) : null; return r ? APP_URL + r : ''; };

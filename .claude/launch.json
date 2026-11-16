@@ -38,9 +38,9 @@
       "port": 8903
     },
     {
-      "name": "lean-admin",
-      "url": "http://localhost:5174",
-      "port": 5174
+      "name": "lean-stack",
+      "url": "http://localhost:5173",
+      "port": 5173
     }
   ]
 }

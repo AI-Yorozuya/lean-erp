@@ -16,11 +16,14 @@ const routes = [
   // meta.roles：哪些角色進得去；管理員哪頁都進得去。
   // 人事：員工只有老闆（列表＋對話框，照 top-admin）
   { path: '/employees', name: 'employees', component: () => import('@/views/EmployeeListView.vue'), meta: { roles: ['boss'] } },
+  // 會員：前台註冊的客人。名單、重設密碼只有老闆
+  { path: '/members', name: 'members', component: () => import('@/views/MemberListView.vue'), meta: { roles: ['boss'] } },
   // 新頁面路由加在這（照系統架構的頁面，做那條功能時逐頁長出來）
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  // 後台掛在 /admin（vite.config.js 的 base）：網址前面自動加 /admin，路由表照樣寫 /employees
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
 })
 

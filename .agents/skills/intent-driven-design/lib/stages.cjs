@@ -12,7 +12,7 @@ const labelOnScreen = (p, label) => { const seen = new Set(), todo = [...pageFil
 //   尚無頁面＝前端找不到開頭寫了「系統架構・頁面 <id>」的檔；只有頁面＝有檔，但它和它引入的自己的檔都沒用到前端的 api 檔（code.api），資料是寫死的；接好後端＝有用到
 //   （對話框、分頁元件：打開它的頁有用到也算，見 linked）
 //   只看有沒有接，不看接得對不對：對不對是驗收的事
-const isApiFile = f => inFront(f) && listHas(CODE.api, frontRel(f));
+const isApiFile = f => frontApi(f);
 const usesApi = (() => { const memo = {}, F = NOWS.files;
   const go = (f, seen) => { if (memo[f] !== undefined) return memo[f]; if (seen.has(f)) return false; seen.add(f);
     const outs = importsOf(f, F[f] || '', F); return (memo[f] = outs.some(isApiFile) || outs.some(c => inFront(c) && !isSharedFE(c) && go(c, seen))); };

@@ -92,6 +92,7 @@ INSTALLED_APPS = [
     'apps.progress',   # 背景任務：worker 在背景跑、前端輪詢看進度
     'apps.staff',      # 員工：名字、角色、在職（系統架構・資料 employee）
     'apps.outbox',     # 寄件匣：往外送的 LINE、信都記一筆；本機、測試環境只記不送
+    'apps.members',    # 會員帳號：前台註冊、登入的客人，跟員工分開（系統架構・資料 member_account）
 ]
 
 # 自訂 User（帳號／密碼雜湊／顯示名稱）——起手就換，事後換是 Django 最痛的手術。

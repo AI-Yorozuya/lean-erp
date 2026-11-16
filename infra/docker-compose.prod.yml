@@ -1,5 +1,5 @@
 # 正式環境「整套」編排，跑在 terraform 開的那台 EC2 上。
-#   postgres + redis + backend(gunicorn/uvicorn) + celery-worker + celery-beat（排程）+ caddy(服務 admin 前端 + 反代 /api，自動 HTTPS)
+#   postgres + redis + backend(gunicorn/uvicorn) + celery-worker + celery-beat（排程）+ caddy(服務前台 / 和後台 /admin + 反代 /api，自動 HTTPS)
 # 前端在 caddy image 裡 build（infra/caddy/Dockerfile），伺服器上不需要 node。
 # DB 密碼只寫在 POSTGRES_PASSWORD 一處；backend / worker 的 DATABASE_URL 由這裡組出來。
 # 與 local compose「同構」：一樣的 redis + worker，一樣不開 eager（dev/prod parity）。
@@ -102,10 +102,11 @@ services:
     restart: always
     logging: *default-logging
 
+  # 前台在 /、後台在 /admin/、後端在 /api/：同一個網域（登入的 cookie 同一份），見 caddy/Caddyfile、infra/DEPLOY.md「網址怎麼分」。
   caddy:
     build:
-      context: ../apps/lean-admin
-      dockerfile: ../../infra/caddy/Dockerfile
+      context: ../apps
+      dockerfile: ../infra/caddy/Dockerfile
     ports:
       - "80:80"
       - "443:443"

@@ -60,7 +60,7 @@ docker compose -f infra/docker-compose.local.yml up --build -d
 curl -s localhost:8000/api/v1/health
 ```
 
-看到 `{"status": "ok"}` 就是成功了。瀏覽器開 <http://localhost:5174>，用 `admin / admin1234`（管理員）或 `boss / boss1234`（老闆）登入。這些帳號只在本機開發自動建立，正式環境不會有。
+看到 `{"status": "ok"}` 就是成功了。瀏覽器開 <http://localhost:5173> 是前台（客人用的網站，示範會員 `aming@example.com / aming1234`），<http://localhost:5173/admin/> 是後台，用 `admin / admin1234`（管理員）或 `boss / boss1234`（老闆）登入。這些帳號只在本機開發自動建立，正式環境不會有。
 
 ## 過關檢查
 

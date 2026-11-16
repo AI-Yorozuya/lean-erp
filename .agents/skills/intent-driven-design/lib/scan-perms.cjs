@@ -7,7 +7,7 @@
 const EP = STACK.endpoints(NOWS.files), ENDPOINTS = EP.byName, ENDPOINTS_Q = EP.byApp;
 const epOf = fn => fn.includes('.') ? ENDPOINTS_Q[fn] : ENDPOINTS[fn];
 // 前端：路由的 meta.roles（每一筆對到它載入的檔）和側欄每一項的 roles（沒寫的照它那一組）
-const FRONT_PERMS = (() => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.front))) return null; const routes = ROUTES.map(r => ({ path: r.path, file: r.file, roles: r.roles }));
+const FRONT_PERMS = (() => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.front))) return null; const routes = ROUTES.map(r => ({ path: r.path, file: r.file, roles: r.roles, front: r.front }));
   const arr = s => [...String(s).matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]);
   const nav = STACK.nav();
   return { routes, nav }; })();

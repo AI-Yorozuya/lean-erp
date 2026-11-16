@@ -84,4 +84,17 @@ export function updateEmployee(id, payload) {
   return http.patch(`/employees/${id}`, payload).then((res) => res.data)
 }
 
+// 系統架構・功能 feature_member_account_query
+// ── 會員帳號（members，只有老闆）：會員在前台註冊的帳號 ─────────────
+// GET /api/v1/members?q=&page=&page_size= → { items: [{ id, name, email, created_at }], count }
+export function listMembers(params) {
+  return http.get('/members', { params }).then((res) => res.data)
+}
+
+// 系統架構・功能 feature_member_account_reset
+// POST /api/v1/members/{id}/password { password }：會員忘記密碼，老闆設一個新的告訴他；會員原本的登入跟著失效
+export function resetMemberPassword(id, password) {
+  return http.post(`/members/${id}/password`, { password }).then((res) => res.data)
+}
+
 export default http

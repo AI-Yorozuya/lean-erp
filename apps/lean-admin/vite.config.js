@@ -5,6 +5,10 @@ import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // 後台掛在 /admin：前台（apps/lean-web）在 /，後台在 /admin，跟正式環境的 Caddy 一樣、同一個網址（登入的 cookie 同一份）。
+  // 本機從前台那個網址 http://localhost:5173/admin/ 進來（前台的 vite 把 /admin 轉到這裡）；直接開 http://localhost:5174/admin/ 也行。
+  base: '/admin/',
+
   // tailwindcss()：Tailwind v4 的官方 Vite plugin（v4 不需要 tailwind.config.js /
   // postcss.config.js，主題 token 直接寫在 src/assets/index.css 的 @theme 裡）。
   plugins: [vue(), tailwindcss()],

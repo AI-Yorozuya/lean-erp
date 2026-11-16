@@ -1,7 +1,7 @@
 'use strict';
 // --pass：人驗收了，把這條功能現在用到的東西和每則案例的預期結果記進 驗收紀錄.json。頁都做好、有驗收案例、案例沒有被改到「過了」才能記
 // 驗收前先看有沒有還沒 commit 的改動（驗收紀錄自己不算；2026-10-22 走一遍：剛 commit 完還提醒，因為算到了自己剛寫的紀錄）
-const DIRTY_BEFORE = OPT.pass && ROOT ? (git(['status', '--porcelain', '--', path.relative(ROOT, path.dirname(src)) || '.', CODE.back, CODE.front]) || '').split('\n').filter(l => l.trim() && !l.includes(path.basename(REC_FILE))).length > 0 : false;
+const DIRTY_BEFORE = OPT.pass && ROOT ? (git(['status', '--porcelain', '--', path.relative(ROOT, path.dirname(src)) || '.', CODE.back, ...CODE.fronts.map(x => x.src)]) || '').split('\n').filter(l => l.trim() && !l.includes(path.basename(REC_FILE))).length > 0 : false;
 if (OPT.pass) { const bad = []; if (!String(OPT.by || '').trim()) { console.error('不能記成已驗收：要寫誰照案例走過的，例 --pass feature_quote --by 老闆'); process.exit(1); }
   OPT.pass = OPT.pass.map(q => (stOf(q) || { id: q }).id);
   OPT.pass.forEach(id => { const st = byId(J.features, id); if (!st) return bad.push(`${id} 不是功能（功能 id 或編號，跑 --map 看全部）`);
