@@ -619,5 +619,11 @@ snapshot('skeleton', sk);
     aedit(sk, 'mod_member', J => { J.pages.find(x => x.id === 'member_password_dialog').name = '重設密碼對話框'; }); aedit(sk, 'mod_staff', J => { J.pages.find(x => x.id === 'employee_detail').name = '員工對話框'; });
     const r1 = run(sk); if (!/頁的名字沒照表取（[^）]*employee_detail「員工對話框」該叫「員工詳細對話框」/.test(r1.out) || !/member_password_dialog「重設密碼對話框」該叫「會員帳號〈按鈕名〉對話框」/.test(r1.out)) fail(`沒照表取的頁名要提醒：${(r1.out.match(/提醒：[^\n]*頁的名字[^\n]*/) || [''])[0].slice(0, 240)}`); else ok(); }
   reset(sk); }
+// ── 意圖功能.md 有確認過的功能、系統架構還沒有（2026-11-16 使用者：問「現在做到哪？」只答現況、先問再建）：產生器說幾條、叫 AI 先問 ──
+{ const d = path.join(WORK, 'no-arch'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(path.join(d, 'intents'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'intents', '意圖功能.md'), '# 意圖和功能\n\n## 已確認\n\n### 店員｜出貨，通知客戶（2026-11-16 確認）\n- 誰來使用：店員\n\n功能：\n- 店員｜訂單：新增、查看、修改、刪除\n- 店員｜訂單：出貨\n- 系統｜訂單：出貨時傳 LINE 通知客戶\n\n### 先不做\n- 店員｜訂單：退貨：之後再說\n\n## 待釐清\n');
+  const r = run(d); if (r.rc !== 0 || !r.out.includes('意圖功能.md 已經有 3 條確認過的功能，系統架構還沒建') || !r.out.includes('問「要我現在建嗎？」')) fail(`有確認過的功能、沒有系統架構：要說幾條、叫 AI 先問（${r.out.slice(0, 200)}）`); else ok();
+  fs.rmSync(path.join(d, 'intents', '意圖功能.md')); const r2 = run(d); if (r2.rc !== 0 || !r2.out.includes('先收斂意圖')) fail(`intents/ 是空的：要叫 AI 先收斂意圖（${r2.out.slice(0, 200)}）`); else ok();
+  fs.rmSync(d, { recursive: true, force: true }); }
 console.log(`${failed ? '✗' : '✓'} 回歸測試：過 ${passed} 項${failed ? `，沒過 ${failed} 項` : ''}${UPDATE ? '（--update：快照已更新）' : ''}`);
 process.exit(failed ? 1 : 0);

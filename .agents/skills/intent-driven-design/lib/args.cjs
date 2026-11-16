@@ -46,7 +46,13 @@ const isDir = fs.existsSync(arg) && fs.statSync(arg).isDirectory();
 const src = isDir ? path.join(arg, '系統架構.json') : arg;
 if (isDir && !fs.existsSync(src) && fs.existsSync(path.join(arg, '系統總覽.json'))) { console.error('找到舊檔名 系統總覽.json：請改名成 系統架構.json 再跑'); process.exit(1); }
 if (!fs.existsSync(arg)) { console.error(`找不到 ${arg}：專案資料夾（例 intents/）或 系統架構.json 的路徑打錯了`); process.exit(2); }
-if (!fs.existsSync(src)) { const msg = `還沒有系統架構：${isDir ? arg : src} 裡沒有 系統架構.json。人講想做什麼，先收斂意圖（設計.md 第 1、2 步，職位/系統分析師.md「意圖三樣」）；第一次建從 skill 的 骨架.json 起`;
+if (!fs.existsSync(src)) { const dir0 = isDir ? arg : path.dirname(src), md0 = ['意圖功能.md', '意圖.md'].map(x => path.join(dir0, x)).find(x => fs.existsSync(x));
+  // 意圖功能.md 已經有確認過的功能、系統架構還沒有（2026-11-16 使用者：問現況不順手建）
+  const nFn = md0 ? (() => { const L = fs.readFileSync(md0, 'utf8').split('\n'), a = L.findIndex(l => /^##\s*(已確認|討論好的)\s*$/.test(l)); let n = 0, inFn = false, skip = false; if (a < 0) return 0;
+    for (let k = a + 1; k < L.length && !/^##\s/.test(L[k]); k++) { const l = L[k]; if (/^###\s/.test(l)) { skip = /^###\s*先不做/.test(l); inFn = false; continue; } if (skip) continue; if (/^功能/.test(l.trim())) { inFn = true; continue; } if (inFn && /^\s*[-*]\s+.+[｜|].+[：:]/.test(l)) n++; else if (inFn && l.trim() && !/^\s*[-*]\s/.test(l)) inFn = false; }
+    return n; })() : 0;
+  const msg = nFn ? `還沒有系統架構：${path.basename(md0)} 已經有 ${nFn} 條確認過的功能，系統架構還沒建。人問「現在做到哪？」就答這句、問「要我現在建嗎？」，人說要才建；人說「建立系統架構」、或貼上確認過的意圖和功能請你存，直接建（設計.md 第 2 步「直接建」、第 3 步，從 skill 的 骨架.json 起）`
+    : `還沒有系統架構：${isDir ? arg : src} 裡沒有 系統架構.json。人講想做什麼，先收斂意圖（設計.md 第 1、2 步，職位/系統分析師.md「意圖三樣」）；第一次建從 skill 的 骨架.json 起`;
   // 只看總覽、出頁的照常回 0（空專案跑不要炸）；要它判斷的（關卡、驗收、一條功能的工單）沒有系統架構就是沒過
   if (OPT.gate || OPT.pass || OPT.seen || OPT.feature || OPT.cases || OPT.impact || OPT.perms || OPT.notes || OPT.wiki || OPT.manual) { console.error(msg); process.exit(1); }
   console.log(msg); process.exit(0); }
