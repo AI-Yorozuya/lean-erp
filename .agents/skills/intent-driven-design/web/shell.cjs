@@ -16,8 +16,12 @@ const ICON = {
   releases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>'
 };
 // 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
-// 選單八項（版本、決策、模組、功能、資料、頁面、權限、方法），一層，都不掛數字（2026-10-15 使用者定：數字在各頁裡看）：版本（首頁）看線上哪一版、下一版有什麼、還差幾條驗收、能不能上線；決策看還有什麼要決定（推論、待決定）（2026-10-15 進度拆成這兩頁）；功能看規格（業務邏輯、權限、工程做法收在功能對話框，2026-10-13 拿掉規則頁）；資料看結構；頁面、權限各管各的（2026-10-12 使用者定）
-const NAV = [['ver', '版本', 'tag'], ['mod', '決策', 'todo'], ['module', '模組', 'blocks'], ['infer', '功能', 'flow'], ['data', '資料', 'data'], ['page', '頁面', 'page'], ['perm', '權限', 'perm'], ['help', '方法', 'help']];
+// 選單十項，一層，都不掛數字（系統架構 v3 第八節）：照從意圖長出的樹排——意圖（首頁，人維護的那一半，最先要確認）→ 模組 → 資料 → 掛在資料上的畫面、流程、功能、計算、權限
+//   → 其他（系統層不是資料的：外部系統、原則、參數、詞彙）→ 驗收（線上哪一版、要寫 E2E 的地方、定版前要回答的題）。方法頁不上側欄（--method 單獨出）
+const NAV = [['intent', '意圖', 'target'], ['module', '模組', 'blocks'], ['data', '資料', 'data'], ['page', '畫面', 'page'], ['flow', '流程', 'flow'], ['infer', '功能', 'list'], ['calc', '計算', 'calc'], ['perm', '權限', 'perm'], ['sys', '其他', 'overview'], ['ver', '驗收', 'tag']];
+ICON.target = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>';
+ICON.calc = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/></svg>';
+ICON.list = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
 
 // 瀏覽器端的程式原樣放在 client.js，整份嵌進網頁
 const CLIENT_JS = fs.readFileSync(path.join(GEN_DIR, 'web', 'client.js'), 'utf8');
@@ -33,26 +37,29 @@ const html = `<!doctype html>
 <!-- 由 build.cjs 從 系統架構.json 產生；正本是 json，不手改這個檔 -->
 <div class="shell">
 <aside>
-  <a class="brand" href="#/ver">${LOGO ? `<i class="logo${LOGO_BOX ? ' fit' : ''}"><img src="${LOGO}" alt=""${logoImgStyle()}></i>` : '<i>架</i>'}<b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
+  <a class="brand" href="#/intent">${LOGO ? `<i class="logo${LOGO_BOX ? ' fit' : ''}"><img src="${LOGO}" alt=""${logoImgStyle()}></i>` : '<i>架</i>'}<b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
   <nav>
 ${NAV.map(([id, name, icon]) => `    <a class="navtop" href="#/${id}" data-nav="${id}">${ICON[icon]}<span>${name}</span></a>`).join('\n')}
   </nav>
-  <div class="foot">系統架構</div>
 </aside>
 <div class="right">
   <header><button type="button" class="coll" id="coll" aria-label="收合側邊欄" title="收合側邊欄"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
   <div class="hr"></div></header>
   <main>
 <div class="ptitle"><h1 id="ptitle"></h1></div>
-${modView}
+${intentView}
 ${moduleView()}
 ${dataView}
 ${pageView}
-${permView}
+${flowView}
 ${inferView}
-${helpView}
+${calcView}
+${permView}
+${sysView}
+${acceptView}
 ${J.data.map(dataDialog).join('\n')}
 ${openDlgs()}
+${archDialogs}
 
   </main>
 </div>
@@ -61,4 +68,7 @@ ${openDlgs()}
 <script>${CLIENT_JS}</script>
 </body></html>
 `;
-const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);
+// 網頁上不標每一項是 AI 推論的還是人決定的（系統架構 v3：人在驗收頁看定版前要回答的題，不一條一條確認）：狀態那一欄、對話框的「狀態」、散在清單裡的標記一起拿掉
+const stripMarks = h => h.replace(/<col class="c-st"[^>]*>/g, '').replace(/<th class="c-stc">[\s\S]*?<\/th>/g, '').replace(/<td class="(?:nowrap )?c-stc">[\s\S]*?<\/td>/g, '')
+  .replace(/<dt>狀態<\/dt><dd>(?:<a [^>]*>)?<span class="qst st-(?:ask|ok)">[^<]*<\/span>(?:<\/a>)?<\/dd>/g, '').replace(/<span class="qst st-(?:ask|ok)">(?:AI 推論的|人決定的)<\/span>/g, '');
+const htmlOut = stripMarks(html).replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);

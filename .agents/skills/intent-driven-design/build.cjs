@@ -12,7 +12,7 @@
 //   node build.cjs intents/ --manual [--tag vN] 員工手冊：同一批知識照 manuals[] 的章節排版（intents/手冊/manuals.json 加每一章的 md；不出頁）
 //   node build.cjs intents/ --split              分了模組：一塊一個檔 系統架構/<模組 id>.json（第一次從骨架起也跑）
 //   node build.cjs --selfcheck   改了這支就跑：skill 的 .md 跟產生器對不對得上（不用專案資料夾）
-//   node build.cjs intents/ [出到哪.html] --method   方法頁單獨出成一頁〈意圖驅動設計〉（預設 intents/意圖驅動設計.html），內容跟側欄「方法」同一份
+//   node build.cjs intents/ [出到哪.html] --method   方法頁單獨出成一頁〈意圖驅動設計〉（預設 intents/意圖驅動設計.html）；網頁的側欄不放方法頁
 // 正本是 json：AI 改 json、重跑；人看 html，html 不手改。
 // 版面 token 照 lean-admin（shadcn neutral、Inter、圓角 6px、卡片 border＋shadow-sm、頁標題 18px semibold），
 // 課程語意色只留三種標記（近黑／灰／橘）和泳道的人藍、系統綠、第二個人橘。
@@ -21,7 +21,7 @@
 //   lib/    模型：讀系統架構和程式、檢查對不對得上、算做到哪、驗收、版本
 //   lib/stacks/  讀程式的掃描器，一套 stack 一個檔（code.stack 選，預設 django-vue）：端點、路由、側欄、測試、model、import 怎麼認；判準和 json 不綁 stack，換 stack 只寫這一個檔（介面見 lib/stack.cjs）
 //   modes/  指令：--perms、--pass、--gate、--notes、--impact、--cases、--ask、--map、--feature、--wiki 只用 lib，跑完就結束，不算網頁
-//   web/    出網頁：style.css、client.js 是原樣的 CSS 和瀏覽器端程式
+//   web/    出網頁（十頁：意圖、模組、資料、畫面、流程、功能、計算、權限、其他、驗收；網頁規格.md）：style.css、client.js 是原樣的 CSS 和瀏覽器端程式
 //   modes/method.cjs、web/write.cjs 出方法頁、寫網頁，lib/report.cjs 印摘要、把地圖寫進 AGENTS.md
 // 改了任何一個檔就跑 node build.cjs --selfcheck；test/ 底下是回歸測試（node test/run.cjs）
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -75,6 +75,7 @@ const ORDER = [
   "web/glossary.cjs",
   "web/perms-page.cjs",
   "web/inference-page.cjs",
+  "web/arch.cjs",
   "web/style.cjs",
   "web/method.cjs",
   "web/shell.cjs",

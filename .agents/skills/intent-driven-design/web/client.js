@@ -2,11 +2,11 @@
 (function(){
   const views=[...document.querySelectorAll('.view[data-view]')], navs=[...document.querySelectorAll('nav a')], main=document.querySelector('main');
   const ptitle=document.getElementById('ptitle');
-  // 舊網址：模組頁併進意圖、關係和流程併進資料、推論管理舊的頁籤
-  const ALIAS={releases:'ver',mods:'mod',rel:'data',flow:'data',todo:'infer',try:'infer','todo-rest':'infer','todo-done':'infer',eng:'infer',feature:'infer'};
+  // 舊網址：版本、決策併進驗收，頁面改叫畫面，關係圖在模組頁，推論管理舊的頁籤進功能
+  const ALIAS={releases:'ver',mods:'ver',mod:'ver',pages:'page',rel:'module',todo:'infer',try:'infer','todo-rest':'infer','todo-done':'infer',eng:'infer',feature:'infer'};
   document.querySelectorAll('nav .navh').forEach(b=>b.addEventListener('click',()=>b.parentNode.classList.toggle('open')));
   let route=function(){
-    let p=(location.hash.replace(/^#\/?/,'')||'ver').split('/');
+    let p=(location.hash.replace(/^#\/?/,'')||'intent').split('/');   // 首頁是意圖
     const relHash=p[0]==='rel'||(p[0]==='data'&&p[1]==='rel'), termHash=p[0]==='data'&&p[1]==='term', paramHash=p[0]==='data'&&p[1]==='param';
     if(ALIAS[p[0]]) p[0]=ALIAS[p[0]];
     // 功能和原則沒有自己的對話框：帶程式名就到帳本那一列（功能＝篩那個功能）
@@ -21,7 +21,10 @@
     views.forEach(x=>x.hidden=x!==v);
     if(v.dataset.view==='data'){ const k=relHash?'rel':termHash?'term':paramHash?'param':'list'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-dtab]').forEach(b=>b.classList.toggle('on',b.dataset.dtab===k)); if(relMod){ v.querySelectorAll('.relbox>.relwrap').forEach(w=>w.hidden=w.dataset.mp!==relMod); v.querySelectorAll('[data-mc]').forEach(a=>a.classList.toggle('on',a.dataset.mc===relMod)); } }
     // 模組頁：模組（表，#/module）／關係（圖，#/module/rel）；#/module/<模組 id> 開那一塊的模組卡
-    if(v.dataset.view==='module'){ const k=p[1]==='rel'?'rel':p[1]==='list'?'list':'tree'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-mtab]').forEach(b=>b.classList.toggle('on',b.dataset.mtab===k)); p[1]=''; }
+    // 模組頁的關係頁籤：#/module/rel 是整體圖，#/module/rel/<模組> 是那一塊的資料怎麼連
+    if(v.dataset.view==='module'){ const k=p[1]==='rel'?'rel':p[1]==='list'?'list':'tree'; v.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); v.querySelectorAll('[data-mtab]').forEach(b=>b.classList.toggle('on',b.dataset.mtab===k)); if(k==='rel'){ const mc=p[2]||'all'; v.querySelectorAll('.relbox>.relwrap').forEach(w=>w.hidden=w.dataset.mp!==mc); v.querySelectorAll('[data-mc]').forEach(a=>a.classList.toggle('on',a.dataset.mc===mc)); } p[1]=''; p[2]=''; }
+    // 流程、其他頁的頁籤：#/flow/lane、#/sys/must 這種；第二段不是頁籤就照舊（開那一列的對話框）
+    { const ks=[...v.querySelectorAll(':scope>.dtabs [data-ktab]')]; if(ks.length){ const hit=ks.find(b=>b.dataset.ktab===p[1]), k=hit?p[1]:ks[0].dataset.ktab; ks.forEach(b=>b.classList.toggle('on',b.dataset.ktab===k)); v.querySelectorAll(':scope>[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==k); if(hit) p[1]=''; } }
     if(v.dataset.view==='infer'){ if(window.inferRoute) window.inferRoute(p[1],p[2]); } else if(window.openByCode) window.openByCode(p[1],p[2]);
     navs.forEach(a=>a.classList.toggle('on',a.dataset.nav===v.dataset.view));
     document.querySelectorAll('nav .navg').forEach(g=>{const on=!!g.querySelector('a.on'); g.classList.toggle('has-on',on); if(on) g.classList.add('open');});
@@ -57,7 +60,10 @@
     relInits.push(()=>{ if(!wrap.classList.contains('dim') && !vb) requestAnimationFrame(fit); });
   });
   window.relFit=()=>relInits.forEach(f=>f());
-  { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); if((v.dataset.view==='data'&&!v.querySelector('[data-pane="rel"]').hidden)||(v.dataset.view==='module'&&!v.querySelector('[data-pane="rel"]').hidden)) window.relFit();}; }
+  { const r1=route; route=function(){r1(); const v=views.find(x=>!x.hidden); const rp=v.querySelector('[data-pane="rel"]'); if(rp&&!rp.hidden) window.relFit();}; }
+  document.querySelectorAll('[data-ktab]').forEach(b=>b.addEventListener('click',()=>{ location.hash='#/'+b.closest('.view').dataset.view+'/'+b.dataset.ktab; }));
+  // 泳道圖：一塊一個小頁籤
+  document.querySelectorAll('[data-lm]').forEach(a=>a.addEventListener('click',()=>{ const box=a.closest('[data-pane]'); box.querySelectorAll('[data-lm]').forEach(x=>x.classList.toggle('on',x===a)); box.querySelectorAll('section.lsec').forEach(s=>s.hidden=s.dataset.m!==a.dataset.lm); box.querySelector('.qtw').scrollTop=0; }));
   document.querySelectorAll('[data-mtab]').forEach(b=>b.addEventListener('click',()=>{ location.hash=b.dataset.mtab==='rel'?'#/module/rel':b.dataset.mtab==='list'?'#/module/list':'#/module'; }));
   // 心智圖（2026-10-25 使用者：像 Obsidian 的心智圖）：最左是系統，往右分出模組、資料、功能，曲線連起來，一塊一個顏色。
   //   點節點收合展開（點的那個留在原地），點功能開功能對話框；滾輪縮放、拖曳移動；搜尋只展開打中的分支
@@ -128,18 +134,9 @@
       btn.addEventListener('click',e=>{ e.stopPropagation(); const open=!menu.hidden; card.querySelectorAll('.sel .menu').forEach(x=>x.hidden=true); menu.hidden=open; });
       menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{ e.stopPropagation(); sels[k]=a.dataset.v; menu.querySelectorAll('a').forEach(x=>x.classList.toggle('on',x===a)); txt.textContent=a.textContent; menu.hidden=true; filter(); })); });
     document.addEventListener('click',()=>card.querySelectorAll('.sel .menu').forEach(x=>x.hidden=true)); });
-  // 下拉篩選（決策頁、版本頁）：每個下拉的 data-key 對到列上的 data-*（m 模組、d 資料、f 功能、k 種類）；不合的列標 fo 藏起來
-  document.querySelectorAll('.ftool').forEach(function(tool){ const pane=tool.closest('.dpane')||tool.closest('.ocard')||tool.parentElement, sels={}, inp=tool.querySelector('.fsearch'); const rows=function(){ return [...pane.querySelectorAll('tbody tr')].filter(function(tr){ return tr.querySelector('td'); }); };
-    function filter(){ let n=0; rows().forEach(function(tr){ const q=inp?inp.value.trim().toLowerCase():''; const ok=Object.keys(sels).every(function(k){ return !sels[k]||tr.dataset[k]===sels[k]; })&&(!q||(tr.textContent+' '+(tr.dataset.code||'')).toLowerCase().includes(q)); tr.classList.toggle('fo',!ok); if(ok&&!tr.hidden) n++; }); const e=pane.querySelector('.dempty'); if(e) e.hidden=!!n; const w=pane.querySelector('.ovscroll.split'); if(w) tbh(w); }
-    tool.querySelectorAll('.sel').forEach(function(s){ const key=s.dataset.key; sels[key]=''; const btn=s.querySelector('.selbtn'), menu=s.querySelector('.menu'), txt=s.querySelector('.seltxt'); btn.addEventListener('click',function(e){ e.stopPropagation(); const open=!menu.hidden; document.querySelectorAll('.sel .menu').forEach(function(m){ m.hidden=true; }); menu.hidden=open; }); menu.querySelectorAll('a').forEach(function(a){ a.addEventListener('click',function(e){ e.stopPropagation(); sels[key]=a.dataset.v; menu.querySelectorAll('a').forEach(function(x){ x.classList.toggle('on',x===a); }); txt.textContent=a.textContent; menu.hidden=true; filter(); }); }); });
-    if(inp) inp.addEventListener('input',filter);
-    document.addEventListener('click',function(){ tool.querySelectorAll('.sel .menu').forEach(function(m){ m.hidden=true; }); }); });
   // 換頁時直接拆看得到的表；之後才出現的（頁籤切過去）等它有寬度再拆
   { const r3=route; route=function(){r3(); document.querySelectorAll('.view:not([hidden]) .qtw, .view.fill:not([hidden])>.tbl, .view:not([hidden]) .ovscroll').forEach(splitHead);}; }
   { const ro=new ResizeObserver(es=>es.forEach(e=>{ if(e.contentRect.width) splitHead(e.target); })); document.querySelectorAll('.qtw, .view.fill>.tbl, .ovscroll').forEach(w=>ro.observe(w)); }
-  // 照模組分頁籤的卡（待決定、下一版）：只看一塊
-  // 決策頁：右上切「待決定／AI 推論的」
-  document.querySelectorAll('.dcard').forEach(card=>card.addEventListener('click',e=>{ const b=e.target.closest('[data-dsec]'); if(!b) return; card.querySelectorAll('[data-dsec]').forEach(x=>x.classList.toggle('on',x.dataset.dsec===b.dataset.dsec)); card.querySelectorAll('[data-dspane]').forEach(p=>{ p.hidden=p.dataset.dspane!==b.dataset.dsec; const w=p.querySelector('.ovscroll'); if(!p.hidden&&w&&window.ovSplit) window.ovSplit(w); }); }));
   // 跳過來的那一列會反白；點其他地方就清掉（點同一個連結再亮一次）
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#/"]');
@@ -196,7 +193,7 @@
     // 對話框裡：點一列→在上面彈第二層
     // 功能對話框：全部／只看 AI 推論的（藏起人決定的列；一頁都是人決定的就寫一句）。選了記在這個瀏覽器
     let onlyOpen=false; try{ onlyOpen=localStorage.getItem('ovOnlyOpen')==='1'; }catch(e){}
-    function applyShow(){ dlgc.querySelectorAll('[data-fshow]').forEach(b=>b.classList.toggle('on',(b.dataset.fshow==='open')===onlyOpen)); dlgc.querySelectorAll('.fpane').forEach(p=>{ const trs=[...p.querySelectorAll('tbody tr')]; trs.forEach(tr=>{ tr.hidden=onlyOpen&&(!!tr.querySelector('.qst.st-ok')||!!tr.dataset.derived); }); const n=trs.filter(tr=>!tr.hidden).length; p.querySelectorAll('table').forEach(t=>{ t.hidden=!n; }); const d=p.querySelector('.fdone'); if(d) d.hidden=!!n; }); }
+    function applyShow(){ const only=onlyOpen&&!!dlgc.querySelector('[data-fshow]'); dlgc.querySelectorAll('[data-fshow]').forEach(b=>b.classList.toggle('on',(b.dataset.fshow==='open')===onlyOpen)); dlgc.querySelectorAll('.fpane').forEach(p=>{ const trs=[...p.querySelectorAll('tbody tr')]; trs.forEach(tr=>{ tr.hidden=only&&(!!tr.querySelector('.qst.st-ok')||!!tr.dataset.derived); }); const n=trs.filter(tr=>!tr.hidden).length; p.querySelectorAll('table').forEach(t=>{ t.hidden=!n; }); const d=p.querySelector('.fdone'); if(d) d.hidden=!!n; }); }
     dlgc.addEventListener('click',e=>{ const b=e.target.closest('[data-fshow]'); if(!b) return; onlyOpen=b.dataset.fshow==='open'; try{ localStorage.setItem('ovOnlyOpen',onlyOpen?'1':'0'); }catch(err){} applyShow(); });
     // 功能對話框的頁籤（問誰那一行跟著換）
     dlgc.addEventListener('click',e=>{ const t=e.target.closest('[data-ftab]'); if(!t) return; try{ localStorage.setItem('ovFnTab',t.dataset.tabkey); }catch(err){} dlgc.querySelectorAll('[data-ftab]').forEach(x=>x.classList.toggle('on',x===t)); const sg=dlgc.querySelector('.fseg'); if(sg) sg.hidden=t.dataset.tabkey==='check'; dlgc.querySelectorAll('[data-fask]').forEach(x=>{ x.hidden=x.dataset.fask!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fcopy]').forEach(x=>{ x.hidden=x.dataset.fcopy!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fpane]').forEach(p=>{ p.hidden=p.dataset.fpane!==t.dataset.ftab; if(!p.hidden&&window.ovSplit) window.ovSplit(p); }); });

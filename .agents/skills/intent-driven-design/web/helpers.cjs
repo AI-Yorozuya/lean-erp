@@ -9,7 +9,7 @@ const prinOfData = d => J.principles.filter(p => p.data === d.id);
 // 表不用分段列（2026-10-23 使用者：「用欄位把同樣模組收一起就好，不要真的有 group row」「模組之類的還是每一 row 都出現好了」）：
 //   模組、資料、功能這些分組各是一欄，照順序排好、每一列都寫，不合併儲存格。data-gk 留著當這一組的鍵
 const gc = (key, html) => `<td class="gc" data-gk="${esc(key)}"><span>${html}</span></td>`;
-const modCell = m => MODS.length ? gc(m ? m.id : '_', m ? esc(m.name) : '整套系統') : '';
+const modCell = m => MODS.length ? gc(m ? m.id : '_', m ? esc(m.name) : '系統') : '';
 const modTh = () => MODS.length ? '<th>模組</th>' : '', modCol = () => MODS.length ? '<col class="c-mod">' : '';
 // 下拉選單（篩選用）：key 是它對到列上的 data-*（給通用的篩選用）
 const selBox = (id, label, opts, key) => `<div class="sel" id="${id}"${key ? ` data-key="${key}"` : ''}><button type="button" class="selbtn"><span class="lbl">${esc(label)}</span><b class="seltxt">全部</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -24,7 +24,6 @@ const featureShort = st => st.name ? `${st.n}　${fdName(st)}：${st.name}` : `�
 // 功能的狀態 chip：全站只有兩種，AI 推論的、人決定的（在推論管理的模型算好後才用得到）
 const ruleChip = id => { const r = INF.find(x => x.code === id); return r ? `<span class="qst st-${r.state}">${STATE[r.state]}</span>` : ''; };
 const fnStageKey = st => chkOf(st).show;
-const stageTag = st => `<span class="ovst ovst-${fnStageKey(st)}"${st.hold ? ` title="${esc(st.hold)}"` : !chkOf(st).built ? ` title="${esc(stuckPages(st))}"` : ''}>${esc(fnStage(st))}</span>`;
 const kidsOf = d => J.data.filter(x => parentOf(x) === d);
 // 總覽上點的東西在總覽上開對話框（#/mod/<程式名>），關掉還在總覽，不跳到功能頁
 const fnLink = st => `<a class="ovlk" href="#/mod/${esc(st.id)}">功能 ${st.n}〈${esc(fnLabel(st))}〉</a>`;

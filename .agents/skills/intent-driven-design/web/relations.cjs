@@ -16,8 +16,8 @@ function relMapAll(own = J.data.slice()) {
   } else {
     const ownSet = new Set(own.map(d => d.id)), par = d => { const r = (d.refs || []).find(r => r.part && ownSet.has(r.to)); return r ? byId(J.data, r.to) : null; };
     const top = d => { let x = d, k = 0; while (par(x) && k++ < 5) x = par(x); return x; };
-    const picks = own.filter(d => !par(d) && DCLASS[d.id] === 'pick'), cores = own.filter(d => !par(d) && DCLASS[d.id] !== 'pick');
-    const nodeOf = d => { if (!ownSet.has(d.id)) { const m = modOf(d); return `_g:${m ? m.id : '_'}`; } const t = top(d); return DCLASS[t.id] === 'pick' ? '_pick' : t.id; };
+    const picks = [], cores = own.filter(d => !par(d));   // 資料不分主要、其他：全部各一框
+    const nodeOf = d => { if (!ownSet.has(d.id)) { const m = modOf(d); return `_g:${m ? m.id : '_'}`; } return top(d).id; };
     const kids = d => own.filter(x => x !== d && top(x) === d), stateNames = d => { const f = (d.fields || []).map(cell).find(c => c.state); return f ? (f.options || []).map(o => typeof o === 'object' ? o.text : o) : []; };
     const picked = d => [...new Set([d, ...kids(d)].flatMap(x => (x.refs || []).filter(r => !r.part).map(r => byId(J.data, r.to))).filter(t => t && nodeOf(t) === '_pick').map(t => t.name))];
     cores.forEach(d => { const st = stateNames(d), ks = kids(d), pk = picked(d); N[d.id] = { name: d.name, code: d.id, ghost: false, lines: [st.length ? { t: `階段：${st.join('、')}`, c: '#0f172a' } : null, ks.length ? { t: `含：${ks.map(x => x.name).join('、')}`, c: '#475569' } : null, pk.length ? { t: `選：${pk.join('、')}`, c: '#475569' } : null].filter(Boolean) }; });
@@ -118,17 +118,17 @@ function relMapAll(own = J.data.slice()) {
     const b = box[id], n = N[id], dd = byId(J.data, id), mo = dd && n.ghost ? modOf(dd) : null;
     if (n.ghost && !n.group) { bx += `<g class="bx" data-id="${id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="#fff" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 4"/><text x="${b.x + 10}" y="${b.y + 24}" font-size="14" font-weight="700" fill="#64748b">${esc(n.name)}${mo ? `<tspan font-size="11" font-weight="400" dx="6">${esc(mo.name)}</tspan>` : ''}</text></g>`; continue; }
     const col = n.ghost ? '#64748b' : n.group ? '#475569' : '#059669';
-    bx += `<g class="bx" data-id="${id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="${n.group ? '#f8fafc' : '#fff'}" stroke="${n.ghost ? '#94a3b8' : col}" stroke-width="${n.ghost ? 1.2 : 1.5}"${n.ghost ? ' stroke-dasharray="5 4"' : ''}/><text x="${b.x + 10}" y="${b.y + 21}" font-size="14" font-weight="700" fill="${col}">${esc(n.name)}</text><text x="${b.x + b.w - 10}" y="${b.y + 21}" text-anchor="end" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" fill="#64748b">${esc(n.code)}</text><line x1="${b.x}" y1="${b.y + HEAD}" x2="${b.x + b.w}" y2="${b.y + HEAD}" stroke="#e2e8f0"/>`;
+    bx += `<g class="bx" data-id="${id}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="${n.group ? '#f8fafc' : '#fff'}" stroke="${n.ghost ? '#94a3b8' : col}" stroke-width="${n.ghost ? 1.2 : 1.5}"${n.ghost ? ' stroke-dasharray="5 4"' : ''}/><text x="${b.x + 10}" y="${b.y + 21}" font-size="14" font-weight="700" fill="${col}">${esc(n.name)}</text><text x="${b.x + b.w - 10}" y="${b.y + 21}" text-anchor="end" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" fill="#64748b">${esc(n.group ? n.code : '')}</text><line x1="${b.x}" y1="${b.y + HEAD}" x2="${b.x + b.w}" y2="${b.y + HEAD}" stroke="#e2e8f0"/>`;
     n.lines.forEach((l, i) => { const t = [...String(l.t)].length > 17 ? [...String(l.t)].slice(0, 16).join('') + '…' : l.t; bx += `<text x="${b.x + 10}" y="${b.y + HEAD + PAD + i * LH + 4}" font-size="12" fill="${l.c}">${esc(t)}${t !== l.t ? `<title>${esc(l.t)}</title>` : ''}</text>`; });
     bx += `</g>`;
   }
   const svg = `<svg class="relsvg" data-w="${VW}" data-h="${VH + 20}" data-small="${small ? 1 : 0}" xmlns="http://www.w3.org/2000/svg"><defs><marker id="${mk}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs><g class="eds">${el}</g><g class="bxs">${bx}</g><g class="els">${lb}</g></svg>`;
   const allE = J.data.flatMap(d => (d.refs || []).filter(r => byId(J.data, r.to) && r.to !== d.id).map(r => ({ from: d.id, to: r.to, text: r.text })));
   const info = Object.keys(N).map(id => { const n = N[id], d = byId(J.data, id);
-    if (!d) return `<div class="info" data-info="${id}" hidden><h4>${esc(n.name)}<code>${esc(n.code)}</code></h4><ul>${n.lines.map(l => `<li><a data-go="${esc(l.id)}">${esc(l.t)}</a></li>`).join('')}</ul></div>`;
+    if (!d) return `<div class="info" data-info="${id}" hidden><h4>${esc(n.name)}${n.group ? `<code>${esc(n.code)}</code>` : ''}</h4><ul>${n.lines.map(l => `<li><a data-go="${esc(l.id)}">${esc(l.t)}</a></li>`).join('')}</ul></div>`;
     const outs = allE.filter(e => e.from === id), ins = allE.filter(e => e.to === id), self = (d.refs || []).filter(r => r.to === id);
     const li = e => { const o = e.from === id ? e.to : e.from; return `<li><a data-go="${o}">${esc(byId(J.data, o).name)}</a>：${esc(e.text)}</li>`; };
-    return `<div class="info" data-info="${id}" hidden><h4>${esc(d.name)}<code>${esc(id)}</code></h4><p class="note"><a href="#/data/${id}">看欄位</a></p>${n.lines.length && big ? `<ul>${n.lines.map(l => `<li>${esc(l.t)}</li>`).join('')}</ul>` : ''}${outs.length ? `<h5>它引用</h5><ul>${outs.map(li).join('')}</ul>` : ''}${ins.length ? `<h5>引用它的</h5><ul>${ins.map(li).join('')}</ul>` : ''}${self.length ? `<h5>引用自己</h5><ul>${self.map(r => `<li>${esc(r.text)}</li>`).join('')}</ul>` : ''}${(d.rels || []).length ? `<h5>其他約束</h5><ul>${d.rels.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+    return `<div class="info" data-info="${id}" hidden><h4>${esc(d.name)}</h4><p class="note"><a href="#/data/${id}">看欄位</a></p>${n.lines.length && big ? `<ul>${n.lines.map(l => `<li>${esc(l.t)}</li>`).join('')}</ul>` : ''}${outs.length ? `<h5>它引用</h5><ul>${outs.map(li).join('')}</ul>` : ''}${ins.length ? `<h5>引用它的</h5><ul>${ins.map(li).join('')}</ul>` : ''}${self.length ? `<h5>引用自己</h5><ul>${self.map(r => `<li>${esc(r.text)}</li>`).join('')}</ul>` : ''}${(d.rels || []).length ? `<h5>其他約束</h5><ul>${d.rels.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
   }).join('');
   return `<div class="relwrap">${svg}
 <div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
@@ -145,7 +145,7 @@ function modMap() {
   //   角色一排在上、外部系統一排在下，各照它連到的那幾塊排；線多（超過六條）時每個角色、外部系統平常只畫到它用得最多的那一塊，點了它才出全部
   const W = 250, H = 96, GX = 110, GY = 120, RH = 44, RGAP = 120;
   const own = m => m.sys ? MAIN : MAIN.filter(d => modOf(d) === m), stsOf = m => ST.filter(st => blkOf(st) === m);
-  const mainOf = m => own(m).filter(d => ['main', 'made'].includes(DCLASS[d.id]));
+  const mainOf = m => own(m);   // 資料全部列，不分主要、其他
   const RL = J.roles.filter(r => r.id !== 'system' && ST.some(st => st.role === r.id));
   const E = []; HANDOFFS.forEach(h => { let e = E.find(x => x.f === h.from.id && x.t === h.to.id); if (!e) E.push(e = { f: h.from.id, t: h.to.id, acts: [] }); if (!e.acts.includes(h.a.label)) e.acts.push(h.a.label); });
   const isGen = m => !m.sys && m.kind === 'generic', core = BLKS.filter(m => !isGen(m)), gen = BLKS.filter(isGen), idx = id => BLKS.findIndex(m => m.id === id);
@@ -248,12 +248,12 @@ function modMap() {
   const xref = m => { const ids = new Set(J.data.filter(d => modOf(d) === m).map(d => d.id)), out = new Map();
     J.data.filter(d => ids.has(d.id)).forEach(d => [...(d.refs || []).filter(r => !r.part).map(r => r.to), ...(d.fields || []).filter(f => f && f.ref).map(f => f.ref)].forEach(t => { const td = dataById(t); if (td && !ids.has(t) && modOf(td)) out.set(t, td); })); return [...out.values()]; };
   const fli = st => `<li><a href="#/feature/${esc(st.id)}">${esc(featureShort(st))}</a></li>`;
-  const rinfo = RL.map(r => `<div class="info" data-info="r:${esc(r.id)}" hidden><h4>${esc(r.name)}<code>${esc(r.id)}</code></h4>${BLKS.map(m => { const sts = stsOf(m).filter(st => st.role === r.id); return sts.length ? `${MODS.length ? `<h5>${esc(m.name)}</h5>` : ''}<ul>${sts.map(fli).join('')}</ul>` : ''; }).join('')}</div>`).join('');
-  const xinfo = EXTS.map(x => { const sts = ST.filter(st => (x.features || []).includes(st.id)); return `<div class="info" data-info="${esc(x.id)}" hidden><h4>${esc(x.name)}<code>${esc(x.id)}</code></h4><p class="body">${esc(x.does || '')}</p>${x.down ? `<h5>不通時</h5><p class="body">${esc(x.down)}</p>` : ''}${sts.length ? `<h5>用到它的功能</h5><ul>${sts.map(fli).join('')}</ul>` : ''}</div>`; }).join('');
+  const rinfo = RL.map(r => `<div class="info" data-info="r:${esc(r.id)}" hidden><h4>${esc(r.name)}</h4>${BLKS.map(m => { const sts = stsOf(m).filter(st => st.role === r.id); return sts.length ? `${MODS.length ? `<h5>${esc(m.name)}</h5>` : ''}<ul>${sts.map(fli).join('')}</ul>` : ''; }).join('')}</div>`).join('');
+  const xinfo = EXTS.map(x => { const sts = ST.filter(st => (x.features || []).includes(st.id)); return `<div class="info" data-info="${esc(x.id)}" hidden><h4>${esc(x.name)}</h4><p class="body">${esc(x.does || '')}</p>${x.down ? `<h5>不通時</h5><p class="body">${esc(x.down)}</p>` : ''}${sts.length ? `<h5>用到它的功能</h5><ul>${sts.map(fli).join('')}</ul>` : ''}</div>`; }).join('');
   const hli = (h, dir) => `<li>${esc(h.p.name)}按「${esc(h.a.label)}」${dir === 'out' ? `→ ${esc(h.to.name)}的${esc(h.data.name)}` : `（${esc(h.from.name)}）→ ${esc(h.data.name)}`}</li>`;
   const info = rinfo + xinfo + BLKS.map(m => { if (m.sys) return `<div class="info" data-info="sys" hidden><h4>${esc(m.name)}</h4><h5>資料</h5><ul>${own(m).map(d => `<li>${esc(d.name)}</li>`).join('')}</ul></div>`;
     const outs = HANDOFFS.filter(h => h.from === m), ins = HANDOFFS.filter(h => h.to === m), xr = xref(m);
-    return `<div class="info" data-info="${m.id}" hidden><h4>${esc(m.name)}<code>${esc(m.id)}</code></h4>${m.purpose ? `<p class="body">${esc(m.purpose)}</p>` : ''}${MOD_KINDS[m.kind] ? `<p class="note">${MOD_KINDS[m.kind]}的一塊</p>` : ''}<h5>資料</h5><ul>${own(m).map(d => `<li>${esc(d.name)}</li>`).join('')}</ul>${outs.length ? `<h5>交給別塊（${outs.length}）</h5><ul>${outs.map(h => hli(h, 'out')).join('')}</ul>` : ''}${ins.length ? `<h5>別塊交進來（${ins.length}）</h5><ul>${ins.map(h => hli(h, 'in')).join('')}</ul>` : ''}${xr.length ? `<h5>引用別塊的資料</h5><ul>${xr.map(d => `<li>${esc(d.name)}（${esc(modOf(d).name)}）</li>`).join('')}</ul>` : ''}</div>`; }).join('');
+    return `<div class="info" data-info="${m.id}" hidden><h4>${esc(m.name)}</h4>${m.purpose ? `<p class="body">${esc(m.purpose)}</p>` : ''}${MOD_KINDS[m.kind] ? `<p class="note">${MOD_KINDS[m.kind]}的一塊</p>` : ''}<h5>資料</h5><ul>${own(m).map(d => `<li>${esc(d.name)}</li>`).join('')}</ul>${outs.length ? `<h5>交給別塊（${outs.length}）</h5><ul>${outs.map(h => hli(h, 'out')).join('')}</ul>` : ''}${ins.length ? `<h5>別塊交進來（${ins.length}）</h5><ul>${ins.map(h => hli(h, 'in')).join('')}</ul>` : ''}${xr.length ? `<h5>引用別塊的資料</h5><ul>${xr.map(d => `<li>${esc(d.name)}（${esc(modOf(d).name)}）</li>`).join('')}</ul>` : ''}</div>`; }).join('');
   return `<div class="relwrap" data-mp="all">${svg}
 <div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
 <div class="relpanel" hidden>${info}</div></div>`;
@@ -263,13 +263,16 @@ function modMap() {
 //   表一塊一列，點一列開它的模組卡（對話框，#/module/<模組 id>）；圖是整體圖（誰在用、分幾塊、塊和塊怎麼交接、接了哪些外面的），雙擊一塊到資料頁看它的資料。
 //   還沒分模組的舊專案，整套算一塊（系統名）
 const stsOf0 = m => ST.filter(st => blkOf(st) === m);
-const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(d => modOf(d) === m)), ms = ds.filter(d => ['main', 'made'].includes(DCLASS[d.id]));
+const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(d => modOf(d) === m)), ms = ds;
   const inf = INF.filter(r => r.ans && (m.sys || infMod(r) === m)), opn = OPEN.filter(x => m.sys || openMod(x) === m);
   return { sts, ok: okOf(sts), ds, ms, inf, dec: inf.filter(r => r.state === 'ok').length, opn, outs: HANDOFFS.filter(h => h.from === m), ins: HANDOFFS.filter(h => h.to === m),
     purpose: m.sys ? (J.system.purpose || '') : (m.purpose || '') }; };
-// 模組表（2026-10-25 使用者）：為什麼存在整句寫完、可以換行；資料一列一種；不放交接（關係頁籤的圖畫的就是交接）
-const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), ds = f.ms.length ? f.ms : f.ds;
-    return `<tr><td class="c-no">${m.no != null ? m.no : ''}</td><td class="key nowrap">${esc(m.name)}</td><td class="why">${esc(f.purpose)}</td><td class="nowrap">${ds.length ? ds.map(d => `<div>${esc(d.name)}</div>`).join('') : '<span class="none">—</span>'}</td><td class="nowrap">${f.sts.length} 條</td><td class="nowrap">${f.ok} 條</td><td class="nowrap">${f.dec} / ${f.inf.length}</td><td class="nowrap">${f.opn.length ? `${f.opn.length} 題` : '<span class="none">—</span>'}</td></tr>`; }).join('\n');
+// 模組表（系統架構 v3 第八節）：一枝一列，照意圖長的樹排（basics.cjs 的 MODS）：從哪件意圖長出來、為什麼存在（整句寫完、可以換行）、底下的資料（一列一種）、幾條功能；
+//   不放交接（關係頁籤的圖畫的就是交接）。員工管理、「系統」那一枝沒有意圖，寫「—」
+const intentsOfMod = m => ((J.system || {}).intents || []).map((it, i) => ({ it, n: i + 1 })).filter(x => (m.intents || []).includes(x.n));
+const intentLabel = (it, n) => `${n}　${roleName(it.who)}｜${it.job || ''}`;
+const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), its = intentsOfMod(m);
+    return `<tr><td class="c-no">${m.no != null ? m.no : ''}</td><td class="key nowrap">${esc(m.name)}</td><td>${its.length ? its.map(x => `<div>${esc(intentLabel(x.it, x.n))}</div>`).join('') : '<span class="none">—</span>'}</td><td class="why">${esc(f.purpose)}</td><td class="nowrap">${f.ds.length ? f.ds.map(d => `<div>${esc(d.name)}</div>`).join('') : '<span class="none">—</span>'}</td><td class="nowrap">${f.sts.length} 條</td></tr>`; }).join('\n');
 // 模組卡（Bounded Context Canvas 的格，除了為什麼存在、分類，其餘從系統架構算）
 // 心智圖（2026-10-25 使用者：模組 → 主要資料 → 功能串起來，一眼掌握整套系統，要像 Obsidian 的心智圖）：模組頁第一個頁籤，#/module。
 //   最左是系統，往右分出模組（一塊一個顏色，分支跟著同色）、資料、功能。資料先是模組表「資料」那欄同一批（主要資料、過程中產生的），
@@ -277,19 +280,21 @@ const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), ds = f.ms.lengt
 //   樹的資料在這裡算好成 JSON，畫在瀏覽器（client.js 的心智圖）；跟 AGENTS.md 的地圖同一份 json 算的，人看圖、AI 讀字
 const MM_COLORS = ['#2f6fdf', '#e8590c', '#2b8a3e', '#7048e8', '#c2255c', '#0b7285', '#d9480f', '#5c940d', '#1864ab', '#862e9c'];
 const treeHome = (st, ms) => { let d = featureData(st); const seen = new Set(); while (d && !ms.includes(d) && !seen.has(d.id)) { seen.add(d.id); d = parentOf(d); } return d && ms.includes(d) ? d : null; };
-const mmFn = st => ({ t: `${st.n}　${st.name || ''}${variantOf(st) ? `・${variantOf(st)}` : ''}`, k: roleName(st.role), id: st.id, ok: fnStageKey(st) === 'ok' ? 1 : 0, tip: `${fnStage(st)}｜${featureText(st)}` });
+const mmFn = st => ({ t: `${st.n}　${st.name || ''}${variantOf(st) ? `・${variantOf(st)}` : ''}`, k: roleName(st.role), id: st.id, ok: 0, tip: featureText(st) });
 const mmData = (d, sts, other) => ({ t: d.name, k: `${sts.length} 條功能`, o: other ? 1 : 0, tip: statesOf(d).length ? statesOf(d).map(o => o.text).join(' → ') : '', c: sts.map(mmFn) });
 const mindData = () => ({ t: (J.system || {}).name || '這套系統', c: BLKS.map((m, i) => { const f = modFacts(m), home = new Map(f.sts.map(st => [st, treeHome(st, f.ms)])), rest = f.sts.filter(st => !home.get(st));
-  return { t: m.name, k: `${f.sts.length} 條功能・已驗收 ${okOf(f.sts)} 條`, col: MM_COLORS[i % MM_COLORS.length], tip: f.purpose || '',
+  return { t: m.name, k: `${f.sts.length} 條功能`, col: MM_COLORS[i % MM_COLORS.length], tip: f.purpose || '',
     c: [...f.ms.map(d => mmData(d, f.sts.filter(st => home.get(st) === d), false)), ...(oth => oth.length ? [{ t: '其他資料', k: `${oth.length} 種資料`, o: 1, c: oth }] : [])(DATA_ORDER.filter(d => rest.some(st => featureData(st) === d)).map(d => mmData(d, rest.filter(st => featureData(st) === d), true)))] }; }) });
 const mindMap = () => `<div class="mmw"><svg class="mmsvg" xmlns="http://www.w3.org/2000/svg"></svg><div class="mmbar"><button type="button" class="ib" data-mm="data">展開到資料</button><button type="button" class="ib" data-mm="all">全部展開</button></div><div class="mmzoom"><button type="button" data-mz="in" aria-label="放大">＋</button><button type="button" data-mz="out" aria-label="縮小">－</button><button type="button" data-mz="fit" aria-label="看全部">⤢</button></div></div>
 <script type="application/json" id="mmdata">${JSON.stringify(mindData()).replace(/</g, '\\u003c')}</script>`;
 const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>
 <div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="tree">心智圖</button><button type="button" role="tab" class="tab" data-mtab="list">模組</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
 <div class="card qcard tcard" data-pane="tree"><div class="qtool"><div class="srch"><input type="search" class="tsearch" placeholder="模組、資料或功能" aria-label="搜尋"><span aria-hidden="true">${SRCH_ICON}</span></div><span class="lempty" hidden>找不到符合的。</span></div>${mindMap()}</div>
-${lcard({ id: 'md', pane: 'list', hidden: true, ph: '模組、為什麼存在或資料', table: listTable('<th>編號</th><th>模組</th><th>為什麼存在</th><th>資料</th><th>功能</th><th>已驗收</th><th>人決定的</th><th>待決定</th>', modRowsHtml(), 8) })}
-<div class="relbox" data-pane="rel" hidden>${modMap()}</div>
+${lcard({ id: 'md', pane: 'list', hidden: true, ph: '模組、意圖、為什麼存在或資料', table: listTable('<th>編號</th><th>模組</th><th>從哪件意圖長出來</th><th>為什麼存在</th><th>資料</th><th>功能</th>', modRowsHtml(), 6) })}
+<div class="relbox" data-pane="rel" hidden>${modRelChips()}${modMap()}${modRelMaps()}</div>
 </section>`;
-// 關係頁：只回答「新需求會動到哪種資料」。分了模組一塊一個頁籤；整體圖在模組頁
-const relPane = () => `<div class="relbox" data-pane="rel" hidden>${MODS.length ? `<div class="mchips">${MODS.map(m => `<a href="#/data/rel/${esc(m.id)}" data-mc="${esc(m.id)}">${esc(m.name)}</a>`).join('')}</div>` : ''}
-${MODS.length ? MODS.map(m => relMapAll(J.data.filter(d => modOf(d) === m)).replace('<div class="relwrap">', `<div class="relwrap" data-mp="${esc(m.id)}" hidden>`)).join('\n') : relMapAll().replace('<div class="relwrap">', '<div class="relwrap" data-mp="sys" hidden>')}</div>`;
+// 模組頁的關係頁籤：「全部」是模組之間怎麼交接的整體圖，點一塊看那一塊的資料怎麼連（#/module/rel/<模組>，只回答「新需求會動到哪種資料」）。
+//   不屬於哪一塊的資料（還沒分模組的專案）收在「系統」
+const SYS_DATA = () => J.data.filter(d => !modOf(d));
+const modRelChips = () => `<div class="mchips"><a href="#/module/rel" data-mc="all">全部</a>${MODS.map(m => `<a href="#/module/rel/${esc(m.id)}" data-mc="${esc(m.id)}">${esc(m.name)}</a>`).join('')}${MODS.length && SYS_DATA().length ? '<a href="#/module/rel/_" data-mc="_">系統</a>' : !MODS.length ? '<a href="#/module/rel/_" data-mc="_">資料</a>' : ''}</div>`;
+const modRelMaps = () => [...MODS.map(m => [m.id, J.data.filter(d => modOf(d) === m)]), ...(SYS_DATA().length ? [['_', SYS_DATA()]] : [])].map(([id, ds]) => relMapAll(ds).replace('<div class="relwrap">', `<div class="relwrap" data-mp="${esc(id)}" hidden>`)).join('\n');

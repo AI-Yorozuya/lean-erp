@@ -81,6 +81,10 @@ const CASES = [
   ['頁的 data 寫了不存在的資料，不出頁', d => jedit(d, J => { J.pages[0].data = 'nope'; }), [], 1, '不是任何一種資料'],
   ['資料沒寫 fields 不准讓產生器當掉', d => jedit(d, J => { delete J.data[J.data.length - 1].fields; }), ['--map'], 0, null, 'TypeError'],
   ['路徑打錯要報錯', null, null, 2, '找不到'],
+  // 規則放哪、算出來的欄位（系統架構 v3）：指到的東西要存在，不然流程、計算頁排不出來
+  ['規則的 guards 指到不存在的按鈕，不出頁', d => jedit(d, J => { J.principles.find(p => p.id === 'rule_quote_sent_lock').guards = ['act_nope']; }), [], 1, 'guards 寫 act_nope：沒有這個 id 的按鈕'],
+  ['規則的 fixed_at 指到不存在的按鈕，不出頁', d => jedit(d, J => { J.principles.find(p => p.id === 'rule_quote_total').fixed_at = 'act_nope'; }), [], 1, 'fixed_at 寫 act_nope：沒有這個 id 的按鈕'],
+  ['算出來的欄位 inputs 指到不存在的欄位，不出頁', d => jedit(d, J => { J.data.find(x => x.id === 'quote').fields.find(f => f.id === 'total').inputs = ['quote_item.nope']; }), [], 1, 'inputs 寫 quote_item.nope：沒有這個欄位'],
 ];
 const blockers = dir => { for (const [title, mutate, args, rc, must, mustNot] of CASES) { reset(dir); if (mutate) mutate(dir);
     const r = args === null ? (() => { const x = spawnSync('node', [GEN, 'intentz/', '--map'], { cwd: dir, encoding: 'utf8' }); return { rc: x.status, out: x.stdout + x.stderr }; })() : run(dir, ...args);
@@ -255,18 +259,17 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     const send = pane('feature_quote_send'), crud = pane('feature_quote');
     if (/#\/data\/quote_item/.test(send) || !/#\/data\/quote_item/.test(crud) || /#\/data\/(customer|product|employee)/.test(crud)) fail('資料頁籤：送出不列報價單品項；新增、修改、刪除列品項，不列選來用的客戶、商品、員工'); else ok();
     const tpl = ((h.match(/<template id="dlg-feature_quote"[\s\S]*?<\/template>/) || [''])[0]), pane2 = n => (tpl.split(`data-fpane="${n}"`)[1] || '').split('data-fpane=')[0];
-    if (/選客戶對話框/.test(pane2(1)) || !/報價單列表/.test(pane2(1))) fail('頁面頁籤：列報價單的列表、詳細，不列選客戶對話框'); else ok();
-    if (!/<th>名稱<\/th>/.test(pane2(2)) || !/<td>在〈報價單列表〉按「新增報價單」：開〈報價單詳細〉<\/td>/.test(pane2(2))) fail('動作頁籤第一欄是動作，內容一句寫完整：在哪一頁按哪顆、按了會怎樣'); else ok();
-    if (/<th>內容<\/th>/.test(pane2(1))) fail('頁面頁籤只有頁名和狀態，沒有內容欄'); else ok();
-    { const cu = ((h.match(/<template id="dlg-feature_customer"[\s\S]*?<\/template>/) || [''])[0].split('data-fpane="2"')[1] || '').split('data-fpane=')[0], ord = [...cu.matchAll(/<td class="key">([^<]+)<\/td>/g)].map(m => m[1]).join('、');
+    if ([...tpl.matchAll(/data-tabkey="(\w+)"/g)].map(m => m[1]).join() !== 'data,act,perm,biz') fail(`功能對話框的頁籤只有資料、動作、權限、業務邏輯（系統架構 v3：頁面在畫面頁，工程做法、作業規範、驗收案例不上網頁）：${[...tpl.matchAll(/data-tabkey="(\w+)"/g)].map(m => m[1]).join()}`); else ok();
+    if (!/<th>名稱<\/th>/.test(pane2(1)) || !/<td>在〈報價單列表〉按「新增報價單」：開〈報價單詳細〉<\/td>/.test(pane2(1))) fail('動作頁籤第一欄是動作，內容一句寫完整：在哪一頁按哪顆、按了會怎樣'); else ok();
+    { const cu = ((h.match(/<template id="dlg-feature_customer"[\s\S]*?<\/template>/) || [''])[0].split('data-fpane="1"')[1] || '').split('data-fpane=')[0], ord = [...cu.matchAll(/<td class="key">([^<]+)<\/td>/g)].map(m => m[1]).join('、');
       if (ord !== '新增客戶、儲存、刪除') fail(`動作頁籤照新增、修改、刪除排：客戶是「${ord}」`); else ok(); }
-    const pm = pane2(3);   // 權限頁籤：側欄權限頁那張表只留這條功能的列，底下規則表
+    const pm = pane2(2);   // 權限頁籤：側欄權限頁那張表只留這條功能的列，底下規則表
     if (!/<table class="dtbl perm pmx">/.test(pm) || !/<th>名稱<\/th>/.test(pm) || /<th>頁面<\/th>/.test(pm) || !/<th class="c">業務<\/th>/.test(pm) || !/<td class="key">新增報價單<\/td>/.test(pm) || /<td class="key">「/.test(pm) || /查看(列表|詳細)/.test(pm) || /<th class="c">管理員<\/th>/.test(pm) ) fail('權限頁籤：第一欄能做什麼，名字沒有查看的增刪改不列看，一個角色一欄打勾，管理員沒按鈕可按不列'); else ok();
     if (!/業務只看得到、改得到自己開的報價單；老闆看得到全部/.test(pm) || /<td class="key">規則<\/td>/.test(pm)) fail('權限頁籤：掛在這條功能的權限規則在底下另一張表'); else ok();
     const lose = ((h.match(/<template id="dlg-feature_quote_lose"[\s\S]*?<\/template>/) || [''])[0]);   // 沒成交的案例驗 rule_quote_followup（掛在送出）：要列、第一欄寫掛在哪條
     if (!/<th>掛在<\/th>/.test(lose) || !/<td class="key"><a class="lnk" href="#\/mod\/feature_quote_send">功能 3〈報價單：送出〉<\/a><\/td>[\s\S]{0,200}data-code="rule_quote_followup"|data-code="rule_quote_followup"[^>]*><td class="key"><a class="lnk" href="#\/mod\/feature_quote_send">功能 3〈報價單：送出〉/.test(lose)) fail('案例驗到、掛在別條功能的規則要列出來，第一欄寫掛在哪條功能'); else ok();
-    if (!/<td class="key"><a class="lnk" href="#\/data\/quote">報價單<\/a><\/td><td class="c-stc">[\s\S]*?<\/td><td><\/td>/.test(pane2(0))) fail('資料頁籤：資料那一列不寫內容'); else ok();
-    const sendTpl = ((h.match(/<template id="dlg-feature_quote_send"[\s\S]*?<\/template>/) || [''])[0]), sendPerm = (sendTpl.split('data-fpane="3"')[1] || '').split('data-fpane=')[0];
+    if (!/<td class="key"><a class="lnk" href="#\/data\/quote">報價單<\/a><\/td><td><\/td>/.test(pane2(0))) fail('資料頁籤：資料那一列不寫內容'); else ok();
+    const sendTpl = ((h.match(/<template id="dlg-feature_quote_send"[\s\S]*?<\/template>/) || [''])[0]), sendPerm = (sendTpl.split('data-fpane="2"')[1] || '').split('data-fpane=')[0];
     if (/能用</.test(sendPerm) || /只看得到、改得到自己開的報價單/.test(sendPerm)) fail('權限頁籤只列這條功能的頁、按鈕和掛在它身上的規則，不列誰能用資料、別條功能的規則'); else ok(); }
   if (/頁沒標 mark|種資料沒標 mark/.test(r.out)) fail(`頁都標了 mark 就不該提醒：${(r.out.match(/提醒：[^\n]*沒標 mark[^\n]*/) || [''])[0].slice(0, 160)}`); else ok();
   reset(dir); const r1 = run(dir); if (!/提醒：\d+ 頁沒標 mark（[^）]*〈報價單列表〉/.test(r1.out)) fail(`頁沒標 mark 要提醒、點名：${r1.out.split('\n').filter(l => l.includes('mark')).join(' / ').slice(0, 200)}`); else ok();
@@ -280,17 +283,17 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     const r1 = run(dir), h1 = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), permOf = id => { const m = (h1.match(new RegExp(`<template id="dlg-${id}"[\\s\\S]*?<\\/template>`)) || [''])[0], i = [...m.matchAll(/data-ftab="(\d+)"[^>]*>([^<]+)/g)].find(x => x[2] === '權限'); return i ? (m.split(`data-fpane="${i[1]}"`)[1] || '').split('data-fpane=')[0] : ''; };
     const crud = permOf('feature_quote'), q = permOf('feature_quote_query');
     if (!/<td class="key">查看詳細<\/td>/.test(crud) || /查看列表/.test(crud) || !/<td class="key">查看列表<\/td>/.test(q) || !/只看自己開的單/.test(q) || /<td class="key">「/.test(q) || /〈報價單列表〉/.test((r1.out.match(/提醒：\d+ 個列表頁沒有「查詢」[^\n]*/) || [''])[0])) fail(`增刪改那條列查看詳細、查詢列查看列表和看得到哪幾筆（exit ${r1.rc}）`); else ok(); }
-  // 權限頁（2026-10-25 使用者）：狀態自己一欄、表頭分開；一種資料的權限規則條列，一條一列短名、點了開對話框
+  // 權限頁（2026-10-25 使用者）：表頭分開；一種資料的權限規則條列，一條一列短名、點了開對話框。系統架構 v3：不標 AI 推論的、人決定的，沒有狀態欄
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8'));
     const view = (h.match(/<section class="view fill" data-view="perm"[\s\S]*?<\/section>/) || [''])[0], rules = J.principles.filter(p => p.about === 'roles' && p.data), rows = [...view.matchAll(/<tr class="prule">([\s\S]*?)<\/tr>/g)].map(m => m[1]);
-    const bad = [/<thead><tr>[\s\S]*?<th class="c-stc">狀態<\/th><th>能做什麼<\/th>/.test(view) || '表頭要有狀態一欄、放在 thead', rows.length === rules.length || `規則 ${rules.length} 條、條列了 ${rows.length} 列`,
-      rules.every(p => rows.some(r => r.includes(`href="#/infer/${p.id}">${p.name || p.text}</a>`) && /class="qst st-/.test(r))) || '每條規則一列：狀態加短名、連到它的對話框', !/<td class="key gc[^"]*"[^>]*>[^<]*<div/.test(view) || '資料格不放規則全文', !/<td class="nowrap">「/.test(view) || '能做什麼不加引號',
+    const bad = [(/<thead><tr>[\s\S]*?<th>資料<\/th><th>動作<\/th>/.test(view) && !/狀態<\/th>|class="qst/.test(view)) || '表頭放在 thead、沒有狀態一欄', rows.length === rules.length || `規則 ${rules.length} 條、條列了 ${rows.length} 列`,
+      rules.every(p => rows.some(r => r.includes(`href="#/infer/${p.id}">${p.name || p.text}</a>`))) || '每條規則一列：短名、連到它的對話框', !/<td class="key gc[^"]*"[^>]*>[^<]*<div/.test(view) || '資料格不放規則全文', !/<td class="nowrap">「/.test(view) || '能做什麼不加引號',
       /<div class="card qcard lcard"><div class="qtool"><div class="srch"><input type="search" class="lsearch"/.test(view) || '權限頁要跟功能頁同一張卡：上面搜尋', !/<div class="scope">/.test(view) || '勾底下不放長句',
       (/<a class="lnk" href="#\/perm\/scope-quote_list">部分<\/a>/.test(view) && /<template id="dlg-scope-quote_list"/.test(h)) || '只看得到某些筆寫「部分」、點了開那一頁看得到哪幾筆'].filter(x => x !== true);
     if (bad.length) fail(`權限頁：${bad.join('；')}`); else ok(); }
-  // 列表頁跟功能頁一致（2026-10-25 使用者）：資料、詞彙、頁面、權限、模組都是一張大卡，上面搜尋，表在卡裡；資料頁三張 (資料、詞彙、參數)
+  // 列表頁跟功能頁一致（2026-10-25 使用者）：每一頁都是一張大卡，上面搜尋，表在卡裡。系統架構 v3 十頁：其他頁四張（外部系統、原則、參數、詞彙），驗收兩張（E2E、定版前要回答的題）
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), v = id => (h.match(new RegExp(`<section class="view fill" data-view="${id}"[\\s\\S]*?</section>`)) || [''])[0];
-    const miss = [['data', 3], ['page', 1], ['perm', 1], ['module', 1]].filter(([id, n]) => (v(id).match(/<div class="card qcard lcard"[^>]*><div class="qtool"><div class="srch">/g) || []).length !== n || /<div class="card tbl"/.test(v(id))).map(([id]) => id);
+    const miss = [['intent', 1], ['data', 1], ['page', 1], ['flow', 1], ['calc', 1], ['perm', 1], ['module', 1], ['sys', 4], ['ver', 2]].filter(([id, n]) => (v(id).match(/<div class="card qcard lcard"[^>]*><div class="qtool"><div class="srch">/g) || []).length !== n || /<div class="card tbl"/.test(v(id))).map(([id]) => id);
     if (miss.length) fail(`這幾頁的表沒有用跟功能頁一樣的卡：${miss.join('、')}`); else ok(); }
   // 模組頁的心智圖（2026-10-25 使用者：像 Obsidian 的心智圖）：預設頁籤；每條功能出現一次、帶程式名（點了開功能對話框）；資料節點帶狀態鏈
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8'));
@@ -318,7 +321,7 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   // 打開：這一頁在哪（2026-10-25 使用者：不要一步一步的操作）。一個檔好幾個網址的寫列表網址點一筆進去；對話框寫在哪一層裡
   { const cellOf = (h, id) => { const m = h.match(new RegExp(`<tr id="page-${id}">([\\s\\S]*?)</tr>`)), tds = m ? [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => x[1].replace(/<[^>]+>/g, '')) : []; return tds[tds.length - 2] || ''; };
     reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');
-    const bad = [cellOf(h, 'quote_list') === '/quotes' || `報價單列表是「${cellOf(h, 'quote_list')}」`, cellOf(h, 'quote_detail') === '/quotes→點一筆進去' || `報價單詳細是「${cellOf(h, 'quote_detail')}」`,
+    const bad = [cellOf(h, 'quote_list') === '報價單列表' || `報價單列表是「${cellOf(h, 'quote_list')}」`, cellOf(h, 'quote_detail') === '報價單列表→點一筆進去' || `報價單詳細是「${cellOf(h, 'quote_detail')}」`,
       cellOf(h, 'customer_detail') === '在〈客戶列表〉裡' || `客戶對話框是「${cellOf(h, 'customer_detail')}」`, cellOf(h, 'customer_picker') === '在〈報價單詳細〉裡' || `選客戶對話框是「${cellOf(h, 'customer_picker')}」`].filter(x => x !== true);
     if (bad.length) fail(`打開：${bad.join('；')}`); else ok(); }
   reset(dir); };
@@ -373,20 +376,20 @@ const modChecks = dir => {
     if (!(J.modules || []).length || !J.modules.every(m => Number.isInteger(m.no)) || !/<tr><td class="c-no">1<\/td><td class="key nowrap">/.test(h)) fail('模組要配號、模組表最左一欄是編號'); else ok(); }
   for (const [title, mutate, args, rc, must] of MOD_CASES) { reset(dir); if (mutate) mutate(dir); const r = run(dir, ...args);
     if (r.rc !== rc || (must && !r.out.includes(must))) fail(`分了模組：${title}（要 exit ${rc}、出現「${must}」；實際 exit ${r.rc}：${r.out.split('\n').slice(0, 4).join(' / ').slice(0, 260)}）`); else ok(); }
-  // 網頁：側欄有「模組」那一頁、整體圖在那一頁；資料頁的「關係」一塊一個頁籤，沒有整體
+  // 網頁：側欄有「模組」那一頁；它的關係頁籤有整體圖，也有一塊一張的資料關係圖（點上面那排切換）；資料頁只剩一張表
   { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const mv = (h.split('data-view="module"')[1] || '').split('<section')[0], dv = (h.split('data-view="data"')[1] || '').split('<section')[0];
-    if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>為什麼存在</th>') || mv.includes('<th>負責</th>') || !mv.includes('data-mtab="rel"') || !mv.includes('data-pane="list"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp="all"') || !dv.includes('data-mc="mod_quote"') || !dv.includes('data-mc="mod_staff"')) fail(`網頁：模組頁兩個頁籤（模組表、關係圖）、每塊一張模組卡，資料頁的關係一塊一個頁籤、沒有整體（exit ${r.rc}）`); else ok(); }
+    if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>為什麼存在</th>') || mv.includes('<th>負責</th>') || !mv.includes('data-mtab="rel"') || !mv.includes('data-pane="list"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp=') || !mv.includes('data-mc="mod_quote"') || !mv.includes('data-mc="mod_staff"') || !mv.includes('data-mp="mod_quote"') || !mv.includes('data-mp="mod_staff"')) fail(`網頁：模組頁的關係頁籤有整體圖、一塊一張資料關係圖，每塊一張模組卡，資料頁沒有關係圖（exit ${r.rc}）`); else ok(); }
   // 網頁的表（2026-10-23 使用者定）：不用分段列、不用模組頁籤，模組是一欄；先不做不上網頁、件數在地圖；不放 AI 用的分類名
   { reset(dir); fedit(dir, 'intents/意圖.md', t => t.replace(/(### 先不做\n+)/, '$1- 客戶自己上網查報價：第一版先給業務用\n')); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
-    const view = v => (h.split(`data-view="${v}"`)[1] || '').split('<section')[0], dec = view('mod'), inf = view('infer'), body = h.split('<body')[1] || '';
-    const bad = [/<tr class="(mh|qmod|qdat)/.test(body) && '有分段列', /data-om=/.test(body) && '有模組頁籤', /先不做/.test(dec) && '先不做在決策頁', /先不做/.test(inf) && '先不做在功能頁', !/先不做 1 件/.test(run(dir, '--map').out) && '地圖沒寫先不做幾件', !/<th>模組<\/th>/.test(inf) && '功能頁沒有模組欄', !/<th>模組<\/th>/.test(dec) && '決策頁沒有模組欄', /被選來用的|過程中產生的/.test(body.split('<template')[0]) && '網頁上有 AI 用的分類名', /class="(pgnote|onote|relleg|ilead)"|上線前重走|上線前重看|不另外算/.test(body) && '網頁上有說明小字', /<small|class="dim2"|class="tgrp"|<span class="pgs"|class="f(grp|sub)"/.test(body.replace(/<span class="dim2 arr">/g, '')) && '網頁上有小字附註'].filter(Boolean);
+    const view = v => (h.split(`data-view="${v}"`)[1] || '').split('<section')[0], dec = view('ver'), inf = view('infer'), body = h.split('<body')[1] || '';
+    const bad = [/<tr class="(mh|qmod|qdat)/.test(body) && '有分段列', /data-om=/.test(body) && '有模組頁籤', /先不做/.test(dec) && '先不做在驗收頁', /先不做/.test(inf) && '先不做在功能頁', !/先不做 1 件/.test(run(dir, '--map').out) && '地圖沒寫先不做幾件', !/<th>模組<\/th>/.test(inf) && '功能頁沒有模組欄', !/<th>模組<\/th>/.test(dec) && '驗收頁沒有模組欄', /被選來用的|過程中產生的/.test(body.split('<template')[0]) && '網頁上有 AI 用的分類名', /class="(pgnote|onote|relleg|ilead)"|上線前重走|上線前重看|不另外算/.test(body) && '網頁上有說明小字', /<small|class="dim2"|class="tgrp"|<span class="pgs"|class="f(grp|sub)"/.test(body.replace(/<span class="dim2 arr">/g, '')) && '網頁上有小字附註'].filter(Boolean);
     if (r.rc !== 0 || bad.length) fail(`網頁的表：${bad.join('、') || `exit ${r.rc}`}`); else ok(); }
-  // 功能展開成資料、頁面、動作、權限（2026-10-23 使用者定）：對話框四個頁籤照這個順序；頁面只講在哪裡做，誰看得到、誰能按在權限；--feature 同一個順序
+  // 功能展開成資料、動作、權限（2026-10-23 使用者定；系統架構 v3 頁面在畫面頁）：對話框的頁籤照這個順序，誰能按在權限；--feature 照舊列頁
   { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const dlg = (h.split('<template id="dlg-feature_quote"')[1] || '').split('</template>')[0], tabs = [...dlg.matchAll(/data-tabkey="(\w+)"/g)].map(m => m[1]).join(','), pane = i => (dlg.split(`data-fpane="${i}"`)[1] || '').split('data-fpane=')[0];
     const f1 = run(dir, '--feature', '1').out, at = k => f1.indexOf(k);
-    const bad = [tabs.startsWith('data,pages,act,perm') || `頁籤是 ${tabs}`, !/看得到|能按/.test(pane(1)) || '頁面頁籤寫了誰看得到、誰能按', /「刪除」/.test(pane(2)) || '動作頁籤沒有單純的刪除鈕', /✓/.test(pane(3)) || '權限頁籤沒有按鈕', (at('## 資料') < at('## 頁') && at('## 頁') < at('## 動作') && at('## 動作') < at('## 權限')) || '--feature 的段落順序不對'].filter(x => x !== true);
+    const bad = [tabs.startsWith('data,act,perm') || `頁籤是 ${tabs}`, /「刪除」/.test(pane(1)) || '動作頁籤沒有單純的刪除鈕', /✓/.test(pane(2)) || '權限頁籤沒有按鈕', (at('## 資料') < at('## 頁') && at('## 頁') < at('## 動作') && at('## 動作') < at('## 權限')) || '--feature 的段落順序不對'].filter(x => x !== true);
     if (r.rc !== 0 || bad.length) fail(`功能展開成資料、頁面、動作、權限：${bad.join('、') || `exit ${r.rc}`}`); else ok(); }
   // 每條功能是頁上的一顆按鈕：一顆都沒有的提醒、對話框照樣有動作頁籤寫還沒有；只是看的（查看）不算
   { reset(dir); aedit(dir, 'mod_quote', J => J.pages.forEach(p => { p.actions = (p.actions || []).filter(a => a.feature !== 'feature_quote_export'); })); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
@@ -449,11 +452,11 @@ const modChecks = dir => {
     reset(dir); aedit(dir, 'mod_quote', two('zzz')); const r2 = run(dir);
     const bad = [r.rc !== 0 && `exit ${r.rc}`, /同名的功能|這幾條多半是/.test(r.out) && '種類不同還提醒同名', !h.includes('・甲種') && '資料欄沒寫種類', !(r2.rc !== 0 && /variant 寫 zzz/.test(r2.out)) && 'variant 對不到沒擋'].filter(Boolean);
     if (bad.length) fail(`功能的 variant：${bad.join('、')}（${r.out.split('\n').filter(l => /同名|多半/.test(l)).join(' / ').slice(0, 200)}）`); else ok(); }
-  // 作業規範（about: sop，2026-10-24）：人照著做、系統不管的，不要同名測試、功能對話框自己一個頁籤；about 寫別的字擋
+  // 作業規範（about: sop，2026-10-24）：人照著做、系統不管的，不要同名測試、不上網頁（系統架構 v3 第九節）；about 寫別的字擋
   { reset(dir); aedit(dir, 'mod_quote', J => { J.principles.push({ id: 'rule_quote_followup_sop', name: '每週五對一次', data: 'quote', feature: 'feature_quote', about: 'sop', text: '業務每週五把還沒成交的報價單看一遍' }); });
     const r = run(dir), f1 = run(dir, '--feature', 'feature_quote').out, h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '', dlg = (h.split('<template id="dlg-feature_quote"')[1] || '').split('</template>')[0];
     reset(dir); aedit(dir, 'mod_quote', J => { J.principles.push({ id: 'rule_quote_x', name: '測試', data: 'quote', feature: 'feature_quote', about: 'howto', text: '測試' }); }); const r2 = run(dir);
-    const bad = [r.rc !== 0 && `exit ${r.rc}`, /rule_quote_followup_sop 還沒有同名測試/.test(f1) && '作業規範被要求同名測試', !dlg.includes('data-tabkey="sop"') && '功能對話框沒有作業規範頁籤', !(r2.rc !== 0 && /about 只能是 roles（權限）或 sop/.test(r2.out)) && 'about 寫錯沒擋'].filter(Boolean);
+    const bad = [r.rc !== 0 && `exit ${r.rc}`, /rule_quote_followup_sop 還沒有同名測試/.test(f1) && '作業規範被要求同名測試', (dlg.includes('data-tabkey="sop"') || h.includes('每週五把還沒成交的報價單看一遍')) && '作業規範上了網頁', !(r2.rc !== 0 && /about 只能是 roles（權限）或 sop/.test(r2.out)) && 'about 寫錯沒擋'].filter(Boolean);
     if (bad.length) fail(`作業規範：${bad.join('、')}`); else ok(); }
   // 權限掃描認 auth= 的符號（2026-10-23 gc-fantasy 冷測：後台、前台分 app 不分 require_role）：code.auth 對到角色就對得上，沒寫就對不上
   { const py = path.join(dir, 'apps/lean-backend/apps/staff/ping_apis.py'), src = "from ninja import Router\nrouter = Router()\n\n# 系統架構・功能 feature_employee\n@router.get('/ping', auth=boss_auth)\ndef ping_boss(request):\n    return {}\n";
@@ -468,6 +471,32 @@ const modChecks = dir => {
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
   reset(dir); };
 
+// ── 五、系統架構 v3 的十頁（2026-11-16）：意圖、流程、計算、其他、驗收從正本算；網頁不標 AI 推論的、人決定的；規則只留名字 ──
+//   拿分了模組的那一套，補上 v3 的格子：模組從第幾件意圖長（員工管理故意排第一）、算出來的欄位寫 inputs、規則寫守在哪顆鈕、在哪顆鈕定下來，加一題待決定
+const archChecks = dir => {
+  reset(dir);
+  jedit(dir, J => { J.system.open = [{ text: '報價單要不要有效期限？', for: '過期的單還能不能成交', ask: 'boss', about: ['feature_quote_send'] }]; J.modules = [J.modules.find(m => m.id === 'mod_staff'), ...J.modules.filter(m => m.id !== 'mod_staff')]; J.modules.find(m => m.id === 'mod_quote').intents = [1]; });
+  aedit(dir, 'mod_quote', J => { const f = (d, id) => J.data.find(x => x.id === d).fields.find(x => x.id === id);
+    f('quote', 'total').inputs = ['quote_item.amount']; f('quote_item', 'amount').inputs = ['quote_item.qty', 'quote_item.price'];
+    Object.assign(J.principles.find(p => p.id === 'rule_quote_total'), { name: '總額送出時定下來', field: 'quote.total', fixed_at: 'act_quote_send' });
+    Object.assign(J.principles.find(p => p.id === 'rule_quote_sent_lock'), { name: '送出後改了回草稿', guards: ['act_quote_save'] }); });
+  const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '', J = archRead(dir);
+  const view = id => (h.match(new RegExp(`<section class="view fill" data-view="${id}"[\\s\\S]*?</section>`)) || [''])[0], tpl = id => (h.match(new RegExp(`<template id="dlg-${id}"[\\s\\S]*?</template>`)) || [''])[0];
+  const it = J.system.intents[0], lock = J.principles.find(p => p.id === 'rule_quote_sent_lock'), mv = view('module'), cv = view('calc'), vv = view('ver');
+  const states = J.data.filter(d => (d.fields || []).some(f => f.state)).length, scoped = J.pages.filter(p => Object.values(p.scope || {}).some(v => !/^(全部|所有)$/.test(String(v).trim()))).length;
+  const bad = [r.rc === 0 || `exit ${r.rc}`,
+    [...h.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join() === 'intent,module,data,page,flow,infer,calc,perm,sys,ver' || '側欄要是意圖、模組、資料、畫面、流程、功能、計算、權限、其他、驗收',
+    (view('intent').includes(`<td>${it.output}</td>`) && view('intent').includes('<th>想要的結果</th>') && !/產出/.test(view('intent'))) || '意圖頁要一件一列寫想要的結果（不叫產出）',
+    (mv.indexOf('<td class="key nowrap">報價</td>') >= 0 && mv.indexOf('<td class="key nowrap">報價</td>') < mv.indexOf('<td class="key nowrap">員工管理</td>') && mv.includes(`1　${J.roles.find(x => x.id === it.who).name}｜${it.job}`)) || '模組表照意圖長：長自意圖的那一塊排在員工管理前面、寫它從哪件意圖長出來',
+    (view('flow').includes('data-code="flow-quote"') && tpl('flow-quote').includes('送出後改了回草稿') && !tpl('flow-quote').includes(lock.text)) || '流程：每一步列守在那顆鈕上的規則名字，不寫全文',
+    (/<td class="key">總額<\/td>[\s\S]*?報價單品項的小計[\s\S]*?按〈報價單詳細〉「送出」時定下來/.test(cv) && /<td class="key">小計<\/td>[\s\S]*?每次重算/.test(cv)) || '計算頁：有 inputs 的欄位一列，寫計算依據和計算時機',
+    ((vv.match(/<td class="nowrap">還沒寫<\/td>/g) || []).length === J.system.intents.length + states + scoped) || `驗收頁要寫 E2E 的地方：意圖 ${J.system.intents.length}、有狀態的資料 ${states}、有限制的頁 ${scoped}，實際 ${(vv.match(/還沒寫/g) || []).length}`,
+    (vv.includes('報價單要不要有效期限？') && /<p class="vline">線上：/.test(vv)) || '驗收頁最上面一行線上哪一版，下面有定版前要回答的題（含待決定）',
+    !/>(AI 推論的|人決定的)</.test(h.replace(/<script[\s\S]*?<\/script>/g, '')) || '網頁上還標著 AI 推論的、人決定的',
+    !/data-nav="(mod|help)"|data-title="(版本|決策|方法)"/.test(h) || '版本、決策、方法三頁不再出'].filter(x => x !== true);
+  if (bad.length) fail(`十頁：${bad.join('；')}`); else ok();
+  reset(dir); };
+
 // ── 跑 ──
 if (!REPO) { console.log('不在 git repo 裡，略過'); process.exit(0); }
 fs.mkdirSync(WORK, { recursive: true });
@@ -475,7 +504,7 @@ fs.mkdirSync(WORK, { recursive: true });
 const CF_REF = '4d8a417a46358b24897b6c0a9b148bf852c0d3fa';   // course/final：方法 v1.5 的跟進報價範例
 const cf = fixture('course-final', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); });
 if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); manualChecks(cf); webChecks(cf); scopeCheck(cf);
-  const md = fixture('modular', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); jedit(d, MODS_FIX); }); modChecks(md); } else console.log(`略過 course/final：這個 repo 沒有 ${CF_REF}（git fetch origin course/final）`);
+  const md = fixture('modular', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); jedit(d, MODS_FIX); }); modChecks(md); archChecks(md); } else console.log(`略過 course/final：這個 repo 沒有 ${CF_REF}（git fetch origin course/final）`);
 // 骨架用這個 checkout 現在的程式（還沒 commit 的改動也算），只拿 apps/、intents/、AGENTS.md
 const sk = (() => { const dir = path.join(WORK, 'skeleton'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const files = sh('git', ['ls-files', '-z', '-co', '--exclude-standard', '--', 'apps', 'intents', 'AGENTS.md'], REPO).split('\0').filter(Boolean);

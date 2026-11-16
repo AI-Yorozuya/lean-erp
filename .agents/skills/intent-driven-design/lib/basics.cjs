@@ -16,9 +16,10 @@ const dataRoles = d => d.roles || J.roles.map(r => r.id);
 const parentOf = d => { const r = (d.refs || []).find(r => r.part); return r ? dataById(r.to) : null; };
 const CLS_ORD = { main: 0, pick: 1, made: 2, part: 3 };
 // 模組：資料照模組排，功能、頁面、權限跟著資料的順序，所以都照模組連在一起
-const MODS = J.modules || [];
+// 模組照意圖長的樹排（系統架構 v3 第六節）：從意圖長出的那幾枝照 modules 的順序在前，員工管理（mod_staff）接著，「系統」那一枝（通用、沒有意圖）排最後
+const MODS = (J.modules || []).map((m, i) => ({ m, i, k: !m || m.id === 'mod_staff' ? 1 : m.kind === 'generic' && !(m.intents || []).length ? 2 : 0 })).sort((a, b) => (a.k - b.k) || (a.i - b.i)).map(x => x.m);
 const modOf = d => { if (!d) return null; if (d.module) return byId(MODS, d.module); const p = (d.refs || []).find(r => r.part); return p ? modOf(dataById(p.to)) : null; };
-const modIdx = d => { const m = modOf(d); return m ? MODS.indexOf(m) : -1; };
+const modIdx = d => { const m = modOf(d); return m ? MODS.indexOf(m) : MODS.length; };   // 不屬於哪一塊的（系統層）排最後
 // 模組不記負責人（2026-10-23 使用者：「大系統也沒意義」）：跟 AI 說話的只有產品經理，AI 有事一律問他；公司裡誰定哪一塊的規則，是他自己去問的事。網頁上的「問誰」照那一題的 ask，沒寫就是拍板的人
 const MAIN = J.data.filter(d => !parentOf(d)).sort((a, b) => (modIdx(a) - modIdx(b)) || (CLS_ORD[DCLASS[a.id]] - CLS_ORD[DCLASS[b.id]]));          // 主要資料：側欄一種一項；從屬的（報價單品項）收在母資料底下
 const DATA_ORDER = MAIN.flatMap(d => [d, ...J.data.filter(x => parentOf(x) === d)]);

@@ -323,3 +323,34 @@ table.olist td.why{min-width:320px;white-space:normal;line-height:1.7}
 .mmcopy{cursor:pointer}.mmcopy rect{fill:var(--card);stroke:var(--border)}.mmcopy text{font:500 11.5px Inter,"Noto Sans TC",sans-serif;fill:var(--muted-foreground)}.mmcopy:hover rect{fill:var(--nav-hover)}.mmcopy:hover text{fill:var(--foreground)}
 /* 規則的公式、對照 (2026-10-29)：算式一行一筆、例子灰字；對照兩欄表 */
 .rfm{margin-top:6px;font-size:13px;line-height:1.6}.rfm b{font-weight:600}.rct{margin-top:6px;border-collapse:collapse;font-size:13px}.rct th,.rct td{border:1px solid var(--border);padding:3px 8px;text-align:left;vertical-align:top}.rct th{background:var(--table-head);font-weight:600}.rct td:first-child{color:var(--muted-foreground);white-space:nowrap}
+
+/* ── 系統架構 v3 的五頁（web/arch.cjs）：意圖、流程、計算、其他、驗收 ── */
+/* 一格兩項以上才條列 */
+ul.bl{margin:0;padding-left:16px}ul.bl li{margin:0 0 2px}
+/* 流程：每一步那張表，停用的狀態字淡；生命週期那一段 */
+.dsec>.lifep{margin:0;padding:10px 12px;line-height:2}
+table.ksteps td{vertical-align:top;line-height:1.65}table.ksteps tr.off td.key{color:var(--muted-foreground)}
+/* 流程、計算、其他、驗收的表：可以換行，字靠上；模組、資料的名字不拆成兩行 */
+table.olist td.gc span{white-space:nowrap}
+.view[data-view=intent] table.olist td,.view[data-view=flow] table.olist td,.view[data-view=calc] table.olist td,.view[data-view=sys] table.olist td,.view[data-view=ver] table.olist td{vertical-align:top;line-height:1.65;white-space:normal}
+table.olist td.lc{white-space:normal;line-height:2}table.olist td.lc .ovstate{white-space:nowrap}
+/* 泳道圖：一塊一個小頁籤，一種資料一張圖 */
+.qcard.kpane[hidden]{display:none!important}.qtw.lanes{overflow:auto}.lsec[hidden]{display:none}
+.lsec{border-bottom:1px solid var(--border)}.lsec:last-child{border-bottom:0}
+.lsec h4{margin:0;padding:12px 16px 0;font-size:14px;font-weight:600}
+.lanesc{overflow-x:auto;padding:8px 16px 12px}
+.lane .la{fill:var(--card)}.lane .lz{fill:var(--muted)}
+.lane .ln{font-size:12px;font-weight:600;fill:var(--muted-foreground)}
+.lane .hd{font-size:12px;font-weight:600;fill:var(--nav-active-foreground)}.lane .hd.off{fill:var(--muted-foreground);font-weight:500}
+.lane .bx{fill:var(--card);stroke:var(--nav-active-bar);stroke-width:1.2}.lane .bx.off{stroke:var(--input);stroke-dasharray:4 3}
+.lane .bt{font-size:12px;fill:var(--foreground)}
+.lane .ar{fill:none;stroke:var(--muted-foreground);stroke-width:1.2}.lane .ah{fill:var(--muted-foreground)}
+.mchips a{cursor:pointer;user-select:none}
+/* 驗收：最上面一行線上哪一版；要寫 E2E 的地方在上、定版前要回答的題在下，兩張卡分高度 */
+.view[data-view=ver]>.vline{flex:none;flex-wrap:wrap;row-gap:4px}
+.view[data-view=ver]>.card[data-card=e2e]{flex:1 1 0;min-height:200px}
+.view[data-view=ver]>.card[data-card=qs]{flex:1.4 1 0;min-height:200px;margin-top:16px}
+/* 畫面頁：程式路徑不換行 */
+.view[data-view=page] table.olist td:last-child,.view[data-view=page] table.olist td:last-child code{white-space:nowrap;font-size:12px}
+/* 功能頁：做什麼那欄吃剩下的寬 */
+.view[data-view=infer] table.qtbl{width:100%}.view[data-view=infer] col.c-say{width:auto}
