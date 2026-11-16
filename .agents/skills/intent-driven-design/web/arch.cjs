@@ -35,7 +35,7 @@ const flowSteps = d => { const ss = statesOf(d).map(o => typeof o === 'object' ?
   return [...main, ...ss.filter(o => o.off)].map(o => { const i = at(o.id), off = !!o.off;
     const fw = ways.filter(w => w.to === o.id && (off || !w.from || (at(w.from) >= 0 && at(w.from) < i)));
     const whos = new Map(); fw.forEach(w => w.who.forEach(r => { if (!whos.has(r)) whos.set(r, { r, name: whoLabel(r), btns: [], auto: w.auto }); const x = whos.get(r); if (w.btn && !x.btns.includes(w.btn)) x.btns.push(w.btn); }));
-    const acts = [...new Set(fw.map(w => w.act).filter(Boolean))], on = k => J.principles.filter(p => p && (p[k] || []).some(x => acts.includes(x)));
+    const acts = [...new Set(fw.map(w => w.act).filter(Boolean))], on = k => J.principles.filter(p => p && !['工程做法', '作業規範'].includes(ruleKind(p)) && (p[k] || []).some(x => acts.includes(x)));   // 工程做法、作業規範不上網頁（v3 第九節）
     const fromIds = [...new Set(fw.map(w => w.from).filter(Boolean))];
     return { o, off, fromIds, from: fromIds.map(id => stateName(d.id, id)), isNew: fw.some(w => !w.from), whos: [...whos.values()], guards: on('guards'), effects: on('effect'),
       locks: [...new Set(fw.map(w => w.lock).filter(x => typeof x === 'string' && x))], by: o.by || '' }; }); };
