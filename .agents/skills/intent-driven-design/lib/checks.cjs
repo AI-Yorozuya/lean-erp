@@ -275,7 +275,9 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const fits = (x, y) => x.who === y.who && y.names.includes(x.data);
     items.forEach(x => { const miss = x.acts.filter(w => !F.some(f => fits(x, f) && f.acts.includes(w))); if (!miss.length) return;
       const near = F.filter(f => fits(x, f)).map(f => `${f.st.id}「${f.st.name}」`);
-      dup.push(`${INTENT_NAME}「${x.it}」底下的功能「${x.line}」，系統架構找不到「${x.who}｜${x.data}：${miss.join('、')}」${near.length ? `（同一個人、同一種資料的功能有 ${near.join('、')}）` : ''}：功能改了名就兩邊一起改，漏了就補進系統架構`); });
+      // 同一種資料、同一個動作，系統架構是另一個人做的（2026-11-16 課程：清單寫「店員｜訂單：出貨時傳 LINE 通知客戶」，那是系統做的）
+      const other = F.filter(f => f.who !== x.who && f.names.includes(x.data) && miss.some(w => f.acts.includes(w))).map(f => `「${f.who}｜${x.data}：${f.st.name}」`);
+      dup.push(`${INTENT_NAME}「${x.it}」底下的功能「${x.line}」，系統架構找不到「${x.who}｜${x.data}：${miss.join('、')}」${near.length ? `（同一個人、同一種資料的功能有 ${near.join('、')}）` : ''}${other.length ? `（系統架構有 ${[...new Set(other)].join('、')}，是另一個人做的：清單的誰要跟系統架構一樣，系統自己做的寫「系統」）` : ''}：功能改了名就兩邊一起改，漏了就補進系統架構`); });
     const skel = st => SKELETON_IDS.has(st.id) || /骨架帶的/.test(String((st.decided || {}).reason || ''));
     F.filter(f => f.st.mark === 'dec' && !skel(f.st)).forEach(f => { const miss = f.acts.filter(w => !items.some(x => x.who === f.who && f.names.includes(x.data) && x.acts.includes(w))); if (!miss.length) return;
       dup.push(`功能 ${f.st.id}「${f.who}｜${f.names[f.names.length - 1] || '?'}：${f.st.name}」標了人確認過（dec），${INTENT_NAME} 已確認的功能清單裡沒有「${f.who}｜${f.names[f.names.length - 1] || '?'}：${miss.join('、')}」：人確認的功能寫進那件意圖底下的功能清單，人還沒確認就標 ai`); }); }

@@ -569,6 +569,8 @@ const intentFnChecks = dir => { const MDF = 'intents/意圖功能.md', md = fn =
     ['人確認過的功能、清單漏了：擋', d => md(t => t.replace('- 業務｜報價單：送出\n', '')), 1, ['功能 feature_quote_send「業務｜報價單：送出」標了人確認過（dec），意圖功能.md 已確認的功能清單裡沒有「業務｜報價單：送出」'], []],
     ['系統架構改了名、清單還是舊的：擋', d => jedit(d, J => { J.features.find(f => f.id === 'feature_quote_send').name = '寄出'; }), 1, ['系統架構找不到「業務｜報價單：送出」（同一個人、同一種資料的功能有', '意圖功能.md 已確認的功能清單裡沒有「業務｜報價單：寄出」'], []],
     ['AI 推論、人還沒確認的功能不用在清單', d => jedit(d, J => { J.features.push({ id: 'feature_quote_void', name: '作廢', role: 'sales', text: '測試作廢', pages: ['quote_detail'], data: 'quote', mark: 'ai', reason: '測試' }); }), null, [], ['作廢']],
+    ['系統做的那條，清單寫「系統｜」對得上', null, 0, [], ['到期提醒']],
+    ['系統做的那條，清單寫成人做的：擋，指出系統架構是系統做的', d => md(t => t.replace('- 系統｜報價單：到期提醒\n', '- 業務｜報價單：到期提醒\n')), 1, ['系統架構找不到「業務｜報價單：到期提醒」', '是另一個人做的：清單的誰要跟系統架構一樣，系統自己做的寫「系統」'], []],
     ['先不做不對 json', d => md(t => t.replace(/### 先不做\n[^\n]*\n/, '### 先不做\n- 業務｜報價單：作廢：第一版用不到\n')), 0, [], []],
     ['舊檔名 意圖.md 照樣讀、照樣比（提醒改名）', d => { fs.renameSync(path.join(d, MDF), path.join(d, 'intents', '意圖.md')); jedit(d, J => { J.features.find(f => f.id === 'feature_quote_send').name = '寄出'; }); }, 1, ['意圖.md「業務｜管理報價單」底下的功能「業務｜報價單：送出」'], []],
     ['舊檔名 意圖.md、照原樣對得上', d => fs.renameSync(path.join(d, MDF), path.join(d, 'intents', '意圖.md')), 0, ['intents/意圖.md 改名叫 意圖功能.md'], []],
