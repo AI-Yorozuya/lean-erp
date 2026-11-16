@@ -13,6 +13,7 @@ const UPDATE = process.argv.includes('--update');
 const REPO = (() => { try { return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: SKILL, encoding: 'utf8' }).trim(); } catch (e) { return null; } })();
 let failed = 0, passed = 0; const fail = msg => { failed++; console.log('✗ ' + msg); }, ok = () => { passed++; };
 
+const esc0 = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const sh = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const gitQuiet = (dir, ...args) => sh('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=test', ...args], dir);
 // 一套基準專案：git archive 出來、git init 一個 commit（產生器要讀 git）
@@ -287,7 +288,7 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8'));
     const view = (h.match(/<section class="view fill" data-view="perm"[\s\S]*?<\/section>/) || [''])[0], rules = J.principles.filter(p => p.about === 'roles' && p.data), rows = [...view.matchAll(/<tr class="prule">([\s\S]*?)<\/tr>/g)].map(m => m[1]);
     const bad = [(/<thead><tr>[\s\S]*?<th>資料<\/th><th>動作<\/th>/.test(view) && !/狀態<\/th>|class="qst/.test(view)) || '表頭放在 thead、沒有狀態一欄', rows.length === rules.length || `規則 ${rules.length} 條、條列了 ${rows.length} 列`,
-      rules.every(p => rows.some(r => r.includes(`href="#/infer/${p.id}">${p.name || p.text}</a>`))) || '每條規則一列：短名、連到它的對話框', !/<td class="key gc[^"]*"[^>]*>[^<]*<div/.test(view) || '資料格不放規則全文', !/<td class="nowrap">「/.test(view) || '能做什麼不加引號',
+      rules.every(p => rows.some(r => r.includes(`href="#/infer/${p.id}">${p.name || '（還沒取名）'}</a>`))) || '每條規則一列：短名（沒取名寫還沒取名，不放全文）、連到它的對話框', rules.every(p => !p.name || !view.includes(esc0(p.text))) || '權限頁不放規則全文', !/<td class="key gc[^"]*"[^>]*>[^<]*<div/.test(view) || '資料格不放規則全文', !/<td class="nowrap">「/.test(view) || '能做什麼不加引號',
       /<div class="card qcard lcard"><div class="qtool"><div class="srch"><input type="search" class="lsearch"/.test(view) || '權限頁要跟功能頁同一張卡：上面搜尋', !/<div class="scope">/.test(view) || '勾底下不放長句',
       (/<a class="lnk" href="#\/perm\/scope-quote_list">部分<\/a>/.test(view) && /<template id="dlg-scope-quote_list"/.test(h)) || '只看得到某些筆寫「部分」、點了開那一頁看得到哪幾筆'].filter(x => x !== true);
     if (bad.length) fail(`權限頁：${bad.join('；')}`); else ok(); }
