@@ -16,7 +16,6 @@ apps/lean-backend   Django-Ninja 後端：登入（accounts）、員工（staff�
 apps/lean-backend   （續）會員帳號（members）：前台的註冊、登入、我的資料；後台的會員帳號列表、重設密碼
 apps/lean-admin     Vue3 + shadcn-vue 後台（網址 /admin）：登入頁、空的儀表板、員工、會員帳號、背景任務頁
 apps/lean-web       Vue3 + shadcn-vue 前台（網址 /，手機優先）：空的首頁、註冊、登入、我的資料
-apps/shared         前後台共用的設計 token（theme.css）
 e2e/                E2E（Playwright）：跑在自己一個資料庫的另一套，不動你本機的資料
 infra/              本機 docker compose、正式環境 compose + Caddy、Terraform
 ```

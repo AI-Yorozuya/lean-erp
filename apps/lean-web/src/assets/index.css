@@ -1,11 +1,11 @@
-/* 前台的樣式進入點。字體、設計 token 跟後台同一套（apps/shared/theme.css），前台自己的版面規則寫在下面。 */
+/* 前台的樣式進入點。設計 token 在 theme.css（前台自己的一份），前台自己的版面規則寫在下面。 */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
 
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* 設計 token（顏色、圓角、Tailwind 的 @theme）跟後台共用一份：apps/shared/theme.css。換主題只改那裡。 */
-@import "../../../shared/theme.css";
+/* 設計 token（顏色、圓角、Tailwind 的 @theme）在 theme.css：換成店的顏色只改那裡，後台不跟著變。 */
+@import "./theme.css";
 
 @custom-variant dark (&:is(.dark *));
 

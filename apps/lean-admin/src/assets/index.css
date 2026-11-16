@@ -9,8 +9,8 @@
 /* reka-ui 的動畫（dialog 開關淡入淡出等）用得到的 keyframes 由這個小 plugin 提供。 */
 @import "tw-animate-css";
 
-/* 設計 token（顏色、圓角、Tailwind 的 @theme）跟前台共用一份：apps/shared/theme.css。換主題只改那裡。 */
-@import "../../../shared/theme.css";
+/* 設計 token（顏色、圓角、Tailwind 的 @theme）在 theme.css：換後台的主題只改那裡（前台有自己的一份）。 */
+@import "./theme.css";
 
 /* shadcn 的深色模式：用 .dark class 觸發（本 sandbox 先只用亮色，保留鉤子）。 */
 @custom-variant dark (&:is(.dark *));

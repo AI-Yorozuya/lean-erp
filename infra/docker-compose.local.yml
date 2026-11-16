@@ -118,7 +118,6 @@ services:
   # 容器內 proxy 打不到 host 的 localhost:8000，所以用 VITE_API_PROXY_TARGET
   # 指到 compose 內網的 backend（vite.config.js 會讀，沒設就 fallback localhost）。
   # 平常從前台那個網址進來（http://localhost:5173/admin/）；直接開 http://localhost:5174/admin/ 也行。
-  # apps/shared（前後台共用的設計 token）唯讀掛在 /shared：index.css 用 ../../../shared/theme.css 找得到。
   admin:
     image: node:22-alpine
     working_dir: /app
@@ -129,7 +128,6 @@ services:
       - "${LEAN_ADMIN_PORT:-5174}:5174"
     volumes:
       - ../apps/lean-admin:/app
-      - ../apps/shared:/shared:ro
       - /app/node_modules
     depends_on:
       - backend
@@ -147,7 +145,6 @@ services:
       - "${LEAN_WEB_PORT:-5173}:5173"
     volumes:
       - ../apps/lean-web:/app
-      - ../apps/shared:/shared:ro
       - /app/node_modules
     depends_on:
       - backend

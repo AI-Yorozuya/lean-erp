@@ -1,7 +1,5 @@
-/* 前台（apps/lean-web）、後台（apps/lean-admin）共用的設計 token：顏色、圓角，和把它們接成 Tailwind utility 的 @theme。
-   換主題、換品牌色只改這一份，前後台一起變。兩邊的 src/assets/index.css 各自 @import 它（路徑 ../../../shared/theme.css）；
-   docker 開發時兩個前端容器都把 apps/shared 掛在 /shared，同一個相對路徑找得到；正式環境 build 時 Caddy 的 Dockerfile 一起複製進去。
-   這裡只放 CSS 變數和 @theme：不 @import 任何套件（套件裝在各自的 node_modules，從這個資料夾找不到）。 */
+/* 前台的設計 token：顏色、圓角，和把它們接成 Tailwind utility 的 @theme。換成你店的顏色只改這一份（src/assets/index.css @import 它）。
+   一開始照後台（apps/lean-admin）的同一套抄過來；之後各換各的，前台換了後台不跟著變。兩邊該守的設計規矩寫在工程心法〈畫面心法〉〈前端做法〉。 */
 
 /* ── 設計 token（shadcn 慣例）─────────────────────────────────
    語意化色票寫在 :root，元件只引用語意名（bg-background / text-foreground /

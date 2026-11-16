@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
-// 前台（客人用的網站）：跟後台 apps/lean-admin 同一套（Vue 3 + Vite + Tailwind v4 + shadcn-vue），設計 token 共用 apps/shared/theme.css。
+// 前台（客人用的網站）：跟後台 apps/lean-admin 同一套（Vue 3 + Vite + Tailwind v4 + shadcn-vue）；設計 token 各自一份（前台的在 src/assets/theme.css，換成店的顏色後台不跟著變）。
 // 網址怎麼分（跟正式環境的 Caddy 一樣，見 infra/DEPLOY.md「網址怎麼分」）：
 //   /        前台（這個 app）
 //   /admin/  後台（apps/lean-admin，vite 的 base 是 /admin/）

@@ -111,7 +111,7 @@ skill 的檔照兩個軸分：**三段路是順序**，一段一檔，講每一�
 - 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`，打開 <http://localhost:5173> 是前台、<http://localhost:5173/admin/> 是後台（網址怎麼分見 `infra/DEPLOY.md`「網址怎麼分」）；後端測試：`docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test`；E2E：`cd e2e && npm run e2e`（第一次先 `npm install && npx playwright install chromium`）。E2E 跑在專用的另一套（`infra/docker-compose.e2e.yml`，自己一個資料庫，`npm run e2e` 自己起、跑完留著，`npm run down` 關），每一支開始前只清那一套的資料庫、重灌種子資料（`manage.py e2e_reset`，只在 E2E 那一套跑得動）；你本機開發那一套的資料不動。
 - 往外送的（LINE、寄信）一律呼叫 `apps.outbox.send.send(...)`：本機和測試環境（`OUTBOX_ONLY`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次（skill 的 `職位/後端工程師.md`「往外送的走寄件匣」）。
 - 新功能：`apps/<app>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去（app 是後端的程式資料夾，跟系統架構的模組無關）。
-- 前端新頁：後台在 `apps/lean-admin`、前台（客人用的）在 `apps/lean-web`，都是 `src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上選單（後台側欄 `AppShell.vue`、前台上面那條 `WebShell.vue`）。前台的路由 `meta.roles` 寫 `guest`（訪客，不用登入）或 `member`（會員）。設計 token 前後台共用 `apps/shared/theme.css`。
+- 前端新頁：後台在 `apps/lean-admin`、前台（客人用的）在 `apps/lean-web`，都是 `src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上選單（後台側欄 `AppShell.vue`、前台上面那條 `WebShell.vue`）。前台的路由 `meta.roles` 寫 `guest`（訪客，不用登入）或 `member`（會員）。設計 token 前後台各一份（各自的 `src/assets/theme.css`），店面換顏色後台不跟著變。
 - 儲存後停在哪：存好還要接著做事的單據（報價單、訂單），新增存好留在剛建好的那一筆、網址換成它，改既有的存好留在原處；主檔（客戶、商品）用對話框，存好關掉回列表（工程心法〈畫面心法〉操作第 10 條）。有例外的那一頁記在系統架構的流程裡。
 - Commit：`type(scope): subject`，scope 用 `backend` / `admin` / `intents` / `infra`。commit 前 `.githooks/pre-commit` 跑一次產生器，系統架構和程式對不上就不讓 commit；`git config core.hooksPath` 不是 `.githooks` 就先設（`git config core.hooksPath .githooks`），不准用 `--no-verify` 繞過。
 
@@ -121,7 +121,7 @@ skill 的檔照兩個軸分：**三段路是順序**，一段一檔，講每一�
 |---|---|---|
 | `intents/` | 判斷放這裡：意圖.md（已確認、待釐清）、原話、系統架構（先有這個，程式才長）；地圖在 AGENTS.md；知識庫/ 是每一版給 AI 知識助理和員工讀的（產生器出的，不手改） | 系統分析師；例子、驗收紀錄是測試工程師；知識庫是專案經理 |
 | `apps/lean-admin` | Vue3 + shadcn-vue 後台，網址 `/admin`（登入頁、空的儀表板、員工、會員帳號、背景任務頁） | 前端工程師；`src/api/index.js` 是後端工程師 |
-| `apps/lean-web` | Vue3 + shadcn-vue 前台，網址 `/`，手機優先（空的首頁、註冊、登入、我的資料）；`apps/shared` 是前後台共用的設計 token | 前端工程師；`src/api/index.js` 是後端工程師 |
+| `apps/lean-web` | Vue3 + shadcn-vue 前台，網址 `/`，手機優先（空的首頁、註冊、登入、我的資料） | 前端工程師；`src/api/index.js` 是後端工程師 |
 | `e2e/` | E2E（Playwright，一個要驗的地方一支，可能從前台走到後台）；跑在 `infra/docker-compose.e2e.yml` 那一套（自己一個資料庫） | 測試工程師 |
 | `apps/lean-backend` | Django-Ninja；`core/` 設定與 API 註冊，`apps/` 各功能（accounts、staff、members 會員、progress、health、outbox 寄件匣）和測試 | 後端工程師 |
 | `infra/`、`ops` | 部署：terraform、compose、伺服器端 script；`ops` 是維運唯一入口 | 維運工程師 |

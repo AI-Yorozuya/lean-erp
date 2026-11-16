@@ -1,4 +1,4 @@
-# Caddy 的 image（infra/caddy/Dockerfile）用 apps/ 當 build context：只要前台、後台的原始碼和 shared/。
+# Caddy 的 image（infra/caddy/Dockerfile）用 apps/ 當 build context：只要前台、後台的原始碼。
 # 各自的 node_modules、dist 不送（在容器裡 npm ci、build）；後端有自己的 build（context 是 apps/lean-backend），這裡不送。
 **/node_modules
 **/dist
