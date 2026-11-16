@@ -47,8 +47,8 @@ private repo 會多一步：`./ops launch` 印出一把 deploy key，貼到 GitH
 - **關卡**（`./ops release`、`./ops deploy`、`./ops launch` 都先過）：
   1. 要在伺服器部署的那個 branch 上，GitHub 上沒有你這裡沒有的 commit；`apps/`、`intents/` 沒有還沒 commit 的改動。
   2. 系統架構網頁驗收頁列的每一支 E2E 都寫好、是你看過的那一版；還沒做好的功能標了先不上；權限規則都有同名測試；沒有同名測試標著 expectedFailure；業務的端點都對到頁或按鈕（`intents/系統架構.json` 存在才檢查；沒過停下來，exit 10，請你看 E2E 跑）。
-  3. 後端測試全過（用本機 docker 跑，約 1 分鐘；docker 要開著）。
-  4. E2E 全過：整套沒起就起起來，在瀏覽器把 `apps/lean-admin/e2e/` 每一支跑一次（約 2 到 5 分鐘；本機要有 node）。
+  3. 後端測試全過（在 E2E 那一套的 docker 裡跑，約 1 分鐘；docker 要開著）。
+  4. E2E 全過：在 E2E 專用的那一套（`infra/docker-compose.e2e.yml`，自己一個資料庫，沒起就起）用瀏覽器把 `e2e/` 每一支跑一次（約 2 到 5 分鐘；本機要有 node）。每一支開始前只重設那一套的資料庫，你本機開發那一套的資料不動。
   這裡的程式比最新的版本號還舊（或岔開了）不會打版本號。同一個 commit 再部署一次不算新版本。
 - 正式環境出錯要搶修，也走同一條：修好、改到的 E2E 請你看一次、`./ops release`、`./ops deploy`。真的要跳過關卡，人在自己的終端機跑 `./ops deploy --force "原因"`（要打專案名確認）：它在部署之前打版本號，原因寫進那一版。
 - 每天台北時間 03:00 自動備份 DB 與 `.env.prod` 到 S3（保留 30 天）。`./ops status` 看得到最近一次備份。

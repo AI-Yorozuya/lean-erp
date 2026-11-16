@@ -38,6 +38,10 @@ DEBUG = env('DEBUG')
 # 測試環境（DEBUG=False 但不能真的送給客人）設 OUTBOX_ONLY=True；正式環境不設，才真的送。
 OUTBOX_ONLY = env.bool('OUTBOX_ONLY', default=DEBUG)
 
+# E2E 那一套（infra/docker-compose.e2e.yml）的後端才設 LEAN_E2E=1：manage.py e2e_reset 看到它才肯清資料庫。
+# 本機開發那一套、正式環境都不設，學員自己建的資料不會被 E2E 清掉。
+LEAN_E2E = env.bool('LEAN_E2E', default=False)
+
 # 正式環境（DEBUG=False）缺必要設定 → 直接報錯不啟動，不要靜默用公開的預設值上線。
 # 錯誤訊息寫給「看 log 的人或 AI」：缺什麼、去哪設。
 if not DEBUG and (SECRET_KEY in ('', DEV_SECRET_KEY) or SECRET_KEY.lower().startswith('change-me')):

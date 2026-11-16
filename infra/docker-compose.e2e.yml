@@ -1,0 +1,60 @@
+# E2E 專用的一套：跟本機開發那一套（docker-compose.local.yml）分開，自己一個資料庫。
+# 每一支 E2E 開始前會把資料庫清空、重灌種子資料（manage.py e2e_reset），清的是這一套的；你本機開發那一套的資料不會動。
+#
+# 不用手動起：cd e2e && npm run e2e 會先把它起起來（e2e/global-setup.js），./ops release 也走它。
+# 跑完留著，下次比較快；要關：cd e2e && npm run down（就是 docker compose -f infra/docker-compose.e2e.yml down）。
+#
+# 怎麼跟本機那一套隔開：
+# 1. 專案名固定 lean-stack-e2e：容器、網路都跟本機那一套（lean-stack）分開。
+#    同一台開了好幾份 checkout、各自要跑 E2E：LEAN_E2E_PROJECT=<別名> LEAN_E2E_PORT=<別的埠> npm run e2e。
+# 2. 資料庫叫 lean_stack_e2e，放在記憶體（tmpfs）：不落磁碟、沒有 volume，關掉就沒了（本來就每一支重設）。
+# 3. 只有這一套的後端設 LEAN_E2E=1：e2e_reset 要看到它、資料庫名字又是 _e2e 結尾才肯清；本機那一套、正式環境一律拒絕。
+# 4. 對外只開一個埠（瀏覽器打的前端，LEAN_E2E_PORT，預設 5274）；後端、資料庫不開埠，不跟本機那一套搶 8000、5434。
+# 5. 不起排程（celery-beat）：E2E 不靠時間到了自己跑的事；背景任務的 worker 照起。
+#
+# 服務怎麼 build、跑什麼、掛哪些程式，沿用 docker-compose.local.yml（extends），這裡只改上面這幾樣。
+# 掛的是同一份程式：E2E 驗的就是你現在改到的程式。
+name: lean-stack-e2e
+
+x-e2e-env: &e2e-env
+  DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_stack_e2e
+  LEAN_E2E: "1"
+
+x-needs-db: &needs-db
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+services:
+  postgres:
+    extends: { file: docker-compose.local.yml, service: postgres }
+    environment:
+      POSTGRES_DB: lean_stack_e2e
+    ports: !reset []
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lean_stack_e2e"]
+
+  redis:
+    extends: { file: docker-compose.local.yml, service: redis }
+
+  backend:
+    extends: { file: docker-compose.local.yml, service: backend }
+    environment: *e2e-env
+    ports: !reset []
+    depends_on: *needs-db
+
+  celery-worker:
+    extends: { file: docker-compose.local.yml, service: celery-worker }
+    environment: *e2e-env
+    depends_on: *needs-db
+
+  admin:
+    extends: { file: docker-compose.local.yml, service: admin }
+    ports: !override
+      - "${LEAN_E2E_PORT:-5274}:5174"
+    depends_on:
+      - backend

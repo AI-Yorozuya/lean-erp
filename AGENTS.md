@@ -102,13 +102,13 @@ skill 的檔照兩個軸分：**三段路是順序**，一段一檔，講每一�
 ## 上線：一次上線就是一個版本
 
 - 平常照常改（系統架構先改、後端測試和 E2E 全過）；一批功能做好了或有要上線的日子，人說「定版本」，才停下來不再加功能，驗收頁列的每一支 E2E 都寫好、人看過、全部通過，就 `./ops release --name "版本名"` 打版本號（沒有伺服器也能）。定版本、先不上、人看過的 E2E 被改到、沒過怎麼判，照 skill 的 `驗收與上線.md`。
-- **驗收在本機看 E2E 跑**：E2E 放在 `apps/lean-admin/e2e/`，一個地方一支（意圖 `e2e_intent_<第幾件>`、流程 `e2e_flow_<資料 id>`、有限制的頁 `e2e_scope_<頁 id>`）。你在瀏覽器跑給人看（`npx playwright test e2e/<檔名> --headed`），人說對才跑 `--seen <E2E 名字> --by <看的人>` 記下他看的那一版，`intents/驗收紀錄.json` 不手改。E2E 的應該看到是人看過說對的事：要改它，系統架構先改，改完請人再看。
+- **驗收在本機看 E2E 跑**：E2E 放在專案最上層的 `e2e/`，一個地方一支（意圖 `e2e_intent_<第幾件>`、流程 `e2e_flow_<資料 id>`、有限制的頁 `e2e_scope_<頁 id>`）。你在瀏覽器跑給人看（`cd e2e && npx playwright test <檔名> --headed`），人說對才跑 `--seen <E2E 名字> --by <看的人>` 記下他看的那一版，`intents/驗收紀錄.json` 不手改。E2E 的應該看到是人看過說對的事：要改它，系統架構先改，改完請人再看。
 - **人說「上線」**：`git push`，再 `./ops deploy`，部署定版本那一版。上線關卡沒過（exit 10），把它印的那段原樣轉告人。人自己決定跳過關卡，才在他的終端機跑 `./ops deploy --force "原因"`；你不跑，也不建議人跑。
 
 ## 慣例
 
 - 後端指令走 `uv run`（例：`uv run python manage.py check`），不要直接戳 `.venv/bin/python`。本機沒有 `.env` 時先 `cp apps/lean-backend/.env.example apps/lean-backend/.env`。
-- 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`；後端測試：`docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test`；E2E（整套起著）：`cd apps/lean-admin && npm run e2e`（第一次先 `npx playwright install chromium`；前台不在 5174 加 `LEAN_E2E_URL`）。每一支 E2E 開始前會把本機資料庫清空、重灌種子資料（`manage.py e2e_reset`，只在 DEBUG）。
+- 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`；後端測試：`docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test`；E2E：`cd e2e && npm run e2e`（第一次先 `npm install && npx playwright install chromium`）。E2E 跑在專用的另一套（`infra/docker-compose.e2e.yml`，自己一個資料庫，`npm run e2e` 自己起、跑完留著，`npm run down` 關），每一支開始前只清那一套的資料庫、重灌種子資料（`manage.py e2e_reset`，只在 E2E 那一套跑得動）；你本機開發那一套的資料不動。
 - 往外送的（LINE、寄信）一律呼叫 `apps.outbox.send.send(...)`：本機和測試環境（`OUTBOX_ONLY`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次（skill 的 `職位/後端工程師.md`「往外送的走寄件匣」）。
 - 新功能：`apps/<app>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去（app 是後端的程式資料夾，跟系統架構的模組無關）。
 - 前端新頁：`src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上側欄 `AppShell.vue`。

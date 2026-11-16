@@ -473,8 +473,8 @@ const modChecks = dir => {
   reset(dir); };
 
 // ── 四之二、E2E（系統架構 v3 第十二節）：驗收頁 E2E 那一欄的四種狀態、--gate 擋 E2E、--seen 要寫誰、--impact 列會動到的 E2E ──
-//   E2E 的檔放 apps/lean-admin/e2e/<名字>.spec.js；名字從 --gate 列的那幾行拿（照結構算的，不在這裡另寫一份）
-const E2E_DIR_T = 'apps/lean-admin/e2e';
+//   E2E 的檔放 e2e/<名字>.spec.js（專案最上層）；名字從 --gate 列的那幾行拿（照結構算的，不在這裡另寫一份）
+const E2E_DIR_T = 'e2e';
 const e2eNames = dir => [...run(dir, '--gate').out.matchAll(/^- E2E (\S+)（/gm)].map(m => m[1]);
 const e2eWrite = (dir, name, body = '') => { const f = path.join(dir, E2E_DIR_T, `${name}.spec.js`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, `// ${name}\n${body}`); };
 // 每個地方都寫一支、都記成看過（關卡要過的測試用）
@@ -552,9 +552,9 @@ const CF_REF = '4d8a417a46358b24897b6c0a9b148bf852c0d3fa';   // course/final：�
 const cf = fixture('course-final', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); });
 if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); manualChecks(cf); webChecks(cf); scopeCheck(cf);
   const md = fixture('modular', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); jedit(d, MODS_FIX); }); modChecks(md); archChecks(md); e2eChecks(md); } else console.log(`略過 course/final：這個 repo 沒有 ${CF_REF}（git fetch origin course/final）`);
-// 骨架用這個 checkout 現在的程式（還沒 commit 的改動也算），只拿 apps/、intents/、AGENTS.md
+// 骨架用這個 checkout 現在的程式（還沒 commit 的改動也算），只拿 apps/、e2e/、intents/、AGENTS.md
 const sk = (() => { const dir = path.join(WORK, 'skeleton'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-  const files = sh('git', ['ls-files', '-z', '-co', '--exclude-standard', '--', 'apps', 'intents', 'AGENTS.md'], REPO).split('\0').filter(Boolean);
+  const files = sh('git', ['ls-files', '-z', '-co', '--exclude-standard', '--', 'apps', 'e2e', 'intents', 'AGENTS.md'], REPO).split('\0').filter(Boolean);
   files.forEach(f => { const to = path.join(dir, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(REPO, f), to); });
   if (!fs.existsSync(path.join(dir, 'intents'))) fs.mkdirSync(path.join(dir, 'intents'));
   fs.copyFileSync(path.join(SKILL, '骨架.json'), path.join(dir, 'intents', '系統架構.json'));

@@ -1,0 +1,12 @@
+{
+  "name": "lean-stack-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "down": "docker compose -f ../infra/docker-compose.e2e.yml down"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

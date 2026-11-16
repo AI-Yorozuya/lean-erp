@@ -270,49 +270,34 @@ version_gate() {
   docker info >/dev/null 2>&1 || die "docker 沒開：打開 Docker Desktop 再跑一次"
   local log
   log="$(mktemp)"
-  # 本機那套已經用別的專案名起著（同一個 repo 開了好幾個 worktree，各用 -p 起一套），就跑在那一套裡；不然 compose 檔固定的 lean-stack 會另外起一組容器
-  local proj
-  proj="$(docker ps --filter "label=com.docker.compose.project.working_dir=$ROOT/infra" --format '{{.Label "com.docker.compose.project"}}' | head -1)"
-  if ! docker compose ${proj:+-p "$proj"} -f "$ROOT/infra/docker-compose.local.yml" run --rm -T backend uv run python manage.py test >"$log" 2>&1; then
+  # 跑在 E2E 專用的那一套（infra/docker-compose.e2e.yml，專案名跟 e2e/stack.js 同一個環境變數）：不碰學員本機開發那一套，它沒起也不用替它起
+  local proj="${LEAN_E2E_PROJECT:-lean-stack-e2e}"
+  if ! docker compose -p "$proj" -f "$ROOT/infra/docker-compose.e2e.yml" run --rm -T backend uv run python manage.py test >"$log" 2>&1; then
     tail -40 "$log"; rm -f "$log"
     die "後端測試沒全過（上面是最後幾行）。修好、commit，再跑一次"
   fi
   rm -f "$log"
   e2e_gate "$proj"
 }
-# E2E：起整套（後端、前台，DEBUG 會灌示範帳號），在瀏覽器把 apps/lean-admin/e2e/ 每一支跑一次，一支不過就不定版。
+# E2E：在 E2E 專用的那一套（infra/docker-compose.e2e.yml，自己一個資料庫，跟本機開發那一套分開）把 e2e/ 每一支在瀏覽器跑一次，一支不過就不定版。
+#   那一套由 e2e/global-setup.js 起（沒起就起、起著就用），每一支開始前只重設它自己的資料庫：學員本機開發那一套的資料不動。
 #   不過的是改 A 壞 B：改程式，不准改 E2E（要改 E2E 是需求變了，先講會改哪幾支、改完人再看一次）。
-#   跑完整套留著（本機開發用的那一套），不關。
-E2E_DIR="$ROOT/apps/lean-admin/e2e"
-e2e_gate() { # e2e_gate [compose 專案名]
-  local proj="${1:-}" files url port i log
+#   跑完那一套留著，下次比較快；要關：cd e2e && npm run down。
+E2E_DIR="$ROOT/e2e"
+e2e_gate() { # e2e_gate <E2E 那一套的 compose 專案名>
+  local proj="$1" files log
   files="$(find "$E2E_DIR" -maxdepth 1 -name 'e2e_*.spec.js' 2>/dev/null | head -1)"
   if [ -z "$files" ]; then
-    say "上線關卡：E2E（沒有 apps/lean-admin/e2e/e2e_*.spec.js，驗收頁也沒有要寫的地方，略過）"
+    say "上線關卡：E2E（沒有 e2e/e2e_*.spec.js，驗收頁也沒有要寫的地方，略過）"
     return
   fi
-  say "上線關卡：E2E（起整套、在瀏覽器把每一支跑一次，約 2 到 5 分鐘）"
-  need_tools node npx curl
-  # 已經起著就用那一套（可能是用別的埠起的，再 up 一次會照預設的埠重建）；沒起才起
-  local up
-  up="$(docker compose ${proj:+-p "$proj"} -f "$ROOT/infra/docker-compose.local.yml" ps --status running --services 2>/dev/null)"
-  if ! { printf '%s\n' "$up" | grep -qx admin && printf '%s\n' "$up" | grep -qx backend; }; then
-    docker compose ${proj:+-p "$proj"} -f "$ROOT/infra/docker-compose.local.yml" up --build -d >/dev/null 2>&1 \
-      || die "整套起不來：docker compose -f infra/docker-compose.local.yml up --build -d 看錯在哪"
-  fi
-  port="$(docker compose ${proj:+-p "$proj"} -f "$ROOT/infra/docker-compose.local.yml" port admin 5174 2>/dev/null | sed 's/.*://')"
-  url="http://localhost:${port:-5174}"
-  # 前台第一次起要 npm install、後端要 migrate 和灌示範帳號：等到從前台打得到後端
-  for i in $(seq 1 60); do
-    curl -fsS -o /dev/null "$url/api/v1/health" 2>/dev/null && break
-    [ "$i" = "60" ] && die "等了 5 分鐘，$url 還打不到後端：docker compose -f infra/docker-compose.local.yml logs admin backend 看錯在哪"
-    sleep 5
-  done
-  [ -d "$ROOT/apps/lean-admin/node_modules/@playwright/test" ] || (cd "$ROOT/apps/lean-admin" && npm install --no-audit --no-fund >/dev/null 2>&1) \
-    || die "裝不起前端的套件：cd apps/lean-admin && npm install 看錯在哪"
-  (cd "$ROOT/apps/lean-admin" && npx playwright install chromium >/dev/null 2>&1) || die "裝不起 E2E 用的瀏覽器：cd apps/lean-admin && npx playwright install chromium 看錯在哪"
+  say "上線關卡：E2E（在 E2E 專用的那一套、瀏覽器把每一支跑一次，約 2 到 5 分鐘；第一次要起那一套，多 1 到 3 分鐘）"
+  need_tools node npx
+  [ -d "$E2E_DIR/node_modules/@playwright/test" ] || (cd "$E2E_DIR" && npm install --no-audit --no-fund >/dev/null 2>&1) \
+    || die "裝不起 E2E 的套件：cd e2e && npm install 看錯在哪"
+  (cd "$E2E_DIR" && npx playwright install chromium >/dev/null 2>&1) || die "裝不起 E2E 用的瀏覽器：cd e2e && npx playwright install chromium 看錯在哪"
   log="$(mktemp)"
-  if ! (cd "$ROOT/apps/lean-admin" && LEAN_E2E_URL="$url" npx playwright test) >"$log" 2>&1; then
+  if ! (cd "$E2E_DIR" && LEAN_E2E_PROJECT="$proj" npx playwright test) >"$log" 2>&1; then
     tail -60 "$log"; rm -f "$log"
     die "E2E 沒全過（上面是最後幾行）。人看過的 E2E 是驗收的標準：改程式讓它過，不准改 E2E；改好、commit，再跑一次"
   fi
