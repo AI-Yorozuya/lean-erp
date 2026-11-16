@@ -11,7 +11,7 @@
 ## 這裡有什麼
 
 ```
-intents/            判斷放這裡：意圖.md（意圖和功能）、原話、系統架構（先有這個，程式才長）
+intents/            判斷放這裡：意圖功能.md（意圖和功能）、原話、系統架構（先有這個，程式才長）
 apps/lean-backend   Django-Ninja 後端：登入（accounts）、員工（staff）、背景任務（progress）、存活檢查（health）
 apps/lean-backend   （續）會員帳號（members）：前台的註冊、登入、我的資料；後台的會員帳號列表、重設密碼
 apps/lean-admin     Vue3 + shadcn-vue 後台（網址 /admin）：登入頁、空的儀表板、員工、會員帳號、背景任務頁

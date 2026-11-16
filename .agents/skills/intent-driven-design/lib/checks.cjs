@@ -218,16 +218,16 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   // 每個狀態都要有東西轉到它：按鈕的 turns、系統步驟 auto，或在那個選項寫 by（一句：怎麼來的，例「跟著底下的訂單算」）
   (J.data || []).forEach(d => (d.states || []).forEach(o => { const hit = (J.pages || []).some(p => (p.actions || []).some(a => typeof a === 'object' && (a.turns || []).some(t => (t.data || p.data) === d.id && t.to === o.id))) || (d.auto || []).some(a => a.to === o.id);
     if (!hit && !String(o.by || '').trim()) dup.push(`資料 ${d.id} 的狀態「${o.text}」沒有按鈕或系統步驟會轉到它：補 turns，或在選項寫 by（怎麼來的）`); }));
-  // 根據（basis）要照抄得到：在意圖.md 或原話裡找得到那一句（舊專案還有功能清單、頁面清單）；寫「畫面：」（舊的「原型：」）開頭的不查
+  // 根據（basis）要照抄得到：在意圖功能.md 或原話裡找得到那一句（舊專案還有功能清單、頁面清單）；寫「畫面：」（舊的「原型：」）開頭的不查
   { const dir = path.dirname(src), norm = t => String(t || '').replace(/\s+/g, ''); const read = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
-    const saidDir = path.join(dir, '原話'); const pool = norm([read(path.join(dir, '意圖.md')), read(path.join(dir, '功能清單.md')) || read(path.join(dir, '意圖清單.md')), read(path.join(dir, '頁面清單.md')), ...(fs.existsSync(saidDir) ? fs.readdirSync(saidDir).filter(f => f.endsWith('.md')).map(f => read(path.join(saidDir, f))) : [])].join('\n'));
+    const saidDir = path.join(dir, '原話'); const pool = norm([read(INTENT_MD || ''), read(path.join(dir, '功能清單.md')) || read(path.join(dir, '意圖清單.md')), read(path.join(dir, '頁面清單.md')), ...(fs.existsSync(saidDir) ? fs.readdirSync(saidDir).filter(f => f.endsWith('.md')).map(f => read(path.join(saidDir, f))) : [])].join('\n'));
     // 根據也可以是專案裡的文件（既有系統的手冊、規則）：「docs/…/x.md」「docs/…/x.md §段落」或「docs/…/x.md §段落：照抄的那句」（檔名可以有空白）。檔要在、有寫段落就要在檔裡找得到（2026-10-22 ns-erp：手冊才是人寫的根據）
     const DOC = /^((?:[^\/\s§]+\/)+[^\/§]*?\.md)(?:\s*§?\s*(.*))?$/, docTxt = {}, docOf = f => { if (docTxt[f] === undefined) { const at = [ROOT, dir].filter(Boolean).map(r => path.join(r, f)).find(x => fs.existsSync(x)); docTxt[f] = at ? norm(fs.readFileSync(at, 'utf8').normalize('NFKC')) : null; } return docTxt[f]; };
     const docBad = q => { const m = String(q).match(DOC); if (!m) return null; const t = docOf(m[1]); if (t === null) return `文件 ${m[1]} 不在`; if (!String(m[2] || '').trim()) return ''; const [sec, ...rest] = m[2].split(/[：:]/), quote = rest.join('：'), key = String(sec).split(/[\s、，,。．.／/（）()①-⑳0-9A-Za-z#\-—–「」『』]+/).filter(w => w.length >= 2).sort((x, y) => y.length - x.length)[0] || sec;
       return t.includes(norm(String(key).normalize('NFKC'))) || (quote && t.includes(norm(quote.normalize('NFKC')))) ? '' : `文件 ${m[1]} 裡找不到「${sec}」`; };   // 段落名常是改寫過的標題（帶編號、Panel ②），取最長的那段字找
     allItems.forEach(x => (Array.isArray(x.basis) ? x.basis : x.basis ? [x.basis] : []).forEach(q => { const d = docBad(q); if (d) dup.push(`${x.id || x.label} 的根據：${d}（「${q}」）`); }));
-    // 意圖.md、原話都還沒有，照抄的根據就一定找不到：一樣擋（2026-10-22 稽核：原本整段不查）
-    allItems.forEach(x => (Array.isArray(x.basis) ? x.basis : x.basis ? [x.basis] : []).forEach(q => { if (!/^(原型|畫面)[：:]/.test(q) && docBad(q) === null && !pool.includes(norm(q))) dup.push(`${x.id || x.label} 的根據找不到：「${q}」（要照抄意圖.md、原話裡的那一句，或寫「docs/…md §段落」指到專案裡的文件）`); })); }
+    // 意圖功能.md、原話都還沒有，照抄的根據就一定找不到：一樣擋（2026-10-22 稽核：原本整段不查）
+    allItems.forEach(x => (Array.isArray(x.basis) ? x.basis : x.basis ? [x.basis] : []).forEach(q => { if (!/^(原型|畫面)[：:]/.test(q) && docBad(q) === null && !pool.includes(norm(q))) dup.push(`${x.id || x.label} 的根據找不到：「${q}」（要照抄意圖功能.md、原話裡的那一句，或寫「docs/…md §段落」指到專案裡的文件）`); })); }
   // 原話：intents/原話/ 底下有檔案，就要每條你講的功能都指得到原話裡的一句（said）；指不到的標 AI 推的
   { const said = path.join(path.dirname(src), '原話');
     if (fs.existsSync(said) && fs.statSync(said).isDirectory()) { const norm = t => String(t || '').replace(/\s+/g, ''); const all = fs.readdirSync(said).filter(f => f.endsWith('.md')).map(f => norm(fs.readFileSync(path.join(said, f), 'utf8'))).join('\n');
@@ -239,7 +239,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   const SYS = J.system || {};
   if (SYS.problem) dup.push('system.problem 不再使用：痛點寫在每句「一定不能錯」的 happened（發生過的事）');
   (SYS.musts || []).forEach(m => (m.rules || []).forEach(id => { if (!(J.principles || []).some(p => p.id === id)) dup.push(`一定不能錯「${m.text}」寫到的原則 ${id} 不存在`); }));
-  if (SYS.out !== undefined) LATE_NOTES.push('提醒：system.out 不再使用（先不做的正本是 意圖.md「先不做」，json 不抄、網頁不列），拿掉');
+  if (SYS.out !== undefined) LATE_NOTES.push('提醒：system.out 不再使用（先不做的正本是 意圖功能.md「先不做」，json 不抄、網頁不列），拿掉');
   (SYS.open || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.open 第 ${i + 1} 項沒寫 text`); const ab = x.about || []; ab.forEach(id => { if (!(J.features || []).some(f => f.id === id) && !(J.principles || []).some(r => r.id === id) && !(J.pages || []).some(pg => (pg.actions || []).some(a => typeof a === 'object' && a.id === id)) && !(J.data || []).some(d => d.id === id)) dup.push(`system.open「${x.text}」的 about 寫 ${id}，不是功能、業務邏輯、按鈕或資料`); });
     if (x.ask && !whoOk(x.ask)) dup.push(`system.open「${x.text}」的 ask 寫 ${x.ask}，不是角色 id 或 pm（沒寫就是問拍板的人）`); });
   (J.numbers || []).forEach(x => { if (x.ask && !whoOk(x.ask)) dup.push(`numbers 的 ${x.id} 的 ask 寫 ${x.ask}，不是角色 id 或 pm`); });
@@ -248,7 +248,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段。沒有狀態就沒有生命週期（2026-10-25 使用者）：帳戶型的餘額怎麼加減是業務邏輯，跟著誰建、什麼時候刪不掉寫在欄位的 calc 和刪除的規則
   (J.data || []).forEach(d => { if (d.life && !statesOf(d).length) dup.push(`資料 ${d.id} 沒有狀態，就沒有生命週期：life 拿掉（餘額怎麼加減寫成業務邏輯，跟著誰建寫在欄位的 calc，什麼時候刪不掉寫在刪除的規則）`); });
   (J.data || []).forEach(d => { if (!d.life) return; const miss = statesOf(d).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
-  // 意圖.md 已確認的功能清單對系統架構的功能（2026-11-16 使用者）：兩個方向都要對得上，對不上不出頁。
+  // 意圖功能.md 已確認的功能清單對系統架構的功能（2026-11-16 使用者）：兩個方向都要對得上，對不上不出頁。
   //   清單一條「誰｜資料：動作、動作」（設計.md 第 1 步）；比的單位是「誰＋資料＋一個動作」：一條清單照「、」拆成幾個動作，
   //   系統架構的功能名也照「、」拆。所以清單一條寫「新增、查看、修改、刪除」、系統架構拆成兩條或合成一條都對得上；動作改了名、漏了一個就對不上。
   //   誰：角色的名字（系統寫「系統」）；資料：功能那種資料的名字，有種類的寫「資料・種類」（只寫資料名也認）。
@@ -275,17 +275,20 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const fits = (x, y) => x.who === y.who && y.names.includes(x.data);
     items.forEach(x => { const miss = x.acts.filter(w => !F.some(f => fits(x, f) && f.acts.includes(w))); if (!miss.length) return;
       const near = F.filter(f => fits(x, f)).map(f => `${f.st.id}「${f.st.name}」`);
-      dup.push(`意圖.md「${x.it}」底下的功能「${x.line}」，系統架構找不到「${x.who}｜${x.data}：${miss.join('、')}」${near.length ? `（同一個人、同一種資料的功能有 ${near.join('、')}）` : ''}：功能改了名就兩邊一起改，漏了就補進系統架構`); });
+      dup.push(`${INTENT_NAME}「${x.it}」底下的功能「${x.line}」，系統架構找不到「${x.who}｜${x.data}：${miss.join('、')}」${near.length ? `（同一個人、同一種資料的功能有 ${near.join('、')}）` : ''}：功能改了名就兩邊一起改，漏了就補進系統架構`); });
     const skel = st => SKELETON_IDS.has(st.id) || /骨架帶的/.test(String((st.decided || {}).reason || ''));
     F.filter(f => f.st.mark === 'dec' && !skel(f.st)).forEach(f => { const miss = f.acts.filter(w => !items.some(x => x.who === f.who && f.names.includes(x.data) && x.acts.includes(w))); if (!miss.length) return;
-      dup.push(`功能 ${f.st.id}「${f.who}｜${f.names[f.names.length - 1] || '?'}：${f.st.name}」標了人確認過（dec），意圖.md 已確認的功能清單裡沒有「${f.who}｜${f.names[f.names.length - 1] || '?'}：${miss.join('、')}」：人確認的功能寫進那件意圖底下的功能清單，人還沒確認就標 ai`); }); }
-  // 意圖.md（舊專案是功能清單.md）：「先不做」「待釐清」都不對 json，只數進總覽（OUT_N、UNSETTLED）
-  { const dir = path.dirname(src), cands = ['意圖.md', '功能清單.md', '意圖清單.md'].map(x => path.join(dir, x)), f = cands.find(x => fs.existsSync(x)), nm = f ? path.basename(f, '.md') : '';
-    if (!f && (SYS.intents || []).length) LATE_NOTES.push(`提醒：系統架構寫了 ${(SYS.intents || []).length} 件意圖，intents/ 裡沒有 意圖.md：意圖的正本是 意圖.md，照 設計.md 第 1 步建一份（從 system.intents 抄）`);
+      dup.push(`功能 ${f.st.id}「${f.who}｜${f.names[f.names.length - 1] || '?'}：${f.st.name}」標了人確認過（dec），${INTENT_NAME} 已確認的功能清單裡沒有「${f.who}｜${f.names[f.names.length - 1] || '?'}：${miss.join('、')}」：人確認的功能寫進那件意圖底下的功能清單，人還沒確認就標 ai`); }); }
+  // 意圖功能.md（舊專案是功能清單.md）：「先不做」「待釐清」都不對 json，只數進總覽（OUT_N、UNSETTLED）
+  //   檔名（2026-11-16）：意圖功能.md；舊專案的 意圖.md 照樣讀、照樣檢查（提醒改名）；兩個都在就擋。更舊的功能清單.md、意圖清單.md 只當根據的出處，不比件數、不比功能
+  if (INTENT_BOTH) dup.push(`intents/ 裡同時有 ${INTENT_NEW} 和 ${INTENT_OLD}：正本只能一份（現在讀的是 ${INTENT_NEW}，${INTENT_OLD} 改了也不算）。把 ${INTENT_OLD} 還沒搬過去的內容併進 ${INTENT_NEW}，再刪掉 ${INTENT_OLD}`);
+  else if (INTENT_MD && INTENT_NAME === INTENT_OLD) LATE_NOTES.push(`提醒：intents/${INTENT_OLD} 改名叫 ${INTENT_NEW} 了（放的是意圖和人確認過的功能，檔內格式不變）：git mv intents/${INTENT_OLD} intents/${INTENT_NEW}`);
+  { const dir = path.dirname(src), cands = [INTENT_MD, ...['功能清單.md', '意圖清單.md'].map(x => path.join(dir, x))].filter(Boolean), f = cands.find(x => fs.existsSync(x)), isIntent = !!f && f === INTENT_MD;
+    if (!f && (SYS.intents || []).length) LATE_NOTES.push(`提醒：系統架構寫了 ${(SYS.intents || []).length} 件意圖，intents/ 裡沒有 ${INTENT_NEW}：意圖和功能的正本是 ${INTENT_NEW}，照 設計.md 第 1 步建一份（從 system.intents 抄）`);
     if (f) { const lines = fs.readFileSync(f, 'utf8').split('\n');
-      // 意圖：意圖.md 已確認的每一件（「### 誰｜工作」）都要在 system.intents
-      if (nm === '意圖') { const ni = (() => { const a = lines.findIndex(l => /^##\s*(已確認|討論好的)\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < lines.length && !/^##\s/.test(lines[k]); k++) if (/^###\s+\S+[｜|]/.test(lines[k])) n++; return n; })();
-        if ((ni > 0 || (SYS.intents || []).length) && ni !== (SYS.intents || []).length) dup.push(`意圖.md 已確認的有 ${ni} 件意圖（標題寫「### 誰｜工作」才數得到），system.intents 有 ${(SYS.intents || []).length} 件：每一件都要進 intents（who、job、pain、output）`);
+      // 意圖：意圖功能.md 已確認的每一件（「### 誰｜工作」）都要在 system.intents
+      if (isIntent) { const ni = (() => { const a = lines.findIndex(l => /^##\s*(已確認|討論好的)\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < lines.length && !/^##\s/.test(lines[k]); k++) if (/^###\s+\S+[｜|]/.test(lines[k])) n++; return n; })();
+        if ((ni > 0 || (SYS.intents || []).length) && ni !== (SYS.intents || []).length) dup.push(`${INTENT_NAME} 已確認的有 ${ni} 件意圖（標題寫「### 誰｜工作」才數得到），system.intents 有 ${(SYS.intents || []).length} 件：每一件都要進 intents（who、job、pain、output）`);
         intentFeatureCheck(lines); } } }
   // system.intents：誰來使用要是角色、三樣都要寫
   (SYS.intents || []).forEach((x, i) => { const n = `system.intents 第 ${i + 1} 件`; if (!(J.roles || []).some(r => r.id === x.who)) dup.push(`${n} 的 who 寫 ${x.who || '（沒寫）'}，不是角色 id`);

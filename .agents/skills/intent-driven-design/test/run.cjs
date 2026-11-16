@@ -73,7 +73,7 @@ const CASES = [
   ['共用小工具裡的 require_role 改了，權限對不上', d => fedit(d, QUOTES, t => t.replace(/(def _turn\([^\n]*\n[^\n]*\n)    require_role\(request, \*EDITORS\)/, '$1    require_role(request, Employee.Role.BOSS)')), [], 1, '權限對不上'],
   ['接好後端的頁 api 名字寫錯，不出頁', d => jedit(d, J => { J.pages.find(p => p.id === 'quote_list').api = ['list_quotez']; }), [], 1, '後端找不到這支端點'],
   ['人確認過的功能 said 找不到，不出頁', d => jedit(d, J => { J.features.find(f => f.said).said = '原話裡沒有這一句'; }), [], 1, 'said 在原話裡找不到'],
-  ['意圖.md 的意圖標題寫錯，件數對不上', d => fedit(d, 'intents/意圖.md', t => t.replace(/^### ([^｜\n]+)｜/m, '### $1：')), [], 1, '件意圖'],
+  ['意圖功能.md 的意圖標題寫錯，件數對不上', d => fedit(d, 'intents/意圖功能.md', t => t.replace(/^### ([^｜\n]+)｜/m, '### $1：')), [], 1, '件意圖'],
   ['改了案例的預期結果、規則只多一個字（沒有新的決定），--pass 不讓記', d => jedit(d, J => { const c = J.cases.find(c => c.id === 'case_quote_send'); c.steps[2].see = '存不起來'; c.rev = (c.rev || 1) + 1; J.principles.find(p => p.id === 'rule_quote_sent_lock').text += '喔'; }), ['--pass', 'feature_quote_send', '--by', '老闆'], 1, '都沒變'],
   ['打錯的參數不准當成輸出路徑', null, ['--feaure', '3'], 2, '不認得的參數'],
   ['--impact 打錯的 id 要報錯', null, ['--impact', 'nope'], 1, '找不到 nope'],
@@ -279,9 +279,9 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   // 增查改刪＋查詢（2026-10-24 使用者定）：沒照做的要提醒；照做了，增刪改那條列查看詳細、查詢列查看列表和看得到哪幾筆
   { reset(dir); const r0 = run(dir);
     if (!/提醒：\d+ 個列表頁沒有「查詢」功能用到它（〈報價單列表〉/.test(r0.out) || !/提醒：\d+ 條增刪改的名字沒有「查看」（功能 1〈報價單：新增、修改、刪除〉/.test(r0.out)) fail(`沒有查詢、增刪改名字沒查看要提醒：${r0.out.split('\n').filter(l => /查詢|查看/.test(l)).join(' / ').slice(0, 240)}`); else ok();
-    reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); J.features.find(f => f.id === 'feature_quote').name = '新增、查看、修改、刪除';   // 人確認過的功能改名，意圖.md 的功能清單一起改
+    reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); J.features.find(f => f.id === 'feature_quote').name = '新增、查看、修改、刪除';   // 人確認過的功能改名，意圖功能.md 的功能清單一起改
       J.features.splice(J.features.findIndex(f => f.id === 'feature_quote') + 1, 0, { id: 'feature_quote_query', name: '查詢', role: 'sales', text: '業務在報價單列表找報價單，只看得到自己開的', pages: ['quote_list'], data: 'quote', mark: 'ai', reason: '測試' }); });
-    fedit(dir, 'intents/意圖.md', t => t.replace('- 業務｜報價單：新增、修改、刪除', '- 業務｜報價單：新增、查看、修改、刪除'));
+    fedit(dir, 'intents/意圖功能.md', t => t.replace('- 業務｜報價單：新增、修改、刪除', '- 業務｜報價單：新增、查看、修改、刪除'));
     const r1 = run(dir), h1 = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), permOf = id => { const m = (h1.match(new RegExp(`<template id="dlg-${id}"[\\s\\S]*?<\\/template>`)) || [''])[0], i = [...m.matchAll(/data-ftab="(\d+)"[^>]*>([^<]+)/g)].find(x => x[2] === '權限'); return i ? (m.split(`data-fpane="${i[1]}"`)[1] || '').split('data-fpane=')[0] : ''; };
     const crud = permOf('feature_quote'), q = permOf('feature_quote_query');
     if (!/<td class="key">查看詳細<\/td>/.test(crud) || /查看列表/.test(crud) || !/<td class="key">查看列表<\/td>/.test(q) || !/只看自己開的單/.test(q) || /<td class="key">「/.test(q) || /〈報價單列表〉/.test((r1.out.match(/提醒：\d+ 個列表頁沒有「查詢」[^\n]*/) || [''])[0])) fail(`增刪改那條列查看詳細、查詢列查看列表和看得到哪幾筆（exit ${r1.rc}）`); else ok(); }
@@ -318,7 +318,7 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     jedit(dir, J => { J.terms = J.terms.filter(t => t.text !== '配號測試甲').concat({ text: '配號測試乙', means: '測試' }); }); run(dir); const J4 = rj();
     if (J3.term_no['詞:配號測試甲'] !== t0 + 1 || J4.term_no['詞:配號測試乙'] !== t0 + 2) bad.push('詞的號碼要接著配、刪掉的不回收');
     // 角色、資料改名號碼不變（2026-10-26 稽核：原本用字當 key，「業務」改「業務員」就換號）
-    const rNo = J4.term_no['角色:sales']; jedit(dir, J => { J.roles.find(r => r.id === 'sales').name = '業務員'; }); fedit(dir, 'intents/意圖.md', t => t.replace(/^- 業務｜/gm, '- 業務員｜')); run(dir); const J5 = rj();
+    const rNo = J4.term_no['角色:sales']; jedit(dir, J => { J.roles.find(r => r.id === 'sales').name = '業務員'; }); fedit(dir, 'intents/意圖功能.md', t => t.replace(/^- 業務｜/gm, '- 業務員｜')); run(dir); const J5 = rj();
     if (rNo == null || J5.term_no['角色:sales'] !== rNo || J5.no_used.terms !== J4.no_used.terms) bad.push(`角色改名要保留號碼（原本 ${rNo}，改名後 ${J5.term_no['角色:sales']}）`);
     jedit(dir, J => { J.features[1].no = J.features[0].no; }); const r5 = run(dir); if (r5.rc === 0 || !/功能編號重複/.test(r5.out)) bad.push('號碼重複要擋');
     if (bad.length) fail(`配號：${bad.join('；')}`); else ok(); reset(dir); }
@@ -340,7 +340,7 @@ const MODS_FIX = J => {   // 每個專案預設兩塊：這套系統的業務、
     { id: 'mod_quote', name: '報價', kind: 'core', purpose: '業務開報價單、追跟進、記成交或沒成交', mark: 'ai', reason: '報價單、客戶、商品的業務邏輯都是業務在講' },
     ...SK.modules.filter(m => m.id === 'mod_staff')];   // course/final 的程式沒有前台、會員，只帶員工那一塊
   const at = { quote: 'mod_quote', customer: 'mod_quote', product: 'mod_quote', employee: 'mod_staff' };
-  J.data.forEach(d => { if (at[d.id]) d.module = at[d.id]; }); delete J.system.out;   // 先不做只在意圖.md
+  J.data.forEach(d => { if (at[d.id]) d.module = at[d.id]; }); delete J.system.out;   // 先不做只在意圖功能.md
   const emp = J.data.find(d => d.id === 'employee'), ske = SK.data.find(d => d.id === 'employee'); emp.mark = ske.mark; emp.decided = ske.decided; };   // 從骨架起的專案，員工帶著「骨架帶的」
 const archFile = (dir, mod) => path.join(dir, 'intents', mod ? path.join('系統架構', `${mod}.json`) : '系統架構.json');
 const aedit = (dir, mod, fn) => { const f = archFile(dir, mod), J = JSON.parse(fs.readFileSync(f, 'utf8')); fn(J); fs.writeFileSync(f, JSON.stringify(J, null, 2)); };
@@ -386,7 +386,7 @@ const modChecks = dir => {
     const mv = (h.split('data-view="overview"')[1] || '').split('</section>\n<section')[0], dv = (h.split('data-view="data"')[1] || '').split('<section')[0];
     if (r.rc !== 0 || h.includes('data-nav="module"') || !h.includes('data-nav="overview"') || !mv.includes('data-mp="all"') || !mv.includes('業務開報價單') || !mv.includes('data-mtab="rel"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp=') || !mv.includes('data-mc="mod_quote"') || !mv.includes('data-mc="mod_staff"') || !mv.includes('data-mp="mod_quote"') || !mv.includes('data-mp="mod_staff"')) fail(`網頁：沒有模組頁，總覽的關係頁籤有整體圖、一塊一張資料關係圖，每塊一張模組卡（框上寫為什麼存在），資料頁沒有關係圖（exit ${r.rc}）`); else ok(); }
   // 網頁的表（2026-10-23 使用者定）：不用分段列、不用模組頁籤，模組是一欄；先不做不上網頁、件數在總覽；不放 AI 用的分類名
-  { reset(dir); fedit(dir, 'intents/意圖.md', t => t.replace(/(### 先不做\n+)/, '$1- 客戶自己上網查報價：第一版先給業務用\n')); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
+  { reset(dir); fedit(dir, 'intents/意圖功能.md', t => t.replace(/(### 先不做\n+)/, '$1- 客戶自己上網查報價：第一版先給業務用\n')); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const view = v => (h.split(`data-view="${v}"`)[1] || '').split('<section')[0], dec = view('ver'), inf = view('infer'), body = h.split('<body')[1] || '';
     const bad = [/<tr class="(mh|qmod|qdat)/.test(body) && '有分段列', /data-om=/.test(body) && '有模組頁籤', /先不做/.test(dec) && '先不做在驗收頁', /先不做/.test(inf) && '先不做在功能頁', !/先不做 1 件/.test(run(dir, '--map').out) && '總覽沒寫先不做幾件', !/<th>模組<\/th>/.test(inf) && '功能頁沒有模組欄', !/<th>模組<\/th>/.test(dec) && '驗收頁沒有模組欄', /被選來用的|過程中產生的/.test(body.split('<template')[0]) && '網頁上有 AI 用的分類名', /class="(pgnote|onote|relleg|ilead)"|上線前重走|上線前重看|不另外算/.test(body) && '網頁上有說明小字', /<small|class="dim2"|class="tgrp"|<span class="pgs"|class="f(grp|sub)"/.test(body.replace(/<span class="dim2 arr">/g, '')) && '網頁上有小字附註'].filter(Boolean);
     if (r.rc !== 0 || bad.length) fail(`網頁的表：${bad.join('、') || `exit ${r.rc}`}`); else ok(); }
@@ -447,9 +447,9 @@ const modChecks = dir => {
       ['狀態用下拉改', J => { J.data.push({ id: 'ticket', name: '工單', module: 'mod_quote', auto: [{ label: '新進', to: 'new', when: '官網送進來' }], fields: [{ text: '狀態', id: 'status', type: '選項', state: true, options: [{ text: '新進', id: 'new' }, { text: '處理中', id: 'doing', by: '在對話框選處理中' }, { text: '結案', id: 'closed', by: '在對話框選結案' }] }], mark: 'ai', reason: '測試' }); J.pages.push({ id: 'ticket_list', kind: 'list', name: '工單列表', data: 'ticket', actions: [{ label: '儲存', id: 'act_ticket_save', feature: 'feature_ticket', turns: [{ to: 'new' }] }], mark: 'ai', reason: '測試' }); J.features.push({ id: 'feature_ticket', name: '處理', role: 'sales', text: '測試處理', pages: ['ticket_list'], data: 'ticket', mark: 'ai', reason: '測試' }); J.cases.push({ id: 'case_ticket', feature: 'feature_ticket', title: '測試', rev: 1, page: 'ticket_list', given: '測試', steps: [{ do: '按', see: '有', verifies: ['act_ticket_save'] }] }); }, '狀態用下拉', '〈工單〉的「處理中」「結案」'],
       ['背景任務當功能', J => { J.data.push({ id: 'batch_task', name: '批次任務', module: 'mod_quote', fields: [{ text: '名稱', id: 'name', type: '文字' }], mark: 'ai', reason: '測試' }); J.pages.push({ id: 'batch_task_list', kind: 'list', name: '批次任務列表', data: 'batch_task', actions: [{ label: '執行', feature: 'feature_batch_task_run' }], mark: 'ai', reason: '測試' }); J.features.push({ id: 'feature_batch_task_run', name: '執行', role: 'sales', text: '測試執行', pages: ['batch_task_list'], data: 'batch_task', mark: 'ai', reason: '測試' }); }, '背景機制不是功能', '〈批次任務：執行〉'],
     ];
-    // 人確認過的功能改了名、換了人：意圖.md 的功能清單一起改（意圖.md 對功能的檢查，2026-11-16）
+    // 人確認過的功能改了名、換了人：意圖功能.md 的功能清單一起改（意圖功能.md 對功能的檢查，2026-11-16）
     const MD = { '名字串兩個動作': ['- 業務｜報價單：匯出 PDF\n', '- 業務｜報價單：匯出 PDF、寄信\n'], '同名': ['- 業務｜報價單：沒成交\n', ''], '別的角色在按': ['- 業務｜報價單：成交\n', '- 管理員｜報價單：成交\n'], '名字串了撤銷': ['- 業務｜報價單：成交\n', '- 業務｜報價單：成交、撤銷成交\n'] };
-    for (const [t, mut, head, must] of cases) { reset(dir); aedit(dir, 'mod_quote', mut); if (MD[t]) fedit(dir, 'intents/意圖.md', x => x.replace(MD[t][0], MD[t][1])); const r = run(dir), line = r.out.split('\n').find(l => l.includes(head)) || '';
+    for (const [t, mut, head, must] of cases) { reset(dir); aedit(dir, 'mod_quote', mut); if (MD[t]) fedit(dir, 'intents/意圖功能.md', x => x.replace(MD[t][0], MD[t][1])); const r = run(dir), line = r.out.split('\n').find(l => l.includes(head)) || '';
       if (!head) { if (r.rc !== 0 || CUTS.test(r.out)) fail(`切功能的檢查：${t}（exit ${r.rc}：${(r.out.match(CUTS) || [''])[0]}）`); else ok(); continue; }
       if (!line.includes(must)) fail(`切功能的檢查：${t}要提醒「${head}…${must}」（exit ${r.rc}：${(line || r.out.split('\n').slice(0, 3).join(' / ')).slice(0, 240)}）`); else ok(); } }
   // 資料的哪一種（variant，2026-10-24 使用者：訂單裡門片跟其他品項要拆夠好）：種類不同的兩條同名增刪改不提醒、表上資料欄寫出種類；variant 對不到選項就擋
@@ -551,22 +551,25 @@ const archChecks = dir => {
   if (bad.length) fail(`十頁：${bad.join('；')}`); else ok();
   reset(dir); };
 
-// ── 意圖.md 的功能清單對系統架構的功能（2026-11-16 使用者）：兩個方向都對，拆合不同不誤擋，改名、漏一條擋 ──
-const intentFnChecks = dir => { const MDF = 'intents/意圖.md', md = fn => fedit(dir, MDF, fn), probs = out => out.split('\n').filter(l => /底下的功能「|意圖\.md 已確認的功能清單裡沒有/.test(l));
+// ── 意圖功能.md 的功能清單對系統架構的功能（2026-11-16 使用者）：兩個方向都對，拆合不同不誤擋，改名、漏一條擋 ──
+const intentFnChecks = dir => { const MDF = 'intents/意圖功能.md', md = fn => fedit(dir, MDF, fn), probs = out => out.split('\n').filter(l => /底下的功能「|意圖\.md 已確認的功能清單裡沒有/.test(l));
   const CASES2 = [
     ['照原樣對得上', null, 0, [], []],
     ['清單一條拆成兩條也對得上', d => md(t => t.replace('- 業務｜報價單：新增、修改、刪除\n', '- 業務｜報價單：新增、修改\n- 業務｜報價單：刪除\n')), 0, [], []],
     ['清單兩條合成一條也對得上', d => md(t => t.replace('- 業務｜報價單：送出\n', '').replace('- 業務｜報價單：成交\n', '- 業務｜報價單：送出、成交\n')), 0, [], []],
     ['清單多一條、系統架構沒有：擋', d => md(t => t.replace('- 業務｜報價單：沒成交\n', '- 業務｜報價單：沒成交\n- 業務｜報價單：作廢\n')), 1, ['「業務｜管理報價單」底下的功能「業務｜報價單：作廢」，系統架構找不到「業務｜報價單：作廢」'], []],
-    ['人確認過的功能、清單漏了：擋', d => md(t => t.replace('- 業務｜報價單：送出\n', '')), 1, ['功能 feature_quote_send「業務｜報價單：送出」標了人確認過（dec），意圖.md 已確認的功能清單裡沒有「業務｜報價單：送出」'], []],
-    ['系統架構改了名、清單還是舊的：擋', d => jedit(d, J => { J.features.find(f => f.id === 'feature_quote_send').name = '寄出'; }), 1, ['系統架構找不到「業務｜報價單：送出」（同一個人、同一種資料的功能有', '意圖.md 已確認的功能清單裡沒有「業務｜報價單：寄出」'], []],
+    ['人確認過的功能、清單漏了：擋', d => md(t => t.replace('- 業務｜報價單：送出\n', '')), 1, ['功能 feature_quote_send「業務｜報價單：送出」標了人確認過（dec），意圖功能.md 已確認的功能清單裡沒有「業務｜報價單：送出」'], []],
+    ['系統架構改了名、清單還是舊的：擋', d => jedit(d, J => { J.features.find(f => f.id === 'feature_quote_send').name = '寄出'; }), 1, ['系統架構找不到「業務｜報價單：送出」（同一個人、同一種資料的功能有', '意圖功能.md 已確認的功能清單裡沒有「業務｜報價單：寄出」'], []],
     ['AI 推論、人還沒確認的功能不用在清單', d => jedit(d, J => { J.features.push({ id: 'feature_quote_void', name: '作廢', role: 'sales', text: '測試作廢', pages: ['quote_detail'], data: 'quote', mark: 'ai', reason: '測試' }); }), null, [], ['作廢']],
     ['先不做不對 json', d => md(t => t.replace(/### 先不做\n[^\n]*\n/, '### 先不做\n- 業務｜報價單：作廢：第一版用不到\n')), 0, [], []],
+    ['舊檔名 意圖.md 照樣讀、照樣比（提醒改名）', d => { fs.renameSync(path.join(d, MDF), path.join(d, 'intents', '意圖.md')); jedit(d, J => { J.features.find(f => f.id === 'feature_quote_send').name = '寄出'; }); }, 1, ['意圖.md「業務｜管理報價單」底下的功能「業務｜報價單：送出」'], []],
+    ['舊檔名 意圖.md、照原樣對得上', d => fs.renameSync(path.join(d, MDF), path.join(d, 'intents', '意圖.md')), 0, ['intents/意圖.md 改名叫 意圖功能.md'], []],
+    ['新舊兩個檔都在：擋，請人留一個', d => fs.copyFileSync(path.join(d, MDF), path.join(d, 'intents', '意圖.md')), 1, ['intents/ 裡同時有 意圖功能.md 和 意圖.md'], []],
     ['舊專案的功能清單.md 不比', d => { fs.renameSync(path.join(d, MDF), path.join(d, 'intents', '功能清單.md')); jedit(d, J => { J.features.find(f => f.id === 'feature_quote_send').name = '寄出'; }); }, null, [], ['寄出']],
   ];
   for (const [t, mut, rc, must, mustNot] of CASES2) { reset(dir); if (mut) mut(dir); const r = run(dir), ps = probs(r.out);
     const bad = [rc !== null && r.rc !== rc && `exit ${r.rc}`, rc === 0 && ps.length && `多擋了：${ps.join(' / ')}`, ...must.filter(m => !r.out.includes(m)).map(m => `沒出現「${m}」`), ...mustNot.filter(m => ps.some(l => l.includes(m))).map(m => `不該為「${m}」擋`)].filter(Boolean);
-    if (bad.length) fail(`意圖.md 的功能：${t}（${bad.join('；')}；${ps.slice(0, 2).join(' / ').slice(0, 240)}）`); else ok(); }
+    if (bad.length) fail(`意圖功能.md 的功能：${t}（${bad.join('；')}；${ps.slice(0, 2).join(' / ').slice(0, 240)}）`); else ok(); }
   reset(dir); };
 
 // ── 跑 ──
@@ -574,8 +577,9 @@ if (!REPO) { console.log('不在 git repo 裡，略過'); process.exit(0); }
 fs.mkdirSync(WORK, { recursive: true });
 // 基準專案釘在一個 commit：範例（course/final）之後怎麼改都不會讓產生器的回歸測試亂跳；要換基準就改這裡、看過差異、--update
 const CF_REF = '4d8a417a46358b24897b6c0a9b148bf852c0d3fa';   // course/final：方法 v1.5 的跟進報價範例
-// course/final 那一版的意圖.md 漏了人確認過的「業務｜客戶：新增、修改、刪除」（json 標 dec）：意圖.md 對功能的檢查（2026-11-16）會擋，基準專案補上這一行
-const CF_FIX = d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); fedit(d, 'intents/意圖.md', t => t.replace('- 業務｜報價單：沒成交\n', '- 業務｜報價單：沒成交\n- 業務｜客戶：新增、修改、刪除\n')); };
+// course/final 那一版的意圖功能.md 漏了人確認過的「業務｜客戶：新增、修改、刪除」（json 標 dec）：意圖功能.md 對功能的檢查（2026-11-16）會擋，基準專案補上這一行
+// 那一版的檔名還是 意圖.md：改成現在的 意圖功能.md（2026-11-16 改名；舊檔名的相容另外測，見 intentFnChecks）
+const CF_FIX = d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); fs.renameSync(path.join(d, 'intents', '意圖.md'), path.join(d, 'intents', '意圖功能.md')); fedit(d, 'intents/意圖功能.md', t => t.replace('- 業務｜報價單：沒成交\n', '- 業務｜報價單：沒成交\n- 業務｜客戶：新增、修改、刪除\n')); };
 const cf = fixture('course-final', CF_REF, CF_FIX);
 if (cf) { snapshot('course-final', cf); blockers(cf); intentFnChecks(cf); wikiChecks(cf); manualChecks(cf); webChecks(cf); scopeCheck(cf);
   const md = fixture('modular', CF_REF, d => { CF_FIX(d); jedit(d, MODS_FIX); }); modChecks(md); archChecks(md); e2eChecks(md); } else console.log(`略過 course/final：這個 repo 沒有 ${CF_REF}（git fetch origin course/final）`);
