@@ -1,6 +1,6 @@
 'use strict';
 // 資料頁（系統架構 v3 第八節）：一張表，一列一種資料，照模組排（「系統」那一枝排最後）：生命週期、功能、計算、權限各幾條、幾個欄位。
-//   從屬的資料不另列（在主資料的對話框裡）；點一列開那種資料的對話框（只看欄位）。關係圖在模組頁的「關係」頁籤，詞彙、參數在「其他」頁
+//   從屬的資料不另列（在主資料的對話框裡）；點一列開那種資料的對話框（只看欄位）。關係圖在總覽的「關係」頁籤，詞彙、參數在「其他」頁
 // ── 每一頁同一個版型：一列一項，點列開對話框。不用分段列：模組、資料各是一欄，每一列都寫（2026-10-23 使用者定） ──
 const byData = (items, keyOf, rowFn) => [...DATA_ORDER, null].flatMap(d => items.filter(x => keyOf(x) === d).map(x => { const m = d ? modOf(d) : null;
   return withCells(rowFn(x), (x.no != null ? `<td class="c-no">${x.no}</td>` : '') + modCell(m) + gc(`${m ? m.id : '_'}|${d ? d.id : '_'}`, d ? esc(d.name) : '系統')); })).join('\n');

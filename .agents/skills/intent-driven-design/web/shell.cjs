@@ -15,10 +15,10 @@ const ICON = {
   progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-6"/></svg>',
   releases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>'
 };
-// 選單照 lean-admin 的側欄（AppShell.vue）：群組（icon＋名字＋箭頭）底下是子項（縮排、沒有 icon）。
-// 選單十項，一層，都不掛數字（系統架構 v3 第八節）：照從意圖長出的樹排——意圖（首頁，人維護的那一半，最先要確認）→ 模組 → 資料 → 掛在資料上的畫面、流程、功能、計算、權限
-//   → 其他（系統層不是資料的：外部系統、原則、參數、詞彙）→ 驗收（線上哪一版、要寫 E2E 的地方、定版前要回答的題）。方法頁不上側欄（--method 單獨出）
-const NAV = [['intent', '意圖', 'target'], ['module', '模組', 'blocks'], ['data', '資料', 'data'], ['page', '畫面', 'page'], ['flow', '流程', 'flow'], ['infer', '功能', 'list'], ['calc', '計算', 'calc'], ['perm', '權限', 'perm'], ['sys', '其他', 'overview'], ['ver', '驗收', 'tag']];
+// 選單照 lean-admin 的側欄（AppShell.vue），一層、都不掛數字。照系統架構 v3 第八節分五組（2026-11-16 使用者）：
+//   總覽（整套一張圖，人問「現在做到哪？」打開這一頁）｜意圖、功能（人最先確認的：意圖是人講的，功能是 AI 推、人逐條確認的）
+//   ｜資料、畫面（叫得出名字、指給 AI 改的東西）｜流程、計算、權限（規則，做每條功能時才碰）｜其他、驗收。模組不單獨一頁：在總覽是大框，在其他每一頁是上面的下拉
+const NAV = [[['overview', '總覽', 'blocks']], [['intent', '意圖', 'target'], ['infer', '功能', 'list']], [['data', '資料', 'data'], ['page', '畫面', 'page']], [['flow', '流程', 'flow'], ['calc', '計算', 'calc'], ['perm', '權限', 'perm']], [['sys', '其他', 'overview'], ['ver', '驗收', 'tag']]];
 ICON.target = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>';
 ICON.calc = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/></svg>';
 ICON.list = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
@@ -37,9 +37,9 @@ const html = `<!doctype html>
 <!-- 由 build.cjs 從 系統架構.json 產生；正本是 json，不手改這個檔 -->
 <div class="shell">
 <aside>
-  <a class="brand" href="#/intent">${LOGO ? `<i class="logo${LOGO_BOX ? ' fit' : ''}"><img src="${LOGO}" alt=""${logoImgStyle()}></i>` : '<i>架</i>'}<b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
+  <a class="brand" href="#/overview">${LOGO ? `<i class="logo${LOGO_BOX ? ' fit' : ''}"><img src="${LOGO}" alt=""${logoImgStyle()}></i>` : '<i>架</i>'}<b>${esc(J.system.name)}${/[A-Za-z0-9]$/.test(J.system.name) ? ' ' : ''}架構</b></a>
   <nav>
-${NAV.map(([id, name, icon]) => `    <a class="navtop" href="#/${id}" data-nav="${id}">${ICON[icon]}<span>${name}</span></a>`).join('\n')}
+${NAV.map(g => g.map(([id, name, icon]) => `    <a class="navtop" href="#/${id}" data-nav="${id}">${ICON[icon]}<span>${name}</span></a>`).join('\n')).join('\n    <hr class="navsep">\n')}
   </nav>
 </aside>
 <div class="right">
@@ -47,12 +47,12 @@ ${NAV.map(([id, name, icon]) => `    <a class="navtop" href="#/${id}" data-nav="
   <div class="hr"></div></header>
   <main>
 <div class="ptitle"><h1 id="ptitle"></h1></div>
+${overviewView()}
 ${intentView}
-${moduleView()}
+${inferView}
 ${dataView}
 ${pageView}
 ${flowView}
-${inferView}
 ${calcView}
 ${permView}
 ${sysView}

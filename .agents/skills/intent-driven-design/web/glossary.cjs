@@ -3,7 +3,7 @@ const glossRow = g => `<tr><td class="key">${g.href ? `<a class="lnk" href="${g.
 const glossRows = () => GLOSS.map(g => withCells(glossRow(g), `<td class="c-no">${g.no}</td>${modCell(g.mod)}`)).join('\n');   // 詞彙：模組一欄，每一列都寫
 const pagedDatas = () => DATA_ORDER.filter(d => J.pages.some(p => p.data === d.id));
 // 資料頁（系統架構 v3 第八節）：一張表，全部的資料照模組排（「系統」那一枝排最後）；每樣寫生命週期、功能、計算、權限各幾條、幾個欄位，點開看欄位。
-//   關係圖收進模組頁的「關係」頁籤，詞彙、參數收進「其他」頁
+//   關係圖收進總覽的「關係」頁籤，詞彙、參數收進「其他」頁
 const dataView = `<section class="view fill" data-view="data" data-title="資料" hidden>
 ${lcard({ id: 'dl', pane: 'list', ph: '資料', mods: true, table: listTable(`<th>編號</th>${modTh()}<th>資料</th><th>生命週期</th><th>功能</th><th>計算</th><th>權限</th><th>欄位</th>`, dataRows(), MODS.length ? 8 : 7) })}
 </section>`;

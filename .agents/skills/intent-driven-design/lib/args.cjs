@@ -47,6 +47,6 @@ const src = isDir ? path.join(arg, '系統架構.json') : arg;
 if (isDir && !fs.existsSync(src) && fs.existsSync(path.join(arg, '系統總覽.json'))) { console.error('找到舊檔名 系統總覽.json：請改名成 系統架構.json 再跑'); process.exit(1); }
 if (!fs.existsSync(arg)) { console.error(`找不到 ${arg}：專案資料夾（例 intents/）或 系統架構.json 的路徑打錯了`); process.exit(2); }
 if (!fs.existsSync(src)) { const msg = `還沒有系統架構：${isDir ? arg : src} 裡沒有 系統架構.json。人講想做什麼，先收斂意圖（設計.md 第 1、2 步，職位/系統分析師.md「意圖三樣」）；第一次建從 skill 的 骨架.json 起`;
-  // 只看地圖、出頁的照常回 0（空專案跑不要炸）；要它判斷的（關卡、驗收、一條功能的工單）沒有系統架構就是沒過
+  // 只看總覽、出頁的照常回 0（空專案跑不要炸）；要它判斷的（關卡、驗收、一條功能的工單）沒有系統架構就是沒過
   if (OPT.gate || OPT.pass || OPT.seen || OPT.feature || OPT.cases || OPT.impact || OPT.perms || OPT.notes || OPT.wiki || OPT.manual) { console.error(msg); process.exit(1); }
   console.log(msg); process.exit(0); }

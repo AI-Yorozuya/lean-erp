@@ -16,13 +16,13 @@ fi
 command -v node >/dev/null 2>&1 || { echo "沒有 node：這次略過系統架構檢查" >&2; exit 0; }
 out="$(node "$G" "$ROOT/intents" --gate 2>&1)"; rc=$?
 if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then
-  # 網頁、地圖、編號有沒有重出（2026-10-26 稽核：json 改了沒重出也 commit 得進去，course/final 落後 main 的產生器就是這樣來的）
+  # 網頁、總覽、編號有沒有重出（2026-10-26 稽核：json 改了沒重出也 commit 得進去，course/final 落後 main 的產生器就是這樣來的）
   # 重出一次：多出來的差異就是這次 commit 少帶的；git add 後再 commit
   d0="$(git diff -- "$ROOT/intents" "$ROOT/AGENTS.md" | git hash-object --stdin)"
   node "$G" "$ROOT/intents" >/dev/null 2>&1
   d1="$(git diff -- "$ROOT/intents" "$ROOT/AGENTS.md" | git hash-object --stdin)"
   if [ "$d0" != "$d1" ]; then
-    echo "✗ 系統架構重出後有變（網頁、AGENTS.md 的地圖或 json 的編號）：" >&2
+    echo "✗ 系統架構重出後有變（網頁、AGENTS.md 的總覽或 json 的編號）：" >&2
     git -c core.quotePath=false diff --name-only -- "$ROOT/intents" "$ROOT/AGENTS.md" | sed 's/^/  /' >&2
     echo "  剛剛已經重出好了：看過、git add 後再 commit（json、html、驗收紀錄、AGENTS.md 一起）" >&2
     exit 1

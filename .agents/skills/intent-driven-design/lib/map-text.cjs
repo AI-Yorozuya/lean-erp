@@ -1,5 +1,5 @@
 'use strict';
-// 地圖：--map 印的那份，也是每次出頁寫進 AGENTS.md 的那段（2026-10-21 使用者定：系統架構的地圖常駐在專案裡，AI 打開就看到，不用先跑 --map）
+// 總覽：--map 印的那份，也是每次出頁寫進 AGENTS.md 的那段（2026-10-21 使用者定：系統架構的總覽常駐在專案裡，AI 打開就看到，不用先跑 --map）
 const mapLines = () => { const L = [], put = (...xs) => L.push(...xs);
   const stLine = st => `功能 ${st.n} ${st.id}｜${roleName(st.role)}｜${fnLabel(st)}｜${fnStage(st)}${st.mark === 'ai' ? '｜AI 推論要有的' : ''}`;
   put(`# ${J.system.name} 系統架構全貌（給 AI 讀；一條功能的細節跑 --feature <功能 id 或編號>）`, '', J.system.purpose || '');

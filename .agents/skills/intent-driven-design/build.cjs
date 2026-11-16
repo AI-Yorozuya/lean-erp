@@ -22,8 +22,8 @@
 //   lib/    模型：讀系統架構和程式、檢查對不對得上、算做到哪、驗收、版本
 //   lib/stacks/  讀程式的掃描器，一套 stack 一個檔（code.stack 選，預設 django-vue）：端點、路由、側欄、測試、model、import 怎麼認；判準和 json 不綁 stack，換 stack 只寫這一個檔（介面見 lib/stack.cjs）
 //   modes/  指令：--perms、--pass、--seen、--gate、--notes、--impact、--cases、--ask、--map、--feature、--wiki 只用 lib，跑完就結束，不算網頁
-//   web/    出網頁（十頁：意圖、模組、資料、畫面、流程、功能、計算、權限、其他、驗收；網頁規格.md）：style.css、client.js 是原樣的 CSS 和瀏覽器端程式
-//   modes/method.cjs、web/write.cjs 出方法頁、寫網頁，lib/report.cjs 印摘要、把地圖寫進 AGENTS.md
+//   web/    出網頁（十頁，五組：總覽｜意圖、功能｜資料、畫面｜流程、計算、權限｜其他、驗收；網頁規格.md）：style.css、client.js 是原樣的 CSS 和瀏覽器端程式
+//   modes/method.cjs、web/write.cjs 出方法頁、寫網頁，lib/report.cjs 印摘要、把總覽寫進 AGENTS.md
 // 改了任何一個檔就跑 node build.cjs --selfcheck；test/ 底下是回歸測試（node test/run.cjs）
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ORDER = [

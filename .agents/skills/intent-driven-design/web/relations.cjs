@@ -258,43 +258,37 @@ function modMap() {
 <div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
 <div class="relpanel" hidden>${info}</div></div>`;
 }
-// 模組頁（2026-10-23 使用者：「要不要乾脆獨立在側欄加模組」「模組是不是也該要有 tab，一邊字一邊圖」）：每個專案預設兩塊（lean-stack 帶的員工、這套系統的業務），所以每個專案都有。
-//   跟資料頁同一個樣子：兩個頁籤，模組（表，預設，#/module）／關係（圖，#/module/rel）；兩個都撐滿畫面。
-//   表一塊一列，點一列開它的模組卡（對話框，#/module/<模組 id>）；圖是整體圖（誰在用、分幾塊、塊和塊怎麼交接、接了哪些外面的），雙擊一塊到資料頁看它的資料。
-//   還沒分模組的舊專案，整套算一塊（系統名）
 const stsOf0 = m => ST.filter(st => blkOf(st) === m);
 const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(d => modOf(d) === m)), ms = ds;
   const inf = INF.filter(r => r.ans && (m.sys || infMod(r) === m)), opn = OPEN.filter(x => m.sys || openMod(x) === m);
   return { sts, ok: okOf(sts), ds, ms, inf, dec: inf.filter(r => r.state === 'ok').length, opn, outs: HANDOFFS.filter(h => h.from === m), ins: HANDOFFS.filter(h => h.to === m),
     purpose: m.sys ? (J.system.purpose || '') : (m.purpose || '') }; };
-// 模組表（系統架構 v3 第八節）：一枝一列，照意圖長的樹排（basics.cjs 的 MODS）：從哪件意圖長出來、為什麼存在（整句寫完、可以換行）、底下的資料（一列一種）、幾條功能；
-//   不放交接（關係頁籤的圖畫的就是交接）。員工管理、「系統」那一枝沒有意圖，寫「—」
 const intentsOfMod = m => ((J.system || {}).intents || []).map((it, i) => ({ it, n: i + 1 })).filter(x => (m.intents || []).includes(x.n));
 const intentLabel = (it, n) => `${n}　${roleName(it.who)}｜${it.job || ''}`;
-const modRowsHtml = () => BLKS.map(m => { const f = modFacts(m), its = intentsOfMod(m);
-    return `<tr><td class="c-no">${m.no != null ? m.no : ''}</td><td class="key nowrap">${esc(m.name)}</td><td>${its.length ? its.map(x => `<div>${esc(intentLabel(x.it, x.n))}</div>`).join('') : '<span class="none">—</span>'}</td><td class="why">${esc(f.purpose)}</td><td class="nowrap">${f.ds.length ? f.ds.map(d => `<div>${esc(d.name)}</div>`).join('') : '<span class="none">—</span>'}</td><td class="nowrap">${f.sts.length} 條</td></tr>`; }).join('\n');
-// 模組卡（Bounded Context Canvas 的格，除了為什麼存在、分類，其餘從系統架構算）
-// 心智圖（2026-10-25 使用者：模組 → 主要資料 → 功能串起來，一眼掌握整套系統，要像 Obsidian 的心智圖）：模組頁第一個頁籤，#/module。
-//   最左是系統，往右分出模組（一塊一個顏色，分支跟著同色）、資料、功能。資料先是模組表「資料」那欄同一批（主要資料、過程中產生的），
-//   其他資料（被選來用的）收在「其他資料」一個節點底下、字淡；功能掛在它那種資料，從屬的往上找到母資料。預設展開到資料；點節點收合展開，點功能開功能對話框。
-//   樹的資料在這裡算好成 JSON，畫在瀏覽器（client.js 的心智圖）；跟 AGENTS.md 的地圖同一份 json 算的，人看圖、AI 讀字
-const MM_COLORS = ['#2f6fdf', '#e8590c', '#2b8a3e', '#7048e8', '#c2255c', '#0b7285', '#d9480f', '#5c940d', '#1864ab', '#862e9c'];
-const treeHome = (st, ms) => { let d = featureData(st); const seen = new Set(); while (d && !ms.includes(d) && !seen.has(d.id)) { seen.add(d.id); d = parentOf(d); } return d && ms.includes(d) ? d : null; };
-const mmFn = st => ({ t: `${st.n}　${st.name || ''}${variantOf(st) ? `・${variantOf(st)}` : ''}`, k: roleName(st.role), id: st.id, ok: 0, tip: featureText(st) });
-const mmData = (d, sts, other) => ({ t: d.name, k: `${sts.length} 條功能`, o: other ? 1 : 0, tip: statesOf(d).length ? statesOf(d).map(o => o.text).join(' → ') : '', c: sts.map(mmFn) });
-const mindData = () => ({ t: (J.system || {}).name || '這套系統', c: BLKS.map((m, i) => { const f = modFacts(m), home = new Map(f.sts.map(st => [st, treeHome(st, f.ms)])), rest = f.sts.filter(st => !home.get(st));
-  return { t: m.name, k: `${f.sts.length} 條功能`, col: MM_COLORS[i % MM_COLORS.length], tip: f.purpose || '',
-    c: [...f.ms.map(d => mmData(d, f.sts.filter(st => home.get(st) === d), false)), ...(oth => oth.length ? [{ t: '其他資料', k: `${oth.length} 種資料`, o: 1, c: oth }] : [])(DATA_ORDER.filter(d => rest.some(st => featureData(st) === d)).map(d => mmData(d, rest.filter(st => featureData(st) === d), true)))] }; }) });
-const mindMap = () => `<div class="mmw"><svg class="mmsvg" xmlns="http://www.w3.org/2000/svg"></svg><div class="mmbar"><button type="button" class="ib" data-mm="data">展開到資料</button><button type="button" class="ib" data-mm="all">全部展開</button></div><div class="mmzoom"><button type="button" data-mz="in" aria-label="放大">＋</button><button type="button" data-mz="out" aria-label="縮小">－</button><button type="button" data-mz="fit" aria-label="看全部">⤢</button></div></div>
-<script type="application/json" id="mmdata">${JSON.stringify(mindData()).replace(/</g, '\\u003c')}</script>`;
-const moduleView = () => `<section class="view fill" data-view="module" data-title="模組" hidden>
-<div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="tree">心智圖</button><button type="button" role="tab" class="tab" data-mtab="list">模組</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
-<div class="card qcard tcard" data-pane="tree"><div class="qtool"><div class="srch"><input type="search" class="tsearch" placeholder="模組、資料或功能" aria-label="搜尋"><span aria-hidden="true">${SRCH_ICON}</span></div><span class="lempty" hidden>找不到符合的。</span></div>${mindMap()}</div>
-${lcard({ id: 'md', pane: 'list', hidden: true, ph: '模組、意圖、為什麼存在或資料', table: listTable('<th>編號</th><th>模組</th><th>從哪件意圖長出來</th><th>為什麼存在</th><th>資料</th><th>功能</th>', modRowsHtml(), 6) })}
+// 總覽（系統架構 v3 第八節，2026-11-16 使用者：模組不單獨一頁，第一頁是總覽）：整套系統一張圖，人問「現在做到哪？」打開的就是這一頁。
+//   意圖在最上面（誰｜做什麼、想要的結果、它的資料收在哪個模組）；每個模組一個大框，框上標「模組」和模組名（點了開它的模組卡），
+//   框裡一列一種資料（從屬的收進它的母資料；點了開資料的欄位），後面接這樣資料的功能（圓角標籤，點了開功能對話框）和畫面（小視窗樣子的標籤，對話框是虛線框）。
+//   骨架帶的模組（員工管理、會員管理）一樣畫，標「lean-stack 帶的」。第二個檢視是關係圖：整套一張（模組之間怎麼交接）、一枝一張（那一枝的資料怎麼連）。
+//   講給人聽時從資料講（第六節）：同一件意圖的功能用到的資料收在一塊，那一塊是模組
+const homeData = (st, ms) => { let d = featureData(st); const seen = new Set(); while (d && !ms.includes(d) && !seen.has(d.id)) { seen.add(d.id); d = parentOf(d); } return d && ms.includes(d) ? d : null; };
+const ovFn = st => `<a class="omfn" href="#/infer/${esc(st.id)}" title="${esc(featureText(st))}"><b>${st.n}</b>${esc(st.name || '')}${variantOf(st) ? `・${esc(variantOf(st))}` : ''}<span>${esc(st.role === 'system' ? '系統（自動）' : roleName(st.role))}</span></a>`;
+const ovPg = p => `<span class="ompg${p.kind === 'widget' ? ' wd' : ''}"><i></i>${esc(p.name)}</span>`;   // 畫面沒有對話框，點了不換頁（畫面頁那一列看它的動作、程式）
+const ovRow = (d, sts) => { const kids = J.data.filter(x => parentOf(x) === d), pgs = J.pages.filter(p => p.data === d.id || kids.some(k => k.id === p.data));
+  return `<div class="omrow"><a class="omd" href="#/data/${esc(d.id)}">${esc(d.name)}${kids.length ? `<span>${kids.map(k => esc(k.name)).join('、')}</span>` : ''}</a><div class="omfns">${sts.map(ovFn).join('') || '<span class="none">—</span>'}</div><div class="ompgs">${pgs.map(ovPg).join('') || '<span class="none">—</span>'}</div></div>`; };
+const ovBox = m => { const ms = m.sys ? (MODS.length ? MAIN.filter(d => !modOf(d)) : MAIN) : MAIN.filter(d => modOf(d) === m), sts = ST, its = m.sys ? [] : intentsOfMod(m);
+  const rows = ms.map(d => ovRow(d, sts.filter(st => homeData(st, ms) === d)));
+  return `<div class="ombox${SKELETON_IDS.has(m.id) ? ' sk' : ''}"><div class="omh"><span class="omk">${m.sys ? (MODS.length ? '還沒收進模組' : '整套系統') : `模組${m.no != null ? ` ${m.no}` : ''}`}</span>${m.sys ? `<b>${esc(m.name)}</b>` : `<a href="#/overview/${esc(m.id)}"><b>${esc(m.name)}</b></a>`}${SKELETON_IDS.has(m.id) ? '<span class="omsk">lean-stack 帶的</span>' : ''}${its.length ? `<span class="omit">意圖 ${its.map(x => x.n).join('、')}</span>` : ''}</div>
+${(m.sys ? J.system.purpose : m.purpose) ? `<p class="omp">${esc(m.sys ? J.system.purpose : m.purpose)}</p>` : ''}<div class="omhead"><span>資料</span><span>功能</span><span>畫面</span></div>${rows.join('\n') || '<p class="none omnone">還沒有資料</p>'}</div>`; };
+const OV_BOXES = () => MODS.length ? [...MODS, ...(MAIN.some(d => !modOf(d)) ? [{ id: '_', name: '系統', sys: true }] : [])] : BLKS;
+const ovIntent = it => { const ms = modsOfIntent(it.n);
+  return `<div class="omint"><span class="omk">意圖 ${it.n}</span><b>${esc(roleName(it.who))}｜${esc(it.job || '')}</b>${it.output ? `<p>想要的結果：${esc(it.output)}</p>` : ''}<p class="omto">${ms.length ? `資料收在${ms.map(m => `〈${esc(m.name)}〉`).join('')}` : '資料還沒收進哪個模組'}</p></div>`; };
+const overviewView = () => `<section class="view fill" data-view="overview" data-title="總覽" hidden>
+<div class="tabs dtabs" role="tablist"><button type="button" role="tab" class="tab on" data-mtab="map">總覽</button><button type="button" role="tab" class="tab" data-mtab="rel">關係</button></div>
+<div class="omap" data-pane="map">${INTENTS.length ? `<div class="omints">${INTENTS.map(ovIntent).join('')}</div>` : ''}<div class="omboxes">${OV_BOXES().map(ovBox).join('\n')}</div></div>
 <div class="relbox" data-pane="rel" hidden>${modRelChips()}${modMap()}${modRelMaps()}</div>
 </section>`;
-// 模組頁的關係頁籤：「全部」是模組之間怎麼交接的整體圖，點一塊看那一塊的資料怎麼連（#/module/rel/<模組>，只回答「新需求會動到哪種資料」）。
+// 總覽的關係頁籤：「全部」是模組之間怎麼交接的整體圖，點一塊看那一塊的資料怎麼連（#/overview/rel/<模組>，只回答「新需求會動到哪種資料」）。
 //   不屬於哪一塊的資料（還沒分模組的專案）收在「系統」
 const SYS_DATA = () => J.data.filter(d => !modOf(d));
-const modRelChips = () => `<div class="mchips"><a href="#/module/rel" data-mc="all">全部</a>${MODS.map(m => `<a href="#/module/rel/${esc(m.id)}" data-mc="${esc(m.id)}">${esc(m.name)}</a>`).join('')}${MODS.length && SYS_DATA().length ? '<a href="#/module/rel/_" data-mc="_">系統</a>' : !MODS.length ? '<a href="#/module/rel/_" data-mc="_">資料</a>' : ''}</div>`;
+const modRelChips = () => `<div class="mchips"><a href="#/overview/rel" data-mc="all">全部</a>${MODS.map(m => `<a href="#/overview/rel/${esc(m.id)}" data-mc="${esc(m.id)}">${esc(m.name)}</a>`).join('')}${MODS.length && SYS_DATA().length ? '<a href="#/overview/rel/_" data-mc="_">系統</a>' : !MODS.length ? '<a href="#/overview/rel/_" data-mc="_">資料</a>' : ''}</div>`;
 const modRelMaps = () => [...MODS.map(m => [m.id, J.data.filter(d => modOf(d) === m)]), ...(SYS_DATA().length ? [['_', SYS_DATA()]] : [])].map(([id, ds]) => relMapAll(ds).replace('<div class="relwrap">', `<div class="relwrap" data-mp="${esc(id)}" hidden>`)).join('\n');

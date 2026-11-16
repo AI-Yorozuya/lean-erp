@@ -314,13 +314,21 @@ table.pmx{table-layout:auto;width:100%;margin-bottom:20px}table.pmx th.c,table.p
 .lcard[hidden]{display:none!important}.lcard .lempty{font-size:14px;color:var(--muted-foreground)}
 /* 模組表的為什麼存在：整句寫完，可以換行（2026-10-25） */
 table.olist td.why{min-width:320px;white-space:normal;line-height:1.7}
-/* 模組頁的心智圖（2026-10-25） */
-.mmw{position:relative;flex:1 1 auto;min-height:0;margin:0 var(--spacing-card) var(--spacing-card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:var(--card)}
-.mmsvg{display:block;width:100%;height:100%;cursor:grab;user-select:none}.mmsvg.drag{cursor:grabbing}
-.mml{fill:none;stroke-width:1.6;opacity:.85}.mmu{stroke-width:2}.mmn.d0 .mmu{stroke-width:3}.mmn{cursor:pointer}.mmn text{fill:var(--foreground)}.mmn .mmk{fill:var(--muted-foreground)}.mmn.oth text:not(.mmk):not(.mmb){fill:var(--muted-foreground)}.mmn.fn:hover text:not(.mmk):not(.mmb){fill:var(--blue)}.mmn.ok .mmk{fill:var(--ok)}.mmhit{fill:#fff3bf}
-.mmw .mmbar{position:absolute;left:12px;top:12px;display:flex;gap:8px}.mmw .mmbar .ib{height:28px;font-size:12.5px;background:var(--card)}
-.mmw .mmzoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px}.mmw .mmzoom button{width:30px;height:30px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);cursor:pointer;font-size:15px;color:var(--foreground)}
-.mmcopy{cursor:pointer}.mmcopy rect{fill:var(--card);stroke:var(--border)}.mmcopy text{font:500 11.5px Inter,"Noto Sans TC",sans-serif;fill:var(--muted-foreground)}.mmcopy:hover rect{fill:var(--nav-hover)}.mmcopy:hover text{fill:var(--foreground)}
+/* 總覽（2026-11-16）：意圖在上；一個模組一個大框，一列一種資料，後面接功能（圓角）和畫面（小視窗） */
+nav hr.navsep{border:0;border-top:1px solid var(--border);margin:6px 10px}
+.omap{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 2px 16px;display:flex;flex-direction:column;gap:16px}
+.omints{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.omint{background:var(--card);border:1px solid var(--card-border);border-radius:var(--r-lg);padding:12px 16px}.omint b{display:block;margin-top:2px;font-size:15px;font-weight:600}.omint p{margin:4px 0 0;font-size:13.5px;line-height:1.6}.omint p.omto{color:var(--muted-foreground)}
+.omk{font-size:12px;font-weight:600;color:var(--muted-foreground);letter-spacing:.02em}
+.omboxes{display:flex;flex-direction:column;gap:16px}.ombox{background:var(--card);border:1.5px solid var(--card-border);border-radius:12px;padding:14px 16px 10px}.ombox.sk{border-style:dashed}
+.omh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}.omh b{font-size:17px;font-weight:600}.omh a:hover b{text-decoration:underline;text-underline-offset:3px}.omsk{font-size:12px;padding:1px 8px;border:1px solid var(--border);border-radius:999px;color:var(--muted-foreground)}.omit{font-size:12.5px;color:var(--muted-foreground)}
+.ompg{cursor:default}.omp{margin:4px 0 10px;font-size:13.5px;line-height:1.6;color:var(--muted-foreground)}
+.omhead,.omrow{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,3fr) minmax(0,2fr);gap:8px 16px;align-items:start}.omhead{padding:0 0 6px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted-foreground)}.omrow{padding:8px 0;border-bottom:1px solid var(--border)}.omrow:last-child{border-bottom:0}
+.omd{font-weight:600;font-size:14px;line-height:1.5}.omd:hover{text-decoration:underline;text-underline-offset:3px}.omd span{display:block;font-weight:400;font-size:12px;color:var(--muted-foreground)}
+.omfns,.ompgs{display:flex;flex-wrap:wrap;gap:6px}
+.omfn{display:inline-flex;align-items:baseline;gap:6px;padding:3px 10px;border:1px solid var(--border);border-radius:999px;background:var(--muted);font-size:13px;line-height:1.5}.omfn b{font-weight:600;color:var(--muted-foreground);font-size:12px}.omfn span{font-size:12px;color:var(--muted-foreground)}.omfn:hover{border-color:var(--ring)}
+.ompg{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border:1px solid var(--border);border-radius:4px;background:var(--card);font-size:13px;line-height:1.5}.ompg i{display:inline-block;width:14px;height:11px;border:1.5px solid var(--muted-foreground);border-top-width:3.5px;border-radius:2px}.ompg.wd{border-style:dashed}
+.omnone{margin:8px 0;font-size:13px}
+@media (max-width:767px){.omhead{display:none}.omrow{grid-template-columns:1fr}}
 /* 規則的公式、對照 (2026-10-29)：算式一行一筆、例子灰字；對照兩欄表 */
 .rfm{margin-top:6px;font-size:13px;line-height:1.6}.rfm b{font-weight:600}.rct{margin-top:6px;border-collapse:collapse;font-size:13px}.rct th,.rct td{border:1px solid var(--border);padding:3px 8px;text-align:left;vertical-align:top}.rct th{background:var(--table-head);font-weight:600}.rct td:first-child{color:var(--muted-foreground);white-space:nowrap}
 

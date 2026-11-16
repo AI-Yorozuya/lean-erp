@@ -1,5 +1,5 @@
 'use strict';
-// 出頁之後：印摘要、提醒，把地圖寫進 AGENTS.md
+// 出頁之後：印摘要、提醒，把總覽寫進 AGENTS.md
 const nPages = PAGES.length;
 OUTPUT_CASES.filter(o => !o.cs.length).forEach(o => LATE_NOTES.push(`提醒：意圖 ${o.n}〈${roleName(o.x.who)}｜${o.x.job}〉想要的結果（${o.x.output}）還沒有從頭走到想要的結果的驗收案例：寫一則、標 intent: ${o.n}`));
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
@@ -7,14 +7,14 @@ console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${n
 console.log(`線上：${ONLINE ? ONLINE.name + ' ' + ONLINE.date : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}${LIVE ? `；定版本之後改了 ${CHANGED.length} 條功能` : ''}；要寫 E2E 的地方 ${E2E.length} 個${E2E.length ? `（${Object.entries(E2E_STATE).map(([k, t]) => [t, E2E.filter(x => x.state === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join('、')}）` : ''}${HOLDS.length ? `；先不上 ${HOLDS.length} 條功能` : ''}`);
 if (PERM_RULES.length && TEST_NAMES) console.log(`權限：${PERM_RULES.length} 條，找得到同名測試 ${PERM_RULES.length - PERM_UNTESTED.length - PERM_BROKEN.length} 條${PERM_BROKEN.length ? `、測出程式沒照做 ${PERM_BROKEN.length} 條（${PERM_BROKEN.map(p => p.id).join('、')}）` : ''}${PERM_UNTESTED.length ? `、沒有測試 ${PERM_UNTESTED.length} 條` : ''}${PERM_UNTESTED.length || PERM_BROKEN.length ? '；上線關卡擋' : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好、驗收，或拿掉`));
-// 地圖寫進 AGENTS.md（2026-10-21 使用者定：系統架構常駐在專案裡）：AGENTS.md 每次都載入，AI 打開專案就是這套系統的 PM，不用先跑 --map。
-//   只動兩個標記之間，標記外的不碰；沒有標記就接在檔尾。找不到 AGENTS.md（ROOT 沒有 apps/，或沒這個檔）就不寫，印一句。地圖的標題降成 ###，不跟 AGENTS.md 自己的段搶。
-{ const ag = ROOT ? path.join(ROOT, 'AGENTS.md') : null, S = '<!-- 地圖：產生器寫的，不手改 -->', E = '<!-- /地圖 -->';
-  if (!ag || !fs.existsSync(ag)) console.log(`地圖沒寫進 AGENTS.md：${ag ? '沒有這個檔' : '找不到專案根（有 apps/ 的那一層）'}。要常駐就加一個 AGENTS.md，裡面放 ${S} 和 ${E}`);
-  else { const body = `${S}\n## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）\n\n${mapLines().map(l => /^#{1,2} /.test(l) ? '### ' + l.replace(/^#+ /, '') : l).join('\n')}\n${E}`, old = fs.readFileSync(ag, 'utf8');
-    const i = old.indexOf(S), j = old.indexOf(E);
-    const next = i >= 0 && j > i ? old.slice(0, i) + body + old.slice(j + E.length) : old.replace(/\s*$/, '\n\n') + body + '\n';
-    if (next !== old) { fs.writeFileSync(ag, next); console.log(`地圖寫進 ${path.relative(process.cwd(), ag) || 'AGENTS.md'}（跟 json、html 一起 commit）`); } } }
+// 總覽寫進 AGENTS.md（2026-10-21 使用者定：系統架構常駐在專案裡；2026-11-16 從「地圖」改叫「總覽」，跟網頁第一頁同一個詞）：AGENTS.md 每次都載入，AI 打開專案就是這套系統的 PM，不用先跑 --map。
+//   只動兩個標記之間，標記外的不碰；沒有標記就接在檔尾；舊專案還是「地圖」的標記，換成新的。找不到 AGENTS.md（ROOT 沒有 apps/，或沒這個檔）就不寫，印一句。標題降成 ###，不跟 AGENTS.md 自己的段搶。
+{ const ag = ROOT ? path.join(ROOT, 'AGENTS.md') : null, S = '<!-- 總覽：產生器寫的，不手改 -->', E = '<!-- /總覽 -->', S0 = '<!-- 地圖：產生器寫的，不手改 -->', E0 = '<!-- /地圖 -->';
+  if (!ag || !fs.existsSync(ag)) console.log(`總覽沒寫進 AGENTS.md：${ag ? '沒有這個檔' : '找不到專案根（有 apps/ 的那一層）'}。要常駐就加一個 AGENTS.md，裡面放 ${S} 和 ${E}`);
+  else { const body = `${S}\n## 這套系統的總覽（產生器寫的，不手改；改了 json 重出頁就會更新）\n\n${mapLines().map(l => /^#{1,2} /.test(l) ? '### ' + l.replace(/^#+ /, '') : l).join('\n')}\n${E}`, old = fs.readFileSync(ag, 'utf8');
+    const [s0, e0] = old.indexOf(S) >= 0 ? [S, E] : [S0, E0], i = old.indexOf(s0), j = old.indexOf(e0);
+    const next = i >= 0 && j > i ? old.slice(0, i) + body + old.slice(j + e0.length) : old.replace(/\s*$/, '\n\n') + body + '\n';
+    if (next !== old) { fs.writeFileSync(ag, next); console.log(`總覽寫進 ${path.relative(process.cwd(), ag) || 'AGENTS.md'}（跟 json、html 一起 commit）`); } } }
 // 頁對到程式：路由載入、沒寫頁 id 的檔（code.skip 的骨架不用寫）；程式一個標記都還沒有，就提醒從哪裡開始
 // 別名用在句子裡：業務邏輯、功能、按鈕、欄位、驗收案例（待決定不掃，題目常常就是在問用詞）。總數印一行；
 //   不整批替換（換了可能變意思），做到那條功能時照 --feature 的「用到的詞」改那條功能的句子

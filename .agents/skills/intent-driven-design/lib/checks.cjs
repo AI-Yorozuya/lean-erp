@@ -248,7 +248,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段。沒有狀態就沒有生命週期（2026-10-25 使用者）：帳戶型的餘額怎麼加減是業務邏輯，跟著誰建、什麼時候刪不掉寫在欄位的 calc 和刪除的規則
   (J.data || []).forEach(d => { if (d.life && !statesOf(d).length) dup.push(`資料 ${d.id} 沒有狀態，就沒有生命週期：life 拿掉（餘額怎麼加減寫成業務邏輯，跟著誰建寫在欄位的 calc，什麼時候刪不掉寫在刪除的規則）`); });
   (J.data || []).forEach(d => { if (!d.life) return; const miss = statesOf(d).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
-  // 意圖.md（舊專案是功能清單.md）：「先不做」「待釐清」都不對 json，只數進地圖（OUT_N、UNSETTLED）
+  // 意圖.md（舊專案是功能清單.md）：「先不做」「待釐清」都不對 json，只數進總覽（OUT_N、UNSETTLED）
   { const dir = path.dirname(src), cands = ['意圖.md', '功能清單.md', '意圖清單.md'].map(x => path.join(dir, x)), f = cands.find(x => fs.existsSync(x)), nm = f ? path.basename(f, '.md') : '';
     if (!f && (SYS.intents || []).length) LATE_NOTES.push(`提醒：系統架構寫了 ${(SYS.intents || []).length} 件意圖，intents/ 裡沒有 意圖.md：意圖的正本是 意圖.md，照 設計.md 第 1 步建一份（從 system.intents 抄）`);
     if (f) { const lines = fs.readFileSync(f, 'utf8').split('\n');

@@ -1,5 +1,5 @@
 'use strict';
-// ── 系統架構 v3（第八節）的五頁：意圖、流程、計算、其他、驗收。模組、資料、畫面、功能、權限在各自的檔 ──
+// ── 系統架構 v3（第八節）的五頁：意圖、流程、計算、其他、驗收。總覽（relations.cjs）、資料、畫面、功能、權限在各自的檔 ──
 //   每一頁同一個版型（lcard：一張卡，上面搜尋和模組、資料下拉，表頭固定，點一列開對話框）。
 //   規則全文不上網頁，只留名字（第九節）：流程的每一步、原則、參數只寫規則的 name。
 //   內容全部從正本算，不另外存：模組從第幾件意圖長（modules[].intents）、規則守在哪顆鈕（principles[].guards／effect／fixed_at）、
@@ -17,10 +17,10 @@ const actAt = id => ACTS.find(o => o.a.id === id);
 const pressers = (p, a) => { const rs = actRoles(p, a); if (rs.length) return rs; const f = byId(J.features, a.feature); return f && f.role ? [f.role] : []; };
 const whoLabel = r => r === 'system' ? '系統（自動）' : roleName(r);
 
-// ── 意圖：一件一列。誰（使用者）、做什麼、想解決的痛點、想要的結果、長出的模組 ──
+// ── 意圖：一件一列。誰（使用者）、做什麼、想解決的痛點、想要的結果、它的資料收在哪個模組 ──
 const intentRow = it => `<tr id="it-${it.n}"><td class="c-no">${it.n}</td><td class="key nowrap">${esc(roleName(it.who))}</td><td>${esc(it.job || '')}</td><td>${it.pain ? esc(it.pain) : NONE}</td><td>${it.output ? esc(it.output) : NONE}</td><td class="nowrap">${lines(modsOfIntent(it.n).map(m => esc(m.name)))}</td></tr>`;
 const intentView = `<section class="view fill" data-view="intent" data-title="意圖" hidden>
-${lcard({ id: 'it', ph: '使用者、做什麼或想要的結果', table: listTable('<th>編號</th><th>使用者</th><th>做什麼</th><th>想解決的痛點</th><th>想要的結果</th><th>長出的模組</th>', INTENTS.map(intentRow).join('\n'), 6) })}
+${lcard({ id: 'it', ph: '使用者、做什麼或想要的結果', table: listTable('<th>編號</th><th>使用者</th><th>做什麼</th><th>想解決的痛點</th><th>想要的結果</th><th>資料收在哪個模組</th>', INTENTS.map(intentRow).join('\n'), 6) })}
 </section>`;
 
 // ── 流程：有狀態的資料一種一列；每一步從哪個狀態來、誰按哪顆鈕推過來、守在那顆鈕上的規則（名字） ──
@@ -81,7 +81,7 @@ const laneKey = d => { const m = modOf(d); return m ? m.id : '_'; };
 const LANE_MODS = [...new Set(FLOW_DATA.map(laneKey))];
 const lanePane = () => `<div class="card qcard kpane" data-pane="lane" hidden><div class="qtool"><div class="mchips">${LANE_MODS.map((k, i) => `<a role="button" data-lm="${esc(k)}"${i ? '' : ' class="on"'}>${esc(k === '_' ? '系統' : byId(MODS, k).name)}</a>`).join('')}</div></div><div class="qtw lanes">${FLOW_DATA.map(d => `<section class="lsec" data-m="${esc(laneKey(d))}"${laneKey(d) === LANE_MODS[0] ? '' : ' hidden'}><h4>${esc(d.name)}</h4><div class="lanesc">${laneSvg(d)}</div></section>`).join('')}</div></div>`;
 const flowView = `<section class="view fill" data-view="flow" data-title="流程" hidden>
-${kTabs([['list', '總覽'], ['lane', '泳道圖']])}
+${kTabs([['list', '列表'], ['lane', '泳道圖']])}
 ${lcard({ id: 'fl', pane: 'list', ph: '資料或狀態', mods: true, datas: FLOW_DATA, table: listTable(`<th>編號</th>${modTh()}<th>資料</th><th>流程</th><th>哪幾件意圖會經過</th>`, FLOW_DATA.map(flowRow).join('\n'), MODS.length ? 5 : 4) })}
 ${FLOW_DATA.length ? lanePane() : ''}
 </section>`;

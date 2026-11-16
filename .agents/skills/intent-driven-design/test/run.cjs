@@ -39,7 +39,7 @@ const snapshot = (name, dir) => {
     ...J.features.map((_, i) => [`feature${i + 1}`, '--feature', String(i + 1)]),
     ...[...J.principles.slice(0, 3), ...J.data.slice(0, 2)].map(x => [`impact_${x.id}`, '--impact', x.id])];
   for (const [key, ...args] of modes) { reset(dir); const r = run(dir, ...args); let text = `${r.out}\nrc=${r.rc}\n`;
-    if (key === 'render') { const html = fs.readFileSync(path.join(dir, 'intents', '系統架構.html')); text += `html sha256=${crypto.createHash('sha256').update(html).digest('hex')}\n`; const ag = path.join(dir, 'AGENTS.md'); if (fs.existsSync(ag)) { const t = fs.readFileSync(ag, 'utf8'), m = t.match(/## 這套系統的地圖[\s\S]*?<!-- \/地圖 -->/); text += '\n--- AGENTS.md 的地圖（產生器寫的那段）---\n' + (m ? m[0] : '（找不到地圖那一段）') + '\n'; } }
+    if (key === 'render') { const html = fs.readFileSync(path.join(dir, 'intents', '系統架構.html')); text += `html sha256=${crypto.createHash('sha256').update(html).digest('hex')}\n`; const ag = path.join(dir, 'AGENTS.md'); if (fs.existsSync(ag)) { const t = fs.readFileSync(ag, 'utf8'), m = t.match(/## 這套系統的總覽[\s\S]*?<!-- \/總覽 -->/); text += '\n--- AGENTS.md 的總覽（產生器寫的那段）---\n' + (m ? m[0] : '（找不到總覽那一段）') + '\n'; } }
     const f = path.join(SNAP, `${name}.${key}.txt`);
     if (UPDATE || !fs.existsSync(f)) { fs.mkdirSync(SNAP, { recursive: true }); fs.writeFileSync(f, text); ok(); continue; }
     const want = fs.readFileSync(f, 'utf8'); if (want === text) ok(); else { const a = want.split('\n'), b = text.split('\n'), i = a.findIndex((l, k) => l !== b[k]);
@@ -294,15 +294,18 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     if (bad.length) fail(`權限頁：${bad.join('；')}`); else ok(); }
   // 列表頁跟功能頁一致（2026-10-25 使用者）：每一頁都是一張大卡，上面搜尋，表在卡裡。系統架構 v3 十頁：其他頁四張（外部系統、原則、參數、詞彙），驗收兩張（E2E、定版前要回答的題）
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), v = id => (h.match(new RegExp(`<section class="view fill" data-view="${id}"[\\s\\S]*?</section>`)) || [''])[0];
-    const miss = [['intent', 1], ['data', 1], ['page', 1], ['flow', 1], ['calc', 1], ['perm', 1], ['module', 1], ['sys', 4], ['ver', 2]].filter(([id, n]) => (v(id).match(/<div class="card qcard lcard"[^>]*><div class="qtool"><div class="srch">/g) || []).length !== n || /<div class="card tbl"/.test(v(id))).map(([id]) => id);
+    const miss = [['intent', 1], ['data', 1], ['page', 1], ['flow', 1], ['calc', 1], ['perm', 1], ['sys', 4], ['ver', 2]].filter(([id, n]) => (v(id).match(/<div class="card qcard lcard"[^>]*><div class="qtool"><div class="srch">/g) || []).length !== n || /<div class="card tbl"/.test(v(id))).map(([id]) => id);
     if (miss.length) fail(`這幾頁的表沒有用跟功能頁一樣的卡：${miss.join('、')}`); else ok(); }
-  // 模組頁的心智圖（2026-10-25 使用者：像 Obsidian 的心智圖）：預設頁籤；每條功能出現一次、帶程式名（點了開功能對話框）；資料節點帶狀態鏈
+  // 總覽（2026-11-16 使用者，系統架構 v3 第八節）：第一頁；意圖在上，一個模組一個大框、一列一種資料接它的功能和畫面；每條功能出現一次；第二個檢視是關係圖
   { reset(dir); run(dir); const h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8'), J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8'));
-    let mm = null; try { mm = JSON.parse((h.match(/<script type="application\/json" id="mmdata">([\s\S]*?)<\/script>/) || [])[1]); } catch (e) {}
-    const flat = n => [n, ...(n.c || []).flatMap(flat)], nodes = mm ? flat(mm) : [], fns = nodes.filter(n => n.id).map(n => n.id), quote = nodes.find(n => n.t === '報價單');
-    const bad = [!!mm || '網頁裡沒有心智圖的資料', /class="tab on" data-mtab="tree">心智圖<\/button>/.test(h) || '心智圖要是模組頁第一個、預設的頁籤', fns.length === J.features.length && new Set(fns).size === fns.length || `功能 ${J.features.length} 條，圖上 ${fns.length} 條（不重複 ${new Set(fns).size}）`,
-      !!(quote && / → /.test(quote.tip) && !quote.o) || '報價單要是主要資料的節點、帶狀態鏈'].filter(x => x !== true);
-    if (bad.length) fail(`心智圖：${bad.join('；')}`); else ok(); }
+    const ov = (h.match(/<section class="view fill" data-view="overview"[\s\S]*?<\/section>\n<section/) || [''])[0], fns = [...ov.matchAll(/<a class="omfn" href="#\/infer\/([a-z0-9_]+)"/g)].map(m => m[1]);
+    const rowOf = id => (ov.split(`<a class="omd" href="#/data/${id}">`)[1] || '').split('<div class="omrow">')[0];
+    const bad = [!!ov || '沒有總覽頁', /class="tab on" data-mtab="map">總覽<\/button><button[^>]*data-mtab="rel">關係<\/button>/.test(ov) || '總覽兩個檢視：總覽（預設）、關係', fns.length === J.features.length && new Set(fns).size === fns.length || `功能 ${J.features.length} 條，總覽上 ${fns.length} 條（不重複 ${new Set(fns).size}）`,
+      ((J.modules || []).length ? (/<span class="omk">模組[^<]*<\/span><a href="#\/overview\/mod_quote"><b>報價<\/b>/.test(ov) && /<span class="omsk">lean-stack 帶的<\/span>/.test(ov.split('mod_staff')[1] || '') && !/<span class="omsk">/.test(ov.split('mod_quote')[1].split('mod_staff')[0]))
+        : ((ov.match(/<div class="ombox[ "]/g) || []).length === 1 && ov.includes(`<b>${J.system.name}</b>`))) || '每個模組一個大框，標「模組」和名字；員工管理標 lean-stack 帶的，業務那一塊不標（還沒分模組的整套一個框）',
+      (/omfn" href="#\/infer\/feature_quote_send"/.test(rowOf('quote')) && /<span class="ompg"><i><\/i>報價單列表<\/span>/.test(rowOf('quote')) && /<span>報價單品項<\/span>/.test(rowOf('quote'))) || '一列一種資料，後面接它的功能和畫面；從屬的收進母資料那一列',
+      !/id="mmdata"|data-mtab="tree"/.test(h) || '心智圖由總覽的圖取代，不再出'].filter(x => x !== true);
+    if (bad.length) fail(`總覽：${bad.join('；')}`); else ok(); }
   // 配號（2026-10-25 使用者：要配號）：功能、資料、頁、模組、詞各自一組，配了就不變；換順序不變；拿掉號碼的配下一號；重複的不出頁；刪掉的不回收
   { const rj = () => JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8')), noOf = J => new Map(J.features.map(f => [f.id, f.no]));
     reset(dir); const r0 = run(dir), J0 = rj(), n0 = noOf(J0), N = J0.features.length, bad = [];
@@ -372,19 +375,19 @@ const modChecks = dir => {
   gitQuiet(dir, 'add', '-A'); gitQuiet(dir, 'commit', '-qm', 'split');
   VIEWS.forEach((a, i) => { const now = run(dir, ...a).out; if (now !== before[i]) { const x = before[i].split('\n'), y = now.split('\n'), k = x.findIndex((l, j) => l !== y[j]); fail(`拆了再合要跟沒拆一樣：${a.join(' ')} 第 ${k + 1} 行\n    沒拆：${(x[k] || '').slice(0, 160)}\n    拆了：${(y[k] || '').slice(0, 160)}`); } else ok(); });
   snapshot('modular', dir);
-  // 模組也配號（2026-10-25）：入口檔的 modules 每塊一個 no，模組表最左一欄是它
+  // 模組也配號（2026-10-25）：入口檔的 modules 每塊一個 no，總覽的大框上寫「模組 N」
   { reset(dir); run(dir); const J = JSON.parse(fs.readFileSync(path.join(dir, 'intents', '系統架構.json'), 'utf8')), h = fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8');
-    if (!(J.modules || []).length || !J.modules.every(m => Number.isInteger(m.no)) || !/<tr><td class="c-no">1<\/td><td class="key nowrap">/.test(h)) fail('模組要配號、模組表最左一欄是編號'); else ok(); }
+    if (!(J.modules || []).length || !J.modules.every(m => Number.isInteger(m.no)) || !/<span class="omk">模組 1<\/span>/.test(h)) fail('模組要配號、總覽的大框上寫模組幾'); else ok(); }
   for (const [title, mutate, args, rc, must] of MOD_CASES) { reset(dir); if (mutate) mutate(dir); const r = run(dir, ...args);
     if (r.rc !== rc || (must && !r.out.includes(must))) fail(`分了模組：${title}（要 exit ${rc}、出現「${must}」；實際 exit ${r.rc}：${r.out.split('\n').slice(0, 4).join(' / ').slice(0, 260)}）`); else ok(); }
-  // 網頁：側欄有「模組」那一頁；它的關係頁籤有整體圖，也有一塊一張的資料關係圖（點上面那排切換）；資料頁只剩一張表
+  // 網頁：模組不單獨一頁，總覽的關係頁籤有整體圖，也有一塊一張的資料關係圖（點上面那排切換）；資料頁只剩一張表
   { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
-    const mv = (h.split('data-view="module"')[1] || '').split('<section')[0], dv = (h.split('data-view="data"')[1] || '').split('<section')[0];
-    if (r.rc !== 0 || !h.includes('data-nav="module"') || !mv.includes('data-mp="all"') || !mv.includes('<th>為什麼存在</th>') || mv.includes('<th>負責</th>') || !mv.includes('data-mtab="rel"') || !mv.includes('data-pane="list"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp=') || !mv.includes('data-mc="mod_quote"') || !mv.includes('data-mc="mod_staff"') || !mv.includes('data-mp="mod_quote"') || !mv.includes('data-mp="mod_staff"')) fail(`網頁：模組頁的關係頁籤有整體圖、一塊一張資料關係圖，每塊一張模組卡，資料頁沒有關係圖（exit ${r.rc}）`); else ok(); }
-  // 網頁的表（2026-10-23 使用者定）：不用分段列、不用模組頁籤，模組是一欄；先不做不上網頁、件數在地圖；不放 AI 用的分類名
+    const mv = (h.split('data-view="overview"')[1] || '').split('</section>\n<section')[0], dv = (h.split('data-view="data"')[1] || '').split('<section')[0];
+    if (r.rc !== 0 || h.includes('data-nav="module"') || !h.includes('data-nav="overview"') || !mv.includes('data-mp="all"') || !mv.includes('業務開報價單') || !mv.includes('data-mtab="rel"') || !h.includes('<template id="dlg-mod_quote"') || !h.includes('<template id="dlg-mod_staff"') || dv.includes('data-mp=') || !mv.includes('data-mc="mod_quote"') || !mv.includes('data-mc="mod_staff"') || !mv.includes('data-mp="mod_quote"') || !mv.includes('data-mp="mod_staff"')) fail(`網頁：沒有模組頁，總覽的關係頁籤有整體圖、一塊一張資料關係圖，每塊一張模組卡（框上寫為什麼存在），資料頁沒有關係圖（exit ${r.rc}）`); else ok(); }
+  // 網頁的表（2026-10-23 使用者定）：不用分段列、不用模組頁籤，模組是一欄；先不做不上網頁、件數在總覽；不放 AI 用的分類名
   { reset(dir); fedit(dir, 'intents/意圖.md', t => t.replace(/(### 先不做\n+)/, '$1- 客戶自己上網查報價：第一版先給業務用\n')); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
     const view = v => (h.split(`data-view="${v}"`)[1] || '').split('<section')[0], dec = view('ver'), inf = view('infer'), body = h.split('<body')[1] || '';
-    const bad = [/<tr class="(mh|qmod|qdat)/.test(body) && '有分段列', /data-om=/.test(body) && '有模組頁籤', /先不做/.test(dec) && '先不做在驗收頁', /先不做/.test(inf) && '先不做在功能頁', !/先不做 1 件/.test(run(dir, '--map').out) && '地圖沒寫先不做幾件', !/<th>模組<\/th>/.test(inf) && '功能頁沒有模組欄', !/<th>模組<\/th>/.test(dec) && '驗收頁沒有模組欄', /被選來用的|過程中產生的/.test(body.split('<template')[0]) && '網頁上有 AI 用的分類名', /class="(pgnote|onote|relleg|ilead)"|上線前重走|上線前重看|不另外算/.test(body) && '網頁上有說明小字', /<small|class="dim2"|class="tgrp"|<span class="pgs"|class="f(grp|sub)"/.test(body.replace(/<span class="dim2 arr">/g, '')) && '網頁上有小字附註'].filter(Boolean);
+    const bad = [/<tr class="(mh|qmod|qdat)/.test(body) && '有分段列', /data-om=/.test(body) && '有模組頁籤', /先不做/.test(dec) && '先不做在驗收頁', /先不做/.test(inf) && '先不做在功能頁', !/先不做 1 件/.test(run(dir, '--map').out) && '總覽沒寫先不做幾件', !/<th>模組<\/th>/.test(inf) && '功能頁沒有模組欄', !/<th>模組<\/th>/.test(dec) && '驗收頁沒有模組欄', /被選來用的|過程中產生的/.test(body.split('<template')[0]) && '網頁上有 AI 用的分類名', /class="(pgnote|onote|relleg|ilead)"|上線前重走|上線前重看|不另外算/.test(body) && '網頁上有說明小字', /<small|class="dim2"|class="tgrp"|<span class="pgs"|class="f(grp|sub)"/.test(body.replace(/<span class="dim2 arr">/g, '')) && '網頁上有小字附註'].filter(Boolean);
     if (r.rc !== 0 || bad.length) fail(`網頁的表：${bad.join('、') || `exit ${r.rc}`}`); else ok(); }
   // 功能展開成資料、動作、權限（2026-10-23 使用者定；系統架構 v3 頁面在畫面頁）：對話框的頁籤照這個順序，誰能按在權限；--feature 照舊列頁
   { reset(dir); const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
@@ -529,12 +532,13 @@ const archChecks = dir => {
     Object.assign(J.principles.find(p => p.id === 'rule_quote_sent_lock'), { name: '送出後改了回草稿', guards: ['act_quote_save'] }); });
   const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '', J = archRead(dir);
   const view = id => (h.match(new RegExp(`<section class="view fill" data-view="${id}"[\\s\\S]*?</section>`)) || [''])[0], tpl = id => (h.match(new RegExp(`<template id="dlg-${id}"[\\s\\S]*?</template>`)) || [''])[0];
-  const it = J.system.intents[0], lock = J.principles.find(p => p.id === 'rule_quote_sent_lock'), mv = view('module'), cv = view('calc'), vv = view('ver');
+  const it = J.system.intents[0], lock = J.principles.find(p => p.id === 'rule_quote_sent_lock'), mv = (h.split('data-view="overview"')[1] || '').split('</section>\n<section')[0], cv = view('calc'), vv = view('ver');
   const states = J.data.filter(d => (d.fields || []).some(f => f.state)).length, scoped = J.pages.filter(p => Object.values(p.scope || {}).some(v => !/^(全部|所有)$/.test(String(v).trim()))).length;
   const bad = [r.rc === 0 || `exit ${r.rc}`,
-    [...h.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join() === 'intent,module,data,page,flow,infer,calc,perm,sys,ver' || '側欄要是意圖、模組、資料、畫面、流程、功能、計算、權限、其他、驗收',
+    [...h.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join() === 'overview,intent,infer,data,page,flow,calc,perm,sys,ver' && (h.match(/<hr class="navsep">/g) || []).length === 4 || '側欄要分五組：總覽｜意圖、功能｜資料、畫面｜流程、計算、權限｜其他、驗收',
+    (view('intent').includes('<th>資料收在哪個模組</th>') && view('flow').includes('>列表</button>') && !view('flow').includes('>總覽</button>')) || '意圖頁那一格叫「資料收在哪個模組」；流程頁的檢視叫列表（不跟總覽撞名）',
     (view('intent').includes(`<td>${it.output}</td>`) && view('intent').includes('<th>想要的結果</th>') && !/產出/.test(view('intent'))) || '意圖頁要一件一列寫想要的結果（不叫產出）',
-    (mv.indexOf('<td class="key nowrap">報價</td>') >= 0 && mv.indexOf('<td class="key nowrap">報價</td>') < mv.indexOf('<td class="key nowrap">員工管理</td>') && mv.includes(`1　${J.roles.find(x => x.id === it.who).name}｜${it.job}`)) || '模組表照意圖長：長自意圖的那一塊排在員工管理前面、寫它從哪件意圖長出來',
+    (mv.indexOf('<b>報價</b>') >= 0 && mv.indexOf('<b>報價</b>') < mv.indexOf('<b>員工管理</b>') && mv.includes(`<b>${J.roles.find(x => x.id === it.who).name}｜${it.job}</b>`) && /<b>報價<\/b><\/a><span class="omit">意圖 1<\/span>/.test(mv) && mv.includes('資料收在〈報價〉')) || '總覽照意圖長：意圖在最上面、寫資料收在哪個模組；長自意圖的那一塊排在員工管理前面、框上寫它從哪件意圖長出來',
     (view('flow').includes('data-code="flow-quote"') && tpl('flow-quote').includes('送出後改了回草稿') && !tpl('flow-quote').includes(lock.text)) || '流程：每一步列守在那顆鈕上的規則名字，不寫全文',
     (/<td class="key">總額<\/td>[\s\S]*?報價單品項的小計[\s\S]*?按〈報價單詳細〉「送出」時定下來/.test(cv) && /<td class="key">小計<\/td>[\s\S]*?每次重算/.test(cv)) || '計算頁：有 inputs 的欄位一列，寫計算依據和計算時機',
     ((vv.match(/<td class="nowrap">還沒寫<\/td>/g) || []).length === J.system.intents.length + states + scoped) || `驗收頁要寫 E2E 的地方：意圖 ${J.system.intents.length}、有狀態的資料 ${states}、有限制的頁 ${scoped}，實際 ${(vv.match(/還沒寫/g) || []).length}`,
