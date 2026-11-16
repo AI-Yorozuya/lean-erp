@@ -31,8 +31,8 @@ if (APP && MARKED) { const miss = APP.views.filter(v => !v.ids.length).map(v => 
 // 狀態名是階段：兩到四個字、不帶「了」。超過或帶了就提醒（不擋，名字要人定）
 { const bad = J.data.flatMap(d => (d.states || []).filter(o => [...o.text].length > 4 || /了/.test(o.text)).map(o => `${d.name}「${o.text}」`)); if (bad.length) console.log(`提醒：這些狀態名不像階段，問人這一行叫什麼：${bad.join('、')}`); }
 // 系統總覽的上限：一套簡易後台二到五種主要資料。超過就提醒：先問是不是該切成兩套系統（功能條數不設上限）
-// 每個專案預設兩塊（2026-10-23 使用者定）：lean-stack 帶的員工一塊、這套系統的業務一塊。還沒分的舊專案提醒（不擋，舊的照樣跑）
-if (!MODS.length) console.log(`提醒：lean-stack 的專案預設分兩塊：員工（lean-stack 帶的，跟著 lean-stack 更新）一塊、這套系統的業務一塊${nCls('main') > 5 ? `；主要資料 ${nCls('main')} 種，業務那一塊再照誰決定拆` : ''}。modules 寫出來、每種資料寫 module，再跑 --split（職位/系統分析師.md「大系統分模組」）`);
+// 模組照意圖長（系統架構 v3 第六節）：lean-stack 帶的員工管理一塊，其他每件意圖一枝。還沒分的舊專案提醒（不擋，舊的照樣跑）
+if (!MODS.length) console.log(`提醒：還沒分模組：員工管理（lean-stack 帶的，跟著 lean-stack 更新）一塊，其他每件意圖長一枝${nCls('main') > 5 ? `；主要資料 ${nCls('main')} 種，看是不是其實有兩件意圖` : ''}。modules 寫出來（每塊寫 intents）、每種資料寫 module，再跑 --split（職位/系統分析師.md「模組：從意圖長出來」）`);
 // 員工是 lean-stack 帶的：跟這套系統的業務放在同一塊，拉 lean-stack 的更新時就分不開
 else { const sk = J.data.filter(d => SKELETON_IDS.has(d.id) && /骨架帶的/.test(String((d.decided || {}).reason || '')) && modOf(d)), mixed = [...new Set(sk.map(d => modOf(d)))].filter(m => J.data.some(d => modOf(d) === m && !SKELETON_IDS.has(d.id) && !parentOf(d)));
   if (mixed.length) console.log(`提醒：模組「${mixed.map(m => m.name).join('、')}」裡混了 lean-stack 帶的員工和這套系統自己的資料：員工自己一塊（照 骨架.json 的 mod_staff），拉 lean-stack 的更新才只動那一塊`); }

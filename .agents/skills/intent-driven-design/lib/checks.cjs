@@ -86,7 +86,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       const verb = m[1].split('_').filter(Boolean)[0], name = String(st.name || '').trim(); if (!verb || !name || /[、，,]/.test(name) || name === '查看' || name === '查詢') return;
       if (verbOf.has(name) && verbOf.get(name).verb !== verb) LATE_NOTES.push(`提醒：動作「${name}」英文用了兩個字：${verbOf.get(name).id} 是 ${verbOf.get(name).verb}、${st.id} 是 ${verb}。一個動作整套系統用同一個字`); else if (!verbOf.has(name)) verbOf.set(name, { verb, id: st.id });
       if (nameOf.has(verb) && nameOf.get(verb).name !== name) LATE_NOTES.push(`提醒：英文字 ${verb} 對到兩個動作：${nameOf.get(verb).id} 叫「${nameOf.get(verb).name}」、${st.id} 叫「${name}」。一個字只對到一個動作`); else if (!nameOf.has(verb)) nameOf.set(verb, { name, id: st.id }); }); }
-  // 模組（2026-10-15 使用者定）：一塊由同一群人決定業務邏輯的範圍。資料大到一張表、一張圖讀不完才分；一種資料屬於決定它業務邏輯的那一塊
+  // 模組：照意圖長（系統架構 v3 第六節）；一種資料歸它所屬那件事的那一塊，從屬的跟著母資料
   if (J.modules) { const mids = new Set();
     J.modules.forEach((m, i) => { if (!m.id || !m.name) dup.push(`modules 第 ${i + 1} 個要有 id 和 name`); else if (mids.has(m.id)) dup.push(`模組 ${m.id} 重複`); mids.add(m.id); });
     (J.data || []).forEach(d => { const part = (d.refs || []).some(r => r.part); if (d.module && !mids.has(d.module)) dup.push(`資料 ${d.id} 的 module 寫 ${d.module}，沒有這個模組`); if (!d.module && !part) dup.push(`資料 ${d.id} 沒寫 module：分了模組，每種資料都要歸一塊（決定它業務邏輯的那群人；從屬的跟著母資料）`);
@@ -101,6 +101,22 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     if (!ARCH_PARTS.length && !OPT.split) dup.push(`分了模組，一個模組一個檔：跑 node build.cjs ${path.relative(process.cwd(), path.dirname(src)) || '.'}/ --split，把 系統架構.json 照模組拆開（拆了再合跟現在一字不差）`); }
   else { (J.data || []).forEach(d => { if (d.module) dup.push(`資料 ${d.id} 寫了 module，但沒有 modules：要分模組就把 modules 寫出來`); });
     if (ARCH_PARTS.length) dup.push(`有 系統架構/ 資料夾，但沒有 modules：沒分模組就只有 系統架構.json 一個檔`); }
+  // 模組照意圖長（2026-11-16，系統架構 v3 第六節）：modules[].intents 寫從第幾件意圖長出來；寫錯擋，少寫提醒
+  { const NI = ((J.system || {}).intents || []).length;
+    (J.modules || []).forEach(m => { if (m.intents === undefined) return; if (!Array.isArray(m.intents) || m.intents.some(n => !Number.isInteger(n) || n < 1 || n > NI)) dup.push(`模組 ${m.id} 的 intents 寫 ${JSON.stringify(m.intents)}：寫第幾件意圖（1 到 ${NI}）的陣列`); });
+    if (J.modules && NI && J.modules.some(m => m.intents)) { for (let n = 1; n <= NI; n++) if (!J.modules.some(m => (m.intents || []).includes(n))) LATE_NOTES.push(`提醒：意圖 ${n} 沒有長在任何一個模組：在它長出的那一塊的 intents 寫 ${n}`); }
+    else if (J.modules && NI) LATE_NOTES.push('提醒：模組沒寫 intents：模組照意圖長，每一塊寫它從第幾件意圖長出來（職位/系統分析師.md「模組：從意圖長出來」）'); }
+  // 規則放哪（2026-11-16，系統架構 v3 第七節）：field、guards、effect、fixed_at 指到的東西要存在；業務邏輯一格都沒寫的提醒。算出來的欄位寫 inputs
+  { const actIds = new Set(); (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (a && a.id) actIds.add(a.id); }));
+    const fieldOk = s => { const [d, f] = String(s).split('.'); const D = (J.data || []).find(x => x.id === d); return !!(D && (D.fields || []).some(x => x && x.id === f)); };
+    const noPlace = [];
+    (J.principles || []).forEach(p => { if (!p || !p.id) return;
+      if (p.field !== undefined && !fieldOk(p.field)) dup.push(`規則 ${p.id} 的 field 寫 ${p.field}：寫 資料id.欄位id，那個欄位要存在`);
+      ['guards', 'effect'].forEach(k => { if (p[k] === undefined) return; if (!Array.isArray(p[k])) dup.push(`規則 ${p.id} 的 ${k} 要是按鈕 id 的陣列`); else p[k].filter(a => !actIds.has(a)).forEach(a => dup.push(`規則 ${p.id} 的 ${k} 寫 ${a}：沒有這個 id 的按鈕（按鈕要先有 id）`)); });
+      if (p.fixed_at !== undefined && !actIds.has(p.fixed_at)) dup.push(`規則 ${p.id} 的 fixed_at 寫 ${p.fixed_at}：沒有這個 id 的按鈕`);
+      if (ruleKind(p) === '業務邏輯' && p.field === undefined && !(p.guards || []).length && !(p.effect || []).length && p.fixed_at === undefined) noPlace.push(p); });
+    if (noPlace.length) LATE_NOTES.push(`提醒：${noPlace.length} 條業務邏輯沒寫放哪（${noPlace.slice(0, 6).map(p => p.name || p.id).join('、')}${noPlace.length > 6 ? '…' : ''}）：寫它算哪個欄位（field）、守在哪顆鈕（guards）、按了會怎樣（effect）、在哪顆鈕定下來（fixed_at），至少一格（系統架構欄位.md「規則放哪」）`);
+    (J.data || []).forEach(d => (d.fields || []).forEach(f => { if (!f || f.inputs === undefined) return; if (!Array.isArray(f.inputs) || !f.inputs.length) dup.push(`${d.id}.${f.id} 的 inputs 要是 資料id.欄位id 的陣列`); else f.inputs.filter(x => !fieldOk(x)).forEach(x => dup.push(`${d.id}.${f.id} 的 inputs 寫 ${x}：沒有這個欄位`)); })); }
   ARCH_PROBLEMS.forEach(x => dup.push(x));
   if ((J.modules || []).some(m => m && m.owner !== undefined)) LATE_NOTES.push('提醒：modules 的 owner 不再使用（模組不記負責人：問誰照那一題的 ask，沒寫就問拍板的人），拿掉');
   if (J.flows) dup.push('flows 不再使用：狀態轉換寫在頁面按鈕的 turns，系統自己做的寫在資料的 auto');

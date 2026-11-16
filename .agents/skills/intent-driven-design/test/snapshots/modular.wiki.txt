@@ -10,7 +10,7 @@ rc=0
   "purpose": "幫業務管理報價單：開單、匯出 PDF 傳給客戶、送出後跟進到成交或沒成交，交出一份要跟進的報價清單，看哪幾張傳出去還沒回。",
   "version": "開發中",
   "commit": "…",
-  "spec_hash": "c321a641258c4712",
+  "spec_hash": "cfbfc14c8d10259a",
   "for_employees": false,
   "generated_at": "…",
   "contacts": {

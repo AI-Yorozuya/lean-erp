@@ -24,7 +24,7 @@
   "modules": [
     {
       "id": "mod_staff",
-      "name": "員工",
+      "name": "員工管理",
       "kind": "generic",
       "purpose": "員工帳號、登入、離職：lean-stack 帶的，規則和測試跟著 lean-stack 更新",
       "mark": "dec",
@@ -314,6 +314,7 @@
       "data": "employee",
       "feature": "feature_employee",
       "text": "每個人用自己的帳號登入，只做得到自己角色的事",
+      "field": "employee.account",
       "mark": "dec",
       "weight": "重",
       "kp": "權限與角色",
@@ -333,6 +334,9 @@
       "data": "employee",
       "feature": "feature_employee_leave",
       "text": "員工不刪：走了就離職，名單裡還在，以前做過的事看得到是誰做的",
+      "effect": [
+        "act_employee_leave"
+      ],
       "mark": "dec",
       "weight": "重",
       "reason": "離職的人做過的事還要看得到是誰做的，所以不刪、只停用。",
@@ -366,6 +370,9 @@
       "data": "employee",
       "feature": "feature_employee_leave",
       "text": "不能把自己離職",
+      "guards": [
+        "act_employee_leave"
+      ],
       "mark": "dec",
       "weight": "重",
       "reason": "老闆自己離職，就沒有人能登入管員工。",

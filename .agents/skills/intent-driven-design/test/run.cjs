@@ -356,7 +356,7 @@ const MOD_CASES = [
   ['按鈕的 changes 沒寫改了什麼，不出頁', d => aedit(d, 'mod_quote', J => { J.pages.find(p => p.id === 'quote_detail').actions.find(a => a.id === 'act_quote_save').changes = [{ data: 'customer' }]; }), [], 1, 'changes 每一筆要寫 { data, text }'],
   ['一塊裡的資料彼此沒有引用，出頁時提醒', d => remod(d, 'product', 'mod_staff'), [], 0, '跟同一塊的其他資料沒有引用：商品、員工'],
   ['員工跟這套系統的資料混在同一塊，出頁時提醒', d => remod(d, 'product', 'mod_staff'), [], 0, '混了 lean-stack 帶的員工'],
-  ['還沒分模組的舊專案，出頁時提醒預設分兩塊', d => { const ad = path.join(d, 'intents', '系統架構'), J = JSON.parse(fs.readFileSync(archFile(d), 'utf8')); fs.readdirSync(ad).forEach(f => Object.entries(JSON.parse(fs.readFileSync(path.join(ad, f), 'utf8'))).forEach(([k, xs]) => { J[k] = [...(J[k] || []), ...xs]; })); delete J.modules; J.data.forEach(x => { delete x.module; }); fs.rmSync(ad, { recursive: true, force: true }); fs.writeFileSync(archFile(d), JSON.stringify(J, null, 2)); }, [], 0, '預設分兩塊'],
+  ['還沒分模組的舊專案，出頁時提醒還沒分模組', d => { const ad = path.join(d, 'intents', '系統架構'), J = JSON.parse(fs.readFileSync(archFile(d), 'utf8')); fs.readdirSync(ad).forEach(f => Object.entries(JSON.parse(fs.readFileSync(path.join(ad, f), 'utf8'))).forEach(([k, xs]) => { J[k] = [...(J[k] || []), ...xs]; })); delete J.modules; J.data.forEach(x => { delete x.module; }); fs.rmSync(ad, { recursive: true, force: true }); fs.writeFileSync(archFile(d), JSON.stringify(J, null, 2)); }, [], 0, '還沒分模組'],
   ['AI 推論的模組沒有根據，--ask 會問', null, ['--ask'], 0, '分出「報價」一塊（核心）'],
 ];
 const modChecks = dir => {

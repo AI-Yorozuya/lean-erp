@@ -11,7 +11,7 @@ rc=0
   "purpose": "〔一句話：誰用它做什麼、交出什麼〕",
   "version": "開發中",
   "commit": "…",
-  "spec_hash": "fc0ff6232aa5f9b1",
+  "spec_hash": "fc612f8045dec331",
   "for_employees": false,
   "generated_at": "…",
   "contacts": {

@@ -25,7 +25,7 @@
 - 功能 7 feature_customer｜業務｜客戶：新增、修改、刪除｜10/22 已驗收
 - 功能 8 feature_product｜老闆｜商品：新增、修改、刪除｜10/22 已驗收｜AI 推論要有的
 
-## 模組 2 員工 mod_staff（通用；檔：系統架構/mod_staff.json）
+## 模組 2 員工管理 mod_staff（通用；檔：系統架構/mod_staff.json）
 員工帳號、登入、離職：lean-stack 帶的，規則和測試跟著 lean-stack 更新
 資料：
 - 資料 4 員工 employee（被選來用的）
