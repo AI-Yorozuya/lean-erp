@@ -1,7 +1,7 @@
 'use strict';
 // 出頁之後：印摘要、提醒，把地圖寫進 AGENTS.md
 const nPages = PAGES.length;
-OUTPUT_CASES.filter(o => !o.cs.length).forEach(o => LATE_NOTES.push(`提醒：意圖 ${o.n}〈${roleName(o.x.who)}｜${o.x.job}〉的產出（${o.x.output}）還沒有從頭走到產出的驗收案例：寫一則、標 intent: ${o.n}`));
+OUTPUT_CASES.filter(o => !o.cs.length).forEach(o => LATE_NOTES.push(`提醒：意圖 ${o.n}〈${roleName(o.x.who)}｜${o.x.job}〉想要的結果（${o.x.output}）還沒有從頭走到想要的結果的驗收案例：寫一則、標 intent: ${o.n}`));
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
 console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項${INF.some(r => r.ans && r.state === 'ask' && r.defer) ? `（另有人說過先不決定的 ${INF.filter(r => r.ans && r.state === 'ask' && r.defer).length} 項，照推論做、不再問）` : ''}、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
 console.log(`線上：${ONLINE ? ONLINE.name + ' ' + ONLINE.date : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}${LIVE ? `；定版本之後改了 ${CHANGED.length} 條功能` : ''}；已驗收 ${ST.filter(st => !st.hold && chkOf(st).k === 'ok').length} / ${ST.length} 條${HOLDS.length ? `（先不上 ${HOLDS.length} 條）` : ''}`);

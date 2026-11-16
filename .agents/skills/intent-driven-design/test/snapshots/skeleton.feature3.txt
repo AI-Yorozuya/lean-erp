@@ -67,6 +67,7 @@
 指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-backend/apps/staff/apis.py（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py（資料 employee）；apps/lean-backend/apps/staff/apis.py list_employees；apps/lean-backend/apps/staff/apis.py update_employee；apps/lean-backend/apps/staff/models.py Employee
 
 ## 前後手
+前手（轉到這條功能起點的按鈕）：「儲存」→ 功能 1〈員工：新增、查看、修改〉 feature_employee
 同一種資料的其他功能：功能 1 feature_employee〈新增、查看、修改〉、功能 2 feature_employee_query〈查詢〉
 
 ## 還差什麼

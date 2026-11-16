@@ -64,9 +64,9 @@ if (OPT.wiki || OPT.manual) {
     if (V.others.length) { put('', '別人做、或系統自己做，你看得到結果的：'); V.others.forEach(st => put(`- 〔${st.id}〕${fnLabel(st)}：${st.role === 'system' ? '系統自己做' : roleName(st.role)}${V.textOk(st.text) ? `；${V.textOk(st.text)}` : ''}`)); }
     if (V.notyet.length) { put('', '這一版還沒有的（先不上或還沒做好；問到就說還沒有）：'); V.notyet.forEach(st => put(`- ${fnLabel(st)}：${st.text}`)); }
     put('', `用到的資料：${V.data.filter(d => !parentOf(d)).map(d => d.name).join('、') || '（沒有）'}`, '');
-    // 你要的產出在哪看：意圖的產出就是系統存在的理由，誰來使用就是這個角色時寫出來（2026-10-22 稽核：業務找不到要跟進的清單在哪）
+    // 你想要的結果在哪看：意圖想要的結果就是系統存在的理由，誰來使用就是這個角色時寫出來（2026-10-22 稽核：業務找不到要跟進的清單在哪）
     OUTPUT_CASES.filter(o => o.x.who === R.id).forEach(o => { const c = o.cs[0], pg = c && pageById(c.page);
-      put(`### 〔intent_${o.n}〕你要的產出：${o.x.output}`, '', `你的工作：${o.x.job}。`);
+      put(`### 〔intent_${o.n}〕你想要的結果：${o.x.output}`, '', `你的工作：${o.x.job}。`);
       if (pg && V.pages.includes(pg)) put(`去哪裡看：${whereIs(pg)}`);
       if (c) { const ex = exampleOf(c); if (ex) put('', ...ex); }
       put(''); });

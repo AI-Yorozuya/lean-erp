@@ -257,11 +257,24 @@
           "roles": [
             "boss"
           ],
+          "id": "act_employee_save",
           "feature": "feature_employee",
+          "turns": [
+            {
+              "to": "active"
+            }
+          ],
           "api": [
             "create_employee",
             "update_employee"
-          ]
+          ],
+          "mark": "dec",
+          "reason": "新增的員工是在職，才登得進來。",
+          "decided": {
+            "date": "2026-11-16",
+            "who": "pm",
+            "reason": "骨架帶的"
+          }
         }
       ],
       "mark": "dec",
@@ -369,14 +382,16 @@
       "id": "case_employee",
       "feature": "feature_employee",
       "title": "新增一個業務，他登得進來、只做得到業務的事",
-      "rev": 1,
+      "rev": 2,
       "page": "employee_list",
       "given": "用老闆的帳號（boss）。老闆、小美、小陳在職；還沒有帳號 xiaolin",
       "steps": [
         {
           "do": "新增員工：小林、業務、帳號 xiaolin、密碼 xiaolin1234，儲存",
           "see": "員工列表看得到小林、業務、在職",
-          "verifies": []
+          "verifies": [
+            "act_employee_save"
+          ]
         },
         {
           "do": "用 xiaolin 登入",

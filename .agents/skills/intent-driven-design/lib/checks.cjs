@@ -241,7 +241,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
         if ((ni > 0 || (SYS.intents || []).length) && ni !== (SYS.intents || []).length) dup.push(`意圖.md 已確認的有 ${ni} 件意圖（標題寫「### 誰｜工作」才數得到），system.intents 有 ${(SYS.intents || []).length} 件：每一件都要進 intents（who、job、pain、output）`); } } }
   // system.intents：誰來使用要是角色、三樣都要寫
   (SYS.intents || []).forEach((x, i) => { const n = `system.intents 第 ${i + 1} 件`; if (!(J.roles || []).some(r => r.id === x.who)) dup.push(`${n} 的 who 寫 ${x.who || '（沒寫）'}，不是角色 id`);
-    ['job', 'pain', 'output'].forEach(k => { if (!String(x[k] || '').trim() && !(k === 'pain' && x.pain === null)) dup.push(`${n} 沒寫 ${k}（${{ job: '他要做的工作', pain: '想解決的痛點；說不出就寫 null', output: '明確的產出' }[k]}）`); }); });
+    ['job', 'pain', 'output'].forEach(k => { if (!String(x[k] || '').trim() && !(k === 'pain' && x.pain === null)) dup.push(`${n} 沒寫 ${k}（${{ job: '他要做的工作', pain: '想解決的痛點；說不出就寫 null', output: '想要的結果' }[k]}）`); }); });
   // 外部系統：每筆 id、name、does、features（都要存在）、down、code 齊；id 不跟別的東西重名
   { const all = new Set([...(J.features || []), ...(J.data || []), ...(J.pages || []), ...(J.principles || []), ...(J.roles || []), ...(J.modules || [])].map(x => x.id)), seenX = new Set();
     EXTS.forEach((x, i) => { const tag = `外部系統 ${x.id || `第 ${i + 1} 筆`}`;
@@ -290,7 +290,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const covered = new Set();
     (J.cases || []).forEach((c, i) => { const n = c.id || `第 ${i + 1} 則`;
       if (!c.id) dup.push(`cases 第 ${i + 1} 則沒有 id`); else if (seenC.has(c.id)) dup.push(`案例 ${c.id} 重複`); else seenC.add(c.id);
-      // 從頭走到產出的那一則標 intent：第幾件意圖（system.intents 的順序，1 起算）
+      // 從頭走到想要的結果的那一則標 intent：第幾件意圖（system.intents 的順序，1 起算）
       if (c.intent !== undefined && !(Number.isInteger(c.intent) && c.intent >= 1 && c.intent <= ((J.system || {}).intents || []).length)) dup.push(`案例 ${c.id} 的 intent 寫 ${c.intent}：要寫第幾件意圖（1 到 ${((J.system || {}).intents || []).length}）`);
       if (!(J.features || []).some(st => st.id === c.feature)) dup.push(`案例 ${n} 要寫 feature（驗哪一條功能），${c.feature || '沒寫'} 不是功能`);
       ['from', 'status', 'checked', 'note', 'expect', 'verifies'].forEach(k => { if (c[k] !== undefined) dup.push(`案例 ${n} 的 ${k} 不再使用：應該看到、驗的是哪幾條寫在每一步（steps[].see、steps[].verifies）；已驗收記在 驗收紀錄.json`); });

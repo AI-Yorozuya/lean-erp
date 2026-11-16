@@ -6,8 +6,8 @@ if (OPT.gate) { const out = [], held = new Set(HOLDS.map(st => st.id));
   Object.values(ENDPOINTS).flat().filter(e => e.region && !API_USED.has(e.fn) && !(e.region.ids || []).every(id => held.has(id))).forEach(e => out.push(`- 端點 ${e.fn}（${shortCode(e.f)}:${e.line}）沒對到系統架構的頁或按鈕：在用它的頁或按鈕寫 api，權限才比得到`));
   RULE_BROKEN.filter(p => !held.has(p.feature)).forEach(p => out.push(`- ${ruleKind(p)} ${p.id}：${p.text}（同名測試標了 expectedFailure：程式沒照做，修好拿掉標記）`));
   UNVER.forEach(st => { const c = chkOf(st); out.push(`- 功能 ${st.n}〈${fnLabel(st)}〉${!c.built ? `${STAGE[c.show]}：${stuckPages(st)}，做好再驗，或標成先不上` : '待驗收：' + (!casesOf(st).length ? '還沒有驗收案例' : c.since.length ? '驗收之後改了：' + c.since.join('；') : '還沒驗收')}`); });
-  // 人要知道的（不擋）：產出的案例都在先不上的功能裡、一定不能錯的規定在先不上的功能裡。關卡過不過都印（2026-10-22 稽核：原本只在過了才印）
-  const warn = [...OUTPUT_CASES.filter(o => o.cs.length && o.cs.every(c => held.has(c.feature))).map(o => `- 意圖 ${o.n}〈${roleName(o.x.who)}｜${o.x.job}〉的產出（${o.x.output}）這一版上不了：走到產出的案例都在先不上的功能裡`),
+  // 人要知道的（不擋）：走到想要的結果的案例都在先不上的功能裡、一定不能錯的規定在先不上的功能裡。關卡過不過都印（2026-10-22 稽核：原本只在過了才印）
+  const warn = [...OUTPUT_CASES.filter(o => o.cs.length && o.cs.every(c => held.has(c.feature))).map(o => `- 意圖 ${o.n}〈${roleName(o.x.who)}｜${o.x.job}〉想要的結果（${o.x.output}）這一版上不了：走到想要的結果的案例都在先不上的功能裡`),
     ...(J.principles || []).filter(p => p.core && held.has(p.feature)).map(p => `- 一定不能錯的「${p.text}」在先不上的功能裡，這一版不會照它做`),
     // 別的功能的案例驗到先不上的功能的按鈕：那一步這一版走不到（2026-10-22 走一遍）
     ...(() => { const heldActs = new Map(J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id && held.has(a.feature)).map(a => [a.id, a])));

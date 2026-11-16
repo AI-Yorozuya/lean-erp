@@ -174,7 +174,7 @@ ${dSec('不屬於哪一個功能的', `<table class="dtbl"><colgroup><col class=
 </template>` : '';
 // 排法跟系統總覽一樣（ST 的順序：模組、資料）；模組、資料各是一欄，每一列都寫（不用分段列）
 const iRows = ST.map(st => fnRow(st)).join('\n') + '\n' + orphRow;
-// 有 system.intents（意圖收斂 v1.3 起）就一件一列：誰｜工作，底下想解決的痛點、明確的產出；沒有就照舊放那一句 purpose
+// 有 system.intents（意圖收斂 v1.3 起）就一件一列：誰｜工作，底下想解決的痛點、想要的結果；沒有就照舊放那一句 purpose
 // 意圖三樣在 意圖.md，網頁不放意圖卡（2026-10-21 使用者定）；標題下那一句系統簡介也拿掉（2026-10-24 使用者：沒意義的附註小字，講過很多次）；一定不能錯是規則上的標記；先不做只在 意圖.md（給 AI 收新需求時對照），網頁不列（2026-10-23 使用者定）
 const stageKeys = ['no', 'ok', 'hold', 'ui', 'btn', 'todo', 'noback'].filter(k => ST.some(st => fnStageKey(st) === k));
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
