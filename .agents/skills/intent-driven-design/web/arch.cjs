@@ -4,8 +4,7 @@
 //   規則全文不上網頁，只留名字（第九節）：流程的每一步、原則、參數只寫規則的 name。
 //   內容全部從正本算，不另外存：模組從第幾件意圖長（modules[].intents）、規則守在哪顆鈕（principles[].guards／effect／fixed_at）、
 //   算出來的欄位用到哪些值（data[].fields[].inputs）。
-const INTENTS = ((J.system || {}).intents || []).map((it, i) => ({ ...it, n: i + 1 }));
-const modsOfIntent = n => MODS.filter(m => (m.intents || []).includes(n));
+//   意圖（INTENTS）、有狀態的資料（FLOW_DATA）、要寫 E2E 的地方（E2E）在 lib/e2e.cjs：--gate、--impact 也用
 const ruleName = p => (p && (p.name || p.id)) || '';
 const NONE = '<span class="none">—</span>';
 const lines = xs => xs.length ? xs.length > 1 ? `<ul class="bl">${xs.map(x => `<li>${x}</li>`).join('')}</ul>` : xs[0] : NONE;
@@ -27,7 +26,6 @@ ${lcard({ id: 'it', ph: '使用者、做什麼或想要的結果', table: listTa
 // ── 流程：有狀態的資料一種一列；每一步從哪個狀態來、誰按哪顆鈕推過來、守在那顆鈕上的規則（名字） ──
 //   一步：狀態欄位的一個選項。只算往前走的路（新建就落在它、或從前面的狀態來）；往回走（退回、取消）在功能的動作頁籤看。
 //   停用的狀態（off）排最後、字淡，哪裡來的都算
-const FLOW_DATA = DATA_ORDER.filter(d => statesOf(d).length);
 const flowSteps = d => { const ss = statesOf(d).map(o => typeof o === 'object' ? o : { text: o, id: o }), main = ss.filter(o => !o.off), at = id => main.findIndex(o => o.id === id);
   const ways = [];
   ACTS.forEach(({ p, a }) => (a.turns || []).forEach(t => { if ((t.data || p.data) === d.id) ways.push({ to: t.to, from: t.from, who: pressers(p, a), btn: a.label || '', act: a.id || null, lock: t.lock, auto: false }); }));
@@ -123,13 +121,9 @@ ${TERM_CARD}
 
 // ── 驗收：最上面一行線上是哪一版；要寫 E2E 的地方（照結構列，不靠 AI 挑）；定版前要回答的題 ──
 //   E2E 的地方：每件意圖一支（從頭走到想要的結果）、每種有狀態的資料一支（走一遍它的流程）、每個看得到哪幾筆有限制的頁一支（換角色各看一次）
-const chainText = d => statesOf(d).map(o => typeof o === 'object' ? o.text : o).join(' → ');
-const E2E = [
-  ...INTENTS.map(it => ({ kind: '意圖', m: modsOfIntent(it.n)[0] || null, what: `${roleName(it.who)}｜${it.job || ''}：從頭走到想要的結果「${it.output || ''}」` })),
-  ...FLOW_DATA.map(d => ({ kind: '流程', m: modOf(d), what: `${d.name}：${chainText(d)}` })),
-  ...J.pages.map(p => ({ p, lim: J.roles.filter(r => scopeLimited(p, r.id)) })).filter(x => x.lim.length).map(({ p, lim }) => ({ kind: '權限', m: modOf(dataById(p.data)), what: `${p.name}：${lim.map(r => `${r.name}${scopeLimited(p, r.id)}`).join('；')}` }))];
 // 意圖還沒長在任何一塊（舊專案的模組沒寫 intents）：模組那一格寫「—」，不算進「系統」
-const e2eRow = x => withCells(`<tr><td class="nowrap">${x.kind}</td><td>${esc(x.what)}</td><td class="nowrap">還沒寫</td></tr>`, x.kind === '意圖' && !x.m && MODS.length ? gc('', NONE) : modCell(x.m));
+//   E2E 那一格：沒有檔「還沒寫」、有檔沒紀錄「寫了，還沒看」、跟人看過的那一版一樣「看過」、不一樣「改過，還沒看」（lib/e2e.cjs 算；改過還沒看的標出來）
+const e2eRow = x => withCells(`<tr><td class="nowrap">${x.kind}</td><td>${esc(x.what)}</td><td class="nowrap${x.state === 'changed' ? ' e2e-chg' : ''}">${E2E_STATE[x.state]}</td></tr>`, x.kind === '意圖' && !x.m && MODS.length ? gc('', NONE) : modCell(x.m));
 // 定版前要回答的題：--ask 列的那些（AI 推論、要問人的業務邏輯、按鈕、功能、模組）、待決定（system.open）、還沒定的數值。一題一列：只寫名字（規則全文不上網頁）、問誰
 const askName = r => r.kind === '功能' ? fnLabel(r.st || r.obj) : r.kind === '模組' ? `${r.name}這一塊怎麼分` : r.kind === '動作' ? String(r.text).split('：')[0] : ['業務邏輯', '權限', '工程做法', '作業規範'].includes(r.kind) ? ruleName(r.obj) : (r.name || r.code);
 const QS = [

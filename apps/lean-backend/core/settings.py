@@ -34,6 +34,10 @@ SECRET_KEY = env('DJANGO_SECRET_KEY', default=DEV_SECRET_KEY)
 
 DEBUG = env('DEBUG')
 
+# 寄件匣（apps/outbox）：往外送的 LINE、信只記進寄件匣、不真的送。本機預設開（跟 DEBUG 一樣）；
+# 測試環境（DEBUG=False 但不能真的送給客人）設 OUTBOX_ONLY=True；正式環境不設，才真的送。
+OUTBOX_ONLY = env.bool('OUTBOX_ONLY', default=DEBUG)
+
 # 正式環境（DEBUG=False）缺必要設定 → 直接報錯不啟動，不要靜默用公開的預設值上線。
 # 錯誤訊息寫給「看 log 的人或 AI」：缺什麼、去哪設。
 if not DEBUG and (SECRET_KEY in ('', DEV_SECRET_KEY) or SECRET_KEY.lower().startswith('change-me')):
@@ -83,6 +87,7 @@ INSTALLED_APPS = [
     'apps.accounts',   # 使用者：登入／登出／我是誰
     'apps.progress',   # 背景任務：worker 在背景跑、前端輪詢看進度
     'apps.staff',      # 員工：名字、角色、在職（系統架構・資料 employee）
+    'apps.outbox',     # 寄件匣：往外送的 LINE、信都記一筆；本機、測試環境只記不送
 ]
 
 # 自訂 User（帳號／密碼雜湊／顯示名稱）——起手就換，事後換是 Django 最痛的手術。

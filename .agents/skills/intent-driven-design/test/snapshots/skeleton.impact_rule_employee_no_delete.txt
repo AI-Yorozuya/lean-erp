@@ -8,4 +8,7 @@
 - 在員工列表找人 case_employee_query（功能 2）
 - 員工離職，再復職 case_employee_leave（功能 3）：直接驗它的是第 2 步
 
+## 會動到的 E2E（1 支）：動手前跟人講會新增、會改哪幾支，改完只請人看這幾支
+- e2e_flow_employee（流程｜員工：在職 → 離職）｜寫了，還沒看
+
 rc=0

@@ -1,6 +1,10 @@
-"""登入的三條路：錯密碼 401、對密碼 200、登入後 /me 認得你。"""
+"""登入的三條路：錯密碼 401、對密碼 200、登入後 /me 認得你。E2E 跑之前的重設只在 DEBUG。"""
+import io
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase, TransactionTestCase, override_settings
 
 from apps.accounts import throttle
 
@@ -64,3 +68,23 @@ class LoginThrottleTests(TestCase):
         self.client.post('/api/v1/auth/logout')
         for _ in range(throttle.MAX_PER_IP - 1):
             self.assertEqual(self.login('nope').status_code, 401)
+
+
+class E2EResetTests(TransactionTestCase):
+    """E2E 跑之前的重設（manage.py e2e_reset）：只在 DEBUG 跑得動；跑了資料回到種子那一份。"""
+
+    def test_refuses_without_debug(self):
+        User = get_user_model()
+        User.objects.create_user(username='keep', password='pw-12345678')
+        with override_settings(DEBUG=False), self.assertRaises(CommandError):
+            call_command('e2e_reset')
+        self.assertTrue(User.objects.filter(username='keep').exists())
+
+    def test_resets_to_seed(self):
+        User = get_user_model()
+        User.objects.create_user(username='extra', password='pw-12345678')
+        with override_settings(DEBUG=True):
+            call_command('e2e_reset', stdout=io.StringIO())
+        self.assertFalse(User.objects.filter(username='extra').exists())
+        self.assertTrue(User.objects.filter(username='boss').exists())
+        self.assertTrue(User.objects.filter(username='admin', is_superuser=True).exists())

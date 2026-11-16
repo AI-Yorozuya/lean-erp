@@ -468,8 +468,54 @@ const modChecks = dir => {
   { reset(dir); jedit(dir, J => { J.code = Object.assign(J.code || {}, { stack: 'rails' }); }); const r = run(dir);
     if (r.rc === 0 || !/沒有 rails 的掃描器.*django-vue/.test(r.out)) fail(`code.stack 沒有的 stack 要說沒有這套的掃描器、列出有哪幾套（exit ${r.rc}：${r.out.split('\n')[0].slice(0, 200)}）`); else ok(); }
   // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
-  { reset(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
+  { reset(dir); e2eSeenAll(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
     if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
+  reset(dir); };
+
+// ── 四之二、E2E（系統架構 v3 第十二節）：驗收頁 E2E 那一欄的四種狀態、--gate 擋 E2E、--seen 要寫誰、--impact 列會動到的 E2E ──
+//   E2E 的檔放 apps/lean-admin/e2e/<名字>.spec.js；名字從 --gate 列的那幾行拿（照結構算的，不在這裡另寫一份）
+const E2E_DIR_T = 'apps/lean-admin/e2e';
+const e2eNames = dir => [...run(dir, '--gate').out.matchAll(/^- E2E (\S+)（/gm)].map(m => m[1]);
+const e2eWrite = (dir, name, body = '') => { const f = path.join(dir, E2E_DIR_T, `${name}.spec.js`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, `// ${name}\n${body}`); };
+// 每個地方都寫一支、都記成看過（關卡要過的測試用）
+const e2eSeenAll = dir => { const ns = e2eNames(dir); ns.forEach(n => e2eWrite(dir, n)); if (ns.length) run(dir, '--seen', ns.join(','), '--by', '測試'); };
+const e2eChecks = dir => {
+  reset(dir); const ns = e2eNames(dir);
+  if (ns.length < 3) { fail(`E2E：這一套要至少三個要寫 E2E 的地方才測得到四種狀態（實際 ${ns.length}：${ns.join('、')}）`); return reset(dir); }
+  const [a, b, c] = ns, rec = () => JSON.parse(fs.readFileSync(path.join(dir, 'intents', '驗收紀錄.json'), 'utf8'));
+  // --seen：沒寫 --by 擋、不是驗收頁的地方擋、還沒寫的擋；擋了不准寫檔
+  { const before = fs.readFileSync(path.join(dir, 'intents', '驗收紀錄.json'), 'utf8'); e2eWrite(dir, a);
+    const r1 = run(dir, '--seen', a), r2 = run(dir, '--seen', 'e2e_flow_nope', '--by', '老闆'), r3 = run(dir, '--seen', b, '--by', '老闆');
+    const bad = [!(r1.rc === 1 && r1.out.includes('要寫誰')) && `沒寫 --by 要擋（exit ${r1.rc}）`, !(r2.rc === 1 && r2.out.includes('不是驗收頁的一個地方')) && `不是驗收頁的地方要擋（exit ${r2.rc}）`,
+      !(r3.rc === 1 && r3.out.includes('還沒寫')) && `還沒寫的要擋（exit ${r3.rc}）`, fs.readFileSync(path.join(dir, 'intents', '驗收紀錄.json'), 'utf8') !== before && '擋了還寫了驗收紀錄'].filter(Boolean);
+    if (bad.length) fail(`E2E --seen：${bad.join('；')}`); else ok(); }
+  // 四種狀態：a 寫了沒記、b 記了沒改、c 記了又改、其餘還沒寫
+  reset(dir); e2eWrite(dir, a); e2eWrite(dir, b); e2eWrite(dir, c);
+  { const r = run(dir, '--seen', `${b}.spec.js,${E2E_DIR_T}/${c}.spec.js`, '--by', '老闆'), R = rec();
+    const bad = [r.rc !== 0 && `exit ${r.rc}：${r.out.slice(0, 200)}`, !(R.e2e && R.e2e[b] && R.e2e[b].by === '老闆' && /^[0-9a-f]{64}$/.test(R.e2e[b].hash) && /^\d{4}-\d{2}-\d{2}$/.test(R.e2e[b].date) && 'commit' in R.e2e[b]) && `驗收紀錄的 e2e 要記 hash、by、date、commit（${JSON.stringify(R.e2e || {}).slice(0, 160)}）`,
+      R.e2e && R.e2e[a] && '沒 --seen 的也記了', !Object.keys(R).some(k => k.startsWith('feature_')) && '--seen 把原本功能的驗收紀錄弄丟了'].filter(Boolean);
+    if (bad.length) fail(`E2E --seen 記下看過：${bad.join('；')}`); else ok(); }
+  e2eWrite(dir, c, 'test.step("多一步")\n');
+  { const r = run(dir), h = fs.existsSync(path.join(dir, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
+    const vv = (h.match(/<section class="view fill" data-view="ver"[\s\S]*?<\/section>/) || [''])[0], n = t => (vv.match(new RegExp(`<td class="nowrap[^"]*">${t}</td>`, 'g')) || []).length;
+    const bad = [r.rc !== 0 && `exit ${r.rc}`, n('寫了，還沒看') !== 1 && `寫了，還沒看 ${n('寫了，還沒看')} 列（要 1）`, n('看過') !== 1 && `看過 ${n('看過')} 列（要 1）`,
+      n('改過，還沒看') !== 1 && `改過，還沒看 ${n('改過，還沒看')} 列（要 1）`, !/<td class="nowrap e2e-chg">改過，還沒看<\/td>/.test(vv) && '改過還沒看的沒標出來', n('還沒寫') !== ns.length - 3 && `還沒寫 ${n('還沒寫')} 列（要 ${ns.length - 3}）`,
+      /e2e 已經不是功能/.test(r.out) && '驗收紀錄的 e2e 被當成功能'].filter(Boolean);
+    if (bad.length) fail(`E2E 驗收頁四種狀態：${bad.join('；')}`); else ok(); }
+  // --gate：缺的、改過還沒看的擋（exit 3，一支一行）；全部看過才過
+  { const r = run(dir, '--gate'), line = x => r.out.split('\n').find(l => l.startsWith(`- E2E ${x}（`)) || '';
+    const bad = [r.rc !== 3 && `exit ${r.rc}（要 3）`, !line(a).includes('寫了，還沒看') && `${a} 要寫「寫了，還沒看」`, line(b) && `${b} 看過了不該擋`, !line(c).includes('改過，還沒看') && `${c} 要寫「改過，還沒看」`,
+      ns.slice(3).some(x => !line(x).includes('還沒寫')) && '沒有檔的要寫「還沒寫」', /待驗收/.test(r.out) && '關卡還在擋 --pass 的待驗收'].filter(Boolean);
+    if (bad.length) fail(`E2E --gate 擋：${bad.join('；')}（${r.out.slice(0, 200)}）`); else ok(); }
+  reset(dir); e2eSeenAll(dir);
+  { const r = run(dir, '--gate'); if (r.rc !== 0 || !r.out.includes(`E2E ${ns.length} 支都是人看過的那一版`)) fail(`E2E --gate：每個地方都看過要過（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
+  // 對不到任何一列的 E2E 檔：出頁提醒，不擋
+  e2eWrite(dir, 'e2e_flow_nope');
+  { const r = run(dir); if (r.rc !== 0 || !r.out.includes('e2e_flow_nope.spec.js 對不到驗收頁任何一個地方')) fail(`E2E：對不到驗收頁的檔要提醒（exit ${r.rc}）`); else ok(); }
+  // --impact：改報價單、改報價單品項（掛在報價單底下），都列報價單的流程那一支和報價那一塊長出的意圖
+  jedit(dir, J => { J.modules.find(m => m.id === 'mod_quote').intents = [1]; });   // 報價這一塊從第 1 件意圖長出來
+  for (const id of ['quote', 'quote_item', 'rule_quote_sent_lock']) { const r = run(dir, '--impact', id), sec = (r.out.split('## 會動到的 E2E')[1] || '');
+    if (r.rc !== 0 || !sec.includes('e2e_flow_quote（流程｜') || !/e2e_intent_\d+（意圖｜/.test(sec) || /e2e_flow_employee/.test(sec)) fail(`E2E --impact ${id}：要列 e2e_flow_quote 和意圖那一支、不列員工的（exit ${r.rc}：${sec.slice(0, 240)}）`); else ok(); }
   reset(dir); };
 
 // ── 五、系統架構 v3 的十頁（2026-11-16）：意圖、流程、計算、其他、驗收從正本算；網頁不標 AI 推論的、人決定的；規則只留名字 ──
@@ -505,7 +551,7 @@ fs.mkdirSync(WORK, { recursive: true });
 const CF_REF = '4d8a417a46358b24897b6c0a9b148bf852c0d3fa';   // course/final：方法 v1.5 的跟進報價範例
 const cf = fixture('course-final', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); });
 if (cf) { snapshot('course-final', cf); blockers(cf); wikiChecks(cf); manualChecks(cf); webChecks(cf); scopeCheck(cf);
-  const md = fixture('modular', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); jedit(d, MODS_FIX); }); modChecks(md); archChecks(md); } else console.log(`略過 course/final：這個 repo 沒有 ${CF_REF}（git fetch origin course/final）`);
+  const md = fixture('modular', CF_REF, d => { fs.rmSync(path.join(d, '.agents'), { recursive: true, force: true }); jedit(d, MODS_FIX); }); modChecks(md); archChecks(md); e2eChecks(md); } else console.log(`略過 course/final：這個 repo 沒有 ${CF_REF}（git fetch origin course/final）`);
 // 骨架用這個 checkout 現在的程式（還沒 commit 的改動也算），只拿 apps/、intents/、AGENTS.md
 const sk = (() => { const dir = path.join(WORK, 'skeleton'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const files = sh('git', ['ls-files', '-z', '-co', '--exclude-standard', '--', 'apps', 'intents', 'AGENTS.md'], REPO).split('\0').filter(Boolean);

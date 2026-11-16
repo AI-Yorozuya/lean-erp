@@ -326,7 +326,8 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   if (J.releases) dup.push('releases 不再使用：版本是 ./ops deploy 上線時打的 git tag，改了什麼由產生器算；誰決定、為什麼寫在每一項的 decided');
   (J.features || []).forEach(st => { if (st.checked !== undefined) dup.push(`功能 ${st.id} 的 checked 不再使用：人驗收就跑 node build.cjs intents/ --pass ${st.id}`);
     if (st.hold !== undefined && !String(st.hold || '').trim()) dup.push(`功能 ${st.id} 的 hold 要寫一句原因（這一版為什麼先不上）`); });
-  Object.keys(REC).forEach(id => { if (!(J.features || []).some(st => st.id === id)) LATE_NOTES.push(`提醒：驗收紀錄.json 裡的 ${id} 已經不是功能，可以刪掉那一筆`); });
+  // 驗收紀錄的 e2e 那一塊是人看過哪一版 E2E（--seen 寫的），不是功能
+  Object.keys(REC).filter(id => id !== 'e2e').forEach(id => { if (!(J.features || []).some(st => st.id === id)) LATE_NOTES.push(`提醒：驗收紀錄.json 裡的 ${id} 已經不是功能，可以刪掉那一筆`); });
   // 程式的標記：後端每個端點、每個對到資料的 model 都要在標記的區段裡（改了才知道是哪條功能要重驗）；標記寫的 id 要存在
   if (ROOT && MARKED) { const sids = new Set((J.features || []).map(x => x.id)), dset = new Set((J.data || []).map(x => x.id)), pascal = id => id.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join('');
     const models = {}; (J.data || []).forEach(d => { models[pascal(d.id)] = d.id; });

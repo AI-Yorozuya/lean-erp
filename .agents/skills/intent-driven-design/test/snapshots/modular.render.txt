@@ -1,7 +1,7 @@
 配號：功能 10 個、資料 5 個、頁 9 個、模組 2 個、詞 19 個，寫回 json
 出 intents/系統架構.html：主要資料 1 種、被選來用的 3 種、過程中產生的 0 種，10 個功能、5 種資料、5 頁（不含互動元件）
 AI 推論的：13 項（要問人 1 項（另有人說過先不決定的 2 項，照推論做、不再問）、工程決定 3 項、數值 0 個）；人決定的：26 項
-線上：v0；已驗收 10 / 10 條
+線上：v0；要寫 E2E 的地方 5 個（還沒寫 5）
 權限：4 條，找得到同名測試 4 條
 地圖寫進 AGENTS.md（跟 json、html 一起 commit）
 提醒：〈客戶〉的〈電話〉業務、老闆都看得到：要只給某些角色看就在欄位寫 roles；大家都看得到也寫一條權限規則講清楚（寫了就不再提醒）
@@ -13,7 +13,7 @@ AI 推論的：13 項（要問人 1 項（另有人說過先不決定的 2 項�
 提醒：19 條規則沒有短名（rule_quote_followup、rule_quote_remind、rule_quote_remind_show、rule_quote_remind_job、rule_quote_visibility…）：principles 寫 name，名詞片語、八個字左右，功能對話框第一欄就是它
 
 rc=0
-html sha256=551ca42d35b86bd95cdb69fe8ebb2b0a75fbcdecee35c5ae695e9b51ceb4d25b
+html sha256=a95f2d743846a09c188e7ae0165289425816c36920afe1a39c1b45a5cdf25c0f
 
 --- AGENTS.md 的地圖（產生器寫的那段）---
 ## 這套系統的地圖（產生器寫的，不手改；改了 json 重出頁就會更新）

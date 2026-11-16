@@ -46,10 +46,11 @@ private repo 會多一步：`./ops launch` 印出一把 deploy key，貼到 GitH
 - **上線**（跟 AI 說「上線」）：`git push` → `./ops deploy`。部署的一定是定過版本的那一版（還沒定版本會停下來請你先 `./ops release`），它的知識庫跟著一起上去；成功把 `online` 標到那一版，系統架構網頁首頁寫「線上：vN」。migrate 失敗會自動退回上一版，正在跑的服務不受影響。
 - **關卡**（`./ops release`、`./ops deploy`、`./ops launch` 都先過）：
   1. 要在伺服器部署的那個 branch 上，GitHub 上沒有你這裡沒有的 commit；`apps/`、`intents/` 沒有還沒 commit 的改動。
-  2. 每條功能都已驗收，或標了先不上；權限規則都有同名測試；沒有同名測試標著 expectedFailure；業務的端點都對到頁或按鈕（`intents/系統架構.json` 存在才檢查；沒過停下來，exit 10，請人驗）。
+  2. 系統架構網頁驗收頁列的每一支 E2E 都寫好、是你看過的那一版；還沒做好的功能標了先不上；權限規則都有同名測試；沒有同名測試標著 expectedFailure；業務的端點都對到頁或按鈕（`intents/系統架構.json` 存在才檢查；沒過停下來，exit 10，請你看 E2E 跑）。
   3. 後端測試全過（用本機 docker 跑，約 1 分鐘；docker 要開著）。
+  4. E2E 全過：整套沒起就起起來，在瀏覽器把 `apps/lean-admin/e2e/` 每一支跑一次（約 2 到 5 分鐘；本機要有 node）。
   這裡的程式比最新的版本號還舊（或岔開了）不會打版本號。同一個 commit 再部署一次不算新版本。
-- 正式環境出錯要搶修，也走同一條：修好、驗那幾條、`./ops release`、`./ops deploy`。真的要跳過關卡，人在自己的終端機跑 `./ops deploy --force "原因"`（要打專案名確認）：它在部署之前打版本號，原因寫進那一版。
+- 正式環境出錯要搶修，也走同一條：修好、改到的 E2E 請你看一次、`./ops release`、`./ops deploy`。真的要跳過關卡，人在自己的終端機跑 `./ops deploy --force "原因"`（要打專案名確認）：它在部署之前打版本號，原因寫進那一版。
 - 每天台北時間 03:00 自動備份 DB 與 `.env.prod` 到 S3（保留 30 天）。`./ops status` 看得到最近一次備份。
 - 換了網路（對外 IP 變了）會連不上機器：`./ops status` 會告訴你，在終端機跑 `./ops apply` 更新防火牆。
 

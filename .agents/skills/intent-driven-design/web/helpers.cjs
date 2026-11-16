@@ -30,7 +30,7 @@ const fnLink = st => `<a class="ovlk" href="#/mod/${esc(st.id)}">功能 ${st.n}�
 // 編號、模組、資料、誰照內容算寬，不換行（中文一字約 14px，英數半個）
 const colW = xs => `${Math.ceil(Math.max(2, ...xs.map(x => [...String(x)].reduce((n, c) => n + (/[\x00-\x7f]/.test(c) ? 0.6 : 1), 0))) * 14 + 28)}px`;
 // 看得到哪幾筆（2026-10-25 使用者：勾底下的長句收起來，點開看）：全部看得到打勾；只看得到某些筆寫「部分」，點了開那一頁每個角色看得到哪幾筆
-const scopeLimited = (p, rid) => { const v = String(((p && p.scope) || {})[rid] || '').trim(); return v && !/^(全部|所有)$/.test(v) ? v : ''; };
+//   scopeLimited（寫了、又不是全部）在 lib/e2e.cjs：驗收頁的 E2E 也用
 const permMark = (p, rid, can) => !can ? '' : scopeLimited(p, rid) ? `<a class="lnk" href="#/perm/scope-${esc(p.id)}">部分</a>` : '✓';
 // 列表卡（2026-10-25 使用者：其他頁跟功能頁一致）：一張大卡撐到頁底，上面搜尋和下拉（模組、資料），表在卡裡、表頭固定
 const SRCH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';

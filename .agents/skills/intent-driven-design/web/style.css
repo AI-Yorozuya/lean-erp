@@ -354,3 +354,4 @@ table.olist td.lc{white-space:normal;line-height:2}table.olist td.lc .ovstate{wh
 .view[data-view=page] table.olist td:last-child,.view[data-view=page] table.olist td:last-child code{white-space:nowrap;font-size:12px}
 /* 功能頁：做什麼那欄吃剩下的寬 */
 .view[data-view=infer] table.qtbl{width:100%}.view[data-view=infer] col.c-say{width:auto}
+td.e2e-chg{color:var(--orange);font-weight:600}
