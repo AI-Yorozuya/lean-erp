@@ -55,4 +55,12 @@ if (!fs.existsSync(src)) { const dir0 = isDir ? arg : path.dirname(src), md0 = [
     : `還沒有系統架構：${isDir ? arg : src} 裡沒有 系統架構.json。人講想做什麼，先收斂意圖（設計.md 第 1、2 步，職位/系統分析師.md「意圖三樣」）；第一次建從 skill 的 骨架.json 起`;
   // 只看總覽、出頁的照常回 0（空專案跑不要炸）；要它判斷的（關卡、驗收、一條功能的工單）沒有系統架構就是沒過
   if (OPT.gate || OPT.pass || OPT.seen || OPT.feature || OPT.cases || OPT.impact || OPT.perms || OPT.notes || OPT.wiki || OPT.manual) { console.error(msg); process.exit(1); }
+  // 出頁那一跑：AGENTS.md 的總覽也照現況寫（2026-11-16 重跑：意圖功能.md 已經有功能，總覽還寫「intents/ 是空的」，照總覽答會答錯）。只動兩個標記之間，跟 report.cjs 同一套
+  if (!READONLY) { let root = path.resolve(dir0); for (let i = 0; i < 4 && !fs.existsSync(path.join(root, 'apps')); i++) root = path.dirname(root);
+    const ag = path.join(root, 'AGENTS.md'), S = '<!-- 總覽：產生器寫的，不手改 -->', E = '<!-- /總覽 -->';
+    if (fs.existsSync(path.join(root, 'apps')) && fs.existsSync(ag)) { const old = fs.readFileSync(ag, 'utf8'), i = old.indexOf(S), j = old.indexOf(E);
+      const line = nFn ? `還沒有系統架構：\`intents/${path.basename(md0)}\` 已經有 ${nFn} 條確認過的功能，系統架構還沒建。人問「現在做到哪？」就答這句，問「要我現在建嗎？」，人說要才建。`
+        : md0 ? `還沒有系統架構，\`intents/${path.basename(md0)}\` 也還沒有確認過的功能。人講想做什麼，先收斂意圖。` : '還沒有系統架構：`intents/` 是空的。人講想做什麼，先收斂意圖。';
+      const body = `${S}\n## 這套系統的總覽（產生器寫的，不手改）\n\n${line}\n${E}`, next = i >= 0 && j > i ? old.slice(0, i) + body + old.slice(j + E.length) : old.replace(/\s*$/, '\n\n') + body + '\n';
+      if (next !== old) { fs.writeFileSync(ag, next); console.log(`總覽寫進 ${path.relative(process.cwd(), ag) || 'AGENTS.md'}（跟 ${path.basename(md0 || '意圖功能.md')} 一起 commit）`); } } }
   console.log(msg); process.exit(0); }

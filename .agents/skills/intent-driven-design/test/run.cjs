@@ -256,6 +256,12 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   if (/沒寫按了會怎樣[^\n]*重傳通知/.test(r4.out) || !fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8').includes('按「重傳通知」：再送一次通知（走寄件匣）')) fail(`「重傳通知」要看得懂、寫出按了會怎樣：${r4.out.split('\n').filter(l => l.includes('按鈕')).join(' / ').slice(0, 200)}`); else ok();
   // 頁的名字照表取（2026-11-16 試跑：同一個對話框三次三個名字）：course/final 的「選客戶對話框」「客戶對話框」要提醒、點名該叫什麼
   if (!/提醒：\d+ 個頁的名字沒照表取（[^）]*customer_picker「選客戶對話框」該叫「客戶選擇對話框」[^）]*customer_detail「客戶對話框」該叫「客戶詳細對話框」/.test(r.out)) fail(`頁名沒照表取要提醒：${r.out.split('\n').filter(l => l.includes('頁的名字')).join(' / ').slice(0, 200)}`); else ok();
+  // 工程做法畫面上看不到的（2026-11-16 重跑：案例審查說那一步驗錯規則，拿掉就不出頁）：沒有案例、沒有同名測試只提醒，不擋
+  { reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); const src = J.principles.find(p => p.id === 'rule_list_paging'); J.principles.push({ ...src, id: 'rule_quote_probe', name: '探針', text: '測試用的工程做法' }); }); const re = run(dir);
+    if (re.rc !== 0 || !/提醒：1 條工程做法沒有案例的步驟驗它（rule_quote_probe）/.test(re.out) || /原則 rule_quote_probe 沒有案例的步驟驗它/.test(re.out)) fail(`工程做法沒有案例、沒有同名測試：只提醒、不擋（exit ${re.rc}：${re.out.split('\n').filter(l => l.includes('rule_quote_probe')).join(' / ').slice(0, 240)}）`); else ok(); }
+  // --ask：牽涉這條功能的待決定列在那一段最前面、標先問（2026-11-16 重跑：客戶的 LINE 怎麼對到，只落成一題待決定，做那條時沒被拿出來）
+  { reset(dir); jedit(dir, J => { J.system.open = [{ text: '客戶的 LINE 怎麼對到', for: '通知傳不傳得到', about: ['feature_quote_send'] }]; }); const ak = run(dir, '--ask').out, sec = (ak.split(/\n(?=## )/).find(x => x.includes('feature_quote_send')) || '');
+    if (!/^- \[待決定｜先問\] 第 1 題：客戶的 LINE 怎麼對到/m.test(sec)) fail(`--ask 那條功能那一段要列牽涉它的待決定：${sec.slice(0, 240)}`); else ok(); }
   // --cases all：建立時審案例，功能還沒有頁，不帶功能一則都不印；all 要印每一條
   { reset(dir); const J = archRead(dir), ca = run(dir, '--cases', 'all').out, n = J.features.filter(f => (J.cases || []).some(c => c.feature === f.id)).length, got = (ca.match(/^功能 \d+〈/gm) || []).length;
     if (got !== J.features.length || n < 1 || !run(dir, '--cases').out.includes('跑 --cases all')) fail(`--cases all 要印每一條功能（${J.features.length} 條），實際 ${got} 條；不帶功能、沒有待驗收的要指到 --cases all`); else ok(); }
@@ -623,6 +629,13 @@ snapshot('skeleton', sk);
 { const d = path.join(WORK, 'no-arch'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(path.join(d, 'intents'), { recursive: true });
   fs.writeFileSync(path.join(d, 'intents', '意圖功能.md'), '# 意圖和功能\n\n## 已確認\n\n### 店員｜出貨，通知客戶（2026-11-16 確認）\n- 誰來使用：店員\n\n功能：\n- 店員｜訂單：新增、查看、修改、刪除\n- 店員｜訂單：出貨\n- 系統｜訂單：出貨時傳 LINE 通知客戶\n\n### 先不做\n- 店員｜訂單：退貨：之後再說\n\n## 待釐清\n');
   const r = run(d); if (r.rc !== 0 || !r.out.includes('意圖功能.md 已經有 3 條確認過的功能，系統架構還沒建') || !r.out.includes('問「要我現在建嗎？」')) fail(`有確認過的功能、沒有系統架構：要說幾條、叫 AI 先問（${r.out.slice(0, 200)}）`); else ok();
+  // AGENTS.md 的總覽也照現況寫（2026-11-16 重跑：還寫「intents/ 是空的」，照總覽答會答錯）；空的時候跟 lean-stack 帶的那一句一字不差
+  { fs.mkdirSync(path.join(d, 'apps')); const ag = path.join(d, 'AGENTS.md'), S = '<!-- 總覽：產生器寫的，不手改 -->', E = '<!-- /總覽 -->', empty = `前面\n\n${S}\n## 這套系統的總覽（產生器寫的，不手改）\n\n還沒有系統架構：\`intents/\` 是空的。人講想做什麼，先收斂意圖。\n${E}\n後面\n`;
+    fs.writeFileSync(ag, empty); run(d); const t1 = fs.readFileSync(ag, 'utf8');
+    if (!t1.includes('`intents/意圖功能.md` 已經有 3 條確認過的功能，系統架構還沒建') || !t1.startsWith('前面') || !t1.endsWith('後面\n')) fail(`有確認過的功能、沒有系統架構：AGENTS.md 的總覽要照現況寫（${t1.slice(0, 200)}）`); else ok();
+    run(d, '--map'); if (fs.readFileSync(ag, 'utf8') !== t1) fail('只讀的指令不寫 AGENTS.md'); else ok();
+    fs.renameSync(path.join(d, 'intents', '意圖功能.md'), path.join(d, 'x.md')); run(d); if (fs.readFileSync(ag, 'utf8') !== empty) fail('intents/ 是空的：總覽要寫回 lean-stack 帶的那一句'); else ok();
+    fs.renameSync(path.join(d, 'x.md'), path.join(d, 'intents', '意圖功能.md')); fs.rmSync(ag); fs.rmSync(path.join(d, 'apps'), { recursive: true }); }
   fs.rmSync(path.join(d, 'intents', '意圖功能.md')); const r2 = run(d); if (r2.rc !== 0 || !r2.out.includes('先收斂意圖')) fail(`intents/ 是空的：要叫 AI 先收斂意圖（${r2.out.slice(0, 200)}）`); else ok();
   fs.rmSync(d, { recursive: true, force: true }); }
 console.log(`${failed ? '✗' : '✓'} 回歸測試：過 ${passed} 項${failed ? `，沒過 ${failed} 項` : ''}${UPDATE ? '（--update：快照已更新）' : ''}`);

@@ -353,7 +353,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       else c.steps.forEach((s, k) => { if (!s || typeof s !== 'object' || !String(s.do || '').trim() || !String(s.see || '').trim()) return dup.push(`案例 ${n} 第 ${k + 1} 步要有 do（做什麼）和 see（應該看到）`);
         (s.verifies || []).forEach(id => { if (!ids.has(id)) dup.push(`案例 ${n} 第 ${k + 1} 步驗的 ${id} 不存在`); else covered.add(id); }); }); });
     // 每條規則、每顆會改狀態或產生資料的按鈕，都要有某一步驗它（工程做法有同名測試就算）：沒有的就是沒人會走到的規則（ISTQB 狀態轉換覆蓋：每條轉換走一次）
-    (J.principles || []).forEach(p => { if (!covered.has(p.id) && p.about !== 'sop' && !(p.mark === 'eng' && TEST_NAMES && TEST_NAMES.has(`test_${p.id}`))) dup.push(`原則 ${p.id} 沒有案例的步驟驗它：在它那條功能的案例補一步（verifies 寫 ${p.id}）${p.mark === 'eng' ? '，或寫同名測試' : ''}`); });
+    //   工程做法畫面上看不到的（2026-11-16 重跑：案例審查說那一步驗錯規則，拿掉就不出頁）：不擋，提醒；它沒有案例驗，做那條功能時「還差什麼」一定要它的同名測試（needsTest）
+    { const engLeft = [];
+      (J.principles || []).forEach(p => { if (covered.has(p.id) || p.about === 'sop' || (TEST_NAMES && TEST_NAMES.has(`test_${p.id}`))) return; if (ruleKind(p) === '工程做法') return engLeft.push(p.id); dup.push(`原則 ${p.id} 沒有案例的步驟驗它：在它那條功能的案例補一步（verifies 寫 ${p.id}）`); });
+      if (engLeft.length) LATE_NOTES.push(`提醒：${engLeft.length} 條工程做法沒有案例的步驟驗它（${engLeft.slice(0, 6).join('、')}${engLeft.length > 6 ? '…' : ''}）：畫面上看得到的補一步；只在後端、看不到的不用硬掛一步，做那條功能時「還差什麼」會要它的同名測試`); }
     actIds.forEach(id => { if (!covered.has(id)) dup.push(`按鈕 ${id} 會改狀態或產生資料，沒有案例的步驟驗它：補一步（verifies 寫 ${id}）`); });
     // 孤兒測試：程式裡有 test_rule_x／test_act_x／test_page_x，系統架構卻沒有 rule_x／act_x／頁 x，規則拿掉了測試要一起刪
     // 頁的權限（誰看得到）也可以掛同名測試 test_page_<頁 id>：權限只寫在結構（頁、按鈕的 roles），不另寫一條只重述的規則（2026-10-29 ns-erp：砍掉 60 條「某頁只有某部門」的規則）
