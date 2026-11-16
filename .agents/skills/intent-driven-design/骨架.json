@@ -382,7 +382,7 @@
       "id": "employee_detail",
       "data": "employee",
       "kind": "widget",
-      "name": "員工詳細對話框",
+      "name": "員工編輯對話框",
       "used_by": [
         "employee_list"
       ],

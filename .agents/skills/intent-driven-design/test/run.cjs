@@ -255,7 +255,7 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); J.pages.find(p => p.id === 'quote_detail').actions.push({ label: '重傳通知', feature: 'feature_quote' }); }); const r4 = run(dir);
   if (/沒寫按了會怎樣[^\n]*重傳通知/.test(r4.out) || !fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8').includes('按「重傳通知」：再送一次通知（走寄件匣）')) fail(`「重傳通知」要看得懂、寫出按了會怎樣：${r4.out.split('\n').filter(l => l.includes('按鈕')).join(' / ').slice(0, 200)}`); else ok();
   // 頁的名字照表取（2026-11-16 試跑：同一個對話框三次三個名字）：course/final 的「選客戶對話框」「客戶對話框」要提醒、點名該叫什麼
-  if (!/提醒：\d+ 個頁的名字沒照表取（[^）]*customer_picker「選客戶對話框」該叫「客戶選擇對話框」[^）]*customer_detail「客戶對話框」該叫「客戶詳細對話框」/.test(r.out)) fail(`頁名沒照表取要提醒：${r.out.split('\n').filter(l => l.includes('頁的名字')).join(' / ').slice(0, 200)}`); else ok();
+  if (!/提醒：\d+ 個頁的名字沒照表取（[^）]*customer_picker「選客戶對話框」該叫「客戶選擇對話框」[^）]*customer_detail「客戶對話框」該叫「客戶編輯對話框」/.test(r.out)) fail(`頁名沒照表取要提醒：${r.out.split('\n').filter(l => l.includes('頁的名字')).join(' / ').slice(0, 200)}`); else ok();
   // 工程做法畫面上看不到的（2026-11-16 重跑：案例審查說那一步驗錯規則，拿掉就不出頁）：沒有案例、沒有同名測試只提醒，不擋
   { reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); const src = J.principles.find(p => p.id === 'rule_list_paging'); J.principles.push({ ...src, id: 'rule_quote_probe', name: '探針', text: '測試用的工程做法' }); }); const re = run(dir);
     if (re.rc !== 0 || !/提醒：1 條工程做法沒有案例的步驟驗它（rule_quote_probe）/.test(re.out) || /原則 rule_quote_probe 沒有案例的步驟驗它/.test(re.out)) fail(`工程做法沒有案例、沒有同名測試：只提醒、不擋（exit ${re.rc}：${re.out.split('\n').filter(l => l.includes('rule_quote_probe')).join(' / ').slice(0, 240)}）`); else ok(); }
@@ -626,7 +626,7 @@ snapshot('skeleton', sk);
   // 頁的名字照表取：骨架自己照表（不提醒）；改成沒照表的名字要提醒、點名該叫什麼
   { const r0 = run(sk); if (/頁的名字沒照表取/.test(r0.out)) fail(`骨架的頁名要照表取：${(r0.out.match(/提醒：[^\n]*頁的名字[^\n]*/) || [''])[0].slice(0, 200)}`); else ok();
     aedit(sk, 'mod_member', J => { J.pages.find(x => x.id === 'member_password_dialog').name = '重設密碼對話框'; }); aedit(sk, 'mod_staff', J => { J.pages.find(x => x.id === 'employee_detail').name = '員工對話框'; });
-    const r1 = run(sk); if (!/頁的名字沒照表取（[^）]*employee_detail「員工對話框」該叫「員工詳細對話框」/.test(r1.out) || !/member_password_dialog「重設密碼對話框」該叫「會員帳號〈按鈕名〉對話框」/.test(r1.out)) fail(`沒照表取的頁名要提醒：${(r1.out.match(/提醒：[^\n]*頁的名字[^\n]*/) || [''])[0].slice(0, 240)}`); else ok(); }
+    const r1 = run(sk); if (!/頁的名字沒照表取（[^）]*employee_detail「員工對話框」該叫「員工編輯對話框」/.test(r1.out) || !/member_password_dialog「重設密碼對話框」該叫「會員帳號〈按鈕名〉對話框」/.test(r1.out)) fail(`沒照表取的頁名要提醒：${(r1.out.match(/提醒：[^\n]*頁的名字[^\n]*/) || [''])[0].slice(0, 240)}`); else ok(); }
   reset(sk); }
 // ── 意圖功能.md 有確認過的功能、系統架構還沒有（2026-11-16 使用者：問「現在做到哪？」只答現況、先問再建）：產生器說幾條、叫 AI 先問 ──
 { const d = path.join(WORK, 'no-arch'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(path.join(d, 'intents'), { recursive: true });

@@ -6,7 +6,7 @@ AI 推論的：2 項（要問人 0 項、工程決定 2 項、數值 0 個）；
 總覽寫進 AGENTS.md（跟 json、html 一起 commit）
 
 rc=0
-html sha256=018ad6bbd656e23e2f11f9b4bc688bf5f6e36c3e724430818c23b869eb1ed6ee
+html sha256=b0981f0bb687e32cb786b09af9fe54767652cb1724d72ea05aa0a95ed9e93292
 
 --- AGENTS.md 的總覽（產生器寫的那段）---
 ## 這套系統的總覽（產生器寫的，不手改；改了 json 重出頁就會更新）

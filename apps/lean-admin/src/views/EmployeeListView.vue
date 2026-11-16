@@ -1,5 +1,5 @@
 <script setup>
-// 員工列表＋員工詳細對話框（系統架構・頁面 employee_list、employee_detail）。
+// 員工列表＋員工編輯對話框（系統架構・頁面 employee_list、employee_detail）。
 // 照 top-admin hr/EmployeeView：列表上新增、修改都開對話框，存好留在列表。
 // 規則 rule_employee_login：各自登入；rule_employee_no_delete：走了就離職、不刪（沒有刪除鈕）。只有老闆看得到這頁（rule_employee_roles）。
 // 「離職」「復職」（act_employee_leave、act_employee_back，功能 feature_employee_leave）：離職帳號一起停用；不能把自己離職（rule_employee_leave_self）。

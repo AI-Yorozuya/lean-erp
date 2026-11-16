@@ -166,7 +166,7 @@ const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {
 { const want = p => { const dn = (dataById(p.data) || {}).name, id = String(p.id || ''), nm = String(p.name || ''); if (!dn) return null;
     if (/_list$/.test(id)) return `${dn}列表`;
     if (/_picker$/.test(id)) return `${dn}選擇對話框`;
-    if (/_detail$/.test(id)) return p.kind === 'widget' ? `${dn}詳細對話框` : `${dn}詳細`;
+    if (/_detail$/.test(id)) return p.kind === 'widget' ? `${dn}編輯對話框` : `${dn}詳細`;
     if (/_dialog$/.test(id)) return nm.startsWith(dn) && nm.endsWith('對話框') && nm.length > dn.length + 3 ? nm : `${dn}〈按鈕名〉對話框`;
     return null; };
   const bad = J.pages.map(p => ({ p, w: want(p) })).filter(({ p, w }) => w && w !== p.name);

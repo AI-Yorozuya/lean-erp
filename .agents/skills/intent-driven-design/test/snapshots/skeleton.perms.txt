@@ -2,9 +2,9 @@
 
 ## 後端
 - staff/apis.py 第 63 行的 list_employees：老闆｜頁〈員工列表〉
-- staff/apis.py 第 105 行的 update_employee：老闆｜〈員工列表〉的「離職」、〈員工列表〉的「復職」、〈員工詳細對話框〉的「儲存」
-- staff/apis.py 第 77 行的 get_employee：老闆｜頁〈員工詳細對話框〉
-- staff/apis.py 第 83 行的 create_employee：老闆｜〈員工詳細對話框〉的「儲存」
+- staff/apis.py 第 105 行的 update_employee：老闆｜〈員工列表〉的「離職」、〈員工列表〉的「復職」、〈員工編輯對話框〉的「儲存」
+- staff/apis.py 第 77 行的 get_employee：老闆｜頁〈員工編輯對話框〉
+- staff/apis.py 第 83 行的 create_employee：老闆｜〈員工編輯對話框〉的「儲存」
 - members/apis.py 第 43 行的 member_register：訪客｜〈註冊〉的「註冊」
 - members/apis.py 第 71 行的 member_me：會員｜頁〈我的資料〉
 - members/staff_apis.py 第 41 行的 list_members：老闆｜頁〈會員帳號列表〉
