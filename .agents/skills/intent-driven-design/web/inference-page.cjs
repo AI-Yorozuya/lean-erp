@@ -83,7 +83,7 @@ const fnDialog = st => { const head = fnHead(st), own = INF.find(r => r.code ===
   //   案例驗到它就是跟這條功能有關，列在掛在這條的後面另一張表，第一欄寫掛在哪條功能。紅數字不算（要問的是掛它的那條）
   const vset = new Set(casesOf(st).flatMap(c => (c.steps || []).flatMap(s => s.verifies || [])));
   const foreign = kinds => INF.filter(r => kinds.includes(r.kind) && r.st !== st && vset.has(r.code)).sort((a, b) => ((a.st ? a.st.n : 999) - (b.st ? b.st.n : 999)) || byState(a, b))
-    .map(r => infRow(r, nm(r), false, `${r.st ? `<a class="lnk" href="#/mod/${esc(r.st.id)}">功能 ${r.st.n}〈${esc(fnLabel(r.st))}〉</a>` : '系統'}</td><td class="key">${nm(r)}`));
+    .map(r => infRow(r, nm(r), false, `${r.st ? `<a class="lnk" href="#/mod/${esc(r.st.id)}">功能 ${r.st.n}〈${esc(fnLabel(r.st))}〉</a>` : '系統'}`));
   const withForeign = (rows, fr) => { const all = [...rows, ...fr]; all.html = `${rows.length ? specTbl(rows, false).replace('<th>內容</th>', '<th>規則</th>') : ''}${fr.length ? specTbl(fr, false, '掛在').replace('<th>內容</th>', '<th>規則</th>') : ''}`; return all; };
   // 人說的是功能清單那一行（業務｜報價單：…）就不抄標題；功能名改過（補了查看）也認得
   // 要有這個功能，為什麼：AI 的理由；根據；人說的那一句（只是功能清單那一行就不抄，標題已經有了，改寫人哪天確認的）
