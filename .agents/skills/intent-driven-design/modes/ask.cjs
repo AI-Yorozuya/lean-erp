@@ -1,7 +1,7 @@
 'use strict';
 if (OPT.ask) {
   const L = [], put = (...xs) => L.push(...xs);
-  put('# 要問人的（給 AI 讀；做那條功能前三題一批問，人說「先做」就照推論做）', '');
+  put('# 要問人的（給 AI 讀；做那條功能前只問標重的和待決定｜先問的，最多三題，跟實作計畫同一個回覆；輕的照推論做）', '');
   put(`要問人 ${ASKS.length} 項（同一件事的按鈕併在規則底下一起問，實際題數看下面每一條「- 」）；待決定 ${OPEN.length} 題；還沒定的數值 ${todoNums.length} 個`);
   const byF = new Map(); ASKS.forEach(r => { const k = r.st || null; if (!byF.has(k)) byF.set(k, []); byF.get(k).push(r); });
   // 牽涉這條功能的待決定（about 指到功能、它的規則或按鈕）也列在那一段最前面：做這條之前一定先問（2026-11-16 重跑：「客戶的 LINE 怎麼對到」決定出貨通知做不做得出來，第一次回報只問兩題，它沒被講到）

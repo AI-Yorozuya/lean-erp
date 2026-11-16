@@ -262,6 +262,9 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   // --ask：牽涉這條功能的待決定列在那一段最前面、標先問（2026-11-16 重跑：客戶的 LINE 怎麼對到，只落成一題待決定，做那條時沒被拿出來）
   { reset(dir); jedit(dir, J => { J.system.open = [{ text: '客戶的 LINE 怎麼對到', for: '通知傳不傳得到', about: ['feature_quote_send'] }]; }); const ak = run(dir, '--ask').out, sec = (ak.split(/\n(?=## )/).find(x => x.includes('feature_quote_send')) || '');
     if (!/^- \[待決定｜先問\] 第 1 題：客戶的 LINE 怎麼對到/m.test(sec)) fail(`--ask 那條功能那一段要列牽涉它的待決定：${sec.slice(0, 240)}`); else ok(); }
+  // system.open 的 about 寫成字串（2026-11-16 重跑：產生器 TypeError 當掉）：擋下來說要寫陣列，不當掉；只讀的指令照樣印
+  { reset(dir); jedit(dir, J => { J.system.open = [{ text: '客戶的 LINE 怎麼對到', about: 'feature_quote_send' }]; }); const ra = run(dir), rf = run(dir, '--ask');
+    if (ra.rc !== 1 || !ra.out.includes('的 about 要寫成陣列（例 ["feature_quote_send"]）') || /TypeError/.test(ra.out + rf.out) || !rf.out.includes('[待決定｜先問] 第 1 題')) fail(`about 寫成字串要擋、不當掉（exit ${ra.rc}：${(ra.out.match(/[^\n]*(about|TypeError)[^\n]*/) || [''])[0].slice(0, 200)}）`); else ok(); }
   // --cases all：建立時審案例，功能還沒有頁，不帶功能一則都不印；all 要印每一條
   { reset(dir); const J = archRead(dir), ca = run(dir, '--cases', 'all').out, n = J.features.filter(f => (J.cases || []).some(c => c.feature === f.id)).length, got = (ca.match(/^功能 \d+〈/gm) || []).length;
     if (got !== J.features.length || n < 1 || !run(dir, '--cases').out.includes('跑 --cases all')) fail(`--cases all 要印每一條功能（${J.features.length} 條），實際 ${got} 條；不帶功能、沒有待驗收的要指到 --cases all`); else ok(); }

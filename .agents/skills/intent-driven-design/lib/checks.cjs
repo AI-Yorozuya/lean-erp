@@ -240,6 +240,8 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   if (SYS.problem) dup.push('system.problem 不再使用：痛點寫在每句「一定不能錯」的 happened（發生過的事）');
   (SYS.musts || []).forEach(m => (m.rules || []).forEach(id => { if (!(J.principles || []).some(p => p.id === id)) dup.push(`一定不能錯「${m.text}」寫到的原則 ${id} 不存在`); }));
   if (SYS.out !== undefined) LATE_NOTES.push('提醒：system.out 不再使用（先不做的正本是 意圖功能.md「先不做」，json 不抄、網頁不列），拿掉');
+  // about 寫成字串（2026-11-16 重跑：產生器 TypeError 當掉）：擋下來說要寫陣列，先當成一個 id 的陣列往下查，後面的程式不會當
+  (SYS.open || []).forEach((x, i) => { if (x && x.about !== undefined && !Array.isArray(x.about)) { dup.push(`system.open「${x.text || `第 ${i + 1} 項`}」的 about 要寫成陣列（例 ["${typeof x.about === 'string' ? x.about : 'feature_x'}"]）`); x.about = typeof x.about === 'string' ? [x.about] : []; } });
   (SYS.open || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.open 第 ${i + 1} 項沒寫 text`); const ab = x.about || []; ab.forEach(id => { if (!(J.features || []).some(f => f.id === id) && !(J.principles || []).some(r => r.id === id) && !(J.pages || []).some(pg => (pg.actions || []).some(a => typeof a === 'object' && a.id === id)) && !(J.data || []).some(d => d.id === id)) dup.push(`system.open「${x.text}」的 about 寫 ${id}，不是功能、業務邏輯、按鈕或資料`); });
     if (x.ask && !whoOk(x.ask)) dup.push(`system.open「${x.text}」的 ask 寫 ${x.ask}，不是角色 id 或 pm（沒寫就是問最後決定的人）`); });
   (J.numbers || []).forEach(x => { if (x.ask && !whoOk(x.ask)) dup.push(`numbers 的 ${x.id} 的 ask 寫 ${x.ask}，不是角色 id 或 pm`); });

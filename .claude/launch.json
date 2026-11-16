@@ -14,30 +14,6 @@
       "port": 8901
     },
     {
-      "name": "walk-intents",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8902",
-        "--directory",
-        "/Users/peiran.hsu/Workspace/_project/lean-quote/intents"
-      ],
-      "port": 8902
-    },
-    {
-      "name": "ns-erp-intents",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8903",
-        "--directory",
-        "/Users/peiran.hsu/Workspace/_project/ns-erp/intents"
-      ],
-      "port": 8903
-    },
-    {
       "name": "lean-stack",
       "url": "http://localhost:5173",
       "port": 5173
