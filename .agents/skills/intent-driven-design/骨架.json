@@ -382,7 +382,7 @@
       "id": "employee_detail",
       "data": "employee",
       "kind": "widget",
-      "name": "員工對話框",
+      "name": "員工詳細對話框",
       "used_by": [
         "employee_list"
       ],
@@ -521,7 +521,7 @@
       "id": "member_password_dialog",
       "data": "member_account",
       "kind": "widget",
-      "name": "重設密碼對話框",
+      "name": "會員帳號重設密碼對話框",
       "used_by": [
         "member_account_list"
       ],

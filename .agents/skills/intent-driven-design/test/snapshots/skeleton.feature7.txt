@@ -15,19 +15,19 @@
 ## 頁
 ### 會員帳號列表 member_account_list（列表頁）
 做到哪：接好後端｜網址：/admin/members｜程式：views/MemberListView.vue
-### 重設密碼對話框 member_password_dialog（互動元件）
+### 會員帳號重設密碼對話框 member_password_dialog（互動元件）
 做到哪：接好後端｜網址：/admin/members｜程式：views/MemberListView.vue
 在哪幾頁打開：會員帳號列表
 
 ## 動作
-- 〈會員帳號列表〉「重設密碼」：開〈重設密碼對話框〉
-- 〈重設密碼對話框〉「儲存」 act_member_account_reset_save｜打：reset_member_password
+- 〈會員帳號列表〉「重設密碼」：開〈會員帳號重設密碼對話框〉
+- 〈會員帳號重設密碼對話框〉「儲存」 act_member_account_reset_save｜打：reset_member_password
 
 ## 權限
 - 會員帳號：老闆、會員、訪客能用
 - 頁〈會員帳號列表〉：老闆看得到
 - 按鈕〈會員帳號列表〉「重設密碼」：老闆能按
-- 按鈕〈重設密碼對話框〉「儲存」：老闆能按
+- 按鈕〈會員帳號重設密碼對話框〉「儲存」：老闆能按
 - [人決定的｜權限] rule_member_own：會員只看得到自己的會員帳號，看不到別的會員
   AI 的理由：名字、Email 是個人資料，別的會員不該看到。
   決定：產品經理 2026-11-16 骨架帶的

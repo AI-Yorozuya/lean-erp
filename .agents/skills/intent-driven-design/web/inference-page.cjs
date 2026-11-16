@@ -48,7 +48,7 @@ const TEST_TABS = [], GRP_TABS = { '資料': '名稱', '頁面': '名稱', '動�
 const specTbl = (rows, tc, gh, noText, gh2) => `<table class="dtbl"><colgroup>${gh ? '<col class="c-fgrp">' : ''}${gh2 ? '<col class="c-fgrp">' : ''}<col class="c-st">${noText ? '' : '<col>'}${tc ? '<col class="c-test">' : ''}<col class="c-ans2"></colgroup><thead><tr>${gh ? `<th>${gh}</th>` : ''}${gh2 ? `<th>${gh2}</th>` : ''}<th class="c-stc">狀態</th>${noText ? '' : '<th>內容</th>'}${tc ? '<th>測試</th>' : ''}<th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 // 功能對話框的頁籤：資料、動作、權限、業務邏輯（系統架構 v3：頁面在畫面頁，工程做法、作業規範、驗收案例不上網頁），頁籤之間不另標「規格」（2026-10-23 使用者定）；數字是那一頁 AI 要問你幾件（資料、欄位、頁不單獨答，不算）。數值放在業務邏輯
 const fnTabItems = (st, own) => ({ '動作': INF.filter(r => r.st === st && r.kind === '動作'), '業務邏輯': [own, ...INF.filter(r => r.st === st && (r.kind === '業務邏輯' || r.num))].filter(Boolean), '工程做法': INF.filter(r => r.st === st && r.kind === '工程做法'), '作業規範': INF.filter(r => r.st === st && r.kind === '作業規範'), '權限': INF.filter(r => r.kind === '權限' && r.st === st) });
-// 這一頁的事問誰：動作問做這個功能的人（功能的 role）；業務邏輯問做這件事的人，最後拍板的人定；權限問拍板的人；數值問寫了 ask 的人；工程做法是 AI 定的
+// 這一頁的事問誰：動作問做這個功能的人（功能的 role）；業務邏輯問做這件事的人，最後決定的人定；權限問最後決定的人；數值問寫了 ask 的人；工程做法是 AI 定的
 // 頁籤的英文代號：網址帶它就開那一頁（首頁點一列，開那條功能的「驗收」）
 const TAB_KEY = { '資料': 'data', '頁面': 'pages', '動作': 'act', '權限': 'perm', '業務邏輯': 'biz', '工程做法': 'eng', '作業規範': 'sop', '驗收案例': 'check' };
 // 沒有列的頁籤不出現；動作例外：該有按鈕的功能一顆都沒有，頁籤照樣出現、寫還沒有（系統架構的洞要看得到）

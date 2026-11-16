@@ -3,7 +3,7 @@
 const roleName = id => id === 'system' ? '系統' : ((byId(J.roles, id) || {}).name || id);
 // 誰定的、去問誰：角色 id，或 pm＝產品經理（不是系統的使用者，不在 roles 裡）
 const whoName = w => w === 'pm' ? '產品經理' : roleName(w);
-// 拍板的人（roles 標 decides）：權限、數值、業務邏輯最後由他定
+// 最後決定的人（roles 標 decides）：權限、數值、業務邏輯最後由他定
 const DECIDER = J.roles.filter(r => r.decides);
 const featureText = st => roleName(st.role) + st.text;
 const featurePages = st => (st.pages || []).map(pageById).filter(Boolean);
@@ -155,12 +155,22 @@ const dataWhat = d => { if (d.life) return d.life; const fs_ = (d.fields || []).
 const dataSay = d => `〈${d.name}〉${dataWhat(d)}`;
 
 // 單純的按鈕（沒有 turns、makes、opens）按了會怎樣：儲存、刪除、修改、文件、匯入、新增照動詞說；都不是的說不出來，出頁時提醒補 turns、makes 或 opens（2026-10-24 使用者退只寫「按「刪除」」的列）
-const PLAIN_ACT = [[/^(儲存|存檔|確定)$|^確認(編輯|修改|新增|儲存)?$/, d => `存這筆${d}`], [/刪除|刪掉|移除/, d => `刪掉這筆${d}`], [/^(修改|編輯)$|^更新/, d => `改這筆${d}`], [DOC_VERB, () => '產生文件'], [/^匯入/, d => `匯入一批${d}`], [/^(套用|帶入)/, d => `把算出來的填進這筆${d}`], [/^(新增|建立|開立|開單|新建|註冊|下單)/, d => `新增一筆${d}`]];
+const PLAIN_ACT = [[/^(儲存|存檔|確定)$|^確認(編輯|修改|新增|儲存)?$/, d => `存這筆${d}`], [/刪除|刪掉|移除/, d => `刪掉這筆${d}`], [/^(修改|編輯)$|^更新/, d => `改這筆${d}`], [DOC_VERB, () => '產生文件'], [/^匯入/, d => `匯入一批${d}`], [/^(套用|帶入)/, d => `把算出來的填進這筆${d}`], [/^(新增|建立|開立|開單|新建|註冊|下單)/, d => `新增一筆${d}`], [/^(重傳|重寄|重送|補傳|補寄|補送)/, () => '再送一次通知（走寄件匣）'], [/通知/, () => '送一則通知（走寄件匣）']];   // 通知：系統往外送的那條功能上補送的鈕（2026-11-16 試跑「重傳通知」四種寫法都套不上）
 const plainActSay = (p, a) => { const dn = (dataById(p.data) || {}).name || ''; const hit = PLAIN_ACT.find(([re]) => re.test(a.label)); return hit ? hit[1](dn) : null; };
 const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {}).name || a.opens}〉` : '', plain = !((a.turns || []).length || (a.makes || []).length || (a.changes || []).length);
   return `在〈${p.name}〉按「${a.label}」：${op || (plain ? (plainActSay(p, a) || '按了會怎樣沒寫（turns、makes、opens）') : '')}`; };   // 一句寫完整：在哪一頁按哪顆、按了會怎樣（2026-10-24 使用者）
 { const unknown = J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.label && !a.opens && !((a.turns || []).length || (a.makes || []).length || (a.changes || []).length) && !plainActSay(p, a)).map(a => `〈${p.name}〉「${a.label}」`));
-  if (unknown.length) LATE_NOTES.push(`提醒：${unknown.length} 顆按鈕沒寫按了會怎樣（${unknown.slice(0, 6).join('、')}${unknown.length > 6 ? `…等 ${unknown.length} 顆` : ''}）：轉狀態寫 turns、產生資料寫 makes、改到或刪掉別種資料寫 changes、開對話框寫 opens；儲存、刪除、修改、匯出、匯入、新增這幾個字產生器自己看得懂`); }
+  if (unknown.length) LATE_NOTES.push(`提醒：${unknown.length} 顆按鈕沒寫按了會怎樣（${unknown.slice(0, 6).join('、')}${unknown.length > 6 ? `…等 ${unknown.length} 顆` : ''}）：轉狀態寫 turns、產生資料寫 makes、改到或刪掉別種資料寫 changes、開對話框寫 opens；儲存、刪除、修改、匯出、匯入、新增、通知這幾個字產生器自己看得懂`); }
+
+// 頁的名字照表取（2026-11-16 試跑：同一個對話框三次三個名字）：名字＝資料＋用途＋種類，照 id 的結尾比（職位/前端工程師.md「資料定頁」那張表）
+{ const want = p => { const dn = (dataById(p.data) || {}).name, id = String(p.id || ''), nm = String(p.name || ''); if (!dn) return null;
+    if (/_list$/.test(id)) return `${dn}列表`;
+    if (/_picker$/.test(id)) return `${dn}選擇對話框`;
+    if (/_detail$/.test(id)) return p.kind === 'widget' ? `${dn}詳細對話框` : `${dn}詳細`;
+    if (/_dialog$/.test(id)) return nm.startsWith(dn) && nm.endsWith('對話框') && nm.length > dn.length + 3 ? nm : `${dn}〈按鈕名〉對話框`;
+    return null; };
+  const bad = J.pages.map(p => ({ p, w: want(p) })).filter(({ p, w }) => w && w !== p.name);
+  if (bad.length) LATE_NOTES.push(`提醒：${bad.length} 個頁的名字沒照表取（${bad.slice(0, 6).map(({ p, w }) => `${p.id}「${p.name}」該叫「${w}」`).join('、')}${bad.length > 6 ? `…等 ${bad.length} 個` : ''}）：名字＝資料＋用途＋種類，照 職位/前端工程師.md「資料定頁」那張表`); }
 
 // 給人讀的「這條功能的資料」：功能那句話「誰｜資料：動作」的名詞，和這個動作寫進去的資料（2026-10-24 使用者問審核為何列門片、品項，報價單為何列客戶）。
 // 跟 scopeOf 分開：scopeOf 是重驗的範圍，故意寬（轉了訂單，訂單底下的東西改了也要重驗）。這裡只列：

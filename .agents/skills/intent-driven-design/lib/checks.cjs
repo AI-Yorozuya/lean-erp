@@ -118,7 +118,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     if (noPlace.length) LATE_NOTES.push(`提醒：${noPlace.length} 條業務邏輯沒寫放哪（${noPlace.slice(0, 6).map(p => p.name || p.id).join('、')}${noPlace.length > 6 ? '…' : ''}）：寫它算哪個欄位（field）、守在哪顆鈕（guards）、按了會怎樣（effect）、在哪顆鈕定下來（fixed_at），至少一格（系統架構欄位.md「規則放哪」）`);
     (J.data || []).forEach(d => (d.fields || []).forEach(f => { if (!f || f.inputs === undefined) return; if (!Array.isArray(f.inputs) || !f.inputs.length) dup.push(`${d.id}.${f.id} 的 inputs 要是 資料id.欄位id 的陣列`); else f.inputs.filter(x => !fieldOk(x)).forEach(x => dup.push(`${d.id}.${f.id} 的 inputs 寫 ${x}：沒有這個欄位`)); })); }
   ARCH_PROBLEMS.forEach(x => dup.push(x));
-  if ((J.modules || []).some(m => m && m.owner !== undefined)) LATE_NOTES.push('提醒：modules 的 owner 不再使用（模組不記負責人：問誰照那一題的 ask，沒寫就問拍板的人），拿掉');
+  if ((J.modules || []).some(m => m && m.owner !== undefined)) LATE_NOTES.push('提醒：modules 的 owner 不再使用（模組不記負責人：問誰照那一題的 ask，沒寫就問最後決定的人），拿掉');
   if (J.flows) dup.push('flows 不再使用：狀態轉換寫在頁面按鈕的 turns，系統自己做的寫在資料的 auto');
   // AI 推的每一項都要寫為什麼這樣推：人沒有原因就判斷不了對不對
   // AI 推的每一項：有根據（basis，照抄人講過的話）或寫 AI 的理由（reason），人才判斷得了
@@ -235,13 +235,13 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       (J.features || []).forEach(st => { if (!String(st.said || '').trim() && st.mark && st.mark !== 'src') return; if (!String(st.said || '').trim()) dup.push(`功能 ${st.id} 標成人講的，要寫 said：原話裡的哪一句`); else if (!all.includes(norm(st.said))) dup.push(`功能 ${st.id} 的 said 在原話裡找不到：「${st.said}」`); }); } }
   // 交接：決定要記是誰定的（角色 id，或 pm＝產品經理）。接手的人才知道要改這條去找誰；「你決定的」換一個人讀就指錯人了
   [...allItems, ...(J.roles || []), ...(J.data || []), ...(J.pages || [])].forEach(x => { if (x.decided && !whoOk(x.decided.who)) dup.push(`${x.id || x.label} 的 decided 要寫 who：誰定的（角色 id，或 pm＝產品經理）`); });
-  (J.roles || []).forEach(r => { if (r.decides !== undefined && r.decides !== true) dup.push(`角色 ${r.id} 的 decides 只能寫 true（拍板的人）`); });
+  (J.roles || []).forEach(r => { if (r.decides !== undefined && r.decides !== true) dup.push(`角色 ${r.id} 的 decides 只能寫 true（最後決定的人）`); });
   const SYS = J.system || {};
   if (SYS.problem) dup.push('system.problem 不再使用：痛點寫在每句「一定不能錯」的 happened（發生過的事）');
   (SYS.musts || []).forEach(m => (m.rules || []).forEach(id => { if (!(J.principles || []).some(p => p.id === id)) dup.push(`一定不能錯「${m.text}」寫到的原則 ${id} 不存在`); }));
   if (SYS.out !== undefined) LATE_NOTES.push('提醒：system.out 不再使用（先不做的正本是 意圖功能.md「先不做」，json 不抄、網頁不列），拿掉');
   (SYS.open || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.open 第 ${i + 1} 項沒寫 text`); const ab = x.about || []; ab.forEach(id => { if (!(J.features || []).some(f => f.id === id) && !(J.principles || []).some(r => r.id === id) && !(J.pages || []).some(pg => (pg.actions || []).some(a => typeof a === 'object' && a.id === id)) && !(J.data || []).some(d => d.id === id)) dup.push(`system.open「${x.text}」的 about 寫 ${id}，不是功能、業務邏輯、按鈕或資料`); });
-    if (x.ask && !whoOk(x.ask)) dup.push(`system.open「${x.text}」的 ask 寫 ${x.ask}，不是角色 id 或 pm（沒寫就是問拍板的人）`); });
+    if (x.ask && !whoOk(x.ask)) dup.push(`system.open「${x.text}」的 ask 寫 ${x.ask}，不是角色 id 或 pm（沒寫就是問最後決定的人）`); });
   (J.numbers || []).forEach(x => { if (x.ask && !whoOk(x.ask)) dup.push(`numbers 的 ${x.id} 的 ask 寫 ${x.ask}，不是角色 id 或 pm`); });
   // 頁做到哪由產生器從程式算（2026-10-15 使用者定），不手標
   [...(J.pages || []), ...(J.data || [])].forEach(x => { if (x.built !== undefined) dup.push(`${x.id} 的 built 不再使用：頁做到哪（尚無頁面、只有頁面、接好後端）由產生器從程式算，把它拿掉`); });

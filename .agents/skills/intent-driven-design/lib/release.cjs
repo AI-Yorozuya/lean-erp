@@ -28,7 +28,7 @@ const caseText = (c, k) => { const pg = pageById(c.page);
 const fnCasesText = st => `功能 ${st.n}〈${fnLabel(st)}〉\n${casesOf(st).map(caseText).join('\n')}`;
 // 跟版本面板的「待驗收」同一個範圍：程式做好了、還沒驗收（或驗收之後改了）的；還沒做好的（尚無頁面、只有頁面、按鈕還沒做、尚無後端）不遞給人走（2026-10-22 稽核）
 const READY = UNVER.filter(st => chkOf(st).built && casesOf(st).length);
-const VERIFY_TEXT = READY.length ? `驗收（每一步的結果寫「對」，或「不對：哪裡不對」；每一則案例走之前請 AI 重建 seed）：\n\n${READY.map(fnCasesText).join('\n\n')}` : '沒有待驗收的功能（程式還沒做好的不算：先做完再驗）';
+const VERIFY_TEXT = READY.length ? `驗收（每一步的結果寫「對」，或「不對：哪裡不對」；每一則案例走之前請 AI 重建 seed）：\n\n${READY.map(fnCasesText).join('\n\n')}` : '沒有待驗收的功能（程式還沒做好的不算：先做完再驗）。要看每一條功能的案例，跑 --cases all';
 // 已驗收、又被改到的（先不上的這一版不上，不用現在重走）
 const REDO = ST.filter(st => !st.hold && REC[st.id] && chkOf(st).since.length);
 const SHARED_CHG = BASEP ? [...new Set([...Object.keys(BASEP.shared), ...Object.keys(NOWP.shared)])].filter(f => BASEP.shared[f] !== NOWP.shared[f]) : [];

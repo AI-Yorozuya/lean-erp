@@ -5,6 +5,6 @@ const AINF = (() => { const ord = new Map(ST.map((st, i) => [st, i])), all = INF
   const at = r => r.kind === '模組' ? -1 : r.st ? ord.get(r.st) : 1e9;   // 這一塊怎麼分（模組）排在那一塊最前面：先有總覽，才有功能
   return all.map((r, i) => ({ r, i })).sort((a, b) => (at(a.r) - at(b.r)) || ((askQ(a.r) ? 0 : 1) - (askQ(b.r) ? 0 : 1)) || (a.i - b.i)).map(x => x.r); })();
 const ASKS = AINF.filter(askQ);
-const askWhoOf = r => { if (r.num && r.obj.ask) return whoName(r.obj.ask); return whoName((DECIDER[0] && DECIDER[0].id) || 'pm'); };   // 沒寫就問拍板的人（2026-10-22 走一遍：--ask 印產品經理、待決定印老闆）
+const askWhoOf = r => { if (r.num && r.obj.ask) return whoName(r.obj.ask); return whoName((DECIDER[0] && DECIDER[0].id) || 'pm'); };   // 沒寫就問最後決定的人（2026-10-22 走一遍：--ask 印產品經理、待決定印老闆）
 // 意圖（2026-10-21）：功能從意圖長出來，功能頁最上面先講這套系統為誰、交出什麼（json 的 system.purpose）
 const SYS = J.system || {};

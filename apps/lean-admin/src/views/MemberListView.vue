@@ -1,5 +1,5 @@
 <script setup>
-// 會員帳號列表＋重設密碼對話框（系統架構・頁面 member_account_list、member_password_dialog）。
+// 會員帳號列表＋會員帳號重設密碼對話框（系統架構・頁面 member_account_list、member_password_dialog）。
 // 會員帳號是會員在前台註冊的（跟員工分開，rule_member_account）；列表、重設密碼只有老闆（rule_member_roles）。
 // 「重設密碼」（功能 feature_member_account_reset）：會員忘記密碼，老闆設一個新的告訴他（rule_member_reset）；不寄信。
 //   存好之後會員原本的登入失效，要用新密碼重登（rule_member_reset_logout）。看不到、也不顯示會員原本的密碼。
@@ -27,7 +27,7 @@ const columns = [
   { key: 'actions', label: '操作', width: '90px', align: 'center', fixed: 'right' },
 ]
 
-// ── 重設密碼對話框 ──
+// ── 會員帳號重設密碼對話框 ──
 const dialog = ref({ open: false, loading: false, row: null, password: '', error: '' })
 function openDialog(row) {
   dialog.value = { open: true, loading: false, row, password: '', error: '' }

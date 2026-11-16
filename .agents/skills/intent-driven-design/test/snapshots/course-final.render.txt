@@ -8,6 +8,7 @@ AI 推論的：12 項（要問人 0 項（另有人說過先不決定的 2 項�
 提醒：11 條業務邏輯沒寫放哪（rule_quote_followup、rule_quote_remind、rule_quote_remind_show、rule_quote_sent_lock、rule_quote_closed_lock、rule_quote_item_price…）：寫它算哪個欄位（field）、守在哪顆鈕（guards）、按了會怎樣（effect）、在哪顆鈕定下來（fixed_at），至少一格（系統架構欄位.md「規則放哪」）
 提醒：system.out 不再使用（先不做的正本是 意圖功能.md「先不做」，json 不抄、網頁不列），拿掉
 提醒：2 頁沒標 mark（〈報價單列表〉、〈報價單詳細〉）：頁是你照資料定的，沒標就當人講的；人講過這一頁（意圖想要的結果、或做出來人說對）寫 "src"，你定的寫 "ai" 和 reason
+提醒：4 個頁的名字沒照表取（customer_picker「選客戶對話框」該叫「客戶選擇對話框」、customer_detail「客戶對話框」該叫「客戶詳細對話框」、product_detail「商品對話框」該叫「商品詳細對話框」、employee_detail「員工對話框」該叫「員工詳細對話框」）：名字＝資料＋用途＋種類，照 職位/前端工程師.md「資料定頁」那張表
 提醒：4 個列表頁沒有「查詢」功能用到它（〈報價單列表〉、〈客戶列表〉、〈商品列表〉、〈員工列表〉）：一種資料一條查詢（搜尋、篩選、看得到哪幾筆），列表頁掛上去，看得到哪幾筆的權限規則掛在它
 提醒：4 條增刪改的名字沒有「查看」（功能 1〈報價單：新增、修改、刪除〉、功能 7〈客戶：新增、修改、刪除〉、功能 8〈商品：新增、修改、刪除〉、功能 9〈員工：新增、修改〉）：照新增、查看、修改、刪除寫，查看是打開單獨一筆
 提醒：19 條規則沒有短名（rule_quote_followup、rule_quote_remind、rule_quote_remind_show、rule_quote_remind_job、rule_quote_visibility…）：principles 寫 name，名詞片語、八個字左右，功能對話框第一欄就是它

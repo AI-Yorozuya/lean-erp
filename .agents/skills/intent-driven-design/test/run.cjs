@@ -251,6 +251,14 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   if (!/按「刪除」：刪掉這筆報價單/.test(h)) fail('單純的刪除鈕要寫「刪掉這筆報價單」'); else ok();
   reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); J.pages.find(p => p.id === 'quote_detail').actions.push({ label: '蓋章', feature: 'feature_quote' }); }); const r3 = run(dir);
   if (!/提醒：1 顆按鈕沒寫按了會怎樣（〈報價單詳細〉「蓋章」/.test(r3.out)) fail(`動詞不認得的單純按鈕要提醒：${r3.out.split('\n').filter(l => l.includes('按鈕')).join(' / ').slice(0, 200)}`); else ok();
+  // 2026-11-16 試跑：系統往外送的那條功能上補送的鈕「重傳通知」，四種寫法都套不上；產生器要看得懂「通知」
+  reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); J.pages.find(p => p.id === 'quote_detail').actions.push({ label: '重傳通知', feature: 'feature_quote' }); }); const r4 = run(dir);
+  if (/沒寫按了會怎樣[^\n]*重傳通知/.test(r4.out) || !fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8').includes('按「重傳通知」：再送一次通知（走寄件匣）')) fail(`「重傳通知」要看得懂、寫出按了會怎樣：${r4.out.split('\n').filter(l => l.includes('按鈕')).join(' / ').slice(0, 200)}`); else ok();
+  // 頁的名字照表取（2026-11-16 試跑：同一個對話框三次三個名字）：course/final 的「選客戶對話框」「客戶對話框」要提醒、點名該叫什麼
+  if (!/提醒：\d+ 個頁的名字沒照表取（[^）]*customer_picker「選客戶對話框」該叫「客戶選擇對話框」[^）]*customer_detail「客戶對話框」該叫「客戶詳細對話框」/.test(r.out)) fail(`頁名沒照表取要提醒：${r.out.split('\n').filter(l => l.includes('頁的名字')).join(' / ').slice(0, 200)}`); else ok();
+  // --cases all：建立時審案例，功能還沒有頁，不帶功能一則都不印；all 要印每一條
+  { reset(dir); const J = archRead(dir), ca = run(dir, '--cases', 'all').out, n = J.features.filter(f => (J.cases || []).some(c => c.feature === f.id)).length, got = (ca.match(/^功能 \d+〈/gm) || []).length;
+    if (got !== J.features.length || n < 1 || !run(dir, '--cases').out.includes('跑 --cases all')) fail(`--cases all 要印每一條功能（${J.features.length} 條），實際 ${got} 條；不帶功能、沒有待驗收的要指到 --cases all`); else ok(); }
   const dup = [...h.matchAll(/<tr[^>]*>\s*<td[^>]*>(?:<a class="lnk"[^>]*>)?([^<]+)(?:<\/a>)?<\/td><td class="c-stc">[\s\S]*?<\/td><td>([^<]*)<\/td>/g)].filter(m => m[2].trim() === m[1].trim()).map(m => m[1]);
   if (dup.length) fail(`功能對話框的內容欄只重複了名字：${dup.slice(0, 5).join('、')}`); else ok();
   if (!/的狀態：按「成交」從已送出進來，之後不能改、不能刪/.test(h)) fail('詞彙表的狀態要寫按哪顆進來、之後鎖什麼'); else ok();
@@ -603,6 +611,11 @@ snapshot('skeleton', sk);
   ];
   SK_CASES.forEach(([title, mutate, rc, must]) => { reset(sk); if (mutate) mutate(sk); const r = run(sk);
     if (r.rc !== rc || (must && !r.out.includes(must))) fail(`前台、會員：${title}（要 exit ${rc}${must ? `、出現「${must}」` : ''}；實際 exit ${r.rc}：${r.out.split('\n').filter(l => /權限|不出頁/.test(l)).slice(0, 3).join(' / ').slice(0, 300)}）`); else ok(); });
+  reset(sk);
+  // 頁的名字照表取：骨架自己照表（不提醒）；改成沒照表的名字要提醒、點名該叫什麼
+  { const r0 = run(sk); if (/頁的名字沒照表取/.test(r0.out)) fail(`骨架的頁名要照表取：${(r0.out.match(/提醒：[^\n]*頁的名字[^\n]*/) || [''])[0].slice(0, 200)}`); else ok();
+    aedit(sk, 'mod_member', J => { J.pages.find(x => x.id === 'member_password_dialog').name = '重設密碼對話框'; }); aedit(sk, 'mod_staff', J => { J.pages.find(x => x.id === 'employee_detail').name = '員工對話框'; });
+    const r1 = run(sk); if (!/頁的名字沒照表取（[^）]*employee_detail「員工對話框」該叫「員工詳細對話框」/.test(r1.out) || !/member_password_dialog「重設密碼對話框」該叫「會員帳號〈按鈕名〉對話框」/.test(r1.out)) fail(`沒照表取的頁名要提醒：${(r1.out.match(/提醒：[^\n]*頁的名字[^\n]*/) || [''])[0].slice(0, 240)}`); else ok(); }
   reset(sk); }
 console.log(`${failed ? '✗' : '✓'} 回歸測試：過 ${passed} 項${failed ? `，沒過 ${failed} 項` : ''}${UPDATE ? '（--update：快照已更新）' : ''}`);
 process.exit(failed ? 1 : 0);
