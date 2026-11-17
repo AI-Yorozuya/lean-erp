@@ -1,23 +1,18 @@
-"""一題裡叫工具的保險絲。"""
 import json
 import re
 
-MAX_ATTEMPTS = 12       # 一題所有查詢 (成功、失敗、被擋) 的保險絲,正常題目碰不到
-MAX_CALLS_PER_TOOL = 3  # 同一支工具一題最多成功幾次
-# 逐天、逐人列舉時會換的參數:拿掉這些後一樣的查法第 3 次就擋 (改用期間 + 分組一次查)
+MAX_ATTEMPTS = 12
+MAX_CALLS_PER_TOOL = 3
 ENUM_KEYS = ('date', 'day', 'start_date', 'end_date', 'month', 'months', 'period')
-# 被擋時教模型怎麼一次查完 (專案換成自己的統計工具)
 BATCH_HINT = '一段期間、依日期 / 人分,用一次查詢帶期間和分組查完'
 
 
 def reason_key(error: str) -> str:
-    """失敗原因的樣子:拿掉引號裡的值和數字 (「LD框」「2026-10-03」),同一條規則擋的就是同一個 key。"""
     text = re.sub(r'「[^」]*」|"[^"]*"|\d+', '', str(error))
     return text[:60]
 
 
 def call_shape(name, args, enum_keys=ENUM_KEYS):
-    """拿掉日期、人名後的查法;沒有這些參數就是 None (不是列舉)。"""
     if not isinstance(args, dict) or not any(k in args for k in enum_keys):
         return None
     rest = {k: v for k, v in args.items() if k not in enum_keys}
@@ -25,15 +20,8 @@ def call_shape(name, args, enum_keys=ENUM_KEYS):
 
 
 class CallGuard:
-    """一題裡叫工具的保險絲,一個地方決定:照常執行 / 回同一份結果 / 擋下並講原因 / 之後強制回答。
-    總次數 max_attempts · 一模一樣的呼叫剛成功過 → 同一份結果 + 強制回答 · 同參數剛錯過 ·
-    同一個查法只換日期 / 人名第 3 次 = 列舉 · 同一支工具成功太多次 · 同一個原因 (不看參數) 又錯 → 短講、標 seen。"""
-
     def __init__(self, enum_keys=ENUM_KEYS, max_attempts=MAX_ATTEMPTS, max_per_tool=MAX_CALLS_PER_TOOL,
                  batch_hint=BATCH_HINT, per_tool_hint=None, tool_key=None):
-        """batch_hint:列舉被擋時教它怎麼一次查完;per_tool_hint:同一支叫太多次時的說法 (沒給就用 batch_hint);
-        tool_key:(name, args) → 算「同一支」的鍵 (沒給就是工具名)。一支工具查好幾種資料時照資料算:
-        問「這個月整體狀況」要查出貨、接單、未出貨、應收、損失五種,不是同一件事查五次 (2026-10-30 ns-erp 角色評測 O01)"""
         self.enum_keys, self.max_attempts, self.max_per_tool = enum_keys, max_attempts, max_per_tool
         self.tool_key = tool_key or (lambda name, args: name)
         self.batch_hint, self.per_tool_hint = batch_hint, per_tool_hint or batch_hint
@@ -41,7 +29,6 @@ class CallGuard:
         self.attempts = 0
 
     def before(self, name, args, sig):
-        """回 (擋下時給模型的結果 或 None, 之後要不要強制回答)。"""
         self.attempts += 1
         shape = call_shape(name, args, self.enum_keys)
         seen = self.shapes.get(shape, set()) if shape else set()
@@ -61,8 +48,6 @@ class CallGuard:
         return None, False
 
     def after(self, name, args, sig, result):
-        """執行完記下來,回 (給模型的結果, 'new' / 'seen' / None)。次數只算成功的 (錯三次還沒照說明改就撞上限);
-        失敗訊息整段留著 (切掉會剛好切掉後半段的查法)。"""
         tag = None
         if isinstance(result, dict) and result.get('error'):
             self.failed[sig] = str(result['error'])

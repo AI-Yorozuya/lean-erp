@@ -1,4 +1,3 @@
-"""登入的三條路：錯密碼 401、對密碼 200、登入後 /me 認得你。E2E 跑之前的重設只清 E2E 那一套。"""
 import io
 from unittest.mock import patch
 
@@ -37,8 +36,6 @@ class LoginTests(TestCase):
 
 @override_settings(CACHES=LOCMEM)
 class LoginThrottleTests(TestCase):
-    """錯 5 次先擋 15 分鐘，連對的密碼也不放行；登入成功次數歸零。"""
-
     def setUp(self):
         from django.core.cache import cache
         cache.clear()
@@ -73,9 +70,6 @@ class LoginThrottleTests(TestCase):
 
 
 class E2EResetTests(TransactionTestCase):
-    """E2E 跑之前的重設（manage.py e2e_reset）：只清 E2E 那一套的資料庫（DEBUG、LEAN_E2E=1、資料庫名 _e2e 結尾）；
-    本機開發那一套、正式環境一律拒絕，資料不動。跑了資料回到種子那一份。"""
-
     def setUp(self):
         get_user_model().objects.create_user(username='keep', password='pw-12345678')
 
@@ -89,12 +83,10 @@ class E2EResetTests(TransactionTestCase):
             self.assert_refused(DEBUG=False, LEAN_E2E=True)
 
     def test_refuses_on_local_dev_stack(self):
-        # 學員自己本機那一套：DEBUG 開著，但沒設 LEAN_E2E，自己建的資料不能被 E2E 清掉
         with patch.dict(connection.settings_dict, {'NAME': 'lean_stack_e2e'}):
             self.assert_refused(DEBUG=True, LEAN_E2E=False)
 
     def test_refuses_other_database(self):
-        # LEAN_E2E 設錯在別套：資料庫名字不是 _e2e 結尾，照樣不清
         with patch.dict(connection.settings_dict, {'NAME': 'lean_stack'}):
             self.assert_refused(DEBUG=True, LEAN_E2E=True)
 

@@ -66,7 +66,7 @@
 3. 做：阿明用舊密碼登入，再用新密碼登入 → 應該看到：舊密碼登不進來；新密碼登得進來（驗：rule_member_reset）
 
 ## 程式在哪
-區段：api/index.js:94（功能 feature_member_account_reset）；apps/lean-backend/apps/members/models.py:15（資料 member_account）；apps/lean-backend/apps/members/staff_apis.py:51（功能 feature_member_account_reset）
+區段：api/index.js:73（功能 feature_member_account_reset）；apps/lean-backend/apps/members/models.py:8（資料 member_account）；apps/lean-backend/apps/members/staff_apis.py:45（功能 feature_member_account_reset）
 頁的檔：views/MemberListView.vue
 指紋算進來的程式（改了這些，這條功能就回待驗收）：api/index.js（功能 feature_member_account_reset）；apps/lean-backend/apps/members/models.py（資料 member_account）；apps/lean-backend/apps/members/staff_apis.py（功能 feature_member_account_reset）；apps/lean-backend/apps/members/staff_apis.py list_members；apps/lean-backend/apps/members/staff_apis.py reset_member_password；apps/lean-backend/apps/members/models.py MemberAccount；apps/lean-backend/apps/members/staff_apis.py MemberPasswordIn
 

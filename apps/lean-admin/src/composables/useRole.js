@@ -1,4 +1,3 @@
-// 現在登入的人是什麼角色。管理員（系統架構・角色 admin）什麼都做得到。
 import { computed } from 'vue'
 import { useSession } from '@/session'
 

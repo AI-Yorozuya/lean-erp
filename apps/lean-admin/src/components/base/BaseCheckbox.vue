@@ -1,5 +1,4 @@
 <script setup>
-// 勾選框：文字和方框共用同一個命中區（label 包住）。
 import { Check } from '@lucide/vue'
 
 defineProps({ modelValue: Boolean, label: String, disabled: Boolean })

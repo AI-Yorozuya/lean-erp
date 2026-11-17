@@ -1,12 +1,7 @@
-// 驗收頁那一列：流程｜員工：在職 → 離職
-// 老闆新增一個員工（在職），讓他離職（狀態變離職、他的帳號登不進來），再復職（又登得進來）。
-// 一步一個 test.step：做什麼 → 應該看到什麼。用的字是網頁和畫面上的名字（員工列表、新增員工、離職、復職、在職、離職）。
-// 開始前 E2E 那一套的資料重設成種子資料（./base.js），老闆的帳號是種子裡的；新增的員工這一支自己建。
-// 後台掛在 /admin（前台在 /）：網址都從 /admin 開始。
 import { test, expect } from './base.js'
 
-const BOSS = { username: 'boss', password: 'boss1234' } // seed_demo 灌的示範帳號，只在本機
-const NEW = { name: '阿哲', username: 'azhe', password: 'azhe-pass-1234' } // 種子裡沒有他，這一支新增
+const BOSS = { username: 'boss', password: 'boss1234' }
+const NEW = { name: '阿哲', username: 'azhe', password: 'azhe-pass-1234' }
 
 async function login(page, { username, password }) {
   await page.goto('/admin/login')
@@ -15,7 +10,6 @@ async function login(page, { username, password }) {
   await page.getByRole('button', { name: '登入' }).click()
 }
 
-// 另開一個瀏覽器視窗登入（不動老闆那個視窗），回登進去了沒有
 async function canLogin(browser, who) {
   const ctx = await browser.newContext()
   const page = await ctx.newPage()
@@ -28,7 +22,6 @@ async function canLogin(browser, who) {
   return result === 'in'
 }
 
-// 員工列表上這個人的那一列（先用帳號搜尋，狀態選「全部」才看得到離職的）
 async function rowOf(page) {
   await page.getByLabel('在職狀態').click()
   await page.getByRole('option', { name: '全部' }).click()
@@ -39,7 +32,6 @@ async function rowOf(page) {
   return row
 }
 
-// 那一列「狀態」那一格（欄位順序：名字、帳號、角色、狀態、操作）
 const stateOf = (row) => row.getByRole('cell').nth(3)
 
 test('流程｜員工：在職 → 離職', async ({ page, browser }) => {

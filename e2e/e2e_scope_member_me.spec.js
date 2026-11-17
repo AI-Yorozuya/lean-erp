@@ -1,15 +1,8 @@
-// 驗收頁那一列：權限｜我的資料：會員只看自己的
-// 訪客在前台註冊成會員 → 看到我的資料（是自己的）→ 登出 → 再用 Email、密碼登入，看到的還是自己的；
-// 會員登入了，直接打後台的網址也看不到（被帶到後台的登入頁），後台的資料也打不到。
-// 一步一個 test.step：做什麼 → 應該看到什麼。用的字是畫面上的名字（註冊、登入、登出、我的資料、名字、Email）。
-// 開始前 E2E 那一套的資料重設成種子資料（./base.js）：種子裡有會員阿明（aming@example.com），這一支自己註冊一個新的。
-// 前台在 /、後台在 /admin（同一個網址）。
 import { test, expect } from './base.js'
 
-const NEW = { name: '小林', email: 'xiaolin@example.com', password: 'xiaolin-pass-1234' } // 種子裡沒有他，這一支註冊
-const SEED = { name: '阿明', email: 'aming@example.com' } // seed_demo 灌的會員，只在本機
+const NEW = { name: '小林', email: 'xiaolin@example.com', password: 'xiaolin-pass-1234' }
+const SEED = { name: '阿明', email: 'aming@example.com' }
 
-// 我的資料那張卡：一列「名字」、一列「Email」
 const field = (page, label) => page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd')
 
 test('權限｜我的資料：會員只看自己的', async ({ page }) => {

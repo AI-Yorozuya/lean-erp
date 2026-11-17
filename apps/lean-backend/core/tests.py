@@ -1,7 +1,3 @@
-"""正式設定缺東西就不啟動：忘了設 SECRET_KEY / ALLOWED_HOSTS / bucket 不能靜默上線。
-
-settings 只在 process 啟動時讀一次，所以每個情境開一個子 process 跑 `manage.py check`。
-"""
 import os
 import subprocess
 import sys
@@ -23,7 +19,7 @@ def run_check(**overrides):
     env = {**os.environ, **PROD_OK, **overrides}
     return subprocess.run(
         [sys.executable, 'manage.py', 'check'],
-        cwd=BASE_DIR, env=env, capture_output=True, text=True,
+        cwd=BASE_DIR, env=env, capture_output=True, text=True, check=False,
     )
 
 
@@ -63,13 +59,11 @@ class ProdSettingsFailLoudTests(SimpleTestCase):
 
 
 class HttpsSettingsTests(SimpleTestCase):
-    """綁了網域才把 cookie 鎖在 HTTPS；用 IP 試跑（純 HTTP）時不能鎖，不然登不進去。"""
-
     def flags(self, **overrides):
         code = 'from django.conf import settings as s; print(s.SESSION_COOKIE_SECURE, s.CSRF_COOKIE_SECURE, getattr(s, "CSRF_TRUSTED_ORIGINS", []))'
         env = {**os.environ, **PROD_OK, **overrides, 'DJANGO_SETTINGS_MODULE': 'core.settings'}
         r = subprocess.run([sys.executable, '-c', f'import django; django.setup(); {code}'],
-                           cwd=BASE_DIR, env=env, capture_output=True, text=True)
+                           cwd=BASE_DIR, env=env, capture_output=True, text=True, check=False)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.strip()
 

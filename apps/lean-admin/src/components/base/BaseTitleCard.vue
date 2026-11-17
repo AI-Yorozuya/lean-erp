@@ -1,5 +1,4 @@
 <script setup>
-// 帶標題的卡片：標題列右邊放操作（#actions），內容放 default slot。詳細頁一塊一塊用它排。
 defineProps({ title: { type: String, required: true } })
 </script>
 

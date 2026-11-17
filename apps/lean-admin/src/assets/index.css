@@ -1,31 +1,21 @@
-
-/* 字體照 UNCAPPABLE 識別 v0.2：英數 Inter、中文 Noto Sans TC、等寬 JetBrains Mono。 */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
-/* Tailwind v4 進入點 + shadcn-vue 設計 token。
-   一次 @import 就把整個 Tailwind 拉進來（v4 不用列 content 路徑，會自動掃）。 */
 @import "tailwindcss";
 
-/* reka-ui 的動畫（dialog 開關淡入淡出等）用得到的 keyframes 由這個小 plugin 提供。 */
 @import "tw-animate-css";
 
-/* 設計 token（顏色、圓角、Tailwind 的 @theme）在 theme.css：換後台的主題只改那裡（前台有自己的一份）。 */
 @import "./theme.css";
 
-/* shadcn 的深色模式：用 .dark class 觸發（本 sandbox 先只用亮色，保留鉤子）。 */
 @custom-variant dark (&:is(.dark *));
 
-
-/* 全站基底：邊框用語意色、body 用 background/foreground。 */
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  /* 點下去不出現系統的灰框 */
   html {
     -webkit-tap-highlight-color: transparent;
   }
-  /* 手機的輸入框字級至少 16px：小於 16px，iOS 一聚焦就放大整頁、退出也不縮回來 */
+  /* 外部限制：iOS Safari 的輸入框字級小於 16px，一聚焦就放大整頁，退出也不縮回來 */
   @media (max-width: 767px) {
     input,
     select,
@@ -35,18 +25,14 @@
   }
   body {
     @apply bg-background text-foreground;
-    /* 字體照 UNCAPPABLE 識別 v0.2：Inter 管英數、Noto Sans TC 管中文；antialiased 讓字更細緻。 */
     font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC',
       'Microsoft JhengHei', 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: 'tnum'; /* 表格數字等寬對齊 */
+    font-feature-settings: 'tnum';
   }
 }
 
-/* 細捲軸（用在限高內捲的容器，如資料表）——slate 半透明 thumb、圓角、透明 border
-   讓它看起來細又離邊有間距；比瀏覽器預設好看很多。 */
-/* 半透明柔霧藍（配冷灰 slate 主題）：rest 淡、hover 明顯；圓角 + 透明 border 讓它細又離邊有間距。 */
 .scroll-thin {
   scrollbar-width: thin;
   scrollbar-color: rgb(15 23 42 / 0.6) transparent;
@@ -68,12 +54,10 @@
   background-color: rgb(15 23 42 / 0.85);
 }
 
-/* ── 列印：整頁只印「訂單單據」(.print-doc，teleport 到 body)；螢幕上完全隱藏 ── */
 .print-doc {
   display: none;
 }
 @media print {
-  /* 藏掉整個 app（側欄/頂 bar/螢幕內容/動作鈕），只留單據 */
   #app {
     display: none !important;
   }
@@ -91,7 +75,6 @@
   }
 }
 
-/* 單據內容樣式（teleport 到 body，只有列印時看得到；背景色強制印出）*/
 .print-doc {
   color: #111;
   font-size: 12px;
@@ -173,26 +156,24 @@
   color: #666;
 }
 
-/* 等寬：JetBrains Mono（識別 v0.2）。 */
 code, kbd, pre, .font-mono {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* ── 版面尺寸（照 top-admin 的 main.css）：卡片內距、控制項高度、按鈕寬 ──
-   控制項固定 px、border-box，button 和 input 放一排才會剛好等高。 */
 :root {
-  --spacing-card: 24px; /* 卡片內距 */
-  --spacing-xs: 12px; /* 頁標題 ↔ 卡片 */
+  --spacing-card: 24px;
+  --spacing-xs: 12px;
   --height-row: 36px;
   --height-control: 36px;
   --height-control-sm: 28px;
   --width-btn: 100px;
-  --table-head: #f7f9fc; /* 表頭：卡片裡的近白，不用底色 */
-  --card-border: #e1e7ef; /* 卡片細邊 */
-  /* 側欄作用中：淡鋼藍底、深海軍藍字、鋼藍細條；跟冷白底同一個色溫，不是亮色主色 */
-  --nav-active: #f0f4f9; /* 跟內容區底同色 */
+  --table-head: #f7f9fc;
+  --card-border: #e1e7ef;
+  --nav-active: #f0f4f9;
   --nav-active-foreground: #1d3a5c;
   --nav-active-bar: #3a6596;
+  --nav-active-bar-foreground: #ffffff;
+  --scrim: rgb(0 0 0 / 0.4);
   --nav-hover: #f6f8fb;
 }
 @utility h-control {
@@ -214,7 +195,6 @@ code, kbd, pre, .font-mono {
 @utility gap-xs {
   gap: var(--spacing-xs);
 }
-/* 內容卡片：白＋細邊＋兩層柔影。列表大卡、詳細頁每一塊、資訊條都用它，長得一樣。 */
 @utility surface {
   background-color: var(--card);
   border: 1px solid var(--card-border);
@@ -226,9 +206,6 @@ code, kbd, pre, .font-mono {
 @utility p-card {
   padding: var(--spacing-card);
 }
-/* 點擊範圍撐到 44×44，看起來的大小不變（.agents/skills/engineering-craft/畫面心法.md 尺寸與互動第 2 條）。
-   加在看起來比 44 小的圖示鈕上。兩顆並排時，中心要隔 44 以上（32 的鈕配 gap-3），
-   不然兩塊點擊範圍會疊在一起，按到隔壁那一顆。 */
 @utility hit-44 {
   position: relative;
   &::before {
@@ -242,7 +219,6 @@ code, kbd, pre, .font-mono {
   }
 }
 
-/* 加到主畫面（PWA）：下方導覽列變浮動膠囊（56 高、離底 12），底部預留＝膠囊＋離底＋上方留白 12＋安全區；上方墊安全區 */
 @media (display-mode: standalone) {
   :root {
     --bottom-reserve: calc(56px + 12px + 12px + env(safe-area-inset-bottom));

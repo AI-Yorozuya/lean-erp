@@ -1,18 +1,6 @@
 <script setup>
-// 應用外殼（app shell）：常駐的左側 sidebar + 頂部 bar + 中間內容區。
-// 配色走白底極簡（參考 ERPNext desk 側欄）；結構（可收合 + 多層選單）參考 top-admin。
-// 所有頁面都長在這個殼裡（見 App.vue 把 <router-view/> 塞進 <slot/>）。
-//
-// 教學重點：
-//   - 「版面」與「頁面」分離：殼負責導覽/框架，頁面只管自己的內容。
-//   - nav 支援兩種：單一項（有 to）與群組（有 children）。加頁往這個陣列加一筆。
-//   - active 用 derive（讀 route，不用 watch）；含 active 子項的群組自動展開。
-//   - 可收合（w-56 完整 ⇄ w-16 icon-only），狀態存 localStorage、小螢幕自動收。
-//   - 手機（寬度 < 768）換成 MobileShell：同一份 nav，改成上面一條＋下方導覽列（.agents/skills/engineering-craft/前端做法.md 第六、七節）。
 import { ref, computed, watch, nextTick, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-// 選單 icon 一律取「同一套 lucide、視覺重量相近的實心輪廓物件」——參 top-admin 的
-// constants/icons.js（避免混入 Activity 那種稀疏脈衝線，破壞整體一致性）。
 import { LayoutDashboard, ListChecks, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Contact, LogOut } from '@lucide/vue'
 import { getHealth } from '@/api'
 import { useSession } from '@/session'
@@ -20,30 +8,24 @@ import HealthBadge from '@/components/HealthBadge.vue'
 import MobileShell from '@/components/layout/MobileShell.vue'
 import { useDevice, DESKTOP_MIN } from '@/composables/useDevice'
 import Toaster from '@/components/Toaster.vue'
-// 品牌標：UNCAPPABLE 識別 v0.2 的 app icon（未封頂的 U）＋外框化字標。字標一律全大寫，不改成小寫。
 import brandIcon from '@/assets/brand/app-icon.svg'
 import brandWordmark from '@/assets/brand/wordmark.svg'
 
-// 導覽：單一項 { to, label, icon, roles? }；群組 { label, icon, roles?, children:[{ to, label, roles? }] }。
-// 一項／一組＝系統架構的一個模組；roles 照模組的角色，不寫＝大家都看得到。
-// 標籤設計上限：中文 6 字（側欄寬度就是抓這個預算 + logo 一起定的）。
 const nav = [
   { to: '/', label: '儀表板', icon: LayoutDashboard },
-  { label: '人事', icon: Users, roles: ['boss'], children: [{ to: '/employees', label: '員工' }] }, // 員工只有老闆
-  { to: '/members', label: '會員', icon: Contact, roles: ['boss'] }, // 前台註冊的客人；名單只有老闆
+  { label: '人事', icon: Users, roles: ['boss'], children: [{ to: '/employees', label: '員工' }] },
+  { to: '/members', label: '會員', icon: Contact, roles: ['boss'] },
   { to: '/tasks', label: '背景任務', icon: ListChecks },
 ]
 
 const route = useRoute()
 const router = useRouter()
 
-// ── 離開再回來，捲動位置要在原地 ──
-// 會捲的是下面那個 <main>（overflow-auto），不是視窗——所以 vue-router 的 savedPosition
-// 讀不到，得自己記。從清單捲到一半點進單子、按上一頁回來，眼睛要落回原本那一行。
 const { isMobile } = useDevice()
 const mainRef = ref(null)
 const mobileRef = ref(null)
 const scrollEl = () => (isMobile.value ? mobileRef.value?.main : mainRef.value)
+// 外部限制：vue-router 的 savedPosition 只記視窗的捲動位置，這裡捲的是 <main>，所以自己記。https://router.vuejs.org/guide/advanced/scroll-behavior.html
 const scrollMemory = new Map()
 router.beforeEach((to, from) => {
   if (scrollEl()) scrollMemory.set(from.fullPath, scrollEl().scrollTop)
@@ -54,16 +36,12 @@ router.afterEach((to) => {
   })
 })
 
-// active 用前綴比對：子路由（如 /orders/21、/orders/21/edit）也讓父項（訂單）保持 active。
 const isItemActive = (to) => route.path === to || route.path.startsWith(to + '/')
 const isGroupActive = (item) => item.children.some((c) => isItemActive(c.to))
 
-// ── 群組展開狀態 ──
-// 開合只認 openGroups 這一個真相（不再用「active 子項」臨時算開，那會讓群組一離開就自動收、忽開忽關）。
-const openGroups = ref(new Set(nav.filter((i) => i.children).map((i) => i.label))) // 預設全開，整張選單一眼看完
+const openGroups = ref(new Set(nav.filter((i) => i.children).map((i) => i.label)))
 const isGroupOpen = (item) => openGroups.value.has(item.label)
 function toggleGroup(item) {
-  // 收合狀態下點群組 → 先把側欄展開，再打開該群組。
   if (!expanded.value) {
     expanded.value = true
     localStorage.setItem(STORAGE_KEY, 'true')
@@ -74,8 +52,6 @@ function toggleGroup(item) {
   else openGroups.value.add(item.label)
 }
 
-// 導到某群組的子項時，自動把該群組打開並「記住」——之後離開（例如點背景任務）不會自動關，
-// 要收起就自己點群組標題。這樣開合才一致（immediate：初次載入落在子項也會展開）。
 watch(
   () => route.path,
   () => {
@@ -86,10 +62,8 @@ watch(
   { immediate: true },
 )
 
-// ── 收合狀態（localStorage 持久化 + 小螢幕自動收）──
 const expanded = ref(true)
 const STORAGE_KEY = 'leanSidebarExpanded'
-// 寬度不到桌機（< 1024，平板）側欄自動收；斷點的正本在 composables/useDevice.js
 const isNarrow = () => typeof window !== 'undefined' && window.innerWidth < DESKTOP_MIN
 
 onBeforeMount(() => {
@@ -107,8 +81,6 @@ function toggle() {
 }
 
 function handleResize() {
-  // 小螢幕自動收；回到大螢幕要把使用者原本的偏好放回來——不然載入途中視窗短暫變窄
-  // （像預覽面板拉開的那一瞬間）就會把側欄永久收起，而且還蓋掉 localStorage 的選擇。
   if (isNarrow()) {
     if (expanded.value) expanded.value = false
   } else if (localStorage.getItem(STORAGE_KEY) !== 'false') {
@@ -116,14 +88,10 @@ function handleResize() {
   }
 }
 
-// ── 後端連線狀態（殼掛載時打一次 health）──
-const status = ref('checking') // checking | ok | error
+const status = ref('checking')
 
-// ── 使用者選單（顯示登入者、登出）──
 const session = useSession()
 const userMenuOpen = ref(false)
-// 側欄只列這個角色做得到的事
-// 管理員（系統架構・角色 admin）看得到全部
 const canSee = (roles) => !roles || session.user.value?.role === 'admin' || roles.includes(session.user.value?.role)
 const visibleNav = computed(() =>
   nav.filter((i) => canSee(i.roles)).map((i) => (i.children ? { ...i, children: i.children.filter((c) => canSee(c.roles)) } : i)),
@@ -161,14 +129,10 @@ onBeforeUnmount(() => {
     <Toaster />
   </MobileShell>
   <div v-else class="flex h-screen w-screen overflow-hidden">
-    <!-- ── 左側 sidebar（白底極簡，可收合）───────────────── -->
     <aside
       class="flex h-full flex-col overflow-hidden border-r border-border bg-card transition-[width] duration-200"
       :class="expanded ? 'w-44' : 'w-16'"
     >
-      <!-- 品牌列（h-14 對齊頂 bar；整塊是連結，點了回站台入口 = 會員頁）。
-           px-5 讓熊頭 logo 的左緣＝下方選單 icon 的左緣（nav 的 p-2 + px-3 = 20px），
-           整條側欄共用同一條「icon 軌」。寬度 w-44 是抓「6 字標籤 + 品牌字」的下限一起定的。 -->
       <RouterLink
         to="/"
         title="UNCAPPABLE"
@@ -180,10 +144,8 @@ onBeforeUnmount(() => {
         <img v-show="expanded" :src="brandWordmark" alt="UNCAPPABLE" class="h-[13px] w-auto" />
       </RouterLink>
 
-      <!-- Menu -->
       <nav class="flex flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto p-2">
         <template v-for="item in visibleNav" :key="item.label">
-          <!-- 單一項 -->
           <RouterLink
             v-if="item.to"
             :to="item.to"
@@ -200,7 +162,6 @@ onBeforeUnmount(() => {
             <span v-show="expanded" class="whitespace-nowrap">{{ item.label }}</span>
           </RouterLink>
 
-          <!-- 群組（父 + 子）-->
           <template v-else>
             <button
               :title="item.label"
@@ -220,7 +181,6 @@ onBeforeUnmount(() => {
               </template>
             </button>
 
-            <!-- 子項（只在展開 + 群組打開時顯示）-->
             <div v-show="expanded && isGroupOpen(item)" class="mt-0.5 flex flex-col gap-0.5">
               <RouterLink
                 v-for="child in item.children"
@@ -243,7 +203,6 @@ onBeforeUnmount(() => {
       <div v-show="expanded" class="overflow-hidden p-4 font-mono text-[11px] tracking-wide whitespace-nowrap text-muted-foreground">BUILD. OWN. UNCAPPED.</div>
     </aside>
 
-    <!-- ── 右側：頂部 bar + 內容 ─────────────────────── -->
     <div class="flex flex-1 flex-col overflow-hidden">
       <header class="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-6">
         <button
@@ -258,7 +217,6 @@ onBeforeUnmount(() => {
           <ChevronsRight v-else class="size-5" />
         </button>
 
-        <!-- 右：後端連線指示 + 使用者 avatar（avatar 是 auth 之後接使用者選單的接縫）-->
         <div class="flex items-center gap-4">
           <HealthBadge :status="status" />
           <div ref="userMenuRef" class="relative">
@@ -297,13 +255,11 @@ onBeforeUnmount(() => {
       </main>
     </div>
 
-    <!-- 頁面級錯誤/提示（浮出，不塞頁面頂端）-->
     <Toaster />
   </div>
 </template>
 
 <style scoped>
-/* 內容區底色＝紙白（比卡片深一階，卡片才浮得起來）。 */
 .main-content {
   background-color: var(--background);
 }
@@ -323,8 +279,6 @@ onBeforeUnmount(() => {
 nav::-webkit-scrollbar {
   width: 4px;
 }
-/* 作用中的選單：白側欄上一格淡鋼藍底＋深海軍藍字＋左邊細鋼藍條（token 在 index.css 的 --nav-*）。
-   不用黑（太重）、不用灰帶（像沒做完）。 */
 .nav-on {
   position: relative;
   background: var(--nav-active);

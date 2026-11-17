@@ -1,14 +1,3 @@
-"""會員的登入（session）：跟員工同一種登入方式（cookie 裡的 session），前台、後台同一個網址，但分開記。
-
-- 員工登入是 Django 的 login()，記在 session 的 _auth_user_id；會員登入記在 session 的 member_id。
-  所以會員登入了，員工的端點（django_auth）照樣認不得他：碰不到後台（系統架構・規則 rule_member_no_admin）。
-- member_auth 用在會員的 router（apps/members/apis.py 的 Router(auth=member_auth)）：沒登入的會員回 401；
-  跟 django_auth 一樣檢查 CSRF（POST 要帶 X-CSRFToken）。request.auth 就是這位會員。
-- 登入時換一個新的 session key（防 session fixation），記下密碼的指紋；老闆在後台重設密碼後指紋對不上，舊的登入就失效。
-- 登入、登出的端點也在這裡（跟員工的登入在 apps/accounts 一樣，是骨架帶的、不屬於哪條功能），由 apps/members/apis.py 的 router 掛上去：
-    POST /member/login   登入（不用登入）：Email、密碼；錯太多次先擋 15 分鐘（跟員工同一套）
-    POST /member/logout  登出
-"""
 from django.conf import settings
 from ninja import Router, Schema
 from ninja.errors import HttpError
@@ -44,8 +33,8 @@ def current_member(request):
     return member
 
 
+# 外部限制：django-ninja 的 APIKeyCookie 預設 csrf=True，會員的 POST 一樣要帶 X-CSRFToken（https://github.com/vitalik/django-ninja/blob/master/ninja/security/apikey.py）
 class MemberAuth(APIKeyCookie):
-    """會員才打得到的端點：看 session 裡有沒有登入的會員（cookie 名照 SESSION_COOKIE_NAME）。"""
     param_name = settings.SESSION_COOKIE_NAME
 
     def authenticate(self, request, key):
@@ -55,7 +44,6 @@ class MemberAuth(APIKeyCookie):
 member_auth = MemberAuth()
 
 
-# ── 登入、登出 ──
 login_router = Router(tags=['member'], auth=member_auth)
 
 
@@ -64,6 +52,7 @@ class MemberLoginIn(Schema):
     password: str
 
 
+# 公開：會員用它登入，登入前就要打得到。
 @login_router.post('/login', auth=None, response=MemberOut)
 def member_login(request, data: MemberLoginIn):
     email, ip = (data.email or '').strip().lower(), throttle.client_ip(request)

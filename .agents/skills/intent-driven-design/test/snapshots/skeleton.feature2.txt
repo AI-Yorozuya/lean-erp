@@ -46,7 +46,7 @@
 2. 做：搜「小美」 → 應該看到：只剩小美一列
 
 ## 程式在哪
-區段：apps/lean-backend/apps/staff/models.py:13（資料 employee）
+區段：apps/lean-backend/apps/staff/models.py:7（資料 employee）
 頁的檔：views/EmployeeListView.vue
 指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-backend/apps/staff/models.py（資料 employee）；apps/lean-backend/apps/staff/apis.py list_employees；apps/lean-backend/apps/staff/models.py Employee
 

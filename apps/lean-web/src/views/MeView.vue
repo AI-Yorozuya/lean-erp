@@ -1,6 +1,5 @@
 <script setup>
-// 我的資料（系統架構・頁面 member_me）：登入的會員看自己的名字、Email、註冊時間。
-// 功能 feature_member_account_view；只看得到自己的（rule_member_own）。登出在上面那一條。
+// 我的資料（系統架構・頁面 member_me）
 import { onMounted, ref } from 'vue'
 import { memberMe } from '@/api'
 import { useSession } from '@/session'

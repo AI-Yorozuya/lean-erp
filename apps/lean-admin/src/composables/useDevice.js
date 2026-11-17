@@ -1,8 +1,3 @@
-// 手機、平板、桌機：只看寬度，一組斷點全站共用（.agents/skills/engineering-craft/前端做法.md 第六節）。
-//   手機 < 768：MobileShell（上面一條、下方導覽列、☰ 抽屜），頁面可以另做 XxxMobile.vue
-//   平板 768–1023：桌機版面，側欄自動收起
-//   桌機 ≥ 1024
-// 寬度在模組載入（setup 之前）就量好，不等 onMounted：晚一步才翻成手機，每一頁會掛兩次、每支 API 打兩次。
 import { computed, readonly, ref } from 'vue'
 
 export const MOBILE_MAX = 768

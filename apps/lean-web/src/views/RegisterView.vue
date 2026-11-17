@@ -1,6 +1,5 @@
 <script setup>
-// 註冊（系統架構・頁面 member_register）：訪客填名字、Email、密碼，按「註冊」就成了會員、直接登入，帶去我的資料。
-// 功能 feature_member_account；一個 Email 只能註冊一次（rule_member_register）。不寄驗證信。
+// 註冊（系統架構・頁面 member_register）
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { fetchCsrf, memberRegister } from '@/api'
@@ -26,7 +25,6 @@ async function submit() {
   busy.value = true
   try {
     await fetchCsrf()
-    // 註冊好就登入了：回來的就是這位會員，記進登入狀態
     session.member.value = await memberRegister({ name: f.name.trim(), email: f.email.trim(), password: f.password })
     router.replace({ name: 'me' })
   } catch (err) {

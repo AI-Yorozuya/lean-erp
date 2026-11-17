@@ -1,7 +1,4 @@
 <script setup>
-// 表單一格：標籤（必填打紅星）、提示、欄位、錯誤訊息貼在欄位下面。
-// 標籤用 for 綁到裡面的欄位（provide 一個 id 給 BaseInput／BaseInputNumber／BaseSelect），
-// 提示和錯誤用 aria-describedby 接上：螢幕閱讀器念得出「公司名，必填」和錯在哪。
 import { provide, useId, computed } from 'vue'
 
 const props = defineProps({ label: String, required: Boolean, hint: String, error: String })

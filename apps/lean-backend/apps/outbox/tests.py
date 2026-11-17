@@ -1,4 +1,3 @@
-"""寄件匣：本機、測試環境只記不送；正式環境真的送、記下送成沒；API 只給老闆、管理員看。"""
 from unittest import skipUnless
 
 from django.conf import settings

@@ -2,13 +2,14 @@
  "note": "這個資料夾的 .md 是副本，正本在 ai-yorozuya/tools/engineering-craft/。這份檔記的是上次同步那一刻每個檔的指紋，同步指令（ai-yorozuya/tools/sync-skill.cjs）靠它判斷是哪一邊改過，不要手改。",
  "synced": "2026-11-17",
  "files": {
-  "SKILL.md": "c5f5fa3120c8340bebd896316e003f8c007bea791b177c2d430eabd320a57ab0",
-  "前端做法.md": "408550b4710e322ff926ddc862f8598c06504c3578be8e4e01f46bdcdb0db45f",
-  "前端出錯的經驗.md": "f9b0f6d9dfb409699f27b7f7146d6dfa9335f23103b8b59f42270086126c20b4",
-  "後端心法.md": "ea1a96d1cd807e905e8809dbdfc355946ed2d2ecfdd3c6fdcee6348137b06c5b",
-  "測試心法.md": "b3e6a4b96c5c0564eead4bc105717256ce2f214b6dc7a6ffcc4d7b727d96568e",
-  "畫面心法.md": "7888b05cf115805dcb504046f49d966714899701035a93ff06b3862cd806f44c",
-  "維運心法.md": "5502056cf9f9e408e3aac3f8f00435ae7fb528e418895d0777f2a962f9bfdc6a",
-  "資安心法.md": "991b87d51449ebfbde9becfd910fa8d7e567655a88222fbb74d7a8640f31f38e"
+  "SKILL.md": "814022df60157842c866c4acbc66e0b3d642697dae506b9ccd8ca2befff2884e",
+  "前端做法.md": "dbc37582e7db4ab476e8f35acdaf4a47b6802f96faa35660209ef6fc3ff26861",
+  "前端出錯的經驗.md": "52e0e5732206dcd50dac47f0048ba286a909b7c7bc9c70f5a0ba9cbba1fe348d",
+  "後端心法.md": "cf02f582dc10e633d0a0a0f30462f9c44c4fa75d6417d40e11569f178733d7e3",
+  "智能助理心法.md": "4164dcf3e70f0d5dd123e574a042f7e672ae51be6baf4ff0d350c572714dc61f",
+  "測試心法.md": "5dfc2aa5eb30698c4c01ca563ce7ec602c61825ef08f7d1ab2943273304670a3",
+  "畫面心法.md": "a0520126f1e41e259962f40ba871bfa283f1d3614962da7d0c6337d9e31410d2",
+  "維運心法.md": "ff99378806e9519dcc19ade4e7e5ebc4cb5d5cb240e7f244e777286df8b28c3a",
+  "資安心法.md": "62824d454756c8b6c9c6b0f5ccea799d8c1db14a07e2bad86438c9959874078d"
  }
 }

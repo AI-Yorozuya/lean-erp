@@ -1,5 +1,4 @@
 <script setup>
-// 分頁：置中頁碼（照 top-admin BasePagination）。
 import { computed } from 'vue'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { cn } from '@/lib/utils'

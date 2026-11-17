@@ -1,5 +1,3 @@
-// 後台的共用元件：照 top-admin（top-erp/apps/top-admin/src/components/base）的作法搬過來，
-// 換成 UNCAPPABLE 的 token。頁面一律用這裡的，不自己刻。
 export { default as BasePageTitle } from './BasePageTitle.vue'
 export { default as BasePageCard } from './BasePageCard.vue'
 export { default as BaseTitleCard } from './BaseTitleCard.vue'

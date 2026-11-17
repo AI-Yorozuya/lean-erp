@@ -1,5 +1,4 @@
 <script setup>
-// 數字輸入：[−] 數字 [+]，min/max 夾住（照 top-admin BaseInputNumber）。空著是 null（例：還沒定價）。
 import { computed, inject } from 'vue'
 import { Minus, Plus } from '@lucide/vue'
 import { cn } from '@/lib/utils'
@@ -12,11 +11,11 @@ const props = defineProps({
   placeholder: String,
   disabled: Boolean,
   error: Boolean,
-  size: { type: String, default: 'default' }, // 'sm' | 'default'
+  size: { type: String, default: 'default' },
   class: String,
 })
 const emit = defineEmits(['update:modelValue', 'change'])
-const item = inject('formItem', null) // 在 BaseFormItem 裡：標籤綁到這格
+const item = inject('formItem', null)
 
 const clamp = (v) => Math.min(props.max, Math.max(props.min, v))
 const canDecrease = computed(() => !props.disabled && (props.modelValue ?? 0) - props.step >= props.min)

@@ -1,5 +1,4 @@
 <script setup>
-// 列表頁的標題：「員工列表 | 2026年10月06日 | 星期二」（照 top-admin BasePageTitle）
 import { cn } from '@/lib/utils'
 
 defineProps({

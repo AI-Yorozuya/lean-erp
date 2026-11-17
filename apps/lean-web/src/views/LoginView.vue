@@ -1,6 +1,4 @@
 <script setup>
-// 會員登入：Email、密碼。成功後回原本要去的頁（?next=），沒有就到我的資料。
-// 忘記密碼不在這裡重設：請店家在後台幫你重設（rule_member_reset），不寄信。
 import { ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useSession } from '@/session'
@@ -8,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-// 示範會員只在本機開發顯示（seed_demo 建的假資料），正式站不露。
 const isDev = import.meta.env.DEV
 
 const route = useRoute()

@@ -1,8 +1,4 @@
 <script setup>
-// 搜尋框（.agents/skills/engineering-craft/畫面心法.md 瀏覽與篩選第 3 條）：
-//   打字停 300ms 自己查、按 Enter 立刻查、按 ✕ 清掉馬上回到全部。沒有搜尋鈕；左邊的放大鏡只是記號，不能按。
-//   注音、倉頡還在選字時不查，選完字才算打了字（不然會拿「ㄨㄤ」去查）。
-// 用法不變：<BaseSearchInput v-model="query.q" placeholder="名字或帳號" @search="onSearch" />
 import { onBeforeUnmount } from 'vue'
 import { Search, X } from '@lucide/vue'
 import { cn } from '@/lib/utils'
@@ -11,7 +7,7 @@ const props = defineProps({
   modelValue: { type: String, default: '' },
   placeholder: { type: String, default: '搜尋' },
   name: { type: String, default: 'q' },
-  delay: { type: Number, default: 300 }, // 停多久才查（毫秒）
+  delay: { type: Number, default: 300 },
   class: String,
 })
 const emit = defineEmits(['update:modelValue', 'search'])
@@ -38,7 +34,7 @@ function onCompositionEnd(e) {
   schedule(e.target.value)
 }
 function onEnter(e) {
-  if (composing || e.isComposing) return // 這個 Enter 是在選字，不是要查
+  if (composing || e.isComposing) return
   fire(e.target.value)
 }
 function clear() {

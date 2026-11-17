@@ -1,4 +1,3 @@
-"""log 遮罩：密碼、token 不會原樣寫進 log。"""
 import logging
 
 from django.test import SimpleTestCase

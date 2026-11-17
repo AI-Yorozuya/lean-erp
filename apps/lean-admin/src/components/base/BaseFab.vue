@@ -1,15 +1,11 @@
 <script setup>
-// 手機的浮動按鈕：拇指位置只放一個（.agents/skills/engineering-craft/前端做法.md 第八節）。
-// 置中的膠囊、最小寬 120、高 36（點擊範圍用 ::before 撐到 44），擺在下方導覽列上面；
-// 往下捲就藏、往上捲就回來。通常是打開一個抽屜（「新增」「篩選」）。只在手機用；桌機用頁首的按鈕。
-// 捲動容器由 MobileShell provide（'scrollEl'）。內容區底部要留 80px，最後一張卡才不會被它擋住。
 import { inject, ref } from 'vue'
 import { useScrollHide } from '@/composables/useScrollHide'
 
 defineProps({
   label: { type: String, required: true },
   icon: { type: [Object, Function], default: null },
-  badge: { type: [Number, String], default: null }, // 篩選套了幾個條件
+  badge: { type: [Number, String], default: null },
   disabled: { type: Boolean, default: false },
 })
 defineEmits(['click'])
@@ -30,13 +26,12 @@ defineExpose({ reset })
     >
       <component :is="icon" v-if="icon" class="size-4" />
       {{ label }}
-      <span v-if="badge" class="absolute -top-1 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-white">{{ badge }}</span>
+      <span v-if="badge" class="absolute -top-1 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-destructive-foreground">{{ badge }}</span>
     </button>
   </Teleport>
 </template>
 
 <style scoped>
-/* 看起來 36 高，手指點得到的範圍撐到 44 */
 .fab::before {
   content: '';
   position: absolute;

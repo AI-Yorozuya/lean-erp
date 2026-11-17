@@ -66,7 +66,7 @@
 3. 做：登出，再用 Aming@Example.com 註冊一次 → 應該看到：註冊不了，看到「這個 Email 已經註冊過了，直接登入」（驗：rule_member_register）
 
 ## 程式在哪
-區段：apps/lean-web/src/api/index.js:27（功能 feature_member_account）；apps/lean-backend/apps/members/apis.py:36（功能 feature_member_account）；apps/lean-backend/apps/members/models.py:15（資料 member_account）
+區段：apps/lean-web/src/api/index.js:21（功能 feature_member_account）；apps/lean-backend/apps/members/apis.py:25（功能 feature_member_account）；apps/lean-backend/apps/members/models.py:8（資料 member_account）
 頁的檔：apps/lean-web/src/views/RegisterView.vue
 指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-web/src/api/index.js（功能 feature_member_account）；apps/lean-backend/apps/members/apis.py（功能 feature_member_account）；apps/lean-backend/apps/members/models.py（資料 member_account）；apps/lean-backend/apps/members/apis.py member_register；apps/lean-backend/apps/members/apis.py MemberRegisterIn；apps/lean-backend/apps/members/apis.py clean_email；apps/lean-backend/apps/members/models.py MemberAccount
 

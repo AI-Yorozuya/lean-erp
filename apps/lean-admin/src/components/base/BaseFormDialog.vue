@@ -1,11 +1,9 @@
 <script setup>
-// 表單對話框：標題列 / 可捲的內容 / 取消＋確定。新增、修改、選東西都用它（照 top-admin BaseFormDialog）。
-// 按 Enter 送出：內容包在 <form> 裡，submit 就 emit confirm。
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog'
 import BaseConfirmButton from './BaseConfirmButton.vue'
 import BaseCancelButton from './BaseCancelButton.vue'
 
-const props = defineProps({
+defineProps({
   open: Boolean,
   title: { type: String, default: '' },
   confirmText: { type: String, default: '確定' },

@@ -1,10 +1,8 @@
-/* 前台的樣式進入點。設計 token 在 theme.css（前台自己的一份），前台自己的版面規則寫在下面。 */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
 
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* 設計 token（顏色、圓角、Tailwind 的 @theme）在 theme.css：換成店的顏色只改那裡，後台不跟著變。 */
 @import "./theme.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -17,7 +15,7 @@
     -webkit-tap-highlight-color: transparent;
     color-scheme: light;
   }
-  /* 手機的輸入框字級至少 16px：小於 16px，iOS 一聚焦就放大整頁、退出也不縮回來 */
+  /* 外部限制：iOS Safari 的輸入框字級小於 16px，一聚焦就放大整頁，退出也不縮回來 */
   input,
   select,
   textarea {
@@ -32,7 +30,6 @@
   }
 }
 
-/* 點擊範圍至少 44×44（前台後台都一樣）：看起來小的連結、圖示鈕，用 ::before 把點的範圍撐大 */
 @utility hit-44 {
   position: relative;
   &::before {

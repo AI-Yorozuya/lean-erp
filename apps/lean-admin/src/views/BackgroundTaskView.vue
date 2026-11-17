@@ -1,9 +1,4 @@
 <script setup>
-// 背景任務（原「非同步示範」）——搬 top-admin 批次任務頁的做法：
-//   一張「所有背景任務」清單（名稱/狀態/進度/開始/花費/訊息），
-//   有任務在跑（RUNNING/PENDING）就每 2 秒輪詢刷新，跑完自動停。
-// 教學重點：worker 在背景跑、前端只是「輪詢同一張 Job 表」看進度——
-//   最白話的 async 進度做法（不用 websocket）。真相在後端（見 apps/progress）。
 import { ref, onMounted, onUnmounted } from 'vue'
 import { RefreshCw, Play } from '@lucide/vue'
 import { listJobs, startDemoJob } from '@/api'
@@ -13,20 +8,18 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { BaseFab } from '@/components/base'
 import { useDevice } from '@/composables/useDevice'
 
-// 狀態 → badge 樣式（黑白語彙；失敗用紅）
 const STATUS = { PENDING: 'outline', RUNNING: 'secondary', SUCCESS: 'default', FAILED: 'destructive' }
 
 const { isMobile } = useDevice()
 const jobs = ref([])
 const loading = ref(false)
-const running = ref(false) // 派工中（按鈕 disabled 用）
+const running = ref(false)
 let pollTimer = null
 
 async function load() {
   loading.value = true
   try {
     jobs.value = await listJobs()
-    // 只要還有沒跑完的，就每 2 秒輪詢；全跑完就停（省得一直打 API）。
     if (pollTimer) {
       clearInterval(pollTimer)
       pollTimer = null
@@ -44,8 +37,8 @@ async function load() {
 async function runDemo() {
   running.value = true
   try {
-    await startDemoJob() // 派工，後端立刻回（實際由 worker 背景跑）
-    await load() // 刷新清單（會帶起輪詢看它 0→100）
+    await startDemoJob()
+    await load()
   } catch (e) {
     console.error('run demo failed:', e)
   } finally {
@@ -63,7 +56,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <!-- 手機：卡片＋浮動按鈕（標題已經在 MobileShell 上面那條）。表格太寬，手機上一律改卡片 -->
   <div v-if="isMobile" class="flex flex-col gap-3 pb-20">
     <div v-for="j in jobs" :key="j.id" class="surface flex flex-col gap-2 p-4">
       <div class="flex items-center justify-between gap-2">
@@ -92,9 +84,7 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- 平面內容區（表格頁不用大卡片，表格自己那圈細框就夠界定）-->
     <div class="surface mt-5 flex min-h-0 flex-1 flex-col p-5">
-      <!-- 表格：表頭固定（捲軸不碰它）＋ 表身內捲；同一組 colgroup 對齊 -->
       <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border">
         <div class="scroll-thin bg-card shrink-0 overflow-y-auto">
           <Table class="table-fixed">
@@ -124,7 +114,6 @@ onUnmounted(() => {
               <TableRow v-for="j in jobs" :key="j.id">
                 <TableCell class="text-muted-foreground">{{ j.id }}</TableCell>
                 <TableCell class="font-medium">{{ j.name }}</TableCell>
-                <!-- 手動＝有人按按鈕；排程＝celery beat 到點派的（排程表在後端 settings 的 CELERY_BEAT_SCHEDULE）-->
                 <TableCell class="text-muted-foreground">{{ j.trigger_display }}</TableCell>
                 <TableCell><Badge :variant="STATUS[j.status]">{{ j.status_display }}</Badge></TableCell>
                 <TableCell>

@@ -1,8 +1,4 @@
 <script setup>
-// 手機的殼（寬度 < 768，AppShell 切過來用；.agents/skills/engineering-craft/畫面心法.md Layout 第 6 條、前端做法.md 第七節）。
-//   上面固定一條、中間內容自己捲、下方導覽列最多 5 格（☰ 算一格），其他收進 ☰ 打開的抽屜。
-//   拇指搆得到的是螢幕下緣，所以常用的放下面；登入的人、登出、重新整理收在 ☰。
-// 選單的正本還是 AppShell 的 nav（產生器從那裡讀側欄的角色），這裡只是換個樣子顯示同一份。
 import { computed, provide, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Menu, RotateCw, LogOut, ChevronRight } from '@lucide/vue'
@@ -11,7 +7,7 @@ import HealthBadge from '@/components/HealthBadge.vue'
 import brandIcon from '@/assets/brand/app-icon.svg'
 
 const props = defineProps({
-  nav: { type: Array, required: true }, // AppShell 過濾好角色的 visibleNav
+  nav: { type: Array, required: true },
   status: { type: String, default: 'checking' },
   user: { type: Object, default: null },
 })
@@ -19,18 +15,16 @@ defineEmits(['logout'])
 
 const route = useRoute()
 
-// 群組攤平成一格一頁；子項沒有自己的圖示，用群組的
 const pages = computed(() =>
   props.nav.flatMap((i) => (i.children ? i.children.map((c) => ({ to: c.to, label: c.label, icon: i.icon })) : [{ to: i.to, label: i.label, icon: i.icon }])),
 )
-const tabs = computed(() => pages.value.slice(0, 4)) // ☰ 一格＋最多 4 格
+const tabs = computed(() => pages.value.slice(0, 4))
 const isActive = (to) => (to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(to + '/'))
 const title = computed(() => pages.value.find((p) => isActive(p.to))?.label ?? '')
 
 const menuOpen = ref(false)
 const reload = () => window.location.reload()
 
-// 會捲的是 main：BaseFab 往下捲就藏要知道是哪一個，捲動位置記憶（AppShell）也要用
 const mainRef = ref(null)
 provide('scrollEl', mainRef)
 defineExpose({ main: mainRef })
@@ -80,7 +74,6 @@ defineExpose({ main: mainRef })
 </template>
 
 <style scoped>
-/* 下方導覽列：每格高 48、圖示 20、字 12；底部和左右都墊安全區，最左、最右那一格不落進圓角、瀏海；hover 只給有滑鼠的裝置 */
 .bottom-nav {
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
@@ -118,8 +111,6 @@ defineExpose({ main: mainRef })
   }
 }
 
-/* 加到主畫面（PWA）：導覽列變成浮動膠囊，左右至少留 24（避開裝置圓角）、離底 12＋安全區；
-   不設 overflow:hidden（會切掉紅點）。內容區底部讓出它的高度（--bottom-reserve） */
 @media (display-mode: standalone) {
   .bottom-nav {
     position: fixed;
@@ -139,10 +130,10 @@ defineExpose({ main: mainRef })
     padding-bottom: var(--bottom-reserve);
   }
 }
-/* 有抽屜打開：背景不能捲；PWA 的浮動膠囊先藏起來（iOS 上它自己一層，會蓋住抽屜） */
 :global(html.sheet-open) .mobile-main {
   overflow: hidden;
 }
+/* 外部限制：iOS 把 PWA 的浮動導覽列放在自己一層，不理 z-index，不藏起來會蓋住抽屜。 */
 @media (display-mode: standalone) {
   :global(html.sheet-open) .bottom-nav {
     display: none;

@@ -1,0 +1,56 @@
+# 每次推上 GitHub、每個 PR 都跑：lint、產生器的回歸測試、後端測試、E2E。跟本機的指令一樣（AGENTS.md「本機開發」那段）。
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+      - run: sh lint/run.sh
+      - run: node .agents/skills/intent-driven-design/build.cjs --selfcheck
+      - run: node .agents/skills/intent-driven-design/test/run.cjs
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [lean-admin, lean-web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+        working-directory: apps/${{ matrix.app }}
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npm run e2e
+        working-directory: e2e
+      - if: always()
+        run: npm run down
+        working-directory: e2e

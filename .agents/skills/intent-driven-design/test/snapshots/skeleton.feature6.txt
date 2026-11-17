@@ -54,7 +54,7 @@
 2. 做：換業務小美（xiaomei）登入，看側欄 → 應該看到：沒有會員這一項；直接用網址進會員帳號列表，被擋回首頁（驗：rule_member_roles）
 
 ## 程式在哪
-區段：api/index.js:87（功能 feature_member_account_query）；apps/lean-backend/apps/members/models.py:15（資料 member_account）；apps/lean-backend/apps/members/staff_apis.py:40（功能 feature_member_account_query）
+區段：api/index.js:68（功能 feature_member_account_query）；apps/lean-backend/apps/members/models.py:8（資料 member_account）；apps/lean-backend/apps/members/staff_apis.py:34（功能 feature_member_account_query）
 頁的檔：views/MemberListView.vue
 指紋算進來的程式（改了這些，這條功能就回待驗收）：api/index.js（功能 feature_member_account_query）；apps/lean-backend/apps/members/models.py（資料 member_account）；apps/lean-backend/apps/members/staff_apis.py（功能 feature_member_account_query）；apps/lean-backend/apps/members/staff_apis.py list_members；apps/lean-backend/apps/members/models.py MemberAccount
 

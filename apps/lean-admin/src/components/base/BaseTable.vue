@@ -2,46 +2,15 @@
 import { computed, onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue'
 import { ChevronUp, ChevronDown, ChevronsUpDown } from '@lucide/vue'
 
-/**
- * BaseTable — 照 top-admin 的 BaseTable 搬過來（top-erp/apps/top-admin/src/components/base/BaseTable.vue），
- * 顏色換成 UNCAPPABLE token。表頭與表身分兩張表共用 colgroup，捲軸只在表身。
- *
- * Props:
- * - columns: Array (必填)
- * - data: Array
- * - height / maxHeight: string
- * - size: 'sm' | 'default'
- * - stripe / border / loading: boolean
- * - emptyText / loadingText: string
- * - rowClick: boolean（啟用 row-click event）
- * - rowClassName: string | ({ row, rowIndex }) => string
- *
- * Column:
- * - key (必填) / label (必填)
- * - width / minWidth
- * - align / headerAlign
- * - fixed: 'left' | 'right'  （單表 + CSS sticky，動畫期間不會跑位）
- * - className
- * - sortable: boolean  （點 header 排序;client-side,循環 asc → desc → 無）
- * - sortBy: string | (row) => value  （排序取值;slot 欄位無真實 field 時必填,預設用 col.key）
- *
- * Slots:
- * - #{columnKey}: { row, value, index }
- * - #header-{columnKey}: { column }
- * - #empty / #loading
- */
-
 const props = defineProps({
   columns: { type: Array, required: true },
   data: { type: Array, default: () => [] },
   height: String,
   maxHeight: String,
-  // autoHeight:自動量「table 以外的內容」高度,填滿到所屬捲動容器(main)底,
-  // 不必再每頁手寫 calc(100vh - Npx)。有 pagination/filter 也會自動扣掉,不溢出。
   autoHeight: { type: Boolean, default: false },
   size: {
     type: String,
-    default: 'sm',   // 全 admin 統一 size='sm' (header 8/12px、body 12/12px) — 跟 ProjectView 右側場地 table 一致
+    default: 'sm',
     validator: (v) => ['sm', 'default'].includes(v)
   },
   stripe: { type: Boolean, default: false },
@@ -55,8 +24,7 @@ const props = defineProps({
 
 const emit = defineEmits(['row-click'])
 
-// ───── 排序(client-side)─────
-const sortState = ref({ key: null, order: null })   // order: 'asc' | 'desc' | null
+const sortState = ref({ key: null, order: null })
 function toggleSort(col) {
   if (!col.sortable) return
   if (sortState.value.key !== col.key) {
@@ -64,7 +32,7 @@ function toggleSort(col) {
   } else if (sortState.value.order === 'asc') {
     sortState.value = { key: col.key, order: 'desc' }
   } else {
-    sortState.value = { key: null, order: null }   // desc → 取消排序,回原始順序
+    sortState.value = { key: null, order: null }
   }
 }
 function sortValue(row, col) {
@@ -83,7 +51,7 @@ const displayData = computed(() => {
     const aE = va === null || va === undefined || va === ''
     const bE = vb === null || vb === undefined || vb === ''
     if (aE && bE) return 0
-    if (aE) return 1     // 空值一律排最後
+    if (aE) return 1
     if (bE) return -1
     if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir
     return String(va).localeCompare(String(vb), 'zh-Hant', { numeric: true }) * dir
@@ -93,13 +61,11 @@ const displayData = computed(() => {
 const cellPadding = computed(() => props.size === 'sm' ? '12px 12px' : '16px 16px')
 const headerPadding = computed(() => props.size === 'sm' ? '8px 12px' : '10px 16px')
 
-// ───── autoHeight:JS 量測填滿剩餘空間 ─────
 const rootRef = ref(null)
 const autoHeightPx = ref(null)
-const AUTOFIT_SAFETY = 2   // 留 2px 緩衝避免次像素誤差又冒出捲軸
-const AUTOFIT_MIN = 160    // 太矮的視窗至少給這麼高
+const AUTOFIT_SAFETY = 2
+const AUTOFIT_MIN = 160
 
-// 找最近 overflow-y auto/scroll 的祖先(= layout 的 <main>)當量測基準
 function getScrollAncestor(el) {
   let p = el?.parentElement
   while (p && p !== document.body) {
@@ -110,11 +76,6 @@ function getScrollAncestor(el) {
   return document.scrollingElement || document.documentElement
 }
 
-// table 以下、到捲動容器底之間「真正會佔位」的高度。一路往上到 scroller,每層:
-//  - 加 parent 的 padding-bottom / border-bottom
-//  - 加 node 之後的 sibling(如 pagination)實高;但若 parent 是橫向容器(grid / flex-row),
-//    旁邊 sibling 是「別欄」要跳過(左右並排各自填滿自己那欄,不互相牽連)。
-// 全部量「高度 / padding」而非被 grid 撐大的卡片底,所以不受拉伸影響、也不受 table 自身高度影響。
 function reserveBelow(el, scroller) {
   let reserve = 0
   let node = el
@@ -139,11 +100,6 @@ function reserveBelow(el, scroller) {
   return reserve
 }
 
-// 核心:預算式一次算出 table 高度。
-//   above = table 上緣到 scroller 內容頂的距離(含 main padding-top + title + toolbar)— 不隨 table 高度變
-//   below = reserveBelow(pagination + 各層 padding,跨欄跳過旁欄)
-//   table = clientHeight − above − below
-// 用真實位置量 above、量高度算 below,都跟 table 自身高度無關 → 一次到位、不震盪、grid 拉伸也對。
 function fitHeight() {
   if (!props.autoHeight) return
   const el = rootRef.value
@@ -167,7 +123,6 @@ const containerStyle = computed(() => {
   return style
 })
 
-// 偵測:橫向捲動(fixed column 陰影)+ 縱向捲動(thead 右側補捲軸寬度避免錯位)
 const scrollRef = ref(null)
 const hasOverflow = ref(false)
 const verticalScrollbarWidth = ref(0)
@@ -177,7 +132,6 @@ function checkOverflow() {
   const el = scrollRef.value
   if (!el) return
   hasOverflow.value = el.scrollWidth > el.clientWidth + 1
-  // 縱向捲動實際佔據寬度(macOS overlay scrollbar 為 0,Win/Linux 通常 ~15-17px)
   verticalScrollbarWidth.value = el.offsetWidth - el.clientWidth
 }
 
@@ -185,7 +139,6 @@ let mainResizeObs = null
 
 onMounted(() => {
   nextTick(() => { fitHeight(); checkOverflow() })
-  // 字體載入完(避免量到 fallback 字體高度)再校一次
   requestAnimationFrame(() => nextTick(fitHeight))
   if (typeof ResizeObserver !== 'undefined' && scrollRef.value) {
     resizeObs = new ResizeObserver(checkOverflow)
@@ -193,12 +146,10 @@ onMounted(() => {
   } else {
     window.addEventListener('resize', checkOverflow)
   }
-  // autoHeight:視窗 resize + 捲動容器(main)尺寸變化都要重算填滿高度
   if (props.autoHeight) {
     window.addEventListener('resize', fitHeight)
     const scroller = getScrollAncestor(rootRef.value)
     if (typeof ResizeObserver !== 'undefined' && scroller) {
-      // 注意:設 table 高度不會改 main 的 border-box(main 是 flex-1 定高),不會遞迴
       mainResizeObs = new ResizeObserver(fitHeight)
       mainResizeObs.observe(scroller)
     }
@@ -217,7 +168,6 @@ onBeforeUnmount(() => {
 
 watch(() => [props.columns, props.data], () => nextTick(() => { fitHeight(); checkOverflow() }), { deep: true })
 
-// 表格最小寬度 = 所有欄位寬度加總；容器比這還窄才會出現橫向 scroll
 const tableMinWidth = computed(() => {
   let total = 0
   for (const col of props.columns) {
@@ -234,7 +184,6 @@ function getColStyle(col) {
   return { width, minWidth: col.minWidth || width }
 }
 
-// fixed-left 欄位的 left offset = 它前面所有 fixed-left 欄位寬度加總
 function getFixedLeftOffset(col) {
   let offset = 0
   for (const c of props.columns) {
@@ -244,7 +193,6 @@ function getFixedLeftOffset(col) {
   return offset
 }
 
-// fixed-right 同理，從右邊算
 function getFixedRightOffset(col) {
   let offset = 0
   const reversed = [...props.columns].reverse()
@@ -260,8 +208,6 @@ function getHeaderCellStyle(col) {
     padding: headerPadding.value,
     textAlign: col.headerAlign || col.align || 'left'
   }
-  // thead 在獨立的 header table 內,不再需要 position:sticky;
-  // 橫向 sticky 對應 fixed-left/right 仍保留(橫向 scroll 由 .table-header-wrap 跟 .table-scroll 同步)
   if (col.fixed === 'left') {
     style.position = 'sticky'
     style.left = `${getFixedLeftOffset(col)}px`
@@ -294,7 +240,6 @@ function getBodyCellStyle(col) {
 function getRowClass(row, index) {
   const classes = ['table-row']
   if (props.rowClick) classes.push('cursor-pointer')
-  // stripe:單數列(第 1, 3, 5...)上色
   if (props.stripe) classes.push(index % 2 === 0 ? 'bg-muted/40' : '')
   if (typeof props.rowClassName === 'function') {
     const custom = props.rowClassName({ row, rowIndex: index })
@@ -319,9 +264,7 @@ function formatValue(value) {
   return value
 }
 
-// 同步 header 跟 body 的橫向 scroll — 雙向(header 用 overflow-x:auto,trackpad 橫滑
-// 可能單獨捲到 header,所以 header→body 也要同步,否則 header 動 body 不動)。
-// syncing flag 擋住互相觸發的回授迴圈。
+// 外部限制：觸控板橫滑可以單獨捲動表頭（捲軸藏起來也一樣），所以表頭、表身互相同步。
 const headerWrapRef = ref(null)
 let syncing = false
 function onBodyScroll(e) {
@@ -348,9 +291,6 @@ function onHeaderScroll(e) {
     :class="[{ 'has-border': border, 'has-overflow': hasOverflow }]"
     :style="containerStyle"
   >
-    <!-- Header:scroll 區 + 右側不透明 gutter(對齊 body 縱向捲軸寬度)。
-         gutter 用 flex sibling 而非 padding-right — Chrome 對橫向 scroll 容器的
-         trailing padding 不保留,會讓左欄內容透到 fixed-right 右邊空白。 -->
     <div class="table-header-wrap">
       <div
         ref="headerWrapRef"
@@ -389,7 +329,7 @@ function onHeaderScroll(e) {
         </thead>
       </table>
       </div>
-      <!-- 右側不透明 gutter:寬度對齊 body 縱向捲軸,蓋住 fixed-right 右邊避免透出 -->
+      <!-- 外部限制：Chrome 不保留橫向捲動容器尾端的 padding，右側擋片要用另一個元素，用 padding-right 會讓左欄的內容透到固定在右的欄旁邊。 -->
       <div
         v-if="verticalScrollbarWidth"
         class="table-header-gutter"
@@ -397,7 +337,6 @@ function onHeaderScroll(e) {
       ></div>
     </div>
 
-    <!-- Body 在 scroll 容器內:捲軸只在這出現 -->
     <div ref="scrollRef" class="table-scroll" @scroll="onBodyScroll">
       <table :style="{ minWidth: tableMinWidth }">
         <colgroup>
@@ -467,33 +406,26 @@ function onHeaderScroll(e) {
 }
 
 .base-table.has-border {
-  /* 框線色吃全站 border-line token(跟 select/input/button-outline 同色) */
   border: 1px solid var(--border);
-  /* 吃全站 radius token(= Element Plus base 4px),別寫死 px 才會跟著變 */
   border-radius: var(--radius-lg);
 }
 
-/* Header 容器:flex row = [可橫捲的 header] + [右側不透明 gutter] */
 .table-header-wrap {
   flex-shrink: 0;
   display: flex;
   background: var(--table-head);
 }
-/* 橫向跟 body 同步(由 onBodyScroll 設 scrollLeft)。
-   注意:Chrome 對 `overflow: hidden` 會擋掉 programmatic scrollLeft,
-   所以用 overflow-x: auto + 視覺隱藏 scrollbar (scrollbar-width: none)。*/
 .table-header-scroll {
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: none;          /* Firefox */
-  -ms-overflow-style: none;       /* IE/Edge legacy */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 .table-header-scroll::-webkit-scrollbar {
-  display: none;                  /* WebKit (Chrome/Safari) */
+  display: none;
 }
-/* 對齊 body 縱向捲軸的不透明擋片 — 蓋住 fixed-right 右側避免左欄透出 */
 .table-header-gutter {
   flex-shrink: 0;
   background: var(--table-head);
@@ -509,12 +441,11 @@ function onHeaderScroll(e) {
 .table-scroll {
   flex: 1;
   overflow: auto;
-  /* sticky(fixed-left/right)相對的 scroll ancestor 就是這個 div */
 }
 
 .table-scroll table {
   width: 100%;
-  /* sticky 在 collapse 模式下 Safari 有時 border 消失，用 separate 比較穩 */
+  /* 外部限制：Safari 上 sticky 的儲存格在 border-collapse: collapse 時框線會不見，所以用 separate。 */
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -523,14 +454,13 @@ function onHeaderScroll(e) {
 .table-header-cell {
   font-size: 13px;
   font-weight: 600;
-  line-height: normal;            /* 不依賴繼承,瀏覽器預設 ≈ 1.2;14px * 1.2 = ~17px */
+  line-height: normal;
   color: var(--muted-foreground);
   white-space: nowrap;
   background: var(--table-head);
   border-bottom: 1px solid var(--border);
 }
 
-/* sortable header — text-align 由 th 控,th-inner 用 inline-flex 跟著對齊 */
 .table-header-cell.is-sortable {
   cursor: pointer;
   user-select: none;
@@ -554,9 +484,8 @@ function onHeaderScroll(e) {
   color: var(--muted-foreground);
 }
 .sort-icon.on {
-  color: var(--color-primary);    /* 已排序方向 */
+  color: var(--color-primary);
 }
-/* hover 整個 header 時,未排序的雙箭頭也加深一點,提示可點 */
 .table-header-cell.is-sortable:hover .sort-icon {
   color: var(--foreground);
 }
@@ -566,7 +495,7 @@ function onHeaderScroll(e) {
 
 .table-body-cell {
   font-size: 13px;
-  line-height: normal;            /* 同 header,確保 row 高度不被父層 text-sm 等繼承拉高 */
+  line-height: normal;
   color: var(--foreground);
   vertical-align: middle;
   background-color: var(--card);

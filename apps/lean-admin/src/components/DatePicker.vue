@@ -1,7 +1,4 @@
 <script setup>
-// 含年份的日期 picker（day/month/year 三視圖）。移植自 top-admin BaseDatePicker，
-// 改用本 repo 的 reka-ui Popover + @lucide/vue + shadcn design token。
-// modelValue: 'YYYY-MM-DD' 字串 / ''（清除）。
 import { ref, computed, watch } from 'vue'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from '@lucide/vue'
@@ -12,7 +9,6 @@ const props = defineProps({
   disabled: Boolean,
   min: { type: String, default: '' },
   max: { type: String, default: '' },
-  // bare：拿掉邊框/底色/圓角，讓 picker 無縫嵌進描述格（訂單編輯的格子內編輯用）。
   bare: Boolean,
 })
 const emit = defineEmits(['update:modelValue'])
@@ -134,7 +130,6 @@ function clearValue() { emit('update:modelValue', ''); open.value = false }
         align="start"
         class="bg-popover text-popover-foreground z-50 w-[280px] rounded-md border p-3 shadow-md outline-none"
       >
-        <!-- DAY -->
         <template v-if="viewMode === 'day'">
           <div class="mb-2 flex items-center justify-between">
             <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded" @click="prevMonth"><ChevronLeft class="size-4" /></button>
@@ -166,7 +161,6 @@ function clearValue() { emit('update:modelValue', ''); open.value = false }
           </div>
         </template>
 
-        <!-- MONTH -->
         <template v-else-if="viewMode === 'month'">
           <div class="mb-3 flex items-center justify-between">
             <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded" @click="prevYear"><ChevronLeft class="size-4" /></button>
@@ -189,7 +183,6 @@ function clearValue() { emit('update:modelValue', ''); open.value = false }
           </div>
         </template>
 
-        <!-- YEAR -->
         <template v-else-if="viewMode === 'year'">
           <div class="mb-3 flex items-center justify-between">
             <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded" @click="prevYearGrid"><ChevronLeft class="size-4" /></button>

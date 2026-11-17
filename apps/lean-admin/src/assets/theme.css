@@ -1,28 +1,8 @@
-/* 後台的設計 token：顏色、圓角，和把它們接成 Tailwind utility 的 @theme。換後台的主題只改這一份（src/assets/index.css @import 它）。
-   前台（apps/lean-web）有自己的一份，各換各的：店面換成店的顏色，後台不跟著變。兩邊該守的設計規矩寫在工程作法〈畫面心法〉〈前端做法〉。 */
-
-/* ── 設計 token（shadcn 慣例）─────────────────────────────────
-   語意化色票寫在 :root，元件只引用語意名（bg-background / text-foreground /
-   bg-primary…），不直接寫死顏色。要換主題只改這裡，全站跟著變。
-   顏色用 oklch（感知均勻、好調亮度）。這是「neutral」基底色。 */
 :root {
-  /* 圓角基準 6px：後台要專業感。sm/md/lg/xl 由這個值推導（見 @theme）。 */
   --radius: 0.375rem;
-  /* 手機：底部要留多少只有這一個變數（浮動按鈕、PWA 時的內容區都從它算；.agents/skills/engineering-craft/畫面心法.md Layout 第 5 條）。
-     瀏覽器裡＝下方導覽列 48＋安全區；加到主畫面時導覽列變浮動膠囊，留更多。 */
   --bottom-reserve: calc(48px + env(safe-area-inset-bottom));
-  /* 上方安全區只在加到主畫面時才加：瀏覽器裡網址列收合會讓頂部抖動 */
   --safe-top: 0px;
-  /* UNCAPPABLE 識別 v0.2（ai-yorozuya/brand/rebrand-uncappable/UNCAPPABLE-brand-kit/identity-v0.2）：
-     石墨黑 #17191F、紙白 #F5F5F1、冷灰；不設亮色主色。
-     版面三層，每層一個顏色、不混用：
-       框（頂 bar、側欄）＝白
-       底（內容區）＝淡鋼藍 #F0F4F9（跟側欄作用中同色）
-       內容（卡片、對話框）＝白＋細邊 --card-border＋柔影（.surface），卡片裡不再出現底色：
-         頁籤＝白底＋鋼藍底線；表頭＝近白 --table-head；列 hover 才用回淡鋼藍。
-     灰階全部偏冷同一個色溫；唯一的色是鋼藍（--nav-*），只用來標「你在這裡」。
-     小字用 #5F646C（對底 5.4，過 4.5），#777D85 只給線條與 18px 以上的字。換主題只改這裡。 */
-  --background: #f0f4f9; /* 內容區底＝側欄作用中的同一個淡鋼藍，白卡浮在上面 */
+  --background: #f0f4f9;
   --foreground: #17191f;
   --card: #ffffff;
   --card-foreground: #17191f;
@@ -38,6 +18,7 @@
   --accent-foreground: #17191f;
   --destructive: #a03a2e;
   --destructive-foreground: #ffffff;
+  --success: #22c55e;
   --border: #e3e8ef;
   --input: #d5dbe3;
   --ring: #777d85;
@@ -46,7 +27,6 @@
   --sidebar-accent: #eef1f5;
   --sidebar-accent-foreground: #17191f;
   --sidebar-border: #dde1e7;
-  /* 狀態色（識別 v0.2 提案）：通過、待處理、失敗 */
   --chart-1: #2e6b4e;
   --chart-2: #8a6418;
   --chart-3: #a03a2e;
@@ -58,7 +38,6 @@
 }
 
 .dark {
-  /* 暗色＝UNCAPPABLE 反白版：石墨黑底、紙白字。 */
   --background: #17191f;
   --foreground: #f5f5f1;
   --card: #22252c;
@@ -75,6 +54,7 @@
   --accent-foreground: #f5f5f1;
   --destructive: #e58b7b;
   --destructive-foreground: oklch(0.985 0 0);
+  --success: #22c55e;
   --border: #383b43;
   --input: #383b43;
   --ring: #858992;
@@ -93,8 +73,6 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
-/* @theme inline：把上面的 CSS 變數「接」成 Tailwind 的 utility 命名空間，
-   讓 bg-background / text-muted-foreground / rounded-lg 這些 class 能用。 */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -112,6 +90,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

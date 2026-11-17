@@ -1,12 +1,10 @@
 <script setup>
-// 詳細頁頁首：[← 回上一頁] | 標題（狀態）  ＋ 操作（default slot）。照 top-admin BaseBackHeader。
 import { useRouter } from 'vue-router'
 import { ArrowLeft } from '@lucide/vue'
 
 const props = defineProps({
   title: { type: String, required: true },
   backText: { type: String, default: '回上一頁' },
-  // 沒有上一頁（直接打網址進來）時回這裡
   fallback: { type: String, default: '/' },
 })
 
@@ -18,7 +16,6 @@ function goBack() {
 </script>
 
 <template>
-  <!-- 窄的時候：左邊「回上一頁｜標題」不折字，操作整組換到下一行 -->
   <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
     <button
       type="button"

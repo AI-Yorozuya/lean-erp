@@ -1,17 +1,10 @@
 <script setup>
-// 月份 picker：`YYYY-MM` 進、`YYYY-MM` 出。行事曆用它做「粗調」（跳到某個月），
-// 細調（前後一週）交給旁邊的箭頭。
-//
-// 樣式與互動刻意跟 DatePicker.vue 同一套（reka-ui Popover + shadcn token），
-// 只是把「日格」換成「12 個月格」，年份用 ‹ › 換。
-// 為什麼不用原生 <input type="month">：它跟著瀏覽器語系顯示 "July 2026"，
-// 跟整個中文後台打架，而且各家樣式不一致。
 import { computed, ref, watch } from 'vue'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from '@lucide/vue'
 
 const props = defineProps({
-  modelValue: { type: String, default: '' },   // 'YYYY-MM'
+  modelValue: { type: String, default: '' },
   disabled: Boolean,
 })
 const emit = defineEmits(['update:modelValue'])
@@ -28,7 +21,6 @@ const fmt = (y, m) => `${y}-${String(m).padStart(2, '0')}`
 const selected = computed(() => parse(props.modelValue))
 const viewYear = ref(selected.value?.year ?? today.getFullYear())
 
-// 外面翻週翻過年時，popover 打開要落在正確的年份。
 watch(() => props.modelValue, (v) => {
   const p = parse(v)
   if (p) viewYear.value = p.year
@@ -69,7 +61,6 @@ function pickThisMonth() {
         align="start"
         class="bg-popover text-popover-foreground z-50 w-[260px] rounded-md border p-3 shadow-md outline-none"
       >
-        <!-- 年份列 -->
         <div class="mb-2 flex items-center justify-between">
           <button
             type="button"
@@ -86,7 +77,6 @@ function pickThisMonth() {
           ><ChevronRight class="size-4" /></button>
         </div>
 
-        <!-- 12 個月 -->
         <div class="grid grid-cols-3 gap-1">
           <button
             v-for="m in 12"

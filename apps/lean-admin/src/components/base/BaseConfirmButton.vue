@@ -1,13 +1,11 @@
 <script setup>
-// 對話框的確定鈕。送出中：字換成「送出中…」並鎖住，不轉圈也不留原本的字
-// （.agents/skills/engineering-craft/畫面心法.md 回饋與狀態第 1 條）。寬度固定（w-btn），換字時版面不跳。
 import { Button } from '@/components/ui/button'
 
 defineProps({
   disabled: Boolean,
   loading: Boolean,
   loadingText: { type: String, default: '送出中…' },
-  variant: { type: String, default: 'default' }, // 'default' | 'danger'
+  variant: { type: String, default: 'default' },
 })
 defineEmits(['click'])
 </script>

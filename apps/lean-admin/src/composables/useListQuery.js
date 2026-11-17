@@ -1,5 +1,3 @@
-// 列表頁的查詢狀態（照 top-admin useListView 的用法），但正本放在網址：
-// 重整、貼給別人、上一頁回來都是同一個畫面。換條件用 replace、換頁用 push；換條件一律回第 1 頁。
 import { ref, reactive, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -13,15 +11,13 @@ export function useListQuery({ defaults = {}, fetcher, pageSize = 20 }) {
     q.page = Number(route.query.page) || 1
     return q
   }
-  const query = reactive(read()) // 畫面綁這份（搜尋框打字時先不改網址）
+  const query = reactive(read())
   const list = ref([])
   const total = ref(0)
-  const extra = ref({}) // 後端多回的東西（例：頁籤數字）
+  const extra = ref({})
   const loading = ref(false)
   const failed = ref(false)
 
-  // 搜尋框打字停一下就會查，請求變多：晚回來的舊回應要丟掉，不然舊結果會蓋掉新的
-  // （.agents/skills/engineering-craft/前端出錯的經驗.md 第 23 條）。
   let seq = 0
   async function refresh() {
     const mine = ++seq
@@ -65,10 +61,8 @@ export function useListQuery({ defaults = {}, fetcher, pageSize = 20 }) {
   watch(
     () => route.query,
     () => {
-      if (route.name !== name) return // 正在離開這頁
+      if (route.name !== name) return
       const next = read()
-      // 網址存的是去掉頭尾空白的字。畫面上那一格去掉空白後跟網址一樣，就留著畫面上的：
-      // 不然打「王 」停一下自動查完，剛打的空白被洗掉，接著打的字會黏上去。
       for (const [k, v] of Object.entries(next)) {
         if (typeof query[k] === 'string' && typeof v === 'string' && query[k].trim() === v) continue
         query[k] = v

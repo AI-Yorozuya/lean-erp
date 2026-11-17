@@ -53,7 +53,7 @@
 2. 做：直接用網址進後台的員工列表 → 應該看到：被帶到後台的登入頁，看不到員工列表（驗：rule_member_no_admin）
 
 ## 程式在哪
-區段：apps/lean-web/src/api/index.js:33（功能 feature_member_account_view）；apps/lean-backend/apps/members/apis.py:70（功能 feature_member_account_view）；apps/lean-backend/apps/members/models.py:15（資料 member_account）
+區段：apps/lean-web/src/api/index.js:26（功能 feature_member_account_view）；apps/lean-backend/apps/members/apis.py:58（功能 feature_member_account_view）；apps/lean-backend/apps/members/models.py:8（資料 member_account）
 頁的檔：apps/lean-web/src/views/MeView.vue
 指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-web/src/api/index.js（功能 feature_member_account_view）；apps/lean-backend/apps/members/apis.py（功能 feature_member_account_view）；apps/lean-backend/apps/members/models.py（資料 member_account）；apps/lean-backend/apps/members/apis.py member_me；apps/lean-backend/apps/members/models.py MemberAccount
 

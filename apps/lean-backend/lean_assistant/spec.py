@@ -1,4 +1,3 @@
-"""讀系統架構 (intents/系統架構.json + 系統架構/*.json):資料、詞彙、頁、分析。改了不用重啟,比對修改時間有變才重讀。"""
 import json
 import threading
 from pathlib import Path
@@ -6,7 +5,6 @@ from pathlib import Path
 
 class Spec:
     def __init__(self, root):
-        """root:intents/ 資料夾,或回傳它的函式 (容器裡跟本機路徑不同時由專案決定)。"""
         self._root = root if callable(root) else (lambda: Path(root))
         self._lock = threading.Lock()
         self._cache = {'stamp': None, 'data': {}, 'terms': [], 'pages': [], 'roles': {}, 'analyses': []}
@@ -41,12 +39,10 @@ class Spec:
         return self.load()['terms']
 
     def roles(self) -> dict:
-        """角色 id → 名稱 (sales → 業務)。"""
         return self.load()['roles']
 
     def pages(self) -> list:
         return self.load()['pages']
 
     def analyses(self) -> list:
-        """主管問一份資料的整體時看什麼 (指標卡、前幾名、佔比、趨勢);助理附圖照這份 (charts)。"""
         return self.load()['analyses']

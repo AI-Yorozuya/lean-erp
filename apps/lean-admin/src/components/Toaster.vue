@@ -1,5 +1,4 @@
 <script setup>
-// toast 的畫面層（狀態在 src/lib/toast.js）。掛在 AppShell，一個 app 一份。
 import { X } from '@lucide/vue'
 import { toasts, dismiss } from '@/lib/toast'
 </script>

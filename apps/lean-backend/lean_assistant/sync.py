@@ -1,10 +1,3 @@
-"""
-正本 → 別的專案:整份複製,並用 MANIFEST.json (每個檔的 sha256) 確認兩邊一字不差。
-
-  python -m lean_assistant.sync manifest          正本改完重寫 MANIFEST.json (lean-stack 裡跑)
-  python -m lean_assistant.sync <目的地資料夾>       整份複製過去 (先重寫 MANIFEST.json)
-  python -m lean_assistant.sync check [資料夾]      檔案跟 MANIFEST.json 對不對得上 (測試也跑這個)
-"""
 import hashlib
 import json
 import shutil
@@ -29,7 +22,6 @@ def write_manifest(root: Path = HERE):
 
 
 def problems(root: Path = HERE) -> list:
-    """跟 MANIFEST.json 不一樣的檔 (改過、多出來、少了);空的就是一字不差。"""
     f = root / MANIFEST
     if not f.exists():
         return [f'{MANIFEST} 不見了']
@@ -44,8 +36,6 @@ def copy_to(dest: Path):
     dest = dest.resolve()
     if dest == HERE:
         raise SystemExit('目的地就是正本')
-    # 目的地會整個刪掉再複製:只接受本來就是一份複製 (有 MANIFEST.json) 或還不存在、名字是 lean_assistant 的資料夾。
-    # 2026-10-30 給成專案資料夾 (apps/ns-backend 而不是 apps/ns-backend/lean_assistant),整個後端被刪掉
     if dest.name != HERE.name:
         raise SystemExit(f'目的地要是 lean_assistant 資料夾 (例:.../ns-backend/lean_assistant),不是 {dest}')
     if dest.exists() and not (dest / MANIFEST).exists():

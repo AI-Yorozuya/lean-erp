@@ -1,11 +1,3 @@
-"""員工 API（系統架構・功能 feature_employee：老闆維護員工名單和角色；離職、復職走 update_employee，是功能 feature_employee_leave）。
-
-- GET   /employees            列表（搜尋名字或帳號、在職篩選、分頁）
-- GET   /employees/{id}       一筆
-- POST  /employees            新增（同時開登入帳號，老闆設初始密碼）
-- PATCH /employees/{id}       改名字、角色；離職（active=false，帳號一起停用）、復職（active=true）
-沒有刪除：走了就離職、不刪（規則 rule_employee_no_delete）。全部只有老闆能用（規則 rule_employee_roles）；不能把自己離職（rule_employee_leave_self）。
-"""
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -17,8 +9,8 @@ from ninja.errors import HttpError
 from ninja.security import django_auth
 
 from apps.staff.models import Employee
-from core.pagination import paginate
 from apps.staff.permissions import require_role
+from core.pagination import paginate
 
 router = Router(tags=['employees'], auth=django_auth)
 
@@ -71,7 +63,7 @@ def list_employees(request, q: str = '', status: str = 'active', page: int = 1, 
     q = q.strip()
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(user__username__icontains=q))
-    return paginate(qs, page, page_size)   # 排序照 model 的 Meta.ordering：在職的在前
+    return paginate(qs, page, page_size)
 
 
 @router.get('/{int:emp_id}', response=EmployeeOut)
@@ -91,7 +83,6 @@ def create_employee(request, data: EmployeeCreate):
     User = get_user_model()
     if User.objects.filter(username=username).exists():
         raise HttpError(422, '這個帳號已經有人用了')
-    # 密碼規則照 settings 的 AUTH_PASSWORD_VALIDATORS：至少 8 個字、不能全是數字、不能是常見密碼
     try:
         validate_password(data.password, User(username=username, display_name=name))
     except ValidationError as e:

@@ -1,5 +1,4 @@
 <script setup>
-// 登入頁：帳號、密碼、一顆按鈕。成功後回原本要去的頁（?next=），沒有就回首頁。
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '@/session'
@@ -9,7 +8,6 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import brandWordmark from '@/assets/brand/wordmark.svg'
 
-// 示範帳號只在本機開發顯示（seed_demo 建的假帳號），正式站不露。
 const isDev = import.meta.env.DEV
 
 const route = useRoute()

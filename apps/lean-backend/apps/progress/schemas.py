@@ -1,21 +1,18 @@
-"""progress app 的 ninja schema。"""
-from typing import Optional
-
 from ninja import Schema
 
 
 class JobSchema(Schema):
     id: int
     name: str
-    status: str                              # code（PENDING / RUNNING / …）
-    status_display: str                      # 中文（排隊中 / 執行中 / …）
-    trigger: str                             # manual / schedule
-    trigger_display: str                     # 手動 / 排程
+    status: str
+    status_display: str
+    trigger: str
+    trigger_display: str
     progress: int
     message: str
-    started_at: Optional[str] = None         # 開始執行（ISO 字串）
-    completed_at: Optional[str] = None       # 結束
-    elapsed_seconds: Optional[float] = None  # 花費秒數
+    started_at: str | None = None
+    completed_at: str | None = None
+    elapsed_seconds: float | None = None
 
     @staticmethod
     def resolve_status_display(obj):

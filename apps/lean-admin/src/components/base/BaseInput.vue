@@ -1,5 +1,4 @@
 <script setup>
-// 輸入框：可清除（clearable）、後面可接單位（#append）。照 top-admin BaseInput。
 import { computed, useSlots, inject } from 'vue'
 import { X } from '@lucide/vue'
 import { cn } from '@/lib/utils'
@@ -16,7 +15,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 const slots = useSlots()
-const item = inject('formItem', null) // 在 BaseFormItem 裡：標籤綁到這格
+const item = inject('formItem', null)
 
 const inputClasses = computed(() =>
   cn(
