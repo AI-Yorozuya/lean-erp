@@ -1,19 +1,19 @@
 {
  "note": "這個資料夾的 .md 是副本，正本在 ai-yorozuya/tools/intent-driven-design/。這份檔記的是上次同步那一刻每個檔的指紋，同步指令（ai-yorozuya/tools/sync-skill.cjs）靠它判斷是哪一邊改過，不要手改。",
- "synced": "2026-11-10",
+ "synced": "2026-11-17",
  "files": {
-  "SKILL.md": "e94fa0fb872dd0a5a589e92c498138fae7ab5ff1f094134dad096b5ab6f77335",
-  "系統架構欄位.md": "3036d66e70d30119dcc1b4b19d1308e78cd529cb359f1bde1a395c698d04637b",
-  "網頁規格.md": "06957839141cf1b07dcb5b4457599e01c1e8921998ee639a174d843b46d01040",
-  "職位/前端工程師.md": "b999727bc8b8231ea38826fa87cce30cf9585eb15b82bbd318261f127d5ef722",
-  "職位/專案經理.md": "a5e07aa0a95abd447cd9452cf110ed411bbf4a1fdb216dd5169b00d6c4cc00f2",
-  "職位/後端工程師.md": "a4fb95fc759604ecddbdb387aabd0dae68823ee6e0f2bad47b28e3953b66522f",
-  "職位/測試工程師.md": "be90f8f0856f0f51f6a15ff3004b131c3ff7e540a798d8ccd51293cbc90b8856",
-  "職位/系統分析師.md": "260794e8d6187ba18db2f25c7fd5d9a8d1d2e82f0e51b0ae784e32bc3fb736ff",
-  "職位/維運工程師.md": "a1a029bb57bc74b1f012f50332d44c955169c903752c06d4204cb5fa33496ca7",
-  "職位/資安工程師.md": "877d69f8655aae2088622c1e78a5545a9bcb36187ad777a47439a13b08fa622d",
-  "設計.md": "71be3b739a0096b89a0dc59bdb4fec378a5687e2888db018d7d880627e229953",
-  "開發.md": "cc9ef7e85b82a7783929609f4b3736b6afda43a3cb28eede443305b0d71d931d",
-  "驗收與上線.md": "6c3dd17ea7d0260eb4c354ba825234d9242dbd2a501ca083c970fa34fe179605"
+  "SKILL.md": "cbdd718fe8708713046a5e89b026fdc49dae3170fa29f4154b3173de0c08cc79",
+  "系統架構欄位.md": "4c0749d6273af895abc281f6781b028e407ef758495b6798aa8463b93b04b758",
+  "網頁規格.md": "639a94bf968c43a0250625844b3311c0081ebb0d89ce900a25af994217815eb5",
+  "職位/前端工程師.md": "25100142ff4d8de210dce7992b62b148f54475f8d000ed1d2bb3dc6709b9a058",
+  "職位/專案經理.md": "55f18e7ce14887233b700d7e73ea4f642f41fecf5fc22929992b7b9b26e3319f",
+  "職位/後端工程師.md": "12bb2d4d824a32cea9ca6079fe422ec2e3194418713e42c37f2ce0d9e584d93f",
+  "職位/測試工程師.md": "df06c2d91c5296d244c84d0b350ec6c85c9b77ec076a3942ced465be973dbe72",
+  "職位/系統分析師.md": "7f526be6c1dd45d611b9e4c676a656e3fd0e02a1ebbfc892f1ce9ac6f6c23e66",
+  "職位/維運工程師.md": "1ee0da1fdb9d4c90168faacbab43191da53cc58d5d5b32f43f46df26fc0cc05f",
+  "職位/資安工程師.md": "1d18066df0dc43ac0117a2a0f3eb52fa83290811b4285f2ba677f4fd269e3eb2",
+  "設計.md": "a525732d6de9ab5a191d4767a5b701bfbb34e2fe61384048a24e5a8b2379c663",
+  "開發.md": "e7a202c8f4e8eeff80603cbc11c4ddaef91634a4ce1dd2fe670a13e67c9b1378",
+  "驗收與上線.md": "2c1f4c6548cfd61513000f642a0ce3c0de5cc4fb06a7a5dc92676b866db93674"
  }
 }

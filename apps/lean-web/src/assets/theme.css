@@ -1,5 +1,5 @@
 /* 前台的設計 token：顏色、圓角，和把它們接成 Tailwind utility 的 @theme。換成你店的顏色只改這一份（src/assets/index.css @import 它）。
-   一開始照後台（apps/lean-admin）的同一套抄過來；之後各換各的，前台換了後台不跟著變。兩邊該守的設計規矩寫在工程心法〈畫面心法〉〈前端做法〉。 */
+   一開始照後台（apps/lean-admin）的同一套抄過來；之後各換各的，前台換了後台不跟著變。兩邊該守的設計規矩寫在工程作法〈畫面心法〉〈前端做法〉。 */
 
 /* ── 設計 token（shadcn 慣例）─────────────────────────────────
    語意化色票寫在 :root，元件只引用語意名（bg-background / text-foreground /
