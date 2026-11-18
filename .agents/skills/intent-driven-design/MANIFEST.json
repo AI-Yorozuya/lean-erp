@@ -1,19 +1,19 @@
 {
  "note": "這個資料夾的 .md 是副本，正本在 ai-yorozuya/tools/intent-driven-design/。這份檔記的是上次同步那一刻每個檔的指紋，同步指令（ai-yorozuya/tools/sync-skill.cjs）靠它判斷是哪一邊改過，不要手改。",
- "synced": "2026-11-17",
+ "synced": "2026-11-18",
  "files": {
-  "SKILL.md": "cbdd718fe8708713046a5e89b026fdc49dae3170fa29f4154b3173de0c08cc79",
-  "系統架構欄位.md": "4c0749d6273af895abc281f6781b028e407ef758495b6798aa8463b93b04b758",
-  "網頁規格.md": "639a94bf968c43a0250625844b3311c0081ebb0d89ce900a25af994217815eb5",
-  "職位/前端工程師.md": "04670e264a942e4043f16fdc16f9802bc9ab2fd32689128a83e41a08785239da",
-  "職位/專案經理.md": "55f18e7ce14887233b700d7e73ea4f642f41fecf5fc22929992b7b9b26e3319f",
-  "職位/後端工程師.md": "12bb2d4d824a32cea9ca6079fe422ec2e3194418713e42c37f2ce0d9e584d93f",
-  "職位/測試工程師.md": "df06c2d91c5296d244c84d0b350ec6c85c9b77ec076a3942ced465be973dbe72",
-  "職位/系統分析師.md": "7f526be6c1dd45d611b9e4c676a656e3fd0e02a1ebbfc892f1ce9ac6f6c23e66",
-  "職位/維運工程師.md": "1ee0da1fdb9d4c90168faacbab43191da53cc58d5d5b32f43f46df26fc0cc05f",
+  "SKILL.md": "a58ce0cdad741e5cd8341b0097270c4db73fe92dd92547867144d5bdc4f48868",
+  "系統架構欄位.md": "2de562a219e707f96b215cb8a50663c3de418ea29154c9c4ec91f907daa19508",
+  "網頁規格.md": "bb1a4bdd7f69cb4d776898a1fbc5837d54745e19a64ac566a9f1b545810e8b5d",
+  "職位/前端工程師.md": "fee13adc99a8e02d62e2142ecc0b8a91517ea2557833f1e87bb2b1cd47f24de7",
+  "職位/專案經理.md": "87a579c4975aff6f1bd34d6b986581630d23f268322a8b8016816c2c451a04e9",
+  "職位/後端工程師.md": "b6ae4800abc74de41addf37b1981a4cc207c6a8d4f29efac72d9b1106a1a850c",
+  "職位/測試工程師.md": "45617268d0272a1ca90d98bbefc1a38db0db4ccf7524ccd12ac5018fadfb56c8",
+  "職位/系統分析師.md": "bd41c0045d0b435eb6f5f97d126a6b72b63b3485bfb474c36833e2e837211036",
+  "職位/維運工程師.md": "ba1be218682b51e15758f435a39dfb02de311eedf38082c73cf02c797b831521",
   "職位/資安工程師.md": "1d18066df0dc43ac0117a2a0f3eb52fa83290811b4285f2ba677f4fd269e3eb2",
-  "設計.md": "a525732d6de9ab5a191d4767a5b701bfbb34e2fe61384048a24e5a8b2379c663",
-  "開發.md": "e7a202c8f4e8eeff80603cbc11c4ddaef91634a4ce1dd2fe670a13e67c9b1378",
-  "驗收與上線.md": "2c1f4c6548cfd61513000f642a0ce3c0de5cc4fb06a7a5dc92676b866db93674"
+  "設計.md": "197a7aee3c5a07dc8d68e5915108b81f8135a929d28fc790646e607e726e8f28",
+  "開發.md": "c205b603ab32247ecda738f109c7457c360c751a05fab4a377abc93c03f15e0e",
+  "驗收與上線.md": "8993e542d43d7c23dd1fd6e42098038cf655370caf9867f46c0bad36fec9945b"
  }
 }

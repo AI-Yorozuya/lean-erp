@@ -10,7 +10,7 @@ const TEST_NAMES = (() => { let dir = path.resolve(path.dirname(src)), root = nu
 // 頁面對到真的系統：前端在 code.front（和 code.fronts 的前台，每個前端都掃）。頁的 id 寫在程式檔開頭的註解（「系統架構・頁面 quote_list」），
 // 前端路由：每一筆的 path、name、它載入的檔、meta.roles（APP 的網址和權限比對共用這一份；2026-10-22 原本兩份 regex 不一樣）
 const ROUTES = STACK.routes();
-// 網址從路由檔讀。畫面直接做在前端（只有頁面的頁用前端寫死的資料），不另外做原型。找不到程式就是 null
+// 網址從路由檔讀。畫面直接做在前端（原型和還沒接後端的頁用前端寫死的資料），不另做一份。找不到程式就是 null
 const APP = (() => { if (!ROOT || !fs.existsSync(path.join(ROOT, CODE.front))) return null;
   const root = ROOT, files = {}, idsOf = {};
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name);
