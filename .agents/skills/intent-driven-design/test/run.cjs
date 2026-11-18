@@ -234,9 +234,9 @@ const manualChecks = dir => { const mo = path.join(dir, 'intents', '手冊'), md
   ]) { reset(dir); jedit(dir, mut); org(dir); const r = run(dir, '--manual'); if (r.rc !== 1 || !r.out.includes(must) || fs.existsSync(mo)) fail(`手冊：${title}要擋（要 exit 1、出現「${must}」、不寫檔；實際 exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
   // --wiki：入口檔寫了 manuals[] 就連手冊一起出
   { reset(dir); jedit(dir, withDecl); org(dir); const r = run(dir, '--wiki'); if (r.rc !== 0 || !fs.existsSync(path.join(mo, 'manuals.json')) || !fs.existsSync(path.join(dir, 'intents', '知識庫', '知識.jsonl'))) fail(`手冊：寫了 manuals[]，--wiki 連手冊一起出（exit ${r.rc}）`); else ok(); }
-  // 只管知識庫、手冊的欄位（規則的 ask、chapter，入口檔的 manuals）改了，已驗收的不准變回待驗收
+  // 只管知識庫、手冊的欄位（規則的 ask、chapter，入口檔的 manuals）改了，指紋和關卡結果不准跟著變
   { reset(dir); const g0 = run(dir, '--gate'); jedit(dir, J => { withDecl(J); const p = J.principles.find(x => x.id === 'rule_quote_sent_lock'); p.ask = ['送出了還能改嗎？']; p.chapter = 'r_quote'; }); org(dir); const g1 = run(dir, '--gate');
-    if (g1.rc !== g0.rc || g1.out !== g0.out) fail(`手冊：加 ask、chapter、manuals 不准讓已驗收的變回待驗收（之前 exit ${g0.rc}、之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
+    if (g1.rc !== g0.rc || g1.out !== g0.out) fail(`手冊：加 ask、chapter、manuals 不准改變關卡結果（之前 exit ${g0.rc}、之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
   // 定版本的手冊：沒分到章的擋（在版本上產生，原本的不動）
   reset(dir); jedit(dir, withDecl); org(dir); gitQuiet(dir, 'add', '-A'); gitQuiet(dir, 'commit', '-qm', 'manuals'); gitQuiet(dir, 'tag', '-a', 'v1', '-m', '第一版');
   { const r = run(dir, '--manual'); if (r.rc !== 1 || !r.out.includes('定版本的手冊每一筆都要有一章') || fs.existsSync(mo)) fail(`手冊：定版本時沒分到章的要擋（exit ${r.rc}：${r.out.slice(0, 200)}）`); else ok(); }
@@ -259,6 +259,10 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
   // 工程做法畫面上看不到的（2026-11-16 重跑：案例審查說那一步驗錯規則，拿掉就不出頁）：沒有案例、沒有同名測試只提醒，不擋
   { reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); const src = J.principles.find(p => p.id === 'rule_list_paging'); J.principles.push({ ...src, id: 'rule_quote_probe', name: '探針', text: '測試用的工程做法' }); }); const re = run(dir);
     if (re.rc !== 0 || !/提醒：1 條工程做法沒有案例的步驟驗它（rule_quote_probe）/.test(re.out) || /原則 rule_quote_probe 沒有案例的步驟驗它/.test(re.out)) fail(`工程做法沒有案例、沒有同名測試：只提醒、不擋（exit ${re.rc}：${re.out.split('\n').filter(l => l.includes('rule_quote_probe')).join(' / ').slice(0, 240)}）`); else ok(); }
+  // 每條規則一個同名測試（系統架構 v3 第十二節）：工程做法有案例的某一步驗它，也照樣要（以前人照案例走才算數，驗收改看 E2E 之後拿掉這個例外）
+  { let feat = null; reset(dir); jedit(dir, J => { J.pages.forEach(p => { if (!p.mark) p.mark = 'src'; }); const src = J.principles.find(p => p.id === 'rule_list_paging'); feat = src.feature; J.principles.push({ ...src, id: 'rule_quote_probe', name: '探針', text: '測試用的工程做法' });
+      const c = J.cases.find(x => x.feature === feat); c.steps[0].verifies = [...(c.steps[0].verifies || []), 'rule_quote_probe']; }); const re = run(dir, '--feature', feat);
+    if (!/工程做法 rule_quote_probe 還沒有同名測試 test_rule_quote_probe/.test(re.out)) fail(`工程做法有案例驗它，--feature 的還差什麼也要列它的同名測試（exit ${re.rc}：${re.out.split('\n').filter(l => l.includes('rule_quote_probe')).join(' / ').slice(0, 240)}）`); else ok(); }
   // --ask：牽涉這條功能的待決定列在那一段最前面、標先問（2026-11-16 重跑：客戶的 LINE 怎麼對到，只落成一題待決定，做那條時沒被拿出來）
   { reset(dir); jedit(dir, J => { J.system.open = [{ text: '客戶的 LINE 怎麼對到', for: '通知傳不傳得到', about: ['feature_quote_send'] }]; }); const ak = run(dir, '--ask').out, sec = (ak.split(/\n(?=## )/).find(x => x.includes('feature_quote_send')) || '');
     if (!/^- \[待決定｜先問\] 第 1 題：客戶的 LINE 怎麼對到/m.test(sec)) fail(`--ask 那條功能那一段要列牽涉它的待決定：${sec.slice(0, 240)}`); else ok(); }
@@ -267,7 +271,7 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
     if (ra.rc !== 1 || !ra.out.includes('的 about 要寫成陣列（例 ["feature_quote_send"]）') || /TypeError/.test(ra.out + rf.out) || !rf.out.includes('[待決定｜先問] 第 1 題')) fail(`about 寫成字串要擋、不當掉（exit ${ra.rc}：${(ra.out.match(/[^\n]*(about|TypeError)[^\n]*/) || [''])[0].slice(0, 200)}）`); else ok(); }
   // --cases all：建立時審案例，功能還沒有頁，不帶功能一則都不印；all 要印每一條
   { reset(dir); const J = archRead(dir), ca = run(dir, '--cases', 'all').out, n = J.features.filter(f => (J.cases || []).some(c => c.feature === f.id)).length, got = (ca.match(/^功能 \d+〈/gm) || []).length;
-    if (got !== J.features.length || n < 1 || !run(dir, '--cases').out.includes('跑 --cases all')) fail(`--cases all 要印每一條功能（${J.features.length} 條），實際 ${got} 條；不帶功能、沒有待驗收的要指到 --cases all`); else ok(); }
+    if (got !== J.features.length || n < 1 || !run(dir, '--cases').out.includes('跑 --cases all')) fail(`--cases all 要印每一條功能（${J.features.length} 條），實際 ${got} 條；不帶功能要指到 --cases all`); else ok(); }
   const dup = [...h.matchAll(/<tr[^>]*>\s*<td[^>]*>(?:<a class="lnk"[^>]*>)?([^<]+)(?:<\/a>)?<\/td><td class="c-stc">[\s\S]*?<\/td><td>([^<]*)<\/td>/g)].filter(m => m[2].trim() === m[1].trim()).map(m => m[1]);
   if (dup.length) fail(`功能對話框的內容欄只重複了名字：${dup.slice(0, 5).join('、')}`); else ok();
   if (!/的狀態：按「成交」從已送出進來，之後不能改、不能刪/.test(h)) fail('詞彙表的狀態要寫按哪顆進來、之後鎖什麼'); else ok();
@@ -350,7 +354,7 @@ const webChecks = dir => { reset(dir); jedit(dir, J => { J.pages.forEach(p => { 
 // scope 太長、帶括號要提醒（2026-10-24）
 const scopeCheck = dir => { reset(dir); jedit(dir, J => { J.pages.find(p => p.id === 'quote_list').scope.sales = '自己的（業務是自己）'; }); const r = run(dir);
   if (!/提醒：1 個頁的 scope 太長或帶括號（〈報價單列表〉業務「自己的（業務是自己）」/.test(r.out)) fail(`scope 帶括號要提醒：${r.out.split('\n').filter(l => l.includes('scope')).join(' / ').slice(0, 200)}`); else ok(); reset(dir); };
-// ── 四、分了模組（2026-10-23）：course/final 分成兩塊再 --split。拆了再合跟沒拆一樣、放錯檔擋、模組卡缺東西擋、搬模組不讓已驗收的變回待驗收 ──
+// ── 四、分了模組（2026-10-23）：course/final 分成兩塊再 --split。拆了再合跟沒拆一樣、放錯檔擋、模組卡缺東西擋、搬模組不改變關卡結果 ──
 const MODS_FIX = J => {   // 每個專案預設兩塊：這套系統的業務、lean-stack 帶的員工（照 骨架.json 的 mod_staff）
   const SK = JSON.parse(fs.readFileSync(path.join(SKILL, '骨架.json'), 'utf8'));
   J.modules = [
@@ -490,9 +494,9 @@ const modChecks = dir => {
   // 掃描器照 code.stack 選（2026-10-23 使用者定：判準不綁 stack）：沒有那一套的掃描器要講清楚，不是悶著出頁
   { reset(dir); jedit(dir, J => { J.code = Object.assign(J.code || {}, { stack: 'rails' }); }); const r = run(dir);
     if (r.rc === 0 || !/沒有 rails 的掃描器.*django-vue/.test(r.out)) fail(`code.stack 沒有的 stack 要說沒有這套的掃描器、列出有哪幾套（exit ${r.rc}：${r.out.split('\n')[0].slice(0, 200)}）`); else ok(); }
-  // 搬模組只改了歸屬，程式和規則都沒變：已驗收的照樣已驗收，關卡照樣過
+  // 搬模組只改了歸屬，程式和規則都沒變：關卡照樣過
   { reset(dir); e2eSeenAll(dir); const g0 = run(dir, '--gate'); remod(dir, 'customer', 'mod_staff'); const g1 = run(dir, '--gate');
-    if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准讓已驗收的功能變回待驗收（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
+    if (g0.rc !== 0 || g1.rc !== 0 || g1.out !== g0.out) fail(`搬模組不准改變關卡結果（搬之前 exit ${g0.rc}、搬之後 exit ${g1.rc}：${g1.out.slice(0, 200)}）`); else ok(); }
   reset(dir); };
 
 // ── 四之二、E2E（系統架構 v3 第十二節）：驗收頁 E2E 那一欄的四種狀態、--gate 擋 E2E、--seen 要寫誰、--impact 列會動到的 E2E ──

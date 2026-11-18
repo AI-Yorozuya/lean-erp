@@ -146,7 +146,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     if (noWhy(a)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`);
     noEx(a, `頁 ${p.id} 的按鈕「${a.label}」`); }));
   (J.principles || []).forEach(p => { if (p.about && !ABOUT.includes(p.about)) dup.push(`原則 ${p.id} 的 about 只能是 roles（權限）或 sop（作業規範）`); if (p.about && !p.data) dup.push(`原則 ${p.id} 標了 about 就要寫 data`);
-    if (p.check) dup.push(`原則 ${p.id} 的 check 不再使用：工程做法有同名測試就夠了，人走得到的寫一步案例`); noEx(p, `原則 ${p.id}`); });
+    if (p.check) dup.push(`原則 ${p.id} 的 check 不再使用：工程做法有同名測試就夠了；畫面上看得到的，寫一步案例（verifies 指到它）`); noEx(p, `原則 ${p.id}`); });
   (J.features || []).forEach(st => noEx(st, `功能 ${st.id}`));
   { const allRoles = (J.roles || []).filter(r => r.id !== 'admin').map(r => r.id);   // 管理員是系統帳號，什麼都能做，不算在「全部角色」裡（系統架構欄位.md 權限那節；2026-10-22 乾跑）
     (J.data || []).forEach(d => { const has = k => (J.principles || []).some(p => p.about === k && p.data === d.id);
@@ -337,7 +337,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       if (/\b(MagicMock|Mock)\(/.test(text) && !bad.length && !/patch/.test(text)) bad.push('MagicMock');
       if (bad.length) dup.push(`${file} 的 ${name} 把 ${[...new Set(bad)].join('、')} 換成假的：同名測試要走真的業務邏輯，只能換掉外部系統${EXTS.length ? `（${EXTS.map(x => x.name).join('、')}）` : '（系統架構還沒寫任何外部系統）'}和時間、亂數、背景任務的派工`); }); }
   // 驗收案例：每則屬於一條功能（feature），是那條功能可以重複用的劇本：去哪一頁、先準備、做什麼、應該看到、驗的是哪幾條。
-  //   已驗收記在 驗收紀錄.json（--pass），不記在案例上；功能改了，AI 改劇本
+  //   是功能對話框裡的例子、知識庫的情境，不是人一則一則走的驗收（驗收看 E2E）；功能改了，AI 改劇本
   { const ids = new Set([...(J.features || []).map(x => x.id), ...(J.principles || []).map(x => x.id), ...(J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id).map(a => a.id)),
       // 欄位也可以是驗的對象（例：運費的算法寫在欄位上），寫 資料.欄位
       ...(J.data || []).flatMap(d => (d.fields || []).filter(f => f && typeof f === 'object' && f.id).map(f => `${d.id}.${f.id}`))]), seenC = new Set();
@@ -348,14 +348,14 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       // 從頭走到想要的結果的那一則標 intent：第幾件意圖（system.intents 的順序，1 起算）
       if (c.intent !== undefined && !(Number.isInteger(c.intent) && c.intent >= 1 && c.intent <= ((J.system || {}).intents || []).length)) dup.push(`案例 ${c.id} 的 intent 寫 ${c.intent}：要寫第幾件意圖（1 到 ${((J.system || {}).intents || []).length}）`);
       if (!(J.features || []).some(st => st.id === c.feature)) dup.push(`案例 ${n} 要寫 feature（驗哪一條功能），${c.feature || '沒寫'} 不是功能`);
-      ['from', 'status', 'checked', 'note', 'expect', 'verifies'].forEach(k => { if (c[k] !== undefined) dup.push(`案例 ${n} 的 ${k} 不再使用：應該看到、驗的是哪幾條寫在每一步（steps[].see、steps[].verifies）；已驗收記在 驗收紀錄.json`); });
+      ['from', 'status', 'checked', 'note', 'expect', 'verifies'].forEach(k => { if (c[k] !== undefined) dup.push(`案例 ${n} 的 ${k} 不再使用：應該看到、驗的是哪幾條寫在每一步（steps[].see、steps[].verifies）；驗收看 E2E，人看過哪一版記在 驗收紀錄.json`); });
       if (!(J.pages || []).some(p => p.id === c.page)) dup.push(`案例 ${n} 的 page 寫 ${c.page}，沒有這一頁`);
       ['title', 'given'].forEach(k => { if (!String(c[k] || '').trim()) dup.push(`案例 ${n} 沒寫 ${k}`); });
       if (!Array.isArray(c.steps) || !c.steps.length) dup.push(`案例 ${n} 沒寫 steps：一步一個 { do, see, verifies }`);
       else c.steps.forEach((s, k) => { if (!s || typeof s !== 'object' || !String(s.do || '').trim() || !String(s.see || '').trim()) return dup.push(`案例 ${n} 第 ${k + 1} 步要有 do（做什麼）和 see（應該看到）`);
         (s.verifies || []).forEach(id => { if (!ids.has(id)) dup.push(`案例 ${n} 第 ${k + 1} 步驗的 ${id} 不存在`); else covered.add(id); }); }); });
     // 每條規則、每顆會改狀態或產生資料的按鈕，都要有某一步驗它（工程做法有同名測試就算）：沒有的就是沒人會走到的規則（ISTQB 狀態轉換覆蓋：每條轉換走一次）
-    //   工程做法畫面上看不到的（2026-11-16 重跑：案例審查說那一步驗錯規則，拿掉就不出頁）：不擋，提醒；它沒有案例驗，做那條功能時「還差什麼」一定要它的同名測試（needsTest）
+    //   工程做法畫面上看不到的（2026-11-16 重跑：案例審查說那一步驗錯規則，拿掉就不出頁）：不擋，提醒；每條規則都要同名測試（needsTest），有沒有案例驗都一樣，做那條功能時「還差什麼」會列
     { const engLeft = [];
       (J.principles || []).forEach(p => { if (covered.has(p.id) || p.about === 'sop' || (TEST_NAMES && TEST_NAMES.has(`test_${p.id}`))) return; if (ruleKind(p) === '工程做法') return engLeft.push(p.id); dup.push(`原則 ${p.id} 沒有案例的步驟驗它：在它那條功能的案例補一步（verifies 寫 ${p.id}）`); });
       if (engLeft.length) LATE_NOTES.push(`提醒：${engLeft.length} 條工程做法沒有案例的步驟驗它（${engLeft.slice(0, 6).join('、')}${engLeft.length > 6 ? '…' : ''}）：畫面上看得到的補一步；只在後端、看不到的不用硬掛一步，做那條功能時「還差什麼」會要它的同名測試`); }
@@ -364,13 +364,13 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     // 頁的權限（誰看得到）也可以掛同名測試 test_page_<頁 id>：權限只寫在結構（頁、按鈕的 roles），不另寫一條只重述的規則（2026-10-29 ns-erp：砍掉 60 條「某頁只有某部門」的規則）
     const testIds = new Set([...ids, ...(J.pages || []).map(p => p.id)]);
     if (TEST_NAMES) [...TEST_NAMES].filter(t => /^test_(rule|act|page)_/.test(t)).map(t => t.startsWith('test_page_') ? t.slice(10) : t.slice(5)).filter(x => !testIds.has(x)).forEach(x => dup.push(`程式裡有 test_${x}，系統架構沒有 ${x}：規則拿掉了，測試要一起刪${SKELETON_IDS.has(x) ? `；這條是 lean-stack 骨架帶的（骨架.json 有），從 lean-stack 拉了更新就照 骨架.json 把它加進系統架構（設計.md 第 3 步「拉 lean-stack 的更新」）` : ''}`)); }
-  // 版本是上線時打的 git tag，改了什麼由產生器算；已驗收記在 驗收紀錄.json。這兩樣不寫在系統架構裡
+  // 版本是上線時打的 git tag，改了什麼由產生器算；人看過哪一版 E2E 記在 驗收紀錄.json。這兩樣不寫在系統架構裡
   if (J.releases) dup.push('releases 不再使用：版本是 ./ops deploy 上線時打的 git tag，改了什麼由產生器算；誰決定、為什麼寫在每一項的 decided');
-  (J.features || []).forEach(st => { if (st.checked !== undefined) dup.push(`功能 ${st.id} 的 checked 不再使用：人驗收就跑 node build.cjs intents/ --pass ${st.id}`);
+  (J.features || []).forEach(st => { if (st.checked !== undefined) dup.push(`功能 ${st.id} 的 checked 不再使用：拿掉。驗收看驗收頁的 E2E，人看過一支跑 --seen <E2E 名字> --by <誰>`);
     if (st.hold !== undefined && !String(st.hold || '').trim()) dup.push(`功能 ${st.id} 的 hold 要寫一句原因（這一版為什麼先不上）`); });
   // 驗收紀錄的 e2e 那一塊是人看過哪一版 E2E（--seen 寫的），不是功能
   Object.keys(REC).filter(id => id !== 'e2e').forEach(id => { if (!(J.features || []).some(st => st.id === id)) LATE_NOTES.push(`提醒：驗收紀錄.json 裡的 ${id} 已經不是功能，可以刪掉那一筆`); });
-  // 程式的標記：後端每個端點、每個對到資料的 model 都要在標記的區段裡（改了才知道是哪條功能要重驗）；標記寫的 id 要存在
+  // 程式的標記：後端每個端點、每個對到資料的 model 都要在標記的區段裡（改了才知道改到哪幾條功能）；標記寫的 id 要存在
   if (ROOT && MARKED) { const sids = new Set((J.features || []).map(x => x.id)), dset = new Set((J.data || []).map(x => x.id)), pascal = id => id.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join('');
     const models = {}; (J.data || []).forEach(d => { models[pascal(d.id)] = d.id; });
     const bizApps = new Set(Object.entries(NOWS.files).filter(([f, t]) => backApp(f) && STACK.isModelFile(f) && t.split('\n').some(l => models[STACK.modelAt(l)])).map(([f]) => backApp(f)));

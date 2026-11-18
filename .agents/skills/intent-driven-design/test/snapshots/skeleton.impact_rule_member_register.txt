@@ -1,10 +1,10 @@
 # 改 rule_member_register 會影響的功能（4 條）
-- 功能 4〈會員帳號：註冊〉 feature_member_account｜待驗收
-- 功能 5〈會員帳號：查看〉 feature_member_account_view｜待驗收
-- 功能 6〈會員帳號：查詢〉 feature_member_account_query｜待驗收
-- 功能 7〈會員帳號：重設密碼〉 feature_member_account_reset｜待驗收
+- 功能 4〈會員帳號：註冊〉 feature_member_account｜接好後端
+- 功能 5〈會員帳號：查看〉 feature_member_account_view｜接好後端
+- 功能 6〈會員帳號：查詢〉 feature_member_account_query｜接好後端
+- 功能 7〈會員帳號：重設密碼〉 feature_member_account_reset｜接好後端
 
-## 要重走的驗收案例
+## 可能要跟著改的例子（驗收案例）
 - 訪客註冊成會員，同一個 Email 不能再註冊 case_member_account（功能 4）：直接驗它的是第 3 步
 - 會員只看得到自己的資料，進不了後台 case_member_account_view（功能 5）
 - 老闆在會員帳號列表找會員，業務看不到 case_member_account_query（功能 6）

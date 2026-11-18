@@ -1,7 +1,7 @@
 # 功能 4〈會員帳號：註冊〉 feature_member_account
 誰：訪客 guest｜模組：會員管理（寫在 系統架構/mod_member.json）
 做什麼：訪客在前台用名字、Email、密碼註冊成會員，註冊好就登入
-驗收：待驗收
+做到哪：接好後端
 要不要有這條功能：人決定的；理由：客人要在前台用自己的帳號做事，系統才知道是誰。
 
 ## 資料
@@ -58,7 +58,7 @@
 - [業務邏輯] rule_member_reset（功能 7）：會員忘記密碼，老闆在後台設一個新密碼，再告訴會員；系統不寄重設密碼的信
 - [業務邏輯] rule_member_reset_logout（功能 7）：重設密碼後，會員原本的登入失效，要用新密碼重新登入
 
-## 驗收案例
+## 例子（驗收案例）
 ### 1. 訪客註冊成會員，同一個 Email 不能再註冊 case_member_account（t1）
 用誰的帳號：訪客｜去哪一頁：註冊｜先準備：還沒登入。種子裡有會員阿明（aming@example.com）；還沒有 xiaolin@example.com
 1. 做：填名字小林、Email xiaolin@example.com、密碼，按註冊 → 應該看到：到我的資料，名字是小林、Email 是 xiaolin@example.com（驗：act_member_account_register）
@@ -68,12 +68,12 @@
 ## 程式在哪
 區段：apps/lean-web/src/api/index.js:21（功能 feature_member_account）；apps/lean-backend/apps/members/apis.py:25（功能 feature_member_account）；apps/lean-backend/apps/members/models.py:8（資料 member_account）
 頁的檔：apps/lean-web/src/views/RegisterView.vue
-指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-web/src/api/index.js（功能 feature_member_account）；apps/lean-backend/apps/members/apis.py（功能 feature_member_account）；apps/lean-backend/apps/members/models.py（資料 member_account）；apps/lean-backend/apps/members/apis.py member_register；apps/lean-backend/apps/members/apis.py MemberRegisterIn；apps/lean-backend/apps/members/apis.py clean_email；apps/lean-backend/apps/members/models.py MemberAccount
+指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：apps/lean-web/src/api/index.js（功能 feature_member_account）；apps/lean-backend/apps/members/apis.py（功能 feature_member_account）；apps/lean-backend/apps/members/models.py（資料 member_account）；apps/lean-backend/apps/members/apis.py member_register；apps/lean-backend/apps/members/apis.py MemberRegisterIn；apps/lean-backend/apps/members/apis.py clean_email；apps/lean-backend/apps/members/models.py MemberAccount
 
 ## 前後手
 同一種資料的其他功能：功能 5 feature_member_account_view〈查看〉、功能 6 feature_member_account_query〈查詢〉、功能 7 feature_member_account_reset〈重設密碼〉
 
 ## 還差什麼
-（程式都齊了：跑全部測試，再驗收）
+（都齊了：跑後端測試和 E2E）
 
 rc=0

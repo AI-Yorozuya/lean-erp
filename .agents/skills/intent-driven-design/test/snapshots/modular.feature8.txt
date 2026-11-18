@@ -1,7 +1,7 @@
 # 功能 8〈商品：新增、修改、刪除〉 feature_product
 誰：老闆 boss｜模組：報價（寫在 系統架構/mod_quote.json）
 做什麼：維護商品：型號、單價；業務開報價單時從這裡選
-驗收：10/22 已驗收
+做到哪：接好後端
 要不要有這條功能：AI 推論的；理由：報價單要選商品、帶單價；沒有人講誰定價，推論是老闆。
 
 ## 資料
@@ -50,7 +50,7 @@
   觀念：停用不刪
   測試：test_rule_product_delete（有）
 
-## 驗收案例
+## 例子（驗收案例）
 ### 1. 老闆新增、改價、刪商品；用過的刪不了；業務只能看 case_product（t1）
 用誰的帳號：老闆｜去哪一頁：商品列表｜先準備：用老闆的帳號。U2723Q 被 Q-001 用過（售價 10,000、成本價 8,000）；還沒有「32 吋螢幕 S3222」
 1. 做：新增商品：32 吋螢幕 S3222，售價 12,000、成本價 9,500，儲存 → 應該看到：商品列表看得到 S3222、售價 12,000、成本價 9,500
@@ -63,12 +63,12 @@
 ## 程式在哪
 區段：api/index.js:110（功能 feature_product）；apps/lean-backend/apps/sales/models.py:21（資料 product）；apps/lean-backend/apps/sales/products.py:23（功能 feature_product）
 頁的檔：views/ProductListView.vue
-指紋算進來的程式（改了這些，這條功能就回待驗收）：api/index.js（功能 feature_product）；apps/lean-backend/apps/sales/models.py（資料 product）；apps/lean-backend/apps/sales/products.py（功能 feature_product）；apps/lean-backend/apps/sales/products.py list_products；apps/lean-backend/apps/sales/products.py delete_product；apps/lean-backend/apps/sales/products.py get_product；apps/lean-backend/apps/sales/products.py create_product；apps/lean-backend/apps/sales/products.py update_product；apps/lean-backend/apps/sales/models.py Product；apps/lean-backend/apps/sales/products.py ProductOut；apps/lean-backend/apps/sales/products.py ProductPage；apps/lean-backend/apps/sales/products.py ProductIn；apps/lean-backend/apps/sales/products.py ProductUpdate；apps/lean-backend/apps/sales/products.py _qs；apps/lean-backend/apps/sales/products.py _clean_name；apps/lean-backend/apps/sales/products.py _check_money
+指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：api/index.js（功能 feature_product）；apps/lean-backend/apps/sales/models.py（資料 product）；apps/lean-backend/apps/sales/products.py（功能 feature_product）；apps/lean-backend/apps/sales/products.py list_products；apps/lean-backend/apps/sales/products.py delete_product；apps/lean-backend/apps/sales/products.py get_product；apps/lean-backend/apps/sales/products.py create_product；apps/lean-backend/apps/sales/products.py update_product；apps/lean-backend/apps/sales/models.py Product；apps/lean-backend/apps/sales/products.py ProductOut；apps/lean-backend/apps/sales/products.py ProductPage；apps/lean-backend/apps/sales/products.py ProductIn；apps/lean-backend/apps/sales/products.py ProductUpdate；apps/lean-backend/apps/sales/products.py _qs；apps/lean-backend/apps/sales/products.py _clean_name；apps/lean-backend/apps/sales/products.py _check_money
 
 ## 前後手
 （沒有）
 
 ## 還差什麼
-（都齊了，也已驗收）
+（都齊了：跑後端測試和 E2E）
 
 rc=0

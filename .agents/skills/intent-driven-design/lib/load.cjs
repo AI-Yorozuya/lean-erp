@@ -59,7 +59,7 @@ const UNSETTLED = (() => { const f = INTENT_MD; if (!f) return 0; const ls = fs.
 const OUT_N = (() => { const f = INTENT_MD; if (!f) return 0; const ls = fs.readFileSync(f, 'utf8').split('\n'), a = ls.findIndex(l => /^#{2,3}\s*先不做(的)?\s*$/.test(l)); if (a < 0) return 0; let n = 0; for (let k = a + 1; k < ls.length && !/^#{1,3}\s/.test(ls[k]); k++) if (/^\s*[-*]\s+\S/.test(ls[k])) n++; return n; })();
 // 程式在哪：系統架構.json 的 code，路徑都相對專案根；沒寫的照 lean-stack 的位置。
 //   front：前端原始碼（@/ 指到這裡）；back：後端；back_apps：後端放各功能 app 的資料夾（預設 back/apps；app 是 Django 的程式資料夾，跟系統架構的模組無關）；
-//   api：前端照功能分區段的檔（相對 front，資料夾結尾寫 /）；shared：前端共用的資料夾或檔（相對 front，改了不自動要重驗）；
+//   api：前端照功能分區段的檔（相對 front，資料夾結尾寫 /）；shared：前端共用的資料夾或檔（相對 front，不算進任何一條功能的指紋）；
 //   router：路由檔所在（相對 front，資料夾底下的 .js 都讀）；nav：側欄的檔（相對專案根，寫網址或路由名都認得）；
 //   skip：路由載入、不用寫頁 id 的檔（登入這種骨架，相對 front）；url：「打開」連到哪一台（跑產生器時設 APP_URL 優先）
 //   stack：程式用哪一套（預設 django-vue），讀程式的掃描器在 lib/stacks/<stack>.cjs，判準和 json 不綁 stack（2026-10-23 使用者定：抽成掃描器介面）
@@ -90,7 +90,7 @@ const listHas = (list, rel) => list.some(x => x.endsWith('/') ? rel.startsWith(x
 const backApp = f => f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1).split('/')[0] : null;
 // 有沒有根據：basis 寫了至少一句
 const hasBasis = x => Array.isArray(x.basis) ? x.basis.length > 0 : !!String(x.basis || '').trim();
-// 後端共用的程式（骨架的 app、權限小工具）：指紋不順著呼叫找進去，改了不讓用到它的功能都變回待驗收（AI 的測試管；2026-10-22 稽核：改一行 require_role 十條功能全回待驗收，跟文件不合）
+// 後端共用的程式（骨架的 app、權限小工具）：指紋不順著呼叫找進去，改了不算改到用到它的每條功能（AI 的測試管；2026-10-22 稽核：改一行 require_role 十條功能全算改到，跟文件不合）
 const isSharedBack = f => { const rel = f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1) : null; return !!rel && CODE.sharedBack.some(s => s.endsWith('/') ? rel.startsWith(s) : rel === s); };
 // 骨架帶的 id（skill 的 骨架.json）：從 lean-stack 拉更新、骨架多了規則時，錯誤訊息講得出是骨架帶的
 const SKELETON_IDS = (() => { try { const S = JSON.parse(fs.readFileSync(path.join(GEN_DIR, '骨架.json'), 'utf8')); return new Set([...(S.principles || []), ...(S.features || []), ...(S.data || []), ...(S.pages || []), ...(S.modules || [])].map(x => x.id).filter(Boolean)); } catch (e) { return new Set(); } })();

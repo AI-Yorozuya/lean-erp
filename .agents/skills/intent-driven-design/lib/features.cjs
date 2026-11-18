@@ -17,7 +17,7 @@ const featureStage = st => { const all = featurePages(st), main = all.filter(p =
   if (isSysFeature(st) && !BACK_FEATS.has(st.id)) return 'noback';
   const k = ks.includes('todo') ? 'todo' : ks.includes('ui') ? 'ui' : 'done';
   return k === 'done' && featureBtnGaps(st).length ? 'btn' : k; };
-// 頁接好後端不等於功能做好：這條功能自己的按鈕要在畫面上、它打的端點要在，不然是「按鈕還沒做」（2026-10-21 走一遍：報價單詳細一接好，成交、沒成交全變待驗收）
+// 頁接好後端不等於功能做好：這條功能自己的按鈕要在畫面上、它打的端點要在，不然是「按鈕還沒做」（2026-10-21 走一遍：報價單詳細一接好，成交、沒成交全算做好了）
 const featureBtnGaps = st => { if (!API_ON) return []; const out = []; featurePages(st).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || a.feature !== st.id) return;
   if ((a.api || []).some(fn => !epOf(fn))) out.push(`按鈕「${a.label}」（${p.name}）打的端點還沒有`); else if (APP && !labelOnScreen(p, a.label)) out.push(`畫面上還沒有按鈕「${a.label}」（${p.name}）`); })); return out; };
 const featureBuilt = st => featureStage(st) === 'done';
@@ -173,7 +173,7 @@ const actSay = (p, a) => { const op = a.opens ? `開〈${(pageById(a.opens) || {
   if (bad.length) LATE_NOTES.push(`提醒：${bad.length} 個頁的名字沒照表取（${bad.slice(0, 6).map(({ p, w }) => `${p.id}「${p.name}」該叫「${w}」`).join('、')}${bad.length > 6 ? `…等 ${bad.length} 個` : ''}）：名字＝資料＋用途＋種類，照 職位/前端工程師.md「資料定頁」那張表`); }
 
 // 給人讀的「這條功能的資料」：功能那句話「誰｜資料：動作」的名詞，和這個動作寫進去的資料（2026-10-24 使用者問審核為何列門片、品項，報價單為何列客戶）。
-// 跟 scopeOf 分開：scopeOf 是重驗的範圍，故意寬（轉了訂單，訂單底下的東西改了也要重驗）。這裡只列：
+// 跟 scopeOf 分開：scopeOf 是指紋、--impact 的範圍，故意寬（轉了訂單，訂單底下的東西改了也算改到）。這裡只列：
 //   它的資料；按鈕轉的、產生的；新增、修改一起編的從屬資料（別條功能產生的不算）；「查看」讀出來給人看的那幾頁的資料。
 //   選來用的（報價單選一家客戶、品項選一個商品）不列：那是它的引用欄位，欄位表裡有；列了，權限頁籤就把客戶的權限也帶進來
 const relSay = (a, b) => (((b.refs || []).find(r => r.to === a.id && r.text)) || ((a.refs || []).find(r => r.to === b.id && r.text)) || {}).text || '';

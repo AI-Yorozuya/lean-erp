@@ -1,7 +1,7 @@
 # 功能 1〈員工：新增、查看、修改〉 feature_employee
 誰：老闆 boss｜模組：員工管理（寫在 系統架構/mod_staff.json）
 做什麼：維護員工名單和角色：誰是哪種角色，各自有帳號登入
-驗收：待驗收
+做到哪：接好後端
 要不要有這條功能：人決定的；理由：系統要知道現在是誰、什麼角色；名單由老闆管。
 
 ## 資料
@@ -48,7 +48,7 @@
 - [工程做法] rule_employee_account（功能 3）：員工和登入帳號分開兩筆：員工記名字、角色、狀態，接著一個登入帳號；離職時帳號一起停用
 - [業務邏輯] rule_employee_leave_self（功能 3）：不能把自己離職
 
-## 驗收案例
+## 例子（驗收案例）
 ### 1. 新增一個業務，他登得進來、只做得到業務的事 case_employee（t2）
 用誰的帳號：老闆｜去哪一頁：員工列表｜先準備：用老闆的帳號（boss）。老闆、小美、小陳在職；還沒有帳號 xiaolin
 1. 做：新增員工：小林、業務、帳號 xiaolin、密碼 xiaolin1234，儲存 → 應該看到：員工列表看得到小林、業務、在職（驗：act_employee_save）
@@ -60,13 +60,13 @@
 ## 程式在哪
 區段：apps/lean-backend/apps/staff/apis.py:17（功能 feature_employee）；apps/lean-backend/apps/staff/apis.py:95（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py:7（資料 employee）
 頁的檔：views/EmployeeListView.vue
-指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-backend/apps/staff/apis.py（功能 feature_employee）；apps/lean-backend/apps/staff/apis.py（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py（資料 employee）；apps/lean-backend/apps/staff/apis.py list_employees；apps/lean-backend/apps/staff/apis.py get_employee；apps/lean-backend/apps/staff/apis.py create_employee；apps/lean-backend/apps/staff/apis.py update_employee；apps/lean-backend/apps/staff/apis.py EmployeeOut；apps/lean-backend/apps/staff/apis.py EmployeePage；apps/lean-backend/apps/staff/apis.py EmployeeCreate；apps/lean-backend/apps/staff/apis.py EmployeeUpdate；apps/lean-backend/apps/staff/models.py Employee
+指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：apps/lean-backend/apps/staff/apis.py（功能 feature_employee）；apps/lean-backend/apps/staff/apis.py（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py（資料 employee）；apps/lean-backend/apps/staff/apis.py list_employees；apps/lean-backend/apps/staff/apis.py get_employee；apps/lean-backend/apps/staff/apis.py create_employee；apps/lean-backend/apps/staff/apis.py update_employee；apps/lean-backend/apps/staff/apis.py EmployeeOut；apps/lean-backend/apps/staff/apis.py EmployeePage；apps/lean-backend/apps/staff/apis.py EmployeeCreate；apps/lean-backend/apps/staff/apis.py EmployeeUpdate；apps/lean-backend/apps/staff/models.py Employee
 
 ## 前後手
 後手（接這條功能轉出的狀態）：「離職」→ 功能 3〈員工：離職〉 feature_employee_leave
 同一種資料的其他功能：功能 2 feature_employee_query〈查詢〉、功能 3 feature_employee_leave〈離職〉
 
 ## 還差什麼
-（程式都齊了：跑全部測試，再驗收）
+（都齊了：跑後端測試和 E2E）
 
 rc=0

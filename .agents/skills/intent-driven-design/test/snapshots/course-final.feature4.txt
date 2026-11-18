@@ -1,7 +1,7 @@
 # 功能 4〈報價單：到期提醒〉 feature_quote_remind
 誰：系統 system
 做什麼：已送出超過 3 天客戶還沒回的報價單，系統算成到期，在要跟進的清單上標出來提醒業務
-驗收：10/22 已驗收
+做到哪：接好後端
 要不要有這條功能：人決定的
 
 ## 資料
@@ -75,7 +75,7 @@
 - [工程做法] rule_list_paging（功能 1）：報價單列表分頁；列表一次查出客戶名、業務名，不一筆一筆查
 - [業務邏輯] rule_quote_pdf（功能 2）：PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀態，送出要另外按
 
-## 驗收案例
+## 例子（驗收案例）
 ### 1. 到期提醒：超過 3 天的標成到期、排最前面，剛好 3 天的不算 case_quote_remind（t1）
 用誰的帳號：業務｜去哪一頁：報價單列表｜先準備：用小美的帳號。Q-003（小美）送出 4 天、Q-004（小美）送出 3 天、Q-005（小陳）送出 5 天，都是已送出
 1. 做：看報價單列表的「要跟進」 → 應該看到：Q-003 標成到期、排最前面；Q-004 剛好 3 天，還是已送出、沒標到期（驗：rule_quote_remind、rule_quote_remind_show）
@@ -86,7 +86,7 @@
 ## 程式在哪
 區段：apps/lean-backend/apps/sales/models.py:36（資料 quote）；apps/lean-backend/apps/sales/models.py:69（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py:44（資料 quote）；apps/lean-backend/apps/sales/quotes.py:72（功能 feature_quote_remind）
 頁的檔：views/QuoteListView.vue
-指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-backend/apps/sales/models.py（資料 quote）；apps/lean-backend/apps/sales/models.py（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py（資料 quote）；apps/lean-backend/apps/sales/quotes.py（功能 feature_quote_remind）；apps/lean-backend/apps/sales/quotes.py list_quotes；apps/lean-backend/apps/sales/models.py Quote；apps/lean-backend/apps/sales/models.py QuoteItem；apps/lean-backend/apps/sales/quotes.py visible_quotes；apps/lean-backend/apps/sales/quotes.py row；apps/lean-backend/apps/sales/quotes.py is_due；apps/lean-backend/apps/sales/quotes.py next_no；apps/lean-backend/apps/sales/quotes.py FOLLOWUP；apps/lean-backend/apps/sales/quotes.py LOCKED；apps/lean-backend/apps/sales/quotes.py due_cutoff；apps/lean-backend/apps/sales/quotes.py followup_qs；apps/lean-backend/apps/sales/quotes.py REMIND_DAYS；apps/lean-backend/apps/sales/quotes.py EDITORS
+指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：apps/lean-backend/apps/sales/models.py（資料 quote）；apps/lean-backend/apps/sales/models.py（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py（資料 quote）；apps/lean-backend/apps/sales/quotes.py（功能 feature_quote_remind）；apps/lean-backend/apps/sales/quotes.py list_quotes；apps/lean-backend/apps/sales/models.py Quote；apps/lean-backend/apps/sales/models.py QuoteItem；apps/lean-backend/apps/sales/quotes.py visible_quotes；apps/lean-backend/apps/sales/quotes.py row；apps/lean-backend/apps/sales/quotes.py is_due；apps/lean-backend/apps/sales/quotes.py next_no；apps/lean-backend/apps/sales/quotes.py FOLLOWUP；apps/lean-backend/apps/sales/quotes.py LOCKED；apps/lean-backend/apps/sales/quotes.py due_cutoff；apps/lean-backend/apps/sales/quotes.py followup_qs；apps/lean-backend/apps/sales/quotes.py REMIND_DAYS；apps/lean-backend/apps/sales/quotes.py EDITORS
 
 ## 前後手
 同一種資料的其他功能：功能 1 feature_quote〈新增、修改、刪除〉、功能 2 feature_quote_export〈匯出 PDF〉、功能 3 feature_quote_send〈送出〉、功能 5 feature_quote_accept〈成交〉、功能 6 feature_quote_lose〈沒成交〉
@@ -97,6 +97,6 @@
 - 跟進：送出後客戶還沒回，業務去問客戶要不要；要跟進的清單就是已送出和到期的報價單
 
 ## 還差什麼
-（都齊了，也已驗收）
+（都齊了：跑後端測試和 E2E）
 
 rc=0

@@ -1,7 +1,7 @@
 # 功能 3〈報價單：送出〉 feature_quote_send
 誰：業務 sales
 做什麼：在 PDF 傳給客戶之後，送出這張報價單，記下送出日，開始跟進
-驗收：10/22 已驗收
+做到哪：接好後端
 要不要有這條功能：人決定的
 
 ## 資料
@@ -75,7 +75,7 @@
 - [工程做法] rule_list_paging（功能 1）：報價單列表分頁；列表一次查出客戶名、業務名，不一筆一筆查
 - [業務邏輯] rule_quote_pdf（功能 2）：PDF 照單上現在的客戶、品項、總額印；草稿、送出後都能匯出；匯出不改單、不改狀態，送出要另外按
 
-## 驗收案例
+## 例子（驗收案例）
 ### 1. 送出一張單，出現在要跟進的清單上；改了退回草稿、再送出 case_quote_send（t1）
 用誰的帳號：業務｜去哪一頁：報價單詳細｜先準備：用小美的帳號。Q-007（小美，小島咖啡工作室，P2422H 四台 20,000）是今天開的草稿；Q-003 送出 4 天、Q-004 送出 3 天，都還是已送出；小陳的 Q-005 送出 5 天
 1. 做：打開 Q-007，送出 → 應該看到：狀態已送出，送出日是今天（驗：act_quote_send）
@@ -87,7 +87,7 @@
 ## 程式在哪
 區段：api/index.js:168（功能 feature_quote_send）；apps/lean-backend/apps/sales/models.py:36（資料 quote）；apps/lean-backend/apps/sales/models.py:69（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py:44（資料 quote）；apps/lean-backend/apps/sales/quotes.py:221（功能 feature_quote_send）
 頁的檔：views/QuoteListView.vue、views/QuoteDetailView.vue
-指紋算進來的程式（改了這些，這條功能就回待驗收）：api/index.js（功能 feature_quote_send）；apps/lean-backend/apps/sales/models.py（資料 quote）；apps/lean-backend/apps/sales/models.py（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py（資料 quote）；apps/lean-backend/apps/sales/quotes.py（功能 feature_quote_send）；apps/lean-backend/apps/sales/quotes.py list_quotes；apps/lean-backend/apps/sales/quotes.py get_quote；apps/lean-backend/apps/sales/quotes.py product_options；apps/lean-backend/apps/sales/quotes.py send_quote；apps/lean-backend/apps/sales/models.py Quote；apps/lean-backend/apps/sales/models.py QuoteItem；apps/lean-backend/apps/sales/quotes.py visible_quotes；apps/lean-backend/apps/sales/quotes.py row；apps/lean-backend/apps/sales/quotes.py is_due；apps/lean-backend/apps/sales/quotes.py next_no；apps/lean-backend/apps/sales/quotes.py FOLLOWUP；apps/lean-backend/apps/sales/quotes.py LOCKED；apps/lean-backend/apps/sales/quotes.py _turn；apps/lean-backend/apps/sales/quotes.py EDITORS；apps/lean-backend/apps/sales/quotes.py followup_qs；apps/lean-backend/apps/sales/quotes.py due_cutoff；apps/lean-backend/apps/sales/quotes.py REMIND_DAYS
+指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：api/index.js（功能 feature_quote_send）；apps/lean-backend/apps/sales/models.py（資料 quote）；apps/lean-backend/apps/sales/models.py（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py（資料 quote）；apps/lean-backend/apps/sales/quotes.py（功能 feature_quote_send）；apps/lean-backend/apps/sales/quotes.py list_quotes；apps/lean-backend/apps/sales/quotes.py get_quote；apps/lean-backend/apps/sales/quotes.py product_options；apps/lean-backend/apps/sales/quotes.py send_quote；apps/lean-backend/apps/sales/models.py Quote；apps/lean-backend/apps/sales/models.py QuoteItem；apps/lean-backend/apps/sales/quotes.py visible_quotes；apps/lean-backend/apps/sales/quotes.py row；apps/lean-backend/apps/sales/quotes.py is_due；apps/lean-backend/apps/sales/quotes.py next_no；apps/lean-backend/apps/sales/quotes.py FOLLOWUP；apps/lean-backend/apps/sales/quotes.py LOCKED；apps/lean-backend/apps/sales/quotes.py _turn；apps/lean-backend/apps/sales/quotes.py EDITORS；apps/lean-backend/apps/sales/quotes.py followup_qs；apps/lean-backend/apps/sales/quotes.py due_cutoff；apps/lean-backend/apps/sales/quotes.py REMIND_DAYS
 
 ## 前後手
 前手（轉到這條功能起點的按鈕）：「儲存」→ 功能 1〈報價單：新增、修改、刪除〉 feature_quote
@@ -100,6 +100,6 @@
 - 跟進：送出後客戶還沒回，業務去問客戶要不要；要跟進的清單就是已送出和到期的報價單
 
 ## 還差什麼
-（都齊了，也已驗收）
+（都齊了：跑後端測試和 E2E）
 
 rc=0

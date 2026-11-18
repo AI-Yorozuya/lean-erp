@@ -7,8 +7,8 @@ const byData = (items, keyOf, rowFn) => [...DATA_ORDER, null].flatMap(d => items
 const byDataTh = () => `${modTh()}<th>資料</th>`;
 const listTable = (head, rows, ncol) => `<table class="olist"><tr>${head}</tr>\n${rows || `<tr class="emptyrow"><td colspan="${ncol}">沒有資料</td></tr>`}</table>`;
 const lifeChain = d => { const ss = statesOf(d); return ss.length ? ss.map(o => `<b class="ovstate${o.off ? ' off' : ''}">${esc(o.text)}</b>`).join('<span class="dim2 arr">→</span>') : '<span class="none">—</span>'; };   // 沒有狀態就沒有生命週期（2026-10-25 使用者）
-// 動到這種資料的功能：跟 --feature、重驗同一個範圍（scopeOf）。資料頁那一欄、資料對話框、--impact 都用它
-const touchesData = (st, d) => featureUses(st).has(d);   // 給人讀的：這條功能真的碰到它（重驗的範圍見 scopeOf）
+// 動到這種資料的功能：跟 --feature、--impact 同一個範圍（scopeOf）。資料頁那一欄、資料對話框、--impact 都用它
+const touchesData = (st, d) => featureUses(st).has(d);   // 給人讀的：這條功能真的碰到它（--impact 的範圍見 scopeOf）
 // 在哪幾頁：一列一頁（2026-10-25 使用者）
 // 算出來的欄位：寫了 inputs 的（系統拿別的值算出來的），上計算頁
 const calcFields = d => (d.fields || []).filter(f => f && Array.isArray(f.inputs) && f.inputs.length);

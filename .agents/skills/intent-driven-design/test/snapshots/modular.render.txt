@@ -14,7 +14,7 @@ AI 推論的：13 項（要問人 1 項（另有人說過先不決定的 2 項�
 提醒：19 條規則沒有短名（rule_quote_followup、rule_quote_remind、rule_quote_remind_show、rule_quote_remind_job、rule_quote_visibility…）：principles 寫 name，名詞片語、八個字左右，功能對話框第一欄就是它
 
 rc=0
-html sha256=783a0f1db56d5aa0226e14abeda2863edec3d3d8b28e656603186caf5813031c
+html sha256=49f86271fab25daa0672aadf6d08f205e183267549960d972eeb922900c2bf71
 
 --- AGENTS.md 的總覽（產生器寫的那段）---
 ## 這套系統的總覽（產生器寫的，不手改；改了 json 重出頁就會更新）
@@ -25,7 +25,7 @@ html sha256=783a0f1db56d5aa0226e14abeda2863edec3d3d8b28e656603186caf5813031c
 意圖 1：業務｜管理報價單｜痛點：上個月報了 20 台 27 吋螢幕、二十萬，客戶沒回就放著，三週後才知道他跟別家買了｜想要的結果：一份要跟進的報價清單，看哪幾張傳出去還沒回｜走到想要的結果的案例：case_quote_remind（功能 4）
 
 角色：老闆 boss、業務 sales、管理員 admin
-版本：線上 v0；下一版 v1；已驗收 10 / 10 條
+版本：線上 v0；下一版 v1；E2E 人看過的那一版 0 / 5 支
 待決定 0 題；AI 推論的 13 項、人決定的 26 項；待釐清 1 件、先不做 0 件（intents/意圖功能.md；新需求先對照先不做）
 權限 4 條：找得到同名測試 4 條
 
@@ -37,22 +37,22 @@ html sha256=783a0f1db56d5aa0226e14abeda2863edec3d3d8b28e656603186caf5813031c
 - 資料 2 客戶 customer（被選來用的）
 - 資料 3 商品 product（被選來用的）
 功能：
-- 功能 1 feature_quote｜業務｜報價單：新增、修改、刪除｜10/22 已驗收
-- 功能 2 feature_quote_export｜業務｜報價單：匯出 PDF｜10/22 已驗收
-- 功能 3 feature_quote_send｜業務｜報價單：送出｜10/22 已驗收
-- 功能 4 feature_quote_remind｜系統｜報價單：到期提醒｜10/22 已驗收
-- 功能 5 feature_quote_accept｜業務｜報價單：成交｜10/22 已驗收
-- 功能 6 feature_quote_lose｜業務｜報價單：沒成交｜10/22 已驗收
-- 功能 7 feature_customer｜業務｜客戶：新增、修改、刪除｜10/22 已驗收
-- 功能 8 feature_product｜老闆｜商品：新增、修改、刪除｜10/22 已驗收｜AI 推論要有的
+- 功能 1 feature_quote｜業務｜報價單：新增、修改、刪除｜接好後端
+- 功能 2 feature_quote_export｜業務｜報價單：匯出 PDF｜接好後端
+- 功能 3 feature_quote_send｜業務｜報價單：送出｜接好後端
+- 功能 4 feature_quote_remind｜系統｜報價單：到期提醒｜接好後端
+- 功能 5 feature_quote_accept｜業務｜報價單：成交｜接好後端
+- 功能 6 feature_quote_lose｜業務｜報價單：沒成交｜接好後端
+- 功能 7 feature_customer｜業務｜客戶：新增、修改、刪除｜接好後端
+- 功能 8 feature_product｜老闆｜商品：新增、修改、刪除｜接好後端｜AI 推論要有的
 
 ### 模組 2 員工管理 mod_staff（通用；檔：系統架構/mod_staff.json）
 員工帳號、登入、離職：lean-stack 帶的，規則和測試跟著 lean-stack 更新
 資料：
 - 資料 4 員工 employee（被選來用的）
 功能：
-- 功能 9 feature_employee｜老闆｜員工：新增、修改｜10/22 已驗收
-- 功能 10 feature_employee_leave｜老闆｜員工：離職｜10/22 已驗收
+- 功能 9 feature_employee｜老闆｜員工：新增、修改｜接好後端
+- 功能 10 feature_employee_leave｜老闆｜員工：離職｜接好後端
 
 ### 詞彙（資料、狀態、角色、模組的名字見上面；這裡是另外的詞和別名）
 - 詞 5 到期：已送出超過 3 天客戶還沒回；開清單時照送出日算出來、標在那張單上，不是另一個狀態

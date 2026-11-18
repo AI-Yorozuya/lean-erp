@@ -6,7 +6,7 @@ const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
 console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項${INF.some(r => r.ans && r.state === 'ask' && r.defer) ? `（另有人說過先不決定的 ${INF.filter(r => r.ans && r.state === 'ask' && r.defer).length} 項，照推論做、不再問）` : ''}、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
 console.log(`線上：${ONLINE ? ONLINE.name + ' ' + ONLINE.date : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}${LIVE ? `；定版本之後改了 ${CHANGED.length} 條功能` : ''}；要寫 E2E 的地方 ${E2E.length} 個${E2E.length ? `（${Object.entries(E2E_STATE).map(([k, t]) => [t, E2E.filter(x => x.state === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join('、')}）` : ''}${HOLDS.length ? `；先不上 ${HOLDS.length} 條功能` : ''}`);
 if (PERM_RULES.length && TEST_NAMES) console.log(`權限：${PERM_RULES.length} 條，找得到同名測試 ${PERM_RULES.length - PERM_UNTESTED.length - PERM_BROKEN.length} 條${PERM_BROKEN.length ? `、測出程式沒照做 ${PERM_BROKEN.length} 條（${PERM_BROKEN.map(p => p.id).join('、')}）` : ''}${PERM_UNTESTED.length ? `、沒有測試 ${PERM_UNTESTED.length} 條` : ''}${PERM_UNTESTED.length || PERM_BROKEN.length ? '；上線關卡擋' : ''}`);
-STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好、驗收，或拿掉`));
+STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好，或拿掉先不上`));
 // 總覽寫進 AGENTS.md（2026-10-21 使用者定：系統架構常駐在專案裡；2026-11-16 從「地圖」改叫「總覽」，跟網頁第一頁同一個詞）：AGENTS.md 每次都載入，AI 打開專案就是這套系統的 PM，不用先跑 --map。
 //   只動兩個標記之間，標記外的不碰；沒有標記就接在檔尾；舊專案還是「地圖」的標記，換成新的。找不到 AGENTS.md（ROOT 沒有 apps/，或沒這個檔）就不寫，印一句。標題降成 ###，不跟 AGENTS.md 自己的段搶。
 { const ag = ROOT ? path.join(ROOT, 'AGENTS.md') : null, S = '<!-- 總覽：產生器寫的，不手改 -->', E = '<!-- /總覽 -->', S0 = '<!-- 地圖：產生器寫的，不手改 -->', E0 = '<!-- /地圖 -->';
@@ -26,7 +26,7 @@ STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.
   if (tot.size) { const xs = [...tot.entries()].sort((a, b) => b[1] - a[1]), n = xs.reduce((s2, x) => s2 + x[1], 0);
     console.log(`提醒：句子裡用了別名 ${n} 處（${xs.length} 個），做到那條功能時改成正式的詞（--feature 的「用到的詞」會列）：${xs.slice(0, 6).map(([k, c]) => `${k} ${c} 處`).join('、')}${xs.length > 6 ? '…' : ''}`); } }
 LATE_NOTES.forEach(x => console.log(x));
-if (APP && !MARKED) console.log(`提醒：程式還沒標記。頁的程式開頭寫「系統架構・頁面 <id>」、後端和 api 照功能分區段，才對得到頁和程式、算得出改了程式要重驗哪幾條功能`);
+if (APP && !MARKED) console.log(`提醒：程式還沒標記。頁的程式開頭寫「系統架構・頁面 <id>」、後端和 api 照功能分區段，才對得到頁和程式、算得出改了程式改到哪幾條功能、會動到哪幾支 E2E`);
 if (APP && MARKED) { const miss = APP.views.filter(v => !v.ids.length && !frontSkip(v.rel)).map(v => shortFile(v.rel)); if (miss.length) console.log(`提醒：這些頁的程式開頭沒寫頁的 id：${miss.join('、')}`); }
 // 狀態名是階段：兩到四個字、不帶「了」。超過或帶了就提醒（不擋，名字要人定）
 { const bad = J.data.flatMap(d => (d.states || []).filter(o => [...o.text].length > 4 || /了/.test(o.text)).map(o => `${d.name}「${o.text}」`)); if (bad.length) console.log(`提醒：這些狀態名不像階段，問人這一行叫什麼：${bad.join('、')}`); }

@@ -2,7 +2,7 @@
 // ── 兩種狀態（2026-10-13 使用者定，取代 10-08 的三種）：誰定的
 //   AI 推論的：人沒講過、也還沒回答過，AI 自己定的。包括工程決定、它不編的數值
 //     其中沒有人的話可依據的業務邏輯（unsure），做那條功能前 AI 拿來問，影響大的先問；其餘照做，人用了覺得不對再講
-//   人決定的：人講的（src）、人回答過的（dec）。只有人開口才會變；驗收過不會變，驗收驗的是程式有沒有照做
+//   人決定的：人講的（src）、人回答過的（dec）。只有人開口才會變；人看過 E2E 也不會變，驗收驗的是程式有沒有照做
 //   狀態不存 json，從 mark 算出來。有沒有根據、影響大小只管問的順序，不是狀態 ──
 const STATE = { ask: 'AI 推論的', ok: '人決定的' };
 const INF = [];
@@ -45,7 +45,5 @@ const CERT = { ok: nState('ok'), ask: nState('ask') };
 // 網頁上不出現 AI 用的分類（資料輕重、種類、頁型、影響大小），不放說明小字。
 // 功能名是平常的動詞（新增、修改、刪除），單獨講不出是哪個；指一條功能時前面帶資料名
 const fnLabel = st => st.name ? `${fdName(st)}：${st.name}` : featureText(st);
-// 驗收（已驗收、待驗收、先不上）：功能頁那一欄、功能對話框都用這一個
-// 已驗收寫成「10/12 已驗收」：月/日在前，看得出是日期
-const mdOf = d => { const [, m, dd] = String(d).split('-'); return `${+m}/${+dd}`; };
-const fnStage = st => { const c = chkOf(st); return c.show === 'ok' ? `${mdOf(c.date)} 已驗收` : CHK[c.show]; };
+// 功能做到哪（尚無頁面、只有頁面、按鈕還沒做、尚無後端、接好後端、先不上）：--map、--feature、--impact、--ask 都用這一個。驗收不標在功能上，看驗收頁的 E2E
+const fnStage = st => CHK[chkOf(st).show];

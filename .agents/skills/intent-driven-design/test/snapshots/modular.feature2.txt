@@ -1,7 +1,7 @@
 # 功能 2〈報價單：匯出 PDF〉 feature_quote_export
 誰：業務 sales｜模組：報價（寫在 系統架構/mod_quote.json）
 做什麼：把報價單匯出 PDF，傳給客戶
-驗收：10/22 已驗收
+做到哪：接好後端
 要不要有這條功能：人決定的
 
 ## 資料
@@ -68,7 +68,7 @@
 - [工程做法] rule_quote_total（功能 1）：小計、總額由後端重算，不信畫面送來的數字
 - [工程做法] rule_list_paging（功能 1）：報價單列表分頁；列表一次查出客戶名、業務名，不一筆一筆查
 
-## 驗收案例
+## 例子（驗收案例）
 ### 1. 匯出 PDF，改過再匯出一次，送出後也能匯出 case_quote_export（t1）
 用誰的帳號：業務｜去哪一頁：報價單詳細｜先準備：用小陳的帳號。Q-006（小陳，小島咖啡工作室，U2723Q 一台 10,000）是草稿；Q-003（小美，禾豐補習班，P2422H 十台 50,000）是已送出
 1. 做：打開 Q-006，匯出 PDF → 應該看到：PDF 上是小島咖啡工作室、U2723Q 一台 10,000、總額 10,000；狀態還是草稿（驗：rule_quote_pdf）
@@ -78,7 +78,7 @@
 ## 程式在哪
 區段：api/index.js:161（功能 feature_quote_export）；apps/lean-backend/apps/sales/models.py:36（資料 quote）；apps/lean-backend/apps/sales/models.py:69（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py:44（資料 quote）；apps/lean-backend/apps/sales/quotes.py:271（功能 feature_quote_export）
 頁的檔：views/QuoteDetailView.vue
-指紋算進來的程式（改了這些，這條功能就回待驗收）：api/index.js（功能 feature_quote_export）；apps/lean-backend/apps/sales/models.py（資料 quote）；apps/lean-backend/apps/sales/models.py（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py（資料 quote）；apps/lean-backend/apps/sales/quotes.py（功能 feature_quote_export）；apps/lean-backend/apps/sales/quotes.py get_quote；apps/lean-backend/apps/sales/quotes.py product_options；apps/lean-backend/apps/sales/quotes.py print_quote；apps/lean-backend/apps/sales/models.py Quote；apps/lean-backend/apps/sales/models.py QuoteItem；apps/lean-backend/apps/sales/quotes.py visible_quotes；apps/lean-backend/apps/sales/quotes.py row；apps/lean-backend/apps/sales/quotes.py is_due；apps/lean-backend/apps/sales/quotes.py next_no；apps/lean-backend/apps/sales/quotes.py FOLLOWUP；apps/lean-backend/apps/sales/quotes.py LOCKED；apps/lean-backend/apps/sales/quotes.py EDITORS；apps/lean-backend/apps/sales/quotes.py due_cutoff；apps/lean-backend/apps/sales/quotes.py REMIND_DAYS
+指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：api/index.js（功能 feature_quote_export）；apps/lean-backend/apps/sales/models.py（資料 quote）；apps/lean-backend/apps/sales/models.py（資料 quote_item）；apps/lean-backend/apps/sales/quotes.py（資料 quote）；apps/lean-backend/apps/sales/quotes.py（功能 feature_quote_export）；apps/lean-backend/apps/sales/quotes.py get_quote；apps/lean-backend/apps/sales/quotes.py product_options；apps/lean-backend/apps/sales/quotes.py print_quote；apps/lean-backend/apps/sales/models.py Quote；apps/lean-backend/apps/sales/models.py QuoteItem；apps/lean-backend/apps/sales/quotes.py visible_quotes；apps/lean-backend/apps/sales/quotes.py row；apps/lean-backend/apps/sales/quotes.py is_due；apps/lean-backend/apps/sales/quotes.py next_no；apps/lean-backend/apps/sales/quotes.py FOLLOWUP；apps/lean-backend/apps/sales/quotes.py LOCKED；apps/lean-backend/apps/sales/quotes.py EDITORS；apps/lean-backend/apps/sales/quotes.py due_cutoff；apps/lean-backend/apps/sales/quotes.py REMIND_DAYS
 
 ## 前後手
 同一種資料的其他功能：功能 1 feature_quote〈新增、修改、刪除〉、功能 3 feature_quote_send〈送出〉、功能 4 feature_quote_remind〈到期提醒〉、功能 5 feature_quote_accept〈成交〉、功能 6 feature_quote_lose〈沒成交〉
@@ -89,6 +89,6 @@
 - 跟進：送出後客戶還沒回，業務去問客戶要不要；要跟進的清單就是已送出和到期的報價單
 
 ## 還差什麼
-（都齊了，也已驗收）
+（都齊了：跑後端測試和 E2E）
 
 rc=0

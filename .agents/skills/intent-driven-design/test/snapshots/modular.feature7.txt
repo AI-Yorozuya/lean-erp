@@ -1,7 +1,7 @@
 # 功能 7〈客戶：新增、修改、刪除〉 feature_customer
 誰：業務 sales｜模組：報價（寫在 系統架構/mod_quote.json）
 做什麼：維護客戶名單：公司名、聯絡人、電話；開報價單時從這裡選
-驗收：10/22 已驗收
+做到哪：接好後端
 要不要有這條功能：人決定的；理由：報價單要開給一家客戶，客戶名單要有人維護；沒有人講誰管，推論是業務，他最常接到新客戶。
 
 ## 資料
@@ -40,7 +40,7 @@
   觀念：停用不刪
   測試：test_rule_customer_delete（有）
 
-## 驗收案例
+## 例子（驗收案例）
 ### 1. 新增、修改、刪除客戶；開過單的刪不了 case_customer（t1）
 用誰的帳號：業務｜去哪一頁：客戶列表｜先準備：用小美的帳號。晨光設計有限公司開過 Q-001；還沒有叫「遠望科技股份有限公司」的客戶
 1. 做：新增客戶：遠望科技股份有限公司、鄭經理、02-8792-6650，儲存 → 應該看到：客戶列表看得到遠望科技股份有限公司
@@ -53,12 +53,12 @@
 ## 程式在哪
 區段：api/index.js:88（功能 feature_customer）；apps/lean-backend/apps/sales/customers.py:22（功能 feature_customer）；apps/lean-backend/apps/sales/models.py:7（資料 customer）
 頁的檔：views/CustomerListView.vue
-指紋算進來的程式（改了這些，這條功能就回待驗收）：api/index.js（功能 feature_customer）；apps/lean-backend/apps/sales/customers.py（功能 feature_customer）；apps/lean-backend/apps/sales/models.py（資料 customer）；apps/lean-backend/apps/sales/customers.py list_customers；apps/lean-backend/apps/sales/customers.py delete_customer；apps/lean-backend/apps/sales/customers.py get_customer；apps/lean-backend/apps/sales/customers.py create_customer；apps/lean-backend/apps/sales/customers.py update_customer；apps/lean-backend/apps/sales/customers.py CustomerOut；apps/lean-backend/apps/sales/customers.py CustomerPage；apps/lean-backend/apps/sales/customers.py CustomerIn；apps/lean-backend/apps/sales/customers.py CustomerUpdate；apps/lean-backend/apps/sales/customers.py _qs；apps/lean-backend/apps/sales/customers.py _clean_name；apps/lean-backend/apps/sales/models.py Customer
+指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：api/index.js（功能 feature_customer）；apps/lean-backend/apps/sales/customers.py（功能 feature_customer）；apps/lean-backend/apps/sales/models.py（資料 customer）；apps/lean-backend/apps/sales/customers.py list_customers；apps/lean-backend/apps/sales/customers.py delete_customer；apps/lean-backend/apps/sales/customers.py get_customer；apps/lean-backend/apps/sales/customers.py create_customer；apps/lean-backend/apps/sales/customers.py update_customer；apps/lean-backend/apps/sales/customers.py CustomerOut；apps/lean-backend/apps/sales/customers.py CustomerPage；apps/lean-backend/apps/sales/customers.py CustomerIn；apps/lean-backend/apps/sales/customers.py CustomerUpdate；apps/lean-backend/apps/sales/customers.py _qs；apps/lean-backend/apps/sales/customers.py _clean_name；apps/lean-backend/apps/sales/models.py Customer
 
 ## 前後手
 （沒有）
 
 ## 還差什麼
-（都齊了，也已驗收）
+（都齊了：跑後端測試和 E2E）
 
 rc=0

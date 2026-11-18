@@ -1,10 +1,11 @@
 'use strict';
-// ── 版本與驗收：一條功能「改了什麼」照內容算，不記 commit（rebase 會換 commit 的編號，已驗收的紀錄就對不回去）──
+// ── 版本與影響：一條功能「改了什麼」照內容算，不記 commit（rebase 會換 commit 的編號，舊的紀錄就對不回去）──
 //   一條功能用到的東西：它那一句話；它的頁（按鈕、誰能用、看得到哪幾筆）；那些頁的資料和欄位；這些資料上的規則；它的數值；它的程式。
-//   每一樣算一個指紋。人驗收時存進 驗收紀錄.json（--pass），之後有一樣不同就變回待驗收。
+//   每一樣算一個指紋，用來答「改這個會影響誰」（--impact、--feature 的「程式在哪」）。驗收不看它：驗收看 E2E，人看過哪一版記 E2E 檔的指紋（lib/e2e.cjs）。
+//   舊專案用 --pass 把功能的指紋存進 驗收紀錄.json，--pass 自己拿來比案例有沒有被改到「過了」；不再顯示成已驗收、待驗收，關卡不看。
 //   上線的版本是 git tag（v1、v2…，./ops deploy 打的），拿那時候的檔案用同一套算法比，就是「上線之後改了什麼」。
 //   程式對到功能靠標記：前端的頁看檔頭的「系統架構・頁面 id」；後端和 api/index.js 分區段，標「系統架構・功能 id」或「系統架構・資料 id」，
-//   一個標記管到下一個標記為止。沒歸到任何功能的是共用的程式：不自動變回待驗收，首頁「改了什麼」列出來給人看。
+//   一個標記管到下一個標記為止。沒歸到任何功能的是共用的程式：不算進任何一條功能，--notes 列改到的共用元件給人看。
 const REL_JSON = ROOT ? path.relative(ROOT, path.resolve(src)).split(path.sep).join('/') : null;
 const REC_FILE = path.join(path.dirname(src), '驗收紀錄.json');
 const git = args => { if (!ROOT) return null; try { return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (e) { return null; } };
@@ -44,12 +45,12 @@ const regionFile = f => (backApp(f) && !/\/management\//.test(f)) || frontApi(f)
 const regionsOf = text => { const regions = [], head = []; let cur = null;
   text.split('\n').forEach((l, i) => { const m = l.match(MARK_RE); if (m) { cur = { kind: m[1], ids: idList(m[2]), lines: [], from: i }; regions.push(cur); } (cur ? cur.lines : head).push(l); });
   return { head: head.join('\n'), regions: regions.map(r => ({ ...r, text: r.lines.join('\n') })) }; };
-// 前端共用的程式：元件庫、版面、工具、路由、api 的檔頭。被每一頁用，改了不自動要重驗
+// 前端共用的程式：元件庫、版面、工具、路由、api 的檔頭。被每一頁用，不算進任何一條功能的指紋
 const isSharedFE = f => frontShared(f);
 // 一個檔 import 了哪些自己專案的檔。從 index.js 一次 export 很多個的（components/base），照 import 的名字對到那幾個檔
 const importsOf = (rel, text, files) => STACK.imports(rel, text, files);
 const shortCode = f => [CODE.backApps, CODE.back, ...CODE.fronts.map(x => x.src)].reduce((x, r) => x.startsWith(r + '/') ? x.slice(r.length + 1) : x, f);
-// 一條功能用到什麼（2026-10-21：AI 要守的、改了要重驗的、網頁上列的，都用這一個算法）。R 是系統架構的 json（現在的或某個 tag 那時候的）
+// 一條功能用到什麼（2026-10-21：AI 要守的、--impact 算影響的、網頁上列的，都用這一個算法）。R 是系統架構的 json（現在的或某個 tag 那時候的）
 //   頁：功能的 pages。按鈕：那些頁上屬於這條功能的（沒寫 feature 的算用到這頁的每條功能）。
 //   資料（base）：功能的 data、頁的 data、自己按鈕改狀態或產生的、自己規則的；主資料和它的從屬資料一起。
 //   引用的資料（refd）：base 引用到的（例：報價單引用客戶）：--feature 列名字，不算進指紋。
@@ -85,7 +86,7 @@ const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap
   (R.features || []).forEach(st => { const P = {}, put = (k, v, label) => { P[k] = [hsh(stable(v)), label]; };
     put('功能', { text: st.text, role: st.role, pages: (st.pages || []).slice().sort() }, fnNameAt(st));
     const sc = scopeOf(R, st), dids = sc.base;
-    // 頁只算這條功能自己的按鈕（同頁別條功能的按鈕改了，不用重驗這條）、誰看得到、看得到哪幾筆
+    // 頁只算這條功能自己的按鈕（同頁別條功能的按鈕改了，不算改到這條）、誰看得到、看得到哪幾筆
     sc.pages.forEach(p => put('頁:' + p.id, { actions: (p.actions || []).filter(sc.own), roles: p.roles || null, scope: p.scope || null }, p.name));
     dids.forEach(did => { const d = datas[did]; if (!d) return; put('資料:' + did, { auto: d.auto || [], refs: (d.refs || []).map(r => ({ to: r.to, part: !!r.part })), roles: d.roles || null }, d.name);
       (d.fields || []).forEach(f => { if (f && typeof f === 'object' && f.id) put(`欄位:${did}.${f.id}`, f, `${d.name}|${f.text}`); }); });

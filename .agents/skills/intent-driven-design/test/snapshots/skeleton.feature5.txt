@@ -1,7 +1,7 @@
 # 功能 5〈會員帳號：查看〉 feature_member_account_view
 誰：會員 member｜模組：會員管理（寫在 系統架構/mod_member.json）
 做什麼：會員在前台看自己的資料：名字、Email、註冊時間
-驗收：待驗收
+做到哪：接好後端
 要不要有這條功能：人決定的；理由：會員要確認自己用哪個 Email 註冊、帳號是不是自己的。
 
 ## 資料
@@ -46,7 +46,7 @@
 - [業務邏輯] rule_member_reset（功能 7）：會員忘記密碼，老闆在後台設一個新密碼，再告訴會員；系統不寄重設密碼的信
 - [業務邏輯] rule_member_reset_logout（功能 7）：重設密碼後，會員原本的登入失效，要用新密碼重新登入
 
-## 驗收案例
+## 例子（驗收案例）
 ### 1. 會員只看得到自己的資料，進不了後台 case_member_account_view（t1）
 用誰的帳號：會員｜去哪一頁：我的資料｜先準備：用會員阿明（aming@example.com）登入。種子裡還有會員小花
 1. 做：打開我的資料 → 應該看到：名字是阿明、Email 是 aming@example.com，沒有小花的資料（驗：rule_member_own）
@@ -55,12 +55,12 @@
 ## 程式在哪
 區段：apps/lean-web/src/api/index.js:26（功能 feature_member_account_view）；apps/lean-backend/apps/members/apis.py:58（功能 feature_member_account_view）；apps/lean-backend/apps/members/models.py:8（資料 member_account）
 頁的檔：apps/lean-web/src/views/MeView.vue
-指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-web/src/api/index.js（功能 feature_member_account_view）；apps/lean-backend/apps/members/apis.py（功能 feature_member_account_view）；apps/lean-backend/apps/members/models.py（資料 member_account）；apps/lean-backend/apps/members/apis.py member_me；apps/lean-backend/apps/members/models.py MemberAccount
+指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：apps/lean-web/src/api/index.js（功能 feature_member_account_view）；apps/lean-backend/apps/members/apis.py（功能 feature_member_account_view）；apps/lean-backend/apps/members/models.py（資料 member_account）；apps/lean-backend/apps/members/apis.py member_me；apps/lean-backend/apps/members/models.py MemberAccount
 
 ## 前後手
 同一種資料的其他功能：功能 4 feature_member_account〈註冊〉、功能 6 feature_member_account_query〈查詢〉、功能 7 feature_member_account_reset〈重設密碼〉
 
 ## 還差什麼
-（程式都齊了：跑全部測試，再驗收）
+（都齊了：跑後端測試和 E2E）
 
 rc=0

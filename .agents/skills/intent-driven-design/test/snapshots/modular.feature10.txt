@@ -1,7 +1,7 @@
 # 功能 10〈員工：離職〉 feature_employee_leave
 誰：老闆 boss｜模組：員工管理（寫在 系統架構/mod_staff.json）
 做什麼：讓走了的員工離職，帳號一起停用、人不刪；回來的復職
-驗收：10/22 已驗收
+做到哪：接好後端
 要不要有這條功能：人決定的；理由：離職的業務開過的單還要看得到是誰開的，所以不刪、只停用。
 
 ## 資料
@@ -47,7 +47,7 @@
 ### 用到的資料上別條功能的（一樣要守，改這些資料時別改壞）
 - [業務邏輯] rule_employee_login（功能 9）：老闆、業務各用自己的帳號登入，只做得到自己角色的事；員工不刪，走了就離職
 
-## 驗收案例
+## 例子（驗收案例）
 ### 1. 員工離職，再復職 case_employee_leave（t1）
 用誰的帳號：老闆｜去哪一頁：員工列表｜先準備：用老闆的帳號。小陳（帳號 xiaochen）在職，開過 Q-005
 1. 做：小陳離職，再把列表上面的篩選從「在職」切到「全部」 → 應該看到：在職的列表上沒有小陳了；切到全部，小陳還在、狀態是離職（驗：act_employee_leave、rule_employee_account）
@@ -59,12 +59,12 @@
 ## 程式在哪
 區段：apps/lean-backend/apps/staff/apis.py:100（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py:13（資料 employee）
 頁的檔：views/EmployeeListView.vue
-指紋算進來的程式（改了這些，這條功能就回待驗收）：apps/lean-backend/apps/staff/apis.py（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py（資料 employee）；apps/lean-backend/apps/staff/apis.py list_employees；apps/lean-backend/apps/staff/apis.py update_employee；apps/lean-backend/apps/staff/models.py Employee
+指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：apps/lean-backend/apps/staff/apis.py（功能 feature_employee、feature_employee_leave）；apps/lean-backend/apps/staff/models.py（資料 employee）；apps/lean-backend/apps/staff/apis.py list_employees；apps/lean-backend/apps/staff/apis.py update_employee；apps/lean-backend/apps/staff/models.py Employee
 
 ## 前後手
 同一種資料的其他功能：功能 9 feature_employee〈新增、修改〉
 
 ## 還差什麼
-（都齊了，也已驗收）
+（都齊了：跑後端測試和 E2E）
 
 rc=0

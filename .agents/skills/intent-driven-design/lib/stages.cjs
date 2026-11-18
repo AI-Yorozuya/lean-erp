@@ -1,6 +1,6 @@
 'use strict';
 // ── 頁做到哪（總覽、畫面頁、--feature 用）：全是從程式算的，不另寫 ──
-// 誰驗的：AI 驗的＝原則在程式裡有同名測試（rule_x → test_rule_x）；你驗的＝人實際走過那個功能（功能的 checked，寫日期）
+// 誰驗的：AI 驗的＝原則在程式裡有同名測試（rule_x → test_rule_x）；人驗的＝人看過那支 E2E 跑一次（--seen，lib/e2e.cjs）
 const guardOf = p => TEST_NAMES && TEST_NAMES.has(`test_${p.id}`) ? `test_${p.id}` : null;
 // 頁、按鈕寫了 api 的系統，才檢查接到後端（見「權限一層」）
 const API_ON = (J.pages || []).some(p => p.api);

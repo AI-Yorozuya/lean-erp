@@ -1,5 +1,5 @@
 'use strict';
-// --pass：人驗收了，把這條功能現在用到的東西和每則案例的預期結果記進 驗收紀錄.json。頁都做好、有驗收案例、案例沒有被改到「過了」才能記
+// --pass（舊專案的做法：驗收改看 E2E 之後，關卡、網頁、--map 都不看它；留給已經記過的專案和課程範例）：人驗收了，把這條功能現在用到的東西和每則案例的預期結果記進 驗收紀錄.json。頁都做好、有驗收案例、案例沒有被改到「過了」才能記
 // 驗收前先看有沒有還沒 commit 的改動（驗收紀錄自己不算；2026-10-22 走一遍：剛 commit 完還提醒，因為算到了自己剛寫的紀錄）
 const DIRTY_BEFORE = OPT.pass && ROOT ? (git(['status', '--porcelain', '--', path.relative(ROOT, path.dirname(src)) || '.', CODE.back, ...CODE.fronts.map(x => x.src)]) || '').split('\n').filter(l => l.trim() && !l.includes(path.basename(REC_FILE))).length > 0 : false;
 if (OPT.pass) { const bad = []; if (!String(OPT.by || '').trim()) { console.error('不能記成已驗收：要寫誰照案例走過的，例 --pass feature_quote --by 老闆'); process.exit(1); }

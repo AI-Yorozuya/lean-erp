@@ -261,7 +261,7 @@ function modMap() {
 const stsOf0 = m => ST.filter(st => blkOf(st) === m);
 const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(d => modOf(d) === m)), ms = ds;
   const inf = INF.filter(r => r.ans && (m.sys || infMod(r) === m)), opn = OPEN.filter(x => m.sys || openMod(x) === m);
-  return { sts, ok: okOf(sts), ds, ms, inf, dec: inf.filter(r => r.state === 'ok').length, opn, outs: HANDOFFS.filter(h => h.from === m), ins: HANDOFFS.filter(h => h.to === m),
+  return { sts, ds, ms, inf, dec: inf.filter(r => r.state === 'ok').length, opn, outs: HANDOFFS.filter(h => h.from === m), ins: HANDOFFS.filter(h => h.to === m),
     purpose: m.sys ? (J.system.purpose || '') : (m.purpose || '') }; };
 const intentsOfMod = m => ((J.system || {}).intents || []).map((it, i) => ({ it, n: i + 1 })).filter(x => (m.intents || []).includes(x.n));
 const intentLabel = (it, n) => `${n}　${roleName(it.who)}｜${it.job || ''}`;

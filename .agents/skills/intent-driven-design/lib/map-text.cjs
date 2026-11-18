@@ -6,7 +6,7 @@ const mapLines = () => { const L = [], put = (...xs) => L.push(...xs);
   OUTPUT_CASES.forEach(({ x, n, cs }) => put(`意圖 ${n}：${roleName(x.who)}｜${x.job}｜痛點：${x.pain || '（說不出）'}｜想要的結果：${x.output}｜走到想要的結果的案例：${cs.length ? cs.map(c => { const st = byId(J.features, c.feature); return `${c.id}（功能 ${st ? st.n : '?'}${st && st.hold ? '，先不上' : ''}）`; }).join('、') : '還沒有（案例標 intent）'}`));
   if (J.system.problem) put(`現在的痛：${J.system.problem}`);
   put('', `角色：${J.roles.map(r => `${r.name} ${r.id}`).join('、')}`);
-  put(`版本：線上 ${ONLINE ? ONLINE.name : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}；下一版 ${NEXT_V}；已驗收 ${okOf(ST)} / ${ST.length} 條${HOLDS.length ? `；先不上 ${HOLDS.length} 條` : ''}`);
+  put(`版本：線上 ${ONLINE ? ONLINE.name : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}；下一版 ${NEXT_V}；E2E 人看過的那一版 ${E2E.filter(x => x.state === 'seen').length} / ${E2E.length} 支${HOLDS.length ? `；先不上 ${HOLDS.length} 條` : ''}`);
   put(`待決定 ${OPEN.length} 題；AI 推論的 ${nState('ask')} 項、人決定的 ${nState('ok')} 項；待釐清 ${UNSETTLED} 件、先不做 ${OUT_N} 件（intents/${INTENT_NAME}；新需求先對照先不做）`);
   if (PERM_RULES.length && TEST_NAMES) put(`權限 ${PERM_RULES.length} 條：找得到同名測試 ${PERM_RULES.length - PERM_UNTESTED.length - PERM_BROKEN.length} 條${PERM_BROKEN.length ? `，測出程式沒照做 ${PERM_BROKEN.length} 條（${PERM_BROKEN.map(p => p.id).join('、')}）` : ''}${PERM_UNTESTED.length ? `，沒有測試 ${PERM_UNTESTED.length} 條` : ''}`);
   const groups = MODS.length ? [...MODS.map(m => ({ m, sts: ST.filter(st => modOf(featureData(st)) === m), ds: J.data.filter(d => modOf(d) === m) })), { m: null, sts: ST.filter(st => !modOf(featureData(st))), ds: J.data.filter(d => !modOf(d)) }].filter(g => g.sts.length || g.ds.length) : [{ m: null, sts: ST, ds: J.data }];

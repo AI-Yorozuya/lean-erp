@@ -34,7 +34,7 @@ async function rowOf(page) {
 
 const stateOf = (row) => row.getByRole('cell').nth(3)
 
-test('流程｜員工：在職 → 離職', async ({ page, browser }) => {
+test('流程｜員工', async ({ page, browser }) => {
   await test.step('老闆登入 → 看到首頁，側欄有「員工」', async () => {
     await login(page, BOSS)
     await expect(page).not.toHaveURL(/\/admin\/login/)

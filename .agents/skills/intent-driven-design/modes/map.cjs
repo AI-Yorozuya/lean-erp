@@ -12,11 +12,11 @@ if (OPT.map || OPT.feature) {
     put(`# 功能 ${st.n}〈${fnLabel(st)}〉 ${st.id}`);
     put(`誰：${roleName(st.role)} ${st.role}${m ? `｜模組：${m.name}（寫在 ${archWhere(m.id)}）` : ''}`);
     put(`做什麼：${st.text}`);
-    put(`驗收：${fnStage(st)}${!c.built ? `（卡在：${stuckPages(st)}）` : c.since.length ? `（驗收之後改了：${c.since.join('；')}）` : ''}`);
+    put(`做到哪：${fnStage(st)}${!c.built ? `（卡在：${stuckPages(st)}）` : ''}`);
     if (st.hold) put(`先不上：${st.hold}`);
     extsOf(st).forEach(x => put(`外部系統：${x.name} ${x.id}：${x.does}｜不通時：${x.down}｜程式：${(x.code || []).join('、')}（測試可以把它換成假的，別的不行）`));
     if (st.mark && st.mark !== 'src') put(`要不要有這條功能：${STATE[stateOf(st)]}${st.reason ? `；理由：${st.reason}` : ''}`);
-    // 資料：用到的全列欄位（跟重驗同一個範圍，見 scopeOf）；引用到的列算出來的欄位
+    // 資料：用到的全列欄位（跟指紋、--impact 同一個範圍，見 scopeOf）；引用到的列算出來的欄位
     const sc = scopeOf(J, st), own = DATA_ORDER.filter(d => sc.base.has(d.id)), refd = DATA_ORDER.filter(d => sc.refd.has(d.id));
     put('', '## 資料');
     own.forEach(d => { put(`### ${d.name} ${d.id}（${DCLASS_NAME[DCLASS[d.id]] || '從屬'}${modOf(d) ? `，${modOf(d).name}` : ''}）`);
@@ -57,8 +57,8 @@ if (OPT.map || OPT.feature) {
     if (otherR.length) { put('### 用到的資料上別條功能的（一樣要守，改這些資料時別改壞）'); otherR.forEach(p => put(`- [${ruleKind(p)}${p.core ? '｜一定不能錯' : ''}] ${p.id}（功能 ${(byId(J.features, p.feature) || {}).n || '—'}）：${p.text}`)); }
     const nums = sc.nums;
     if (nums.length) { put('', '## 還沒定的數值'); nums.forEach(x => put(`- ${x.id}：${x.text}`)); }
-    // 驗收案例
-    put('', '## 驗收案例'); const cs = casesOf(st); if (!cs.length) put('（還沒有）');
+    // 例子（驗收案例）
+    put('', '## 例子（驗收案例）'); const cs = casesOf(st); if (!cs.length) put('（還沒有）');
     cs.forEach((c2, i) => { const pg = pageById(c2.page);
       put(`### ${i + 1}. ${c2.title} ${c2.id}（${tOf(c2)}）`, `用誰的帳號：${verifier(st)}｜去哪一頁：${pg ? pg.name : c2.page}｜先準備：${c2.given}`);
       c2.steps.forEach((s2, j) => put(`${j + 1}. 做：${s2.do} → 應該看到：${s2.see}${(s2.verifies || []).length ? `（驗：${s2.verifies.join('、')}）` : ''}`)); });
@@ -71,11 +71,11 @@ if (OPT.map || OPT.feature) {
     put('', '## 程式在哪');
     put(`區段：${regsAt.length ? regsAt.join('；') : '（找不到「系統架構・功能 ' + st.id + '」的區段）'}`);
     put(`頁的檔：${[...new Set(pgs.flatMap(pageFiles))].map(shortFile).join('、') || '（沒有）'}`);
-    // 跟指紋同一個範圍（2026-10-22 稽核：原本這裡只列區段和頁的檔，改一支共用函式會讓這條功能回待驗收、這裡卻看不到）
+    // 跟指紋同一個範圍（2026-10-22 稽核：原本這裡只列區段和頁的檔，改一支共用函式會算成改到這條功能、這裡卻看不到）
     { const P = NOWP.S[st.id] || {}, keys = Object.keys(P).filter(k => k.startsWith('程式:'));
       const defs = keys.filter(k => k.includes(':def:')).map(k => { const [, f, , name] = k.split(':'); return `${shortFile(f)} ${name}`; });
       const regs = keys.filter(k => !k.includes(':def:')).map(k => { const [, f, kind, ids] = k.split(':'); return `${shortFile(f)}（${kind} ${ids.split(',').join('、')}）`; });
-      put(`指紋算進來的程式（改了這些，這條功能就回待驗收）：${[...regs, ...defs].join('；') || '（沒有）'}`); }
+      put(`指紋算進來的程式（改了這些，就算改到這條功能，--impact 找得到）：${[...regs, ...defs].join('；') || '（沒有）'}`); }
     // 前後手：同資料的其他功能；這條功能轉到某狀態之後，接手的按鈕
     const myActs = pgs.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && (a.feature || st.id) === st.id).map(a => ({ p, a })));
     const allActs = J.pages.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.feature).map(a => ({ p, a })));
@@ -107,7 +107,7 @@ if (OPT.map || OPT.feature) {
         Object.values(ENDPOINTS).flat().filter(e => e.region && e.region.kind === '功能' && e.region.ids.includes(st.id) && !API_USED.has(e.fn)).forEach(e => gaps.push(`後端 ${e.fn}（${shortCode(e.f)}:${e.line}）沒對到系統架構的頁或按鈕：在用它的頁或按鈕寫 api`)); }
       [...mineR, ...permR.filter(p => p.feature === st.id)].filter(p => !guardOf(p) && needsTest(p)).forEach(p => gaps.push(`${ruleKind(p)} ${p.id} 還沒有同名測試 test_${p.id}${TEST_EMPTY.has(`test_${p.id}`) ? '（有這個名字，但它沒有檢查任何東西）' : ''}`));
       [...mineR, ...permR.filter(p => p.feature === st.id)].filter(p => guardOf(p) && TEST_XFAIL.has(`test_${p.id}`)).forEach(p => gaps.push(`${ruleKind(p)} ${p.id} 的同名測試標了 expectedFailure：程式還沒照這條做，修好拿掉標記`));
-      if (!cs.length) gaps.push('還沒寫驗收案例');
+      if (!cs.length) gaps.push('還沒寫例子（驗收案例）');
       nums.forEach(x => gaps.push(`數值 ${x.id} 還沒定：先用畫面上暫用的值做，那一筆留著`));
-      put('', '## 還差什麼'); if (gaps.length) gaps.forEach(g => put(`- ${g}`)); else put(chkOf(st).k === 'ok' ? '（都齊了，也已驗收）' : '（程式都齊了：跑全部測試，再驗收）'); } });
+      put('', '## 還差什麼'); if (gaps.length) gaps.forEach(g => put(`- ${g}`)); else put('（都齊了：跑後端測試和 E2E）'); } });
   console.log(L.join('\n')); process.exit(0); }

@@ -1,12 +1,12 @@
 # 改 quote 會影響的功能（6 條）
-- 功能 1〈報價單：新增、修改、刪除〉 feature_quote｜10/22 已驗收
-- 功能 2〈報價單：匯出 PDF〉 feature_quote_export｜10/22 已驗收
-- 功能 3〈報價單：送出〉 feature_quote_send｜10/22 已驗收
-- 功能 4〈報價單：到期提醒〉 feature_quote_remind｜10/22 已驗收
-- 功能 5〈報價單：成交〉 feature_quote_accept｜10/22 已驗收
-- 功能 6〈報價單：沒成交〉 feature_quote_lose｜10/22 已驗收
+- 功能 1〈報價單：新增、修改、刪除〉 feature_quote｜接好後端
+- 功能 2〈報價單：匯出 PDF〉 feature_quote_export｜接好後端
+- 功能 3〈報價單：送出〉 feature_quote_send｜接好後端
+- 功能 4〈報價單：到期提醒〉 feature_quote_remind｜接好後端
+- 功能 5〈報價單：成交〉 feature_quote_accept｜接好後端
+- 功能 6〈報價單：沒成交〉 feature_quote_lose｜接好後端
 
-## 要重走的驗收案例
+## 可能要跟著改的例子（驗收案例）
 - 開一張報價單，改單價和數量，再刪掉 case_quote（功能 1）
 - 業務只看自己的單，老闆看全部 case_quote_visibility（功能 1）
 - 匯出 PDF，改過再匯出一次，送出後也能匯出 case_quote_export（功能 2）
@@ -17,7 +17,7 @@
 
 ## 會動到的 E2E（4 支）：動手前跟人講會新增、會改哪幾支，改完只請人看這幾支
 - e2e_intent_1（意圖｜業務｜管理報價單：從頭走到想要的結果「一份要跟進的報價清單，看哪幾張傳出去還沒回」）｜還沒寫
-- e2e_flow_quote（流程｜報價單：草稿 → 已送出 → 成交 → 沒成交）｜還沒寫
+- e2e_flow_quote（流程｜報價單：新的 →（儲存）草稿；已送出 →（儲存）草稿；草稿 →（送出）已送出；已送出 →（成交）成交；成交 →（撤銷成交）已送出；已送出 →（沒成交）沒成交；沒成交 →（撤銷沒成交）已送出）｜還沒寫
 - e2e_scope_quote_list（權限｜報價單列表：業務只看自己開的單）｜還沒寫
 - e2e_scope_quote_detail（權限｜報價單詳細：業務只看自己開的單）｜還沒寫
 
