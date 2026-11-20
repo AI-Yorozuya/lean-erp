@@ -631,6 +631,14 @@ snapshot('skeleton', sk);
   { const r0 = run(sk); if (/頁的名字沒照表取/.test(r0.out)) fail(`骨架的頁名要照表取：${(r0.out.match(/提醒：[^\n]*頁的名字[^\n]*/) || [''])[0].slice(0, 200)}`); else ok();
     aedit(sk, 'mod_member', J => { J.pages.find(x => x.id === 'member_password_dialog').name = '重設密碼對話框'; }); aedit(sk, 'mod_staff', J => { J.pages.find(x => x.id === 'employee_detail').name = '員工對話框'; });
     const r1 = run(sk); if (!/頁的名字沒照表取（[^）]*employee_detail「員工對話框」該叫「員工編輯對話框」/.test(r1.out) || !/member_password_dialog「重設密碼對話框」該叫「會員帳號〈按鈕名〉對話框」/.test(r1.out)) fail(`沒照表取的頁名要提醒：${(r1.out.match(/提醒：[^\n]*頁的名字[^\n]*/) || [''])[0].slice(0, 240)}`); else ok(); }
+  reset(sk);
+  // 資料和角色同名（2026-11-21 使用者）：記人的資料可以用系統外那個角色的名字（會員）；系統裡的角色（老闆）、不是記人的資料照樣擋
+  { aedit(sk, 'mod_member', J => { J.data.find(x => x.id === 'member_account').name = '會員'; });
+    const a = run(sk); if (a.rc !== 0 || /「會員」同時是/.test(a.out)) fail(`記人的資料叫「會員」、角色也叫會員：不算撞名，要出頁（exit ${a.rc}：${(a.out.match(/[^\n]*同時是[^\n]*/) || [a.out.slice(0, 200)])[0].slice(0, 240)}）`); else ok();
+    reset(sk); aedit(sk, 'mod_member', J => { const d = J.data.find(x => x.id === 'member_account'); d.name = '會員'; d.kind = '事'; });
+    const b = run(sk); if (b.rc === 0 || !/「會員」同時是/.test(b.out)) fail(`不是記人的資料（kind 事）叫「會員」：照樣擋（exit ${b.rc}）`); else ok();
+    reset(sk); aedit(sk, 'mod_staff', J => { J.data.find(x => x.id === 'employee').name = '老闆'; });
+    const c = run(sk); if (c.rc === 0 || !/「老闆」同時是/.test(c.out)) fail(`員工那種資料叫「老闆」（系統裡的角色）：照樣擋（exit ${c.rc}）`); else ok(); }
   reset(sk); }
 // ── 意圖功能.md 有確認過的功能、系統架構還沒有（2026-11-16 使用者：問「現在做到哪？」只答現況、先問再建）：產生器說幾條、叫 AI 先問 ──
 { const d = path.join(WORK, 'no-arch'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(path.join(d, 'intents'), { recursive: true });

@@ -398,7 +398,8 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   if (J.code && ROOT && Array.isArray(J.code.fronts)) J.code.fronts.forEach((x, i) => ['src', 'nav'].forEach(k => { if (x && x[k] && !fs.existsSync(path.join(ROOT, x[k]))) dup.push(`code.fronts 第 ${i + 1} 個的 ${k} 寫的 ${x[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); }));
   if (APP) Object.keys(APP.files).forEach(id => { if (!(J.pages || []).some(p => p.id === id)) dup.push(`程式 ${APP.files[id].join('、')} 寫了頁 ${id}，系統架構沒有這一頁`); });
   // 詞彙（2026-10-15 使用者定）：一件事一個詞、兩件事不共用一個詞。資料、角色、模組、頁彼此不同名；
-  //   不算撞名：頁用它那種資料的名字（「銀行帳號」頁就是銀行帳號的列表）、模組用角色的名字（業務的那一塊叫業務）或它裡面那種資料的名字、不同資料用同一個狀態名（同一個意思）。
+  //   不算撞名：頁用它那種資料的名字（「銀行帳號」頁就是銀行帳號的列表）、模組用角色的名字（業務的那一塊叫業務）或它裡面那種資料的名字、不同資料用同一個狀態名（同一個意思）、
+  //   記人的資料（kind 是人員或對象）用系統外那個角色的名字（2026-11-21 使用者定：買東西的人叫會員，店裡記他的那一筆資料也叫會員；登入用的那一種照舊叫會員帳號）。系統裡的角色（老闆、店員）不算：員工那種資料不叫「老闆」。
   //   狀態跟別種資料同名擋；跟自己那種資料同名只提醒（看板「待辦」第一欄也叫待辦，詞彙表寫清楚）
   { const own = new Map(), add = (w, o) => { if (!w) return; if (!own.has(w)) own.set(w, []); own.get(w).push(o); };
     (J.roles || []).forEach(r => add(r.name, { k: '角色', id: r.id }));
@@ -406,7 +407,9 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     (J.data || []).forEach(d => add(d.name, { k: '資料', id: d.id, mod: d.module }));
     (J.pages || []).forEach(p => add(p.name, { k: '頁', id: p.id, data: p.data }));
     own.forEach((xs, w) => { const ds = xs.filter(x => x.k === '資料');
-      const rest = xs.filter(x => !(x.k === '頁' && ds.length === 1 && x.data === ds[0].id) && !(x.k === '模組' && (xs.some(y => y.k === '角色') || ds.some(d => d.mod === x.id))));
+      const outsideRole = xs.some(x => x.k === '角色' && ((J.roles || []).find(r => r.id === x.id) || {}).outside === true);
+      const person = x => x.k === '資料' && outsideRole && ['人員', '對象'].includes(((J.data || []).find(d => d.id === x.id) || {}).kind);
+      const rest = xs.filter(x => !person(x) && !(x.k === '頁' && ds.length === 1 && x.data === ds[0].id) && !(x.k === '模組' && (xs.some(y => y.k === '角色') || ds.some(d => d.mod === x.id))));
       if (rest.length > 1) dup.push(`「${w}」同時是${rest.map(x => `${x.k} ${x.id}`).join('、')}：兩件事不共用一個詞，改一個名字，舊的說法寫成別名（terms 的 aliases）`); });
     const stateWords = new Set();
     (J.data || []).forEach(d => (d.states || []).forEach(o => { stateWords.add(o.text); (own.get(o.text) || []).forEach(x => {
