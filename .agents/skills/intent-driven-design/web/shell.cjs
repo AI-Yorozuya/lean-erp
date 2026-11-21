@@ -60,7 +60,6 @@ ${sysView}
 ${histView}
 ${acceptView}
 ${J.data.map(dataDialog).join('\n')}
-${openDlgs()}
 ${archDialogs}
 
   </main>
@@ -70,7 +69,4 @@ ${archDialogs}
 <script>${CLIENT_JS}</script>
 </body></html>
 `;
-// 網頁上不標每一項是 AI 推論的還是人決定的（系統架構 v3：人在驗收頁看定版前要回答的題，不一條一條確認）：狀態那一欄、對話框的「狀態」、散在清單裡的標記一起拿掉
-const stripMarks = h => h.replace(/<col class="c-st"[^>]*>/g, '').replace(/<th class="c-stc">[\s\S]*?<\/th>/g, '').replace(/<td class="(?:nowrap )?c-stc">[\s\S]*?<\/td>/g, '')
-  .replace(/<dt>狀態<\/dt><dd>(?:<a [^>]*>)?<span class="qst st-(?:ask|ok)">[^<]*<\/span>(?:<\/a>)?<\/dd>/g, '').replace(/<span class="qst st-(?:ask|ok)">(?:AI 推論的|人決定的)<\/span>/g, '');
-const htmlOut = stripMarks(html).replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);
+const htmlOut = html.replace(/<td rowspan="(\d+)"([^>]*)>([\s\S]*?)<\/td>/g, (m0, n, attrs, inner) => +n > 1 ? `<td rowspan="${n}"${attrs}><div class="stk">${inner}</div></td>` : m0);

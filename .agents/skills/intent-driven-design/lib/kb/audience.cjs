@@ -6,7 +6,7 @@
 //       (2026-10-29 ns-erp 人事稽核：薪資的 roles 是管薪資的人，員工問薪資條、全勤就撈到「看不到〈薪資〉」)。從屬的資料連母資料也要看得到。
 //   三、規定寫了 roles 就照它（about: roles 的權限規則講的是哪幾個角色，要寫）；沒寫的，講到他看不到的欄位就不給；工程做法不給。
 //   四、做好了沒：先不上（hold）＝held；程式還沒做到（featureStage 不是接好後端）＝unbuilt；其他＝live。只有 live 的進知識，其他的出一筆「還沒有」。
-//       後端一個「系統架構・功能」區段都沒有、前端一頁都沒標的專案，掃不到不代表沒做，當 live（2026-10-29 ns-erp：整個後端沒有標記）。mark=ai 只是還沒有人確認，不是沒做。
+//       後端一個「系統架構・功能」區段都沒有、前端一頁都沒標的專案，掃不到不代表沒做，當 live（2026-10-29 ns-erp：整個後端沒有標記）。
 //   五、用得到一種資料：data.roles 有他，或那種資料有一頁（不算對話框）自己寫的 roles 有他（2026-10-29 ns-erp：薪資、出勤、請假只有人事、營運能操作，
 //       每個員工都有〈我的薪資條〉這種自己的頁；只看 data.roles，每個員工多出「看不到〈薪資〉」，「我的薪資條怎麼看」只剩人事讀得到）。data.roles 照舊管沒寫 roles 的頁、按鈕預設誰能按。
 //   系統外的角色（outside）不出員工的知識庫；管理員是系統帳號，也不出。
@@ -44,7 +44,7 @@ KB.audience = (() => {
     const pages0 = J.pages.filter(p => dset.has(p.data) && has(pageRoles(p)));
     const press = (a, p) => actLive(a) && has(actRoles(p, a));
     // 規定：要知道那種資料的規定（readers）；寫了 roles 照它；沒寫的，講到他看不到的欄位就不放（產生器另外擋：講到只給某些角色看的欄位的規定要寫 roles）；工程做法是給後端工程師的，不放
-    const ruleOk = p => rset.has(p.data) && ruleKind(p) !== '工程做法' && (p.roles ? has(p.roles) : !hiddenFields.some(({ d, f }) => d.id === p.data && [p.text, p.reason, p.decided && p.decided.reason, p.alt && p.alt.text, p.alt && p.alt.effect].some(t => mentions(t, f))));
+    const ruleOk = p => rset.has(p.data) && ruleKind(p) !== '工程做法' && (p.roles ? has(p.roles) : !hiddenFields.some(({ d, f }) => d.id === p.data && [p.text, p.reason].some(t => mentions(t, f))));
     const rules = (J.principles || []).filter(p => ruleOk(p) && (!p.feature || live(byId(J.features, p.feature))));
     const doer = st => dset.has(featureData(st).id) && (E.includes(st.role) || featurePages(st).some(p => pages0.includes(p) && actsOf(p).some(a => owns(a, p, st) && press(a, p))));
     // 還沒做的功能這一版沒有：不寫進怎麼做、別人做的，它自己的規定也不寫（2026-10-22 走一遍：教練被叫去按還沒做的「取消」）；問到就說還沒有，給本來會做它、會用那種資料的人

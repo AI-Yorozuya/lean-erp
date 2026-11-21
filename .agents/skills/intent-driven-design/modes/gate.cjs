@@ -1,8 +1,10 @@
 'use strict';
 // --gate：上線關卡（./ops release、deploy、git pre-commit 用）。沒過 exit 3；系統架構自己有錯在前面就 exit 1。
-//   跟程式對不上的（CODE_DRIFT）算關卡沒過（exit 3）：commit 不擋，定版本擋
+//   跟程式對不上的（CODE_DRIFT）、變了沒有決策紀錄的（HIST_MISSING）算關卡沒過（exit 3）：commit 不擋，定版本擋
 if (OPT.gate) { const out = [], held = new Set(HOLDS.map(st => st.id));
   CODE_DRIFT.forEach(x => out.push(`- 跟程式對不上：${x}`));
+  HIST_MISSING.forEach(x => out.push(`- ${x}`));
+  HIST_STALE.forEach(x => out.push(`- ${x}`));
   PERM_BROKEN.forEach(p => out.push(`- 權限 ${p.id}：${p.text}（同名測試標了 expectedFailure：程式沒照做，修好拿掉標記）`));
   PERM_UNTESTED.forEach(p => out.push(`- 權限 ${p.id}：${p.text}（沒有同名測試：寫 test_${p.id}，每個角色的帳號各打一次）`));
   // 業務區段裡沒被任何頁或按鈕的 api 指到的端點：誰能打它，系統架構沒寫、權限也就沒比過
@@ -24,6 +26,8 @@ if (OPT.notes) {   // 驗收看 E2E，不再一條功能一條功能標待驗收
   const e2eLeft = E2E.filter(x => x.state !== 'seen').length;
   console.log(SHIP.length ? `上線的功能${e2eLeft ? `（還有 ${e2eLeft} 支 E2E 還沒寫或還沒看，關卡沒過前上不了）` : ''}：\n${SHIP.map(st => `- 功能 ${st.n}〈${fnLabel(st)}〉${LIVE ? '：' + sinceLive(st).join('；') : ''}`).join('\n')}` : '沒有改到功能');
   const shared = [...new Set(SCREENS.flatMap(x => x.why.filter(w => w.startsWith('共用'))))]; if (shared.length) console.log(shared.join('\n'));
-  { const hs = ((J.system || {}).history || []).filter(h => h && (!LIVE || String(h.date) >= String(LIVE.date).slice(0, 10)));   // /to-version 第 1 步：這一版記了哪幾筆決定
-    if (hs.length) console.log(`這一版記的決策紀錄 ${hs.length} 筆：\n${hs.map(h => `- ${h.id} ${h.date}｜動到 ${(h.about || []).join('、')}｜${h.was ? h.was + ' → ' : ''}${h.now || '（拿掉）'}｜為什麼：${h.why}`).join('\n')}`); }
+  { const hs = HIST_SINCE;
+    if (hs.length) console.log(`這一版記的決策紀錄 ${hs.length} 筆：\n${hs.map(h => `- ${h.id} ${h.date}｜動到 ${(h.about || []).join('、')}｜${h.was ? h.was + ' → ' : ''}${h.now || '（拿掉）'}｜為什麼：${h.why}${verifiersOf(h).map(v => `\n    驗它的：規則 ${v.id}｜${v.test ? `${v.test}${LIVE ? (v.same ? '（跟上一版一樣）' : '（這一版寫的或改過）') : ''}` : '沒有同名測試'}${v.steps.length ? `｜案例${v.steps.join('、')}` : ''}`).join('')}`).join('\n')}`); }
   console.log(`功能：${SHIP.map(st => st.id).join(' ')}`); process.exit(0); }
+// --said：上一版之後存的原話（/to-ver 彙整決策紀錄用；新開的對話開工前也讀它）。不出頁
+if (OPT.said) { const since = LIVE ? `${LIVE.name} 之後` : '到現在'; console.log(SAID_SINCE.length ? `${since}存的原話 ${SAID_TITLES.length} 段：\n\n${SAID_SINCE.map(x => `--- 原話/${x.f} ---\n${x.text}`).join('\n\n')}` : `${since}沒有存原話`); process.exit(0); }

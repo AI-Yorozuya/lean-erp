@@ -12,9 +12,9 @@ for (const d of J.data || []) {
   d.states = sf && sf.options ? sf.options.map(o => typeof o === 'object' ? o : { text: o, id: o }) : [];
 }
 
-// 原則的種類：權限（about roles）、工程做法（mark eng；人決定過的寫 eng: true，照樣是工程做法）、其餘業務邏輯
+// 原則的種類：權限（about roles）、工程做法（eng: true）、其餘業務邏輯
 // 作業規範（about: sop，2026-10-24 ns-erp 重整）：手冊上人照著做、系統不擋也不算的（月結順序、主管月底稽核什麼、誰負責哪一段、要去哪看）。寫不出同名測試，不算業務邏輯
-const ruleKind = p => p.about === 'roles' ? '權限' : p.about === 'sop' ? '作業規範' : (p.mark === 'eng' || p.eng) ? '工程做法' : '業務邏輯';
+const ruleKind = p => p.about === 'roles' ? '權限' : p.about === 'sop' ? '作業規範' : p.eng ? '工程做法' : '業務邏輯';
 // ── 資料輕重照動作算，不先猜 ──
 // 動作＝頁上帶 turns（改狀態）、makes（產生別的資料）或 changes（改到、刪掉別種資料）的按鈕。
 // 主要資料：有動作改它的狀態（不算建立、不算原地改、不算轉進轉出停用的狀態 off），或建立它的動作同時改到別的資料。
@@ -54,11 +54,11 @@ const extsOf = st => EXTS.filter(x => (x.features || []).includes(st.id));
 const KNOWN_LIBS = [['boto3', 'S3／物件儲存'], ['google.genai', 'Gemini'], ['google.generativeai', 'Gemini'], ['openai', 'OpenAI'], ['anthropic', 'Anthropic'], ['requests', '對外的 HTTP'], ['httpx', '對外的 HTTP'], ['django.core.mail', '寄信'], ['smtplib', '寄信'], ['sendgrid', '寄信'], ['linebot', 'LINE'], ['stripe', 'Stripe'], ['twilio', '簡訊'], ['weasyprint', 'PDF'], ['googleapiclient', 'Google API'], ['google.oauth2', 'Google 登入'], ['firebase_admin', 'Firebase']];
 const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
 (function checkNames() {
-  const seen = new Map(), dup = [], whoOk = w => w === 'pm' || (J.roles || []).some(r => r.id === w);   // 誰定的、去問誰：角色 id，或 pm
+  const seen = new Map(), dup = [];
   // 只給某些角色看的欄位（成本價）：講到它的規定、詞彙一定要寫 roles（誰看得到這一條），知識庫才不會把它寫給看不到的人（2026-10-22 稽核：換個說法就漏）
   { const R_IDS = new Set((J.roles || []).map(r => r.id)), restrictedF = (J.data || []).flatMap(d => (d.fields || []).filter(f => f && typeof f === 'object' && f.text && f.roles).map(f => ({ d, f })));
     [...(J.principles || []), ...(J.terms || [])].forEach(x => { if (x.roles !== undefined) { if (!Array.isArray(x.roles) || x.roles.some(r => !R_IDS.has(r))) dup.push(`${x.id || x.text} 的 roles 要是角色 id 的陣列`); return; }
-      const hit = restrictedF.filter(({ d, f }) => f.text.length >= 2 && (!x.data || x.data === d.id) && [x.text, x.means, x.reason, x.decided && x.decided.reason, x.alt && x.alt.text, x.alt && x.alt.effect].some(t => String(t || '').includes(f.text)));
+      const hit = restrictedF.filter(({ d, f }) => f.text.length >= 2 && (!x.data || x.data === d.id) && [x.text, x.means, x.reason].some(t => String(t || '').includes(f.text)));
       if (hit.length) dup.push(`${x.id ? '規定 ' + x.id : '詞彙「' + x.text + '」'} 講到只給 ${hit.map(({ f }) => (f.roles || []).join('、')).join('；')} 看的〈${hit.map(({ f }) => f.text).join('、')}〉：寫 roles（誰看得到這一條），知識庫照它給`); });
     // 個資、錢的欄位（電話、地址、薪資、成本…），每個能用那種資料的角色都看得到：提醒想一次要不要只給某些角色看（2026-10-22 走一遍：教練看得到所有會員的電話，沒人發現）
     { const SENSITIVE = /電話|手機|地址|身分證|生日|信箱|email|薪資|薪水|底薪|成本|進價|利潤|帳號|密碼/i;
@@ -100,8 +100,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     // 模組卡（2026-10-23，照 Bounded Context Canvas 的 Purpose、Strategic Classification）：這一塊為什麼存在、它是核心、支援還是通用的。不記負責人（owner 不再使用，寫了出頁時提醒拿掉）
     J.modules.forEach(m => { if (!m.id) return;
       if (!String(m.purpose || '').trim()) dup.push(`模組 ${m.id} 沒寫 purpose：這一塊為什麼存在、管什麼，一句`);
-      if (!MOD_KINDS[m.kind]) dup.push(`模組 ${m.id} 的 kind 寫 ${m.kind === undefined ? '（沒寫）' : m.kind}：只能是 ${Object.entries(MOD_KINDS).map(([k, v]) => `${k}（${v}）`).join('、')}`);
-      if (m.mark === 'ai' && !hasBasis(m) && !String(m.reason || '').trim()) dup.push(`模組 ${m.id} 是 AI 推論的，沒寫 basis 也沒寫 reason：人要看得到為什麼這樣分`); });
+      if (!MOD_KINDS[m.kind]) dup.push(`模組 ${m.id} 的 kind 寫 ${m.kind === undefined ? '（沒寫）' : m.kind}：只能是 ${Object.entries(MOD_KINDS).map(([k, v]) => `${k}（${v}）`).join('、')}`); });
     // 分了模組就一個模組一個檔（只有這一種放法；跑 --split 換過去）
     if (!ARCH_PARTS.length && !OPT.split) dup.push(`分了模組，一個模組一個檔：跑 node build.cjs ${path.relative(process.cwd(), path.dirname(src)) || '.'}/ --split，把 系統架構.json 照模組拆開（拆了再合跟現在一字不差）`); }
   else { (J.data || []).forEach(d => { if (d.module) dup.push(`資料 ${d.id} 寫了 module，但沒有 modules：要分模組就把 modules 寫出來`); });
@@ -123,32 +122,24 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     if (noPlace.length) LATE_NOTES.push(`提醒：${noPlace.length} 條業務邏輯沒寫放哪（${noPlace.slice(0, 6).map(p => p.name || p.id).join('、')}${noPlace.length > 6 ? '…' : ''}）：寫它算哪個欄位（field）、守在哪顆鈕（guards）、按了會怎樣（effect）、在哪顆鈕定下來（fixed_at），至少一格（系統架構欄位.md「規則放哪」）`);
     (J.data || []).forEach(d => (d.fields || []).forEach(f => { if (!f || f.inputs === undefined) return; if (!Array.isArray(f.inputs) || !f.inputs.length) dup.push(`${d.id}.${f.id} 的 inputs 要是 資料id.欄位id 的陣列`); else f.inputs.filter(x => !fieldOk(x)).forEach(x => dup.push(`${d.id}.${f.id} 的 inputs 寫 ${x}：沒有這個欄位`)); })); }
   ARCH_PROBLEMS.forEach(x => dup.push(x));
-  if ((J.modules || []).some(m => m && m.owner !== undefined)) LATE_NOTES.push('提醒：modules 的 owner 不再使用（模組不記負責人：問誰照那一題的 ask，沒寫就問最後決定的人），拿掉');
+  if ((J.modules || []).some(m => m && m.owner !== undefined)) LATE_NOTES.push('提醒：modules 的 owner 不再使用（模組不記負責人），拿掉');
+  if (GONE_SEEN.size) LATE_NOTES.push(`提醒：json 還寫著 ${[...GONE_SEEN].join('、')}：這幾個欄位不再使用，這次讀的時候拿掉了，可以從 json 刪掉${GONE_SEEN.has('mark') ? '（mark 寫 eng 的改寫 eng: true）' : ''}`);
   if (J.flows) dup.push('flows 不再使用：狀態轉換寫在頁面按鈕的 turns，系統自己做的寫在資料的 auto');
-  // AI 推的每一項都要寫為什麼這樣推：人沒有原因就判斷不了對不對
-  // AI 推的每一項：有根據（basis，照抄人講過的話）或寫 AI 的理由（reason），人才判斷得了
-  const noWhy = c => c && typeof c === 'object' && c.mark === 'ai' && !hasBasis(c) && !String(c.reason || '').trim();
-  // 工程決定（AI 定的）：只能標在原則上，四格決定紀錄（情況、我這樣做、另一種做法、為什麼）和知識點都要有
-  ['features', 'data', 'pages'].forEach(k => (J[k] || []).forEach(x => { if (x.mark === 'eng') dup.push(`${x.id} 標了 eng：工程決定只能標在原則上`); (x.fields || []).forEach(f => { if (f && f.mark === 'eng') dup.push(`${x.id}.${f.id} 標了 eng：工程決定只能標在原則上`); }); }));
+  // 工程決定只能寫在規則上，要寫為什麼這樣做（reason）和對到哪個觀念（kp）
+  ['features', 'data', 'pages'].forEach(k => (J[k] || []).forEach(x => { if (x.eng) dup.push(`${x.id} 寫了 eng：工程決定只能寫在規則上`); (x.fields || []).forEach(f => { if (f && f.eng) dup.push(`${x.id}.${f.id} 寫了 eng：工程決定只能寫在規則上`); }); }));
   (J.principles || []).forEach(p => { if (p.layer) dup.push(`原則 ${p.id} 的 layer 不再使用：工程做法只收後端`); });
-  (J.principles || []).forEach(p => { if (p.mark === 'eng') { if (!String(p.reason || '').trim()) dup.push(`工程決定 ${p.id} 要寫 reason：為什麼這樣做`); if (!String(p.kp || '').trim()) dup.push(`工程決定 ${p.id} 沒寫 kp（對到哪個觀念）`); } });
-  // 人決定過的（dec）要留得住來龍去脈：有 why 就檢查四格齊；沒有 why 的舊資料只靠 tag，產生器提醒
-  // 你決定的要寫 decided：哪天、理由；舊的 tag、sure、why 不再使用
+  (J.principles || []).forEach(p => { if (p.eng) { if (!String(p.reason || '').trim()) dup.push(`工程決定 ${p.id} 要寫 reason：為什麼這樣做`); if (!String(p.kp || '').trim()) dup.push(`工程決定 ${p.id} 沒寫 kp（對到哪個觀念）`); } });
+  // 舊的 tag、sure、why 不再使用
   const allItems = [...(J.principles || []), ...(J.features || []), ...(J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object'))];
-  allItems.forEach(x => { if (x.mark === 'dec' && !(x.decided && String(x.decided.date || '').trim())) dup.push(`${x.id || x.label} 是人決定的，要寫 decided：{ date, who, reason }`); });
-  [...allItems, ...(J.data || []), ...(J.data || []).flatMap(d => (d.fields || []).filter(f => f && typeof f === 'object')), ...(J.pages || [])].forEach(x => { ['tag', 'sure', 'why'].forEach(k => { if (x[k] !== undefined) dup.push(`${x.id || x.label || x.text} 的 ${k} 不再使用：根據寫 basis、AI 的理由寫 reason、人決定的寫 decided`); }); });
-  (J.data || []).forEach(d => { if (noWhy(d)) dup.push(`資料 ${d.id} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); (d.fields || []).forEach(f => { if (noWhy(f)) dup.push(`${d.id}.${f.id || f.text} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); }); });
-  (J.pages || []).forEach(p => { if (noWhy(p)) dup.push(`頁 ${p.id} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); });
-  // 兩種結構性的推論一定要有句子，人才確認得了：權限（資料不是全部角色都能用）、狀態怎麼轉（有狀態欄位）。每條原則都要有例子（什麼情況、做了什麼、結果）
+  [...allItems, ...(J.data || []), ...(J.data || []).flatMap(d => (d.fields || []).filter(f => f && typeof f === 'object')), ...(J.pages || [])].forEach(x => { ['tag', 'sure', 'why'].forEach(k => { if (x[k] !== undefined) dup.push(`${x.id || x.label || x.text} 的 ${k} 不再使用：根據寫 basis、工程決定為什麼這樣做寫 reason`); }); });
   const ABOUT = ['roles', 'sop'];
   const noEx = (x, n) => { if (x.example !== undefined) dup.push(`${n} 的 example 不再使用：例子就是驗它的那一步，寫在案例的 steps（do、see、verifies）`); };
-  // 按鈕的狀態轉換是推論：有 turns 的按鈕要有 id、feature（哪個功能的）、mark、例子；AI 推的要寫 tag
+  // 會改狀態、產生或改到別種資料的按鈕要有 id、feature（哪個功能的）
   (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !((a.turns || []).length || (a.makes || []).length || (a.changes || []).length)) return;
     (a.makes || []).forEach(x => { if (!(J.data || []).some(d => d.id === x)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」的 makes 寫 ${x}，沒有這種資料`); });
     (a.changes || []).forEach(c => { if (!c || typeof c !== 'object' || !(J.data || []).some(d => d.id === c.data) || !String(c.text || '').trim()) dup.push(`頁 ${p.id} 的按鈕「${a.label}」的 changes 每一筆要寫 { data, text }：改到哪種資料、改了什麼（例 { data: 'quotation', text: '重帶發票抬頭、統編' }）`); });
     if (!a.id) dup.push(`頁 ${p.id} 的按鈕「${a.label}」會改狀態、產生或改到別種資料，要有 id（例 act_quote_send）`);
     if (!a.feature || !(J.features || []).some(st => st.id === a.feature)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」要寫 feature（屬於哪個功能）`);
-    if (noWhy(a)) dup.push(`頁 ${p.id} 的按鈕「${a.label}」標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`);
     noEx(a, `頁 ${p.id} 的按鈕「${a.label}」`); }));
   (J.principles || []).forEach(p => { if (p.about && !ABOUT.includes(p.about)) dup.push(`原則 ${p.id} 的 about 只能是 roles（權限）或 sop（作業規範）`); if (p.about && !p.data) dup.push(`原則 ${p.id} 標了 about 就要寫 data`);
     if (p.check) dup.push(`原則 ${p.id} 的 check 不再使用：工程做法有同名測試就夠了；畫面上看得到的，寫一步案例（verifies 指到它）`); noEx(p, `原則 ${p.id}`); });
@@ -159,14 +150,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       const structured = (J.pages || []).some(pg => pg.data === d.id && (pg.roles || (pg.actions || []).some(a => a && typeof a === 'object' && a.roles)));
       if (d.roles && allRoles.some(r => !d.roles.includes(r)) && !has('roles') && !structured) dup.push(`資料 ${d.id} 不是全部角色都能用，要有一條 about: "roles" 的原則講權限（或在它的頁、按鈕寫 roles）：誰看得到、誰做得到`);
     }); }
-  { const codes = new Set(), items = [];
-    (J.data || []).forEach(d => { codes.add(d.id); items.push([d.id, d]); (d.fields || []).forEach(f => { if (f && typeof f === 'object' && f.id) { codes.add(`${d.id}.${f.id}`); items.push([`${d.id}.${f.id}`, f]); } }); });
-    (J.pages || []).forEach(p => { codes.add(p.id); items.push([p.id, p]); }); (J.principles || []).forEach(p => { codes.add(p.id); items.push([p.id, p]); });
-    (J.data || []).forEach(d => { const bad = (c, x) => { if (x && typeof x === 'object' && (x.sure || x.weight || x.alt)) dup.push(`${c} 寫了 sure／weight／alt：資料、欄位、頁不單獨請人確認，要人決定的事寫成一條原則`); }; bad(d.id, d); (d.fields || []).forEach(f => bad(`${d.id}.${f && f.id}`, f)); });
-    (J.pages || []).forEach(p => { if (p.sure || p.weight || p.alt) dup.push(`頁 ${p.id} 寫了 sure／weight／alt：資料、欄位、頁不單獨請人確認，要人決定的事寫成一條原則`); });
-    items.forEach(([c, x]) => { if (x.weight && !['重', '輕'].includes(x.weight)) dup.push(`${c} 的 weight 只能寫「重」或「輕」`); });
-    (J.principles || []).forEach(p => { if (p.data && !(J.data || []).some(d => d.id === p.data)) dup.push(`原則 ${p.id} 的 data 寫 ${p.data}，沒有這種資料`); });
-    (J.numbers || []).forEach(x => { if (!x.id || !x.text) dup.push('numbers 每一筆都要有 id 和 text'); else if (codes.has(x.id)) dup.push(`numbers 的 ${x.id} 跟別的東西重名`); if (x.data && !(J.data || []).some(d => d.id === x.data)) dup.push(`numbers 的 ${x.id} 的 data 寫 ${x.data}，沒有這種資料`); }); }
+  (J.principles || []).forEach(p => { if (p.data && !(J.data || []).some(d => d.id === p.data)) dup.push(`原則 ${p.id} 的 data 寫 ${p.data}，沒有這種資料`); });
   // analyses：主管問一份資料的整體時看什麼。維度、數值是程式統計引擎的名字，這裡只擋結構；對不對得上由專案的測試對程式擋
   { const R_IDS = new Set((J.roles || []).map(r => r.id)), FORMS = ['rank', 'share', 'trend'], seen = new Set();
     const roleOk = rs => rs === undefined || (Array.isArray(rs) && rs.length && rs.every(r => R_IDS.has(r)));
@@ -189,7 +173,6 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       // examples：助理開場給這些角色的範例問法（點了就問）
       if (a && a.examples !== undefined && (!Array.isArray(a.examples) || a.examples.some(e => !e || !String(e.q || '').trim() || !roleOk(e.roles) || !e.roles)))
         dup.push(`${who} 的 examples 每一筆要有 q（一句問法）和 roles（給哪些角色當開場範例）`); }); }
-  (J.principles || []).forEach(p => { if (noWhy(p)) dup.push(`原則 ${p.id || p.text} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); });
   // 權限的範圍：同一頁、不同角色、看得到哪幾筆
   (J.pages || []).forEach(p => Object.keys(p.scope || {}).forEach(r => { if (!(J.roles || []).some(x => x.id === r)) dup.push(`頁 ${p.id} 的 scope 寫到的角色 ${r} 不存在`); }));
   const add = (id, what) => { if (!id) return; if (seen.has(id)) dup.push(`${id}（${seen.get(id)} 與 ${what}）`); else seen.set(id, what); };
@@ -203,8 +186,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   // 功能（feature）：誰、做什麼。role 要是角色（或 system）；用到的頁要存在；別的東西指到的功能要存在
   (J.features || []).forEach(st => { add(st.id, '功能 ' + st.text);
     if (st.role !== 'system' && !(J.roles || []).some(r => r.id === st.role)) dup.push(`功能 ${st.id} 的 role ${st.role} 不是角色 id`);
-    (st.pages || []).forEach(pg => { if (!(J.pages || []).some(x => x.id === pg)) dup.push(`功能 ${st.id} 用到的頁 ${pg} 不存在`); });
-    if (noWhy(st)) dup.push(`功能 ${st.id} 標了 AI 推的，但沒寫根據（basis）或 AI 的理由（reason）`); });
+    (st.pages || []).forEach(pg => { if (!(J.pages || []).some(x => x.id === pg)) dup.push(`功能 ${st.id} 用到的頁 ${pg} 不存在`); }); });
   { const sid = new Set((J.features || []).map(x => x.id)), chk = (c, x) => { if (x && typeof x === 'object' && x.feature && !sid.has(x.feature)) dup.push(`${c} 的 feature 寫 ${x.feature}，沒有這個功能`); };
     (J.principles || []).forEach(x => chk(x.id, x)); (J.pages || []).forEach(x => chk(x.id, x)); (J.data || []).forEach(d => { chk(d.id, d); (d.fields || []).forEach(f => chk(`${d.id}.${f && f.id}`, f)); }); }
   // 一件事一個詞（2026-10-12 使用者定）：按鈕名就是動詞（停售、離職、成交、核銷），不寫「改成 X」「標成 X」、不帶括號說明（條件寫在規則或 lock）。
@@ -223,7 +205,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   // 每個狀態都要有東西轉到它：按鈕的 turns、系統步驟 auto，或在那個選項寫 by（一句：怎麼來的，例「跟著底下的訂單算」）
   (J.data || []).forEach(d => (d.states || []).forEach(o => { const hit = (J.pages || []).some(p => (p.actions || []).some(a => typeof a === 'object' && (a.turns || []).some(t => (t.data || p.data) === d.id && t.to === o.id))) || (d.auto || []).some(a => a.to === o.id);
     if (!hit && !String(o.by || '').trim()) dup.push(`資料 ${d.id} 的狀態「${o.text}」沒有按鈕或系統步驟會轉到它：補 turns，或在選項寫 by（怎麼來的）`); }));
-  // 根據（basis）要照抄得到：在意圖功能.md 或原話裡找得到那一句（舊專案還有功能清單、頁面清單）；寫「畫面：」（舊的「原型：」）開頭的不查
+  // 根據（basis，選填）寫了就要照抄得到：在意圖功能.md 或原話裡找得到那一句（舊專案還有功能清單、頁面清單）；寫「畫面：」（舊的「原型：」）開頭的不查
   { const dir = path.dirname(src), norm = t => String(t || '').replace(/\s+/g, ''); const read = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
     const saidDir = path.join(dir, '原話'); const pool = norm([read(INTENT_MD || ''), read(path.join(dir, '功能清單.md')) || read(path.join(dir, '意圖清單.md')), read(path.join(dir, '頁面清單.md')), ...(fs.existsSync(saidDir) ? fs.readdirSync(saidDir).filter(f => f.endsWith('.md')).map(f => read(path.join(saidDir, f))) : [])].join('\n'));
     // 根據也可以是專案裡的文件（既有系統的手冊、規則）：「docs/…/x.md」「docs/…/x.md §段落」或「docs/…/x.md §段落：照抄的那句」（檔名可以有空白）。檔要在、有寫段落就要在檔裡找得到（2026-10-22 ns-erp：手冊才是人寫的根據）
@@ -233,34 +215,25 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     allItems.forEach(x => (Array.isArray(x.basis) ? x.basis : x.basis ? [x.basis] : []).forEach(q => { const d = docBad(q); if (d) dup.push(`${x.id || x.label} 的根據：${d}（「${q}」）`); }));
     // 意圖功能.md、原話都還沒有，照抄的根據就一定找不到：一樣擋（2026-10-22 稽核：原本整段不查）
     allItems.forEach(x => (Array.isArray(x.basis) ? x.basis : x.basis ? [x.basis] : []).forEach(q => { if (!/^(原型|畫面)[：:]/.test(q) && docBad(q) === null && !pool.includes(norm(q))) dup.push(`${x.id || x.label} 的根據找不到：「${q}」（要照抄意圖功能.md、原話裡的那一句，或寫「docs/…md §段落」指到專案裡的文件）`); })); }
-  // 原話：intents/原話/ 底下有檔案，就要每條你講的功能都指得到原話裡的一句（said）；指不到的標 AI 推的
+  // 原話：功能寫了 said（原話裡的哪一句），就要在 intents/原話/ 裡找得到
   { const said = path.join(path.dirname(src), '原話');
     if (fs.existsSync(said) && fs.statSync(said).isDirectory()) { const norm = t => String(t || '').replace(/\s+/g, ''); const all = fs.readdirSync(said).filter(f => f.endsWith('.md')).map(f => norm(fs.readFileSync(path.join(said, f), 'utf8'))).join('\n');
-      // 寫了 said 就要找得到（人確認清單的 dec 也一樣）；人講的（src）一定要寫（2026-10-22 稽核：原本只查 src）
-      (J.features || []).forEach(st => { if (!String(st.said || '').trim() && st.mark && st.mark !== 'src') return; if (!String(st.said || '').trim()) dup.push(`功能 ${st.id} 標成人講的，要寫 said：原話裡的哪一句`); else if (!all.includes(norm(st.said))) dup.push(`功能 ${st.id} 的 said 在原話裡找不到：「${st.said}」`); }); } }
-  // 交接：決定要記是誰定的（角色 id，或 pm＝產品經理）。接手的人才知道要改這條去找誰；「你決定的」換一個人讀就指錯人了
-  [...allItems, ...(J.roles || []), ...(J.data || []), ...(J.pages || [])].forEach(x => { if (x.decided && !whoOk(x.decided.who)) dup.push(`${x.id || x.label} 的 decided 要寫 who：誰定的（角色 id，或 pm＝產品經理）`); });
+      (J.features || []).forEach(st => { if (!String(st.said || '').trim()) return; if (!all.includes(norm(st.said))) dup.push(`功能 ${st.id} 的 said 在原話裡找不到：「${st.said}」`); }); } }
   (J.roles || []).forEach(r => { if (r.decides !== undefined && r.decides !== true) dup.push(`角色 ${r.id} 的 decides 只能寫 true（最後決定的人）`); });
   const SYS = J.system || {};
   if (SYS.problem) dup.push('system.problem 不再使用：痛點寫在每句「一定不能錯」的 happened（發生過的事）');
   (SYS.musts || []).forEach(m => (m.rules || []).forEach(id => { if (!(J.principles || []).some(p => p.id === id)) dup.push(`一定不能錯「${m.text}」寫到的原則 ${id} 不存在`); }));
   if (SYS.out !== undefined) LATE_NOTES.push('提醒：system.out 不再使用（先不做的正本是 意圖功能.md「先不做」，json 不抄、網頁不列），拿掉');
-  // about 寫成字串（2026-11-16 重跑：產生器 TypeError 當掉）：擋下來說要寫陣列，先當成一個 id 的陣列往下查，後面的程式不會當
-  (SYS.open || []).forEach((x, i) => { if (x && x.about !== undefined && !Array.isArray(x.about)) { dup.push(`system.open「${x.text || `第 ${i + 1} 項`}」的 about 要寫成陣列（例 ["${typeof x.about === 'string' ? x.about : 'feature_x'}"]）`); x.about = typeof x.about === 'string' ? [x.about] : []; } });
-  (SYS.open || []).forEach((x, i) => { if (!String(x.text || '').trim()) dup.push(`system.open 第 ${i + 1} 項沒寫 text`); const ab = x.about || []; ab.forEach(id => { if (!(J.features || []).some(f => f.id === id) && !(J.principles || []).some(r => r.id === id) && !(J.pages || []).some(pg => (pg.actions || []).some(a => typeof a === 'object' && a.id === id)) && !(J.data || []).some(d => d.id === id)) dup.push(`system.open「${x.text}」的 about 寫 ${id}，不是功能、業務邏輯、按鈕或資料`); });
-    if (x.ask && !whoOk(x.ask)) dup.push(`system.open「${x.text}」的 ask 寫 ${x.ask}，不是角色 id 或 pm（沒寫就是問最後決定的人）`); });
-  (J.numbers || []).forEach(x => { if (x.ask && !whoOk(x.ask)) dup.push(`numbers 的 ${x.id} 的 ask 寫 ${x.ask}，不是角色 id 或 pm`); });
   // 頁做到哪由產生器從程式算（2026-10-15 使用者定），不手標
   [...(J.pages || []), ...(J.data || [])].forEach(x => { if (x.built !== undefined) dup.push(`${x.id} 的 built 不再使用：頁做到哪（尚無頁面、只有頁面、接好後端）由產生器從程式算，把它拿掉`); });
   // life 要講到每一個狀態名：人讀這一句就知道它會停在哪些階段。沒有狀態就沒有生命週期（2026-10-25 使用者）：帳戶型的餘額怎麼加減是業務邏輯，跟著誰建、什麼時候刪不掉寫在欄位的 calc 和刪除的規則
   (J.data || []).forEach(d => { if (d.life && !statesOf(d).length) dup.push(`資料 ${d.id} 沒有狀態，就沒有生命週期：life 拿掉（餘額怎麼加減寫成業務邏輯，跟著誰建寫在欄位的 calc，什麼時候刪不掉寫在刪除的規則）`); });
   (J.data || []).forEach(d => { if (!d.life) return; const miss = statesOf(d).filter(o => !d.life.includes(o.text)).map(o => o.text); if (miss.length) dup.push(`資料 ${d.id} 的 life 沒講到狀態：${miss.join('、')}（life 要講到每一個狀態名）`); });
-  // 意圖功能.md 已確認的功能清單對系統架構的功能（2026-11-16 使用者）：兩個方向都要對得上，對不上不出頁。
+  // 意圖功能.md 已確認的功能清單對系統架構的功能（2026-11-16 使用者）：清單上的每個動作，系統架構要有對應的功能，沒有不出頁。
   //   清單一條「誰｜資料：動作、動作」（設計.md 第 1 步）；比的單位是「誰＋資料＋一個動作」：一條清單照「、」拆成幾個動作，
   //   系統架構的功能名也照「、」拆。所以清單一條寫「新增、查看、修改、刪除」、系統架構拆成兩條或合成一條都對得上；動作改了名、漏了一個就對不上。
   //   誰：角色的名字（系統寫「系統」）；資料：功能那種資料的名字，有種類的寫「資料・種類」（只寫資料名也認）。
-  //   一、清單的每一個動作，系統架構要有那個誰、那種資料、名字含這個動作的功能；二、人確認過的功能（mark 是 dec），每一個動作要在清單裡。
-  //   AI 推論、人還沒確認的功能（ai）不用在清單；骨架帶的功能（骨架.json 的 id、decided 寫骨架帶的）不在意圖裡，不比。
+  //   清單的每一個動作，系統架構要有那個誰、那種資料、名字含這個動作的功能。系統架構多出來的功能（AI 整理的、骨架帶的）不用在清單。
   //   「先不做」「待釐清」不比：只看已確認那一段裡每件意圖底下「功能」那一串。
   //   還沒建系統架構（系統架構裡只有骨架帶的功能）：清單的功能找不到不擋，記進 PENDING_FNS，功能頁照清單列出來；
   //   人說「建立系統架構」之後（系統架構有了這套系統自己的功能），清單有、系統架構沒有的照樣擋。
@@ -275,14 +248,14 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       const m = l.match(/^\s*[-*]\s+(.+?)\s*[｜|]\s*(.+?)\s*[：:]\s*(.+?)\s*$/);
       if (m) { items.push({ it, line: l.replace(/^\s*[-*]\s+/, '').trim(), who: m[1], data: m[2], acts: m[3].split(/[、,，]\s*/).map(x => x.trim()).filter(Boolean) }); continue; }
       if (l.trim() && !/^\s*[-*]\s/.test(l)) inFn = false; }
-    if (!items.length && !(J.features || []).some(f => f.mark === 'dec')) return;
+    if (!items.length) return;
     const rn = id => id === 'system' ? '系統' : ((J.roles || []).find(r => r.id === id) || {}).name || id;
     const dOf = st => { const d = (J.data || []).find(x => x.id === st.data); if (d) return d; const ps = (st.pages || []).map(id => (J.pages || []).find(p => p.id === id)).filter(Boolean), p = ps.find(x => x.kind !== 'widget') || ps[0]; return p ? (J.data || []).find(x => x.id === p.data) : null; };
     const varOf = (st, d) => { if (!st.variant || !d) return ''; for (const f of d.fields || []) for (const o of (f && f.options) || []) if (o && o.id === st.variant) return o.text || ''; return ''; };
     const acts = st => String(st.name || '').split(/[、,，]\s*/).map(x => x.trim()).filter(Boolean);
     const F = (J.features || []).map(st => { const d = dOf(st), v = varOf(st, d); return { st, who: rn(st.role), names: d ? [d.name, ...(v ? [`${d.name}・${v}`] : [])] : [], acts: acts(st) }; });
     const fits = (x, y) => x.who === y.who && y.names.includes(x.data);
-    const skel = st => SKELETON_IDS.has(st.id) || /骨架帶的/.test(String((st.decided || {}).reason || ''));
+    const skel = st => SKELETON_IDS.has(st.id);   // 骨架帶的功能（骨架.json 的 id）
     const notBuilt = !(J.features || []).some(f => !skel(f)); PENDING_FNS.length = 0;
     items.forEach(x => { const miss = x.acts.filter(w => !F.some(f => fits(x, f) && f.acts.includes(w))); if (!miss.length) return;
       if (notBuilt) { PENDING_FNS.push({ it: x.it, who: x.who, data: x.data, acts: miss }); return; }
@@ -290,9 +263,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       // 同一種資料、同一個動作，系統架構是另一個人做的（2026-11-16 課程：清單寫「店員｜訂單：出貨時傳 LINE 通知客戶」，那是系統做的）
       const other = F.filter(f => f.who !== x.who && f.names.includes(x.data) && miss.some(w => f.acts.includes(w))).map(f => `「${f.who}｜${x.data}：${f.st.name}」`);
       dup.push(`${INTENT_NAME}「${x.it}」底下的功能「${x.line}」，系統架構找不到「${x.who}｜${x.data}：${miss.join('、')}」${near.length ? `（同一個人、同一種資料的功能有 ${near.join('、')}）` : ''}${other.length ? `（系統架構有 ${[...new Set(other)].join('、')}，是另一個人做的：清單的誰要跟系統架構一樣，系統自己做的寫「系統」）` : ''}：功能改了名就兩邊一起改，漏了就補進系統架構`); });
-    if (PENDING_FNS.length) LATE_NOTES.push(`${INTENT_NAME} 已確認的功能有 ${PENDING_FNS.length} 條還沒建進系統架構，網頁的功能頁先照清單列出來。人說「建立系統架構」才往下建（設計.md 第 3 步），不自己接著建、不為了出頁先補資料或頁面`);
-    F.filter(f => f.st.mark === 'dec' && !skel(f.st)).forEach(f => { const miss = f.acts.filter(w => !items.some(x => x.who === f.who && f.names.includes(x.data) && x.acts.includes(w))); if (!miss.length) return;
-      dup.push(`功能 ${f.st.id}「${f.who}｜${f.names[f.names.length - 1] || '?'}：${f.st.name}」標了人確認過（dec），${INTENT_NAME} 已確認的功能清單裡沒有「${f.who}｜${f.names[f.names.length - 1] || '?'}：${miss.join('、')}」：人確認的功能寫進那件意圖底下的功能清單，人還沒確認就標 ai`); }); }
+    if (PENDING_FNS.length) LATE_NOTES.push(`${INTENT_NAME} 已確認的功能有 ${PENDING_FNS.length} 條還沒建進系統架構，網頁的功能頁先照清單列出來。人說「建立系統架構」才往下建（設計.md 第 3 步），不自己接著建、不為了出頁先補資料或頁面`); }
   // 意圖功能.md（舊專案是功能清單.md）：「先不做」「待釐清」都不對 json，只數進總覽（OUT_N、UNSETTLED）
   //   檔名（2026-11-16）：意圖功能.md；舊專案的 意圖.md 照樣讀、照樣檢查（提醒改名）；兩個都在就擋。更舊的功能清單.md、意圖清單.md 只當根據的出處，不比件數、不比功能
   if (INTENT_BOTH) dup.push(`intents/ 裡同時有 ${INTENT_NEW} 和 ${INTENT_OLD}：正本只能一份（現在讀的是 ${INTENT_NEW}，${INTENT_OLD} 改了也不算）。把 ${INTENT_OLD} 還沒搬過去的內容併進 ${INTENT_NEW}，再刪掉 ${INTENT_OLD}`);
@@ -312,7 +283,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     EXTS.forEach((x, i) => { const tag = `外部系統 ${x.id || `第 ${i + 1} 筆`}`;
       if (!x.id || !/^[a-z][a-z0-9_]*$/.test(x.id)) dup.push(`${tag}：id 要寫，小寫英文、數字、底線`);
       else if (seenX.has(x.id) || all.has(x.id)) dup.push(`${tag}：id 跟別的東西重名`); seenX.add(x.id);
-      ['name', 'does', 'down'].forEach(k => { if (!String(x[k] || '').trim()) dup.push(`${tag}：要寫 ${k}（${{ name: '人叫它什麼', does: '這套系統拿它做什麼，一句', down: '它不通時系統怎麼辦，一句；人要決定的事，推論的標 mark、寫 reason' }[k]}）`); });
+      ['name', 'does', 'down'].forEach(k => { if (!String(x[k] || '').trim()) dup.push(`${tag}：要寫 ${k}（${{ name: '人叫它什麼', does: '這套系統拿它做什麼，一句', down: '它不通時系統怎麼辦，一句' }[k]}）`); });
       if (!Array.isArray(x.code) || !x.code.length || x.code.some(c => typeof c !== 'string' || !c.trim())) dup.push(`${tag}：要寫 code[]（程式裡它叫什麼：套件名或模組路徑，例 boto3、google.genai）`);
       (x.features || []).forEach(id => { if (!(J.features || []).some(f => f.id === id)) dup.push(`${tag} 的 features 寫 ${id}，沒有這條功能`); });
       if (!(x.features || []).length) dup.push(`${tag}：要寫 features[]（哪幾條功能用到它）`); });
@@ -375,7 +346,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const testIds = new Set([...ids, ...(J.pages || []).map(p => p.id)]);
     if (TEST_NAMES) [...TEST_NAMES].filter(t => /^test_(rule|act|page)_/.test(t)).map(t => t.startsWith('test_page_') ? t.slice(10) : t.slice(5)).filter(x => !testIds.has(x)).forEach(x => CODE_DRIFT.push(`程式裡有 test_${x}，系統架構沒有 ${x}：規則拿掉了，測試要一起刪${SKELETON_IDS.has(x) ? `；這條是 lean-stack 骨架帶的（骨架.json 有），從 lean-stack 拉了更新就照 骨架.json 把它加進系統架構（設計.md 第 3 步「拉 lean-stack 的更新」）` : ''}`)); }
   // 版本是上線時打的 git tag，改了什麼由產生器算；人看過哪一版 E2E 記在 驗收紀錄.json。這兩樣不寫在系統架構裡
-  if (J.releases) dup.push('releases 不再使用：版本是 ./ops deploy 上線時打的 git tag，改了什麼由產生器算；誰決定、為什麼寫在每一項的 decided');
+  if (J.releases) dup.push('releases 不再使用：版本是 ./ops deploy 上線時打的 git tag，改了什麼由產生器算；誰決定、為什麼記在決策紀錄（system.history）');
   (J.features || []).forEach(st => { if (st.checked !== undefined) dup.push(`功能 ${st.id} 的 checked 不再使用：拿掉。驗收看驗收頁的 E2E，人看過一支跑 --seen <E2E 名字> --by <誰>`);
     if (st.hold !== undefined && !String(st.hold || '').trim()) dup.push(`功能 ${st.id} 的 hold 要寫一句原因（這一版為什麼先不上）`); });
   // 驗收紀錄的 e2e 那一塊是人看過哪一版 E2E（--seen 寫的），不是功能
@@ -402,7 +373,6 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   { const by = {}; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.feature) return; const ts = a.turns || [], k = by[a.feature] = by[a.feature] || { make: [], act: [] };
       if (ts.some(t => !t.from)) k.make.push(a.label); else if (ts.some(t => t.from && t.from !== t.to) || (a.makes || []).length) k.act.push(a.label); }));
     Object.entries(by).forEach(([id, k]) => { if (k.make.length && k.act.length) dup.push(`功能 ${id} 同時有建立的鈕（${k.make.join('、')}）和動作的鈕（${k.act.join('、')}）：改狀態、產生別的資料的動作各自一條功能`); }); }
-  (J.numbers || []).forEach(x => { if (x.feature && !(J.features || []).some(st => st.id === x.feature)) dup.push(`numbers 的 ${x.id} 的 feature 寫 ${x.feature}，沒有這個功能`); });
   // code 寫的位置要找得到
   if (J.code && ROOT) ['front', 'back', 'back_apps', 'nav', 'logo'].forEach(k => { if (J.code[k] && !fs.existsSync(path.join(ROOT, J.code[k]))) dup.push(`code.${k} 寫的 ${J.code[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); });
   if (J.code && ROOT && Array.isArray(J.code.fronts)) J.code.fronts.forEach((x, i) => ['src', 'nav'].forEach(k => { if (x && x[k] && !fs.existsSync(path.join(ROOT, x[k]))) dup.push(`code.fronts 第 ${i + 1} 個的 ${k} 寫的 ${x[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); }));
@@ -457,7 +427,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
         pagesIn(f).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '路由', at: rs.map(r => r.path).join('、'), have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) CODE_DRIFT.push(`權限對不上：前端路由 ${rs.map(r => r.path).join('、')} 讓 ${nm(have)} 進〈${p.name}〉；系統架構寫 ${nm(need)}（${shortCode(f)}）`); }); });
       FRONT_PERMS.nav.forEach(n => { const r = FRONT_PERMS.routes.find(x => x.path === n.to && (!n.front || !x.front || x.front === n.front)); if (!r || skip(r.file)) return; const have = norm(n.roles || all);
         pagesIn(r.file).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '側欄', at: n.to, have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) CODE_DRIFT.push(`權限對不上：側欄的 ${n.to} 給 ${nm(have)} 看〈${p.name}〉；系統架構寫 ${nm(need)}（${path.posix.basename((CODE.fronts.find(x => x.src === n.front) || CODE).nav)}）`); }); }); } }
-  // 決策紀錄（system.history[]，2026-11-21 使用者定：放進系統架構的 json）：人確認過的東西每加一次、每改一次記一筆，舊的不刪不改；後來又推翻的新記一筆，replaces 寫被取代那一筆的 id
+  // 決策紀錄（system.history[]）：定版本時從這一版存的原話彙整，一個決定一筆，舊的不刪不改；後來又推翻的新記一筆，replaces 寫被取代那一筆的 id。這裡只查格式；變了有沒有記在定版本時查（lib/release.cjs 的 HIST_MISSING）
   //   about 可以指到已經拿掉的項目（紀錄留著），所以不查 id 還在不在
   { const H = (J.system && J.system.history) || [], hids = new Set();
     H.forEach((h, i) => { const tag = `決策紀錄第 ${i + 1} 筆${h && h.id ? `（${h.id}）` : ''}`;
@@ -468,20 +438,8 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       if (!String(h.was || '').trim() && !String(h.now || '').trim()) dup.push(`${tag} 的 was（原本是什麼）、now（改成什麼）至少寫一個：新增的只寫 now，拿掉的只寫 was`);
       if (!String(h.why || '').trim()) dup.push(`${tag} 沒寫 why：為什麼改，照抄人講的那一句`);
       if (!String(h.who || '').trim()) dup.push(`${tag} 沒寫 who：誰定的（角色 id，或 pm）`);
+      if (h.reword !== undefined && h.reword !== true) dup.push(`${tag} 的 reword 只寫 true：這一筆只改了句子的字、行為沒變，定版本時不要求改測試；不是就不寫這一格`);
       if (h.replaces && !H.slice(0, i).some(x => x && x.id === h.replaces)) dup.push(`${tag} 的 replaces 寫 ${h.replaces}：前面沒有這一筆`); });
-    // 加了、改了沒記（只在 --gate 查：commit 前的 hook 跑的就是它，exit 1 不讓 commit；平常出頁不擋，改到一半也看得到網頁）：
-    //   跟上一次 commit 比，人確認過的功能、規則改了或拿掉了，意圖的哪一行改了，這一次要多一筆紀錄指到它。上一次 commit 還沒有系統架構（第一次建）不查
-    const OLD = OPT.gate && typeof archAt === 'function' ? archAt('HEAD') : null;
-    if (OLD) { const oldH = new Set(((OLD.system && OLD.system.history) || []).map(h => h && h.id)), fresh = new Set(H.filter(h => h && !oldH.has(h.id)).flatMap(h => Array.isArray(h.about) ? h.about : []));
-      const need = (id, what) => { if (!fresh.has(id)) dup.push(`${what}，沒有記為什麼：在 system.history 加一筆 { "id": "h${H.length + 1}", "date": 今天, "about": ["${id}"], "was": 原本是什麼, "now": 改成什麼, "why": 照抄人講的那一句, "who": 誰定的 }`); };
-      const core = x => stable({ text: x.text, name: x.name, role: x.role, data: x.data });
-      [['features', '功能'], ['principles', '規則']].forEach(([k, zh]) => (OLD[k] || []).filter(o => o && o.mark === 'dec' && !(o.decided && o.decided.reason === '骨架帶的')).forEach(o => { const n = (J[k] || []).find(x => x.id === o.id);
-        if (!n) need(o.id, `人確認過的${zh} ${o.id} 拿掉了`); else if (core(n) !== core(o)) need(o.id, `人確認過的${zh} ${o.id} 改了`); }));
-      const ikey = x => stable({ who: x.who, job: x.job, pain: x.pain, output: x.output });
-      ((OLD.system && OLD.system.intents) || []).forEach((o, i) => { const n = ((J.system && J.system.intents) || [])[i]; if (!n) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖拿掉了`); else if (ikey(n) !== ikey(o)) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖改了`); });
-      // 新加的也記（2026-11-21 使用者定：每一次往系統架構收都是一筆決策，定版本時照這幾筆分出動到的和沒動到的）：
-      //   這一次多了人確認過的功能或規則（骨架帶的不算），這一次至少要多一筆紀錄；不逐項對 about，一次收進來的可以記成一筆
-      const added = [['features', '功能'], ['principles', '規則']].flatMap(([k, zh]) => (J[k] || []).filter(n => n && n.mark === 'dec' && !(n.decided && n.decided.reason === '骨架帶的') && !(OLD[k] || []).some(o => o && o.id === n.id)).map(n => `${zh} ${n.id}`));
-      if (added.length && !H.some(h => h && !oldH.has(h.id))) dup.push(`新加了人確認過的${added.slice(0, 5).join('、')}${added.length > 5 ? ` 等 ${added.length} 項` : ''}，這一次沒有記決策紀錄：在 system.history 加一筆 { "id": "h${H.length + 1}", "date": 今天, "about": [新加的那幾項的 id], "now": 加了什麼, "why": 為了哪一件意圖的痛點，照抄人講的那一句, "who": 誰定的 }`); } }
+  }
   if (dup.length) dataProblems(dup);
 })();

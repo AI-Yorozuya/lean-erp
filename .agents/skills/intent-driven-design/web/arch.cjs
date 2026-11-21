@@ -125,22 +125,14 @@ ${PARAM_CARD}
 ${TERM_CARD}
 </section>`;
 
-// ── 驗收：最上面一行線上是哪一版；要寫 E2E 的地方（照結構列，不靠 AI 挑）；定版前要回答的題 ──
+// ── 驗收：最上面一行線上是哪一版；要寫 E2E 的地方（照結構列，不靠 AI 挑） ──
 //   E2E 的地方：每件意圖一支（從頭走到想要的結果）、每種有狀態的資料一支（流程的每一步都走一次）、每個看得到哪幾筆有限制的頁一支（換角色各看一次）
 // 意圖還沒長在任何一塊（舊專案的模組沒寫 intents）：模組那一格寫「—」，不算進「系統」
 //   E2E 那一格：沒有檔「還沒寫」、有檔沒紀錄「寫了，還沒看」、跟人看過的那一版一樣「看過」、不一樣「改過，還沒看」（lib/e2e.cjs 算；改過還沒看的標出來）
 const e2eRow = x => withCells(`<tr><td class="nowrap">${x.kind}</td><td>${esc(x.what)}</td><td class="nowrap${x.state === 'changed' ? ' e2e-chg' : ''}">${E2E_STATE[x.state]}</td></tr>`, x.kind === '意圖' && !x.m && MODS.length ? gc('', NONE) : modCell(x.m));
-// 定版前要回答的題：--ask 列的那些（AI 推論、要問人的業務邏輯、按鈕、功能、模組）、待決定（system.open）、還沒定的數值。一題一列：只寫名字（規則全文不上網頁）、問誰
-const askName = r => r.kind === '功能' ? fnLabel(r.st || r.obj) : r.kind === '模組' ? `${r.name}這一塊怎麼分` : r.kind === '動作' ? String(r.text).split('：')[0] : ['業務邏輯', '權限', '工程做法', '作業規範'].includes(r.kind) ? ruleName(r.obj) : (r.name || r.code);
-const QS = [
-  ...ASKS.map(r => ({ kind: r.kind, m: infMod(r), name: askName(r), who: askWhoOf(r), code: r.code })),
-  ...modGroups(OPEN, openMod).flatMap(g => g.xs).map(x => ({ kind: '待決定', m: openMod(x), name: x.text, who: whoName(openAsk(x)), code: `q${openNo.get(x)}` })),
-  ...todoNums.map(x => ({ kind: '數值', m: x.d ? modOf(x.d) : null, name: x.name, who: whoName(((J.numbers || []).find(o => o.id === x.code) || {}).ask || 'pm'), code: x.code }))];
-const qRow = (x, i) => withCells(`<tr class="orow" data-code="${esc(x.code)}"><td class="nowrap">${esc(x.kind)}</td><td>${esc(x.name)}</td><td class="nowrap">${esc(x.who)}</td></tr>`, `<td class="c-no">${i + 1}</td>${modCell(x.m)}`);
 const acceptView = `<section class="view fill" data-view="ver" data-title="驗收" hidden>
 <p class="vline">${liveLine}</p>
 ${lcard({ id: 'e2e', ph: '意圖、流程或畫面', mods: true, table: listTable(`${modTh()}<th>種類</th><th>要寫 E2E 的地方</th><th>E2E</th>`, E2E.map(e2eRow).join('\n'), MODS.length ? 4 : 3) }).replace('class="card qcard lcard"', 'class="card qcard lcard" data-card="e2e"')}
-${lcard({ id: 'qs', ph: '定版前要回答的題', mods: true, table: listTable(`<th>編號</th>${modTh()}<th>種類</th><th>定版前要回答的題</th><th>問誰</th>`, QS.map(qRow).join('\n'), MODS.length ? 5 : 4) }).replace('class="card qcard lcard"', 'class="card qcard lcard" data-card="qs"')}
 </section>`;
 
 // 流程、原則的對話框

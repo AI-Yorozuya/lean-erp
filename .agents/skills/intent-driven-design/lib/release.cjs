@@ -6,6 +6,29 @@ const HOLDS = ST.filter(st => st.hold);
 // 先不上是暫時的：上一版 tag 時就標著、這一版還標著，提醒人做好，或拿掉先不上
 const STALE_HOLD = BASEP ? HOLDS.filter(st => ((BASEP.json.features || []).find(x => x.id === st.id) || {}).hold) : [];
 const CHANGED = BASEP ? ST.filter(st => sinceLive(st).length) : [];
+// 上一版之後存的原話：intents/原話/ 底下每個檔比上一版多出來的那一段（每次 commit 存一段，定版本時彙整成決策紀錄；定完版本這裡就是空的）
+const SAID_SINCE = (() => { const dir = path.join(path.dirname(src), '原話'); if (!fs.existsSync(dir)) return []; const rel = REL_JSON ? path.posix.join(path.posix.dirname(REL_JSON), '原話') : null;
+  return fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().map(f => { const now = fs.readFileSync(path.join(dir, f), 'utf8'), old = LIVE && rel ? git(['show', `${LIVE.name}:${rel}/${f}`]) : null; return { f, text: (old == null ? now : now.startsWith(old) ? now.slice(old.length) : now).trim() }; }).filter(x => x.text); })();
+const SAID_TITLES = SAID_SINCE.flatMap(x => { const hs = x.text.split('\n').filter(l => /^## /.test(l)).map(l => l.replace(/^## /, '').trim()); return hs.length ? hs : [x.f.replace(/\.md$/, '')]; });
+// 上一版之後記的決策紀錄：拿上一版那一刻的紀錄比 id，不比日期（定版本當天、定之前記的已經在那一版裡）
+const HIST_SINCE = (() => { const all = ((J.system || {}).history || []).filter(Boolean); if (!BASEP) return all; const old = new Set((((BASEP.json || {}).system || {}).history || []).map(h => h && h.id)); return all.filter(h => !old.has(h.id)); })();
+// 定版本時查（--gate，exit 3）：跟上一版比，變了或拿掉的功能、規則、意圖的哪一行，上一版之後要有一筆決策紀錄指到它；多了功能或規則，上一版之後至少要有一筆。還沒定過版本不查
+const HIST_MISSING = (() => { const OLD = BASEP && BASEP.json && Array.isArray(BASEP.json.features) ? BASEP.json : null; if (!OLD) return [];
+  const out = [], told = new Set(HIST_SINCE.flatMap(h => Array.isArray(h.about) ? h.about : [])), how = id => `從這一版存的原話（--said）找它為什麼改，在 system.history 記一筆、about 寫 "${id}"；原話裡找不到，給人看、問他要不要這個改動`;
+  const need = (id, what) => { if (!told.has(id)) out.push(`${what}，${LIVE.name} 之後沒有決策紀錄指到它：${how(id)}`); };
+  const core = x => stable({ text: x.text, name: x.name, role: x.role, data: x.data });
+  [['features', '功能'], ['principles', '規則']].forEach(([k, zh]) => (OLD[k] || []).filter(o => o && o.id).forEach(o => { const n = (J[k] || []).find(x => x.id === o.id);
+    if (!n) need(o.id, `${zh} ${o.id} 拿掉了`); else if (core(n) !== core(o)) need(o.id, `${zh} ${o.id} 改了`); }));
+  const ikey = x => stable({ who: x.who, job: x.job, pain: x.pain, output: x.output });
+  ((OLD.system && OLD.system.intents) || []).forEach((o, i) => { const n = ((J.system && J.system.intents) || [])[i]; if (!n) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖拿掉了`); else if (ikey(n) !== ikey(o)) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖改了`); });
+  const added = [['features', '功能'], ['principles', '規則']].flatMap(([k, zh]) => (J[k] || []).filter(n => n && n.id && !(OLD[k] || []).some(o => o && o.id === n.id)).map(n => `${zh} ${n.id}`));
+  if (added.length && !HIST_SINCE.length) out.push(`${LIVE.name} 之後多了${added.slice(0, 5).join('、')}${added.length > 5 ? ` 等 ${added.length} 項` : ''}，還沒有決策紀錄：照這一版存的原話（--said），一個決定記一筆（about 列它動到的每一項、now 加了什麼、why 照抄人講的那一句或那件意圖的痛點）`);
+  return out; })();
+// 一筆決定誰在驗（--notes 那張表、定版本的檢查用）：about 裡的每條規則 → 同名測試（內文跟上一版一不一樣）、案例裡驗它的那幾步
+const verifiersOf = h => (Array.isArray(h.about) ? h.about : []).filter(id => (J.principles || []).some(p => p.id === id)).map(id => { const t = TEST_BODIES.get(`test_${id}`), old = t && LIVE ? git(['show', `${LIVE.name}:${t.file}`]) : null;
+  return { id, test: t ? `test_${id}` : null, same: !!(t && old != null && old.includes(t.text)), steps: CASES.flatMap(c => (c.steps || []).map((x, k) => (x.verifies || []).includes(id) ? `〈${c.title}〉第 ${k + 1} 步` : null).filter(Boolean)) }; });
+// 定版本時查（--gate，exit 3）：紀錄說一條規則改了（有原本、有改成，沒寫 reword），它的同名測試內文卻跟上一版一樣：舊測試沒改還照過，沒驗到這個改動
+const HIST_STALE = !LIVE ? [] : HIST_SINCE.filter(h => h.was && h.now && !h.reword).flatMap(h => verifiersOf(h).filter(v => v.same).map(v => `決策紀錄 ${h.id} 說規則 ${v.id} 改了（${h.was} → ${h.now}），${v.test} 卻跟 ${LIVE.name} 一樣，沒驗到這個改動：照這筆決定的例子改測試，數字用人講的那個情況；只改了句子的字、行為沒變的，在那一筆寫 "reword": true`));
 // 例子用誰的帳號：功能的角色；系統自己做的，用看得到那一頁的人
 const verifier = st => { if (!st) return ''; if (st.role && st.role !== 'system') return roleName(st.role); const rs = [...new Set(featurePages(st).filter(p => p.kind !== 'widget').flatMap(p => p.roles || dataRoles(dataById(p.data))))]; return roleName(rs[0] || ''); };
 const pageUrl = pg => { const r = pg ? pagePath(pg) : null; return r ? APP_URL + r : ''; };

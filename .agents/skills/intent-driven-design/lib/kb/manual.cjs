@@ -5,7 +5,6 @@
 //       → 怎麼做、角色照 covers.roles（功能的角色先）→ 模組在 covers.modules；容易搞混的跟著它的規定或詞彙；系統設定的數字跟著引用它最多的那一章；詞彙沒資料的跟著提到它最多的那一章。
 //       規定、詞彙、容易搞混的、數字、怎麼做是員工要查得到的，沒分到的開發中提醒、定版本時擋。
 //   三、每一章固定的版型（沒有內容的節不出）：你在這套系統做的事、怎麼做、規則、容易搞混的、名詞、系統設定的數字、情境示意、為什麼按不了。全章不出現 id、決策紀錄、程式路徑。
-//       還沒有人確認的規定（mark: ai，confirmed: false）照樣分章、照樣印，後面講一聲「還沒有人確認」（助理那邊也照樣給，回答時講一聲）。
 //   四、產生不了的（組織架構的人名、部門規定）寫 { "source": "docs/wiki/…" }，原樣帶過去，不分知識進來。
 //   輸出跟公司文件讀的一樣：manuals.json（{ category: [{ file, title, depts, group, hidden }] }）加 <category>/<file>.md。
 KB.manual = (() => { const T = KB.text, A = KB.audience;
@@ -81,9 +80,7 @@ KB.manual = (() => { const T = KB.text, A = KB.audience;
     const groupBy = (rs, key) => { const g = new Map(); rs.forEach(r => { const k = key(r); if (!g.has(k)) g.set(k, []); g.get(k).push(r); }); return [...g.entries()]; };
     const idx = (arr, id) => { const i = arr.findIndex(x => x.id === id); return i < 0 ? 1e9 : i; };
     const ruleIdx = r => idx(J.principles || [], base(r.id)), featIdx = id => { const i = ST.findIndex(st => st.id === id); return i < 0 ? 1e9 : i; };
-    // 還沒有人確認的規定照樣印，後面講一聲（2026-10-29 ns-erp：照程式推的，員工要讀得到；46 條）
-    const shown = () => true, unconfirmed = r => r.kind === 'rule' && r.confirmed === false ? { ...r, text: r.text + '（這條還沒有人確認，以系統為準）' } : r;
-    P.gen.forEach(m => { const rs = at.get(m).map(unconfirmed), L = [`## ${m.title}`, ''], of = k => rs.filter(r => r.kind === k);
+    P.gen.forEach(m => { const rs = at.get(m), L = [`## ${m.title}`, ''], of = k => rs.filter(r => r.kind === k);
       if (m.intro) L.push(`> ${m.intro}`, '');
       if (m.flowchart) L.push(`{{flowchart ${m.flowchart}}}`, '');
       const head = L.length;
@@ -98,7 +95,7 @@ KB.manual = (() => { const T = KB.text, A = KB.audience;
         groupBy(hs.sort((a, b) => featIdx(a.feature) - featIdx(b.feature) || (a.id < b.id ? -1 : 1)), r => base(r.id)).forEach(([, vs]) => {
           const lines = mergeLines(vs.map(v => ({ ...v, text: v.text.split('\n').filter(l => !/^相關規定：/.test(l)).join('\n') })), (l, rs) => /^- 在〈/.test(l) ? `${l}（只有${who(rs)}能按）` : `${l}（${who(rs)}）`);
           L.push(`### ${vs[0].title}`, '', lines[0], '', ...lines.slice(1).map(l => /^- /.test(l) ? l : `- ${l}`), '');
-          const rel = [...new Set(vs.flatMap(v => v.refs.rules))].map(id => records.find(x => base(x.id) === id && shown(x))).filter(Boolean);
+          const rel = [...new Set(vs.flatMap(v => v.refs.rules))].map(id => records.find(x => base(x.id) === id)).filter(Boolean);
           if (rel.length) { const parts = groupBy(rel, x => P.home.get(x.id) || null).map(([c, xs]) => `${[...new Set(xs.map(x => x.title))].join('、')}${c ? where(c, m) : ''}`); L.push(`相關規定：${parts.join('；')}`, ''); } }); }
       // 規則：照資料、功能排；兩種資料以上才分資料的小節
       const ru = of('rule'); if (ru.length) { L.push('## 規則', '');
@@ -131,7 +128,7 @@ KB.manual = (() => { const T = KB.text, A = KB.audience;
         L.push(...table(['按鈕', '什麼時候按得了', '誰能按'], groupBy(bs.sort((a, b) => idx(J.pages, a.refs.pages[0]) - idx(J.pages, b.refs.pages[0]) || (a.id < b.id ? -1 : 1)), r => base(r.id)).map(([, vs]) => { const ls = vs[0].text.split('\n'), m0 = ls[0].match(/^(〈[^〉]*〉的「[^」]*」)(.*?)。?$/), only = ls.find(l => /^只有.+能按。$/.test(l));
           return [m0 ? m0[1] : ls[0], [m0 ? m0[2] : '', ...ls.slice(1).filter(l => l !== only)].filter(Boolean).join('；'), only ? only.replace(/^只有/, '').replace(/能按。$/, '') : '看得到這一頁的人']; })), ''); }
       if (L.length === head) { L.push('（這一章還沒有內容）', ''); warns.push(`手冊〈${m.title}〉沒有任何一筆知識：manuals[] 的 covers 沒對到`); }
-      files.push({ m, text: L.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '') + '\n', n: rs.length, hidden: at.get(m).length - rs.length }); });
+      files.push({ m, text: L.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '') + '\n', n: rs.length }); });
     P.M.filter(m => m.source).forEach(m => files.push({ m, text: fs.readFileSync(path.join(ROOT, m.source), 'utf8'), source: true }));
     // 寫出去之前：產生的那幾章不准有 id、〔〕、沒換掉的參數、程式路徑（原樣帶過去的不查，那是人寫的）
     const errors = [];

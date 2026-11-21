@@ -15,7 +15,6 @@ if (OPT.map || OPT.feature) {
     put(`做到哪：${fnStage(st)}${!c.built ? `（卡在：${stuckPages(st)}）` : ''}`);
     if (st.hold) put(`先不上：${st.hold}`);
     extsOf(st).forEach(x => put(`外部系統：${x.name} ${x.id}：${x.does}｜不通時：${x.down}｜程式：${(x.code || []).join('、')}（測試可以把它換成假的，別的不行）`));
-    if (st.mark && st.mark !== 'src') put(`要不要有這條功能：${STATE[stateOf(st)]}${st.reason ? `；理由：${st.reason}` : ''}`);
     // 資料：用到的全列欄位（跟指紋、--impact 同一個範圍，見 scopeOf）；引用到的列算出來的欄位
     const sc = scopeOf(J, st), own = DATA_ORDER.filter(d => sc.base.has(d.id)), refd = DATA_ORDER.filter(d => sc.refd.has(d.id));
     put('', '## 資料');
@@ -29,8 +28,8 @@ if (OPT.map || OPT.feature) {
     refd.forEach(d => { const cf = (d.fields || []).map(cell).filter(f => f.calc); put(`### ${d.name} ${d.id}（引用到的，不改）`); cf.forEach(f => put(`- ${f.text} ${f.id || ''}：${f.type || ''}；算法：${f.calc}`)); });
     // 頁：在哪裡做。誰看得到放在權限；同頁別條功能的按鈕只列名字，提醒別改壞
     const actLine = (p, a) => { const t = (a.turns || []).map(x => { const did = x.data || p.data, d = dataById(did); return `${did === p.data ? '' : (d ? d.name : did)}${x.from ? sName(d, x.from) : '（新的）'}→${sName(d, x.to)}`; }), mk = [...(a.makes || []).map(x => `產生${(dataById(x) || {}).name || x}`), ...(a.changes || []).map(c => `${(dataById(c.data) || {}).name || c.data}${c.text}`)];
-      const op = a.opens ? [`開〈${(pageById(a.opens) || {}).name || a.opens}〉`] : [], api = (a.api || []).length ? `｜打：${a.api.join('、')}` : '', r = a.id && INF.find(x => x.kind === '動作' && x.code === a.id);
-      return `${r ? `[${STATE[r.state]}] ` : ''}〈${p.name}〉「${a.label}」${a.id ? ` ${a.id}` : ''}${[...t, ...mk, ...op].length ? `：${[...t, ...mk, ...op].join('；')}` : ''}${api}`; };
+      const op = a.opens ? [`開〈${(pageById(a.opens) || {}).name || a.opens}〉`] : [], api = (a.api || []).length ? `｜打：${a.api.join('、')}` : '';
+      return `〈${p.name}〉「${a.label}」${a.id ? ` ${a.id}` : ''}${[...t, ...mk, ...op].length ? `：${[...t, ...mk, ...op].join('；')}` : ''}${api}`; };
     put('', '## 頁');
     pgs.forEach(p => { const fs_ = pageFiles(p), r = pagePath(p);
       put(`### ${p.name} ${p.id}（${{ list: '列表頁', detail: '詳細頁', widget: '互動元件', report: '報表頁' }[p.kind] || p.kind}）`);
@@ -41,10 +40,10 @@ if (OPT.map || OPT.feature) {
     // 動作：這條功能落在頁上的按鈕（誰能按放在權限）；每條功能是頁上的一顆按鈕，沒有就是系統架構還沒寫
     put('', '## 動作'); const acts0 = ownActs(st); acts0.forEach(({ p, a }) => put(`- ${actLine(p, a)}`));
     if (!acts0.length) put(needsAct(st) ? '（還沒有：每條功能是頁上的一顆按鈕，在它的頁寫 actions、標 feature）' : isSysFeature(st) ? '（系統自己做，沒有按鈕）' : '（只是看，沒有按鈕）');
-    // 業務邏輯、權限、工程做法
-    const rLine = p => { const r = INF.find(x => x.code === p.id) || {}, alt = altOf(p), dec = p.decided, basis = Array.isArray(p.basis) ? p.basis : p.basis ? [p.basis] : [];
-      const sub = [basis.length ? `依據：${basis.join('；')}` : '', !basis.length && p.reason ? `AI 的理由：${p.reason}` : '', alt ? `另一個做法：${[alt.text, alt.effect].filter(Boolean).join('；選它會：')}` : '', dec ? `決定：${whoName(dec.who)} ${dec.date || ''} ${dec.reason || ''}`.trim() : '', p.defer ? `先不決定：${[p.defer.date, p.defer.reason].filter(Boolean).join(' ')}（照推論做，不再問）` : '', p.kp ? `觀念：${p.kp}` : '', `測試：test_${p.id}${guardOf(p) ? (TEST_XFAIL.has(guardOf(p)) ? '（有，標了 expectedFailure：測出程式沒照做）' : '（有）') : '（還沒有）'}`].filter(Boolean);
-      return [`- [${STATE[r.state] || ''}｜${ruleKind(p)}${p.core ? '｜一定不能錯' : ''}] ${p.id}：${p.text}`, ...sub.map(x => `  ${x}`)]; };
+    // 業務邏輯、權限、工程做法：根據（basis）有寫才列；工程決定列為什麼這樣做（reason）
+    const rLine = p => { const basis = Array.isArray(p.basis) ? p.basis : p.basis ? [p.basis] : [];
+      const sub = [basis.length ? `依據：${basis.join('；')}` : '', p.eng && p.reason ? `為什麼這樣做：${p.reason}` : '', p.kp ? `觀念：${p.kp}` : '', `測試：test_${p.id}${guardOf(p) ? (TEST_XFAIL.has(guardOf(p)) ? '（有，標了 expectedFailure：測出程式沒照做）' : '（有）') : '（還沒有）'}`].filter(Boolean);
+      return [`- [${ruleKind(p)}${p.core ? '｜一定不能錯' : ''}] ${p.id}：${p.text}`, ...sub.map(x => `  ${x}`)]; };
     // 權限（2026-10-21：跟資料、頁面一樣是共用的一層）：這條功能用到的資料、欄位、頁、按鈕誰能用，和管這些資料的權限規則（不管掛在哪條功能）
     const ownIds = new Set(own.map(d => d.id)), isRole = p => p.about === 'roles';
     const mineR = J.principles.filter(p => p.feature === st.id && !isRole(p)), permR = sc.rules.filter(isRole), otherR = sc.rules.filter(p => p.feature !== st.id && !isRole(p));
@@ -55,17 +54,11 @@ if (OPT.map || OPT.feature) {
     permR.forEach(p => put(...rLine(p)));
     put('', '## 業務邏輯、工程做法', '### 這條功能的'); mineR.length ? mineR.forEach(p => put(...rLine(p))) : put('（沒有）');
     if (otherR.length) { put('### 用到的資料上別條功能的（一樣要守，改這些資料時別改壞）'); otherR.forEach(p => put(`- [${ruleKind(p)}${p.core ? '｜一定不能錯' : ''}] ${p.id}（功能 ${(byId(J.features, p.feature) || {}).n || '—'}）：${p.text}`)); }
-    const nums = sc.nums;
-    if (nums.length) { put('', '## 還沒定的數值'); nums.forEach(x => put(`- ${x.id}：${x.text}`)); }
     // 例子（驗收案例）
     put('', '## 例子（驗收案例）'); const cs = casesOf(st); if (!cs.length) put('（還沒有）');
     cs.forEach((c2, i) => { const pg = pageById(c2.page);
       put(`### ${i + 1}. ${c2.title} ${c2.id}（${tOf(c2)}）`, `用誰的帳號：${verifier(st)}｜去哪一頁：${pg ? pg.name : c2.page}｜先準備：${c2.given}`);
       c2.steps.forEach((s2, j) => put(`${j + 1}. 做：${s2.do} → 應該看到：${s2.see}${(s2.verifies || []).length ? `（驗：${s2.verifies.join('、')}）` : ''}`)); });
-    // 待決定
-    const myIds = new Set([st.id, ...mineR.map(p => p.id), ...pgs.flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.feature === st.id && a.id).map(a => a.id))]);
-    const opens = OPEN.filter(x => (x.about || []).some(id => myIds.has(id)));
-    if (opens.length) { put('', '## 待決定（牽涉這條功能）'); opens.forEach(x => put(`- 第 ${openNo.get(x)} 題：${x.text}${x.for ? `（答了會決定：${x.for}）` : ''}｜問誰：${whoName(openAsk(x))}`)); }
     // 程式在哪：後端和 api 的區段（功能的、它的資料的）、頁的檔
     const regsAt = []; Object.entries(NOWS.files).forEach(([f, t]) => { if (!regionFile(f)) return; regionsOf(t).regions.forEach(g => { if (g.kind === '功能' ? g.ids.includes(st.id) : g.ids.some(x => ownIds.has(x))) regsAt.push(`${shortFile(f)}:${g.from + 1}（${g.kind} ${g.ids.join('、')}）`); }); });
     put('', '## 程式在哪');
@@ -108,6 +101,5 @@ if (OPT.map || OPT.feature) {
       [...mineR, ...permR.filter(p => p.feature === st.id)].filter(p => !guardOf(p) && needsTest(p)).forEach(p => gaps.push(`${ruleKind(p)} ${p.id} 還沒有同名測試 test_${p.id}${TEST_EMPTY.has(`test_${p.id}`) ? '（有這個名字，但它沒有檢查任何東西）' : ''}`));
       [...mineR, ...permR.filter(p => p.feature === st.id)].filter(p => guardOf(p) && TEST_XFAIL.has(`test_${p.id}`)).forEach(p => gaps.push(`${ruleKind(p)} ${p.id} 的同名測試標了 expectedFailure：程式還沒照這條做，修好拿掉標記`));
       if (!cs.length) gaps.push('還沒寫例子（驗收案例）');
-      nums.forEach(x => gaps.push(`數值 ${x.id} 還沒定：先用畫面上暫用的值做，那一筆留著`));
       put('', '## 還差什麼'); if (gaps.length) gaps.forEach(g => put(`- ${g}`)); else put('（都齊了：跑後端測試和 E2E）'); } });
   console.log(L.join('\n')); process.exit(0); }

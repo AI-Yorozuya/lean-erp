@@ -3,8 +3,7 @@
     "name": "〔系統名〕",
     "purpose": "〔一句話：誰用它做什麼、交出什麼〕",
     "intents": [],
-    "musts": [],
-    "open": []
+    "musts": []
   },
   "roles": [
     {
@@ -37,25 +36,13 @@
       "id": "mod_staff",
       "name": "員工管理",
       "kind": "generic",
-      "purpose": "員工帳號、登入、離職：lean-stack 帶的，規則和測試跟著 lean-stack 更新",
-      "mark": "dec",
-      "decided": {
-        "date": "2026-10-23",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶員工，自己一塊"
-      }
+      "purpose": "員工帳號、登入、離職：lean-stack 帶的，規則和測試跟著 lean-stack 更新"
     },
     {
       "id": "mod_member",
       "name": "會員管理",
       "kind": "generic",
-      "purpose": "會員在前台註冊、登入、看自己的資料，老闆在後台看會員帳號、重設密碼：lean-stack 帶的，規則和測試跟著 lean-stack 更新",
-      "mark": "dec",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶前台的會員帳號，跟員工分開，自己一塊"
-      }
+      "purpose": "會員在前台註冊、登入、看自己的資料，老闆在後台看會員帳號、重設密碼：lean-stack 帶的，規則和測試跟著 lean-stack 更新"
     }
   ],
   "features": [
@@ -69,15 +56,8 @@
         "employee_detail"
       ],
       "data": "employee",
-      "mark": "dec",
-      "weight": "重",
       "kp": "人員與角色",
-      "reason": "系統要知道現在是誰、什麼角色；名單由老闆管。",
-      "decided": {
-        "date": "2026-10-22",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶登入和員工"
-      }
+      "reason": "系統要知道現在是誰、什麼角色；名單由老闆管。"
     },
     {
       "id": "feature_employee_query",
@@ -88,14 +68,7 @@
         "employee_list"
       ],
       "data": "employee",
-      "mark": "dec",
-      "weight": "輕",
-      "reason": "老闆要在列表找員工、看誰在職",
-      "decided": {
-        "date": "2026-10-24",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶員工列表"
-      }
+      "reason": "老闆要在列表找員工、看誰在職"
     },
     {
       "id": "feature_employee_leave",
@@ -106,14 +79,7 @@
         "employee_list"
       ],
       "data": "employee",
-      "mark": "dec",
-      "weight": "重",
-      "reason": "離職的人做過的事還要看得到是誰做的，所以不刪、只停用。",
-      "decided": {
-        "date": "2026-10-22",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶離職、復職"
-      }
+      "reason": "離職的人做過的事還要看得到是誰做的，所以不刪、只停用。"
     },
     {
       "id": "feature_member_account",
@@ -124,15 +90,8 @@
         "member_register"
       ],
       "data": "member_account",
-      "mark": "dec",
-      "weight": "重",
       "kp": "人員與角色",
-      "reason": "客人要在前台用自己的帳號做事，系統才知道是誰。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶前台的會員註冊、登入"
-      }
+      "reason": "客人要在前台用自己的帳號做事，系統才知道是誰。"
     },
     {
       "id": "feature_member_account_view",
@@ -143,14 +102,7 @@
         "member_me"
       ],
       "data": "member_account",
-      "mark": "dec",
-      "weight": "輕",
-      "reason": "會員要確認自己用哪個 Email 註冊、帳號是不是自己的。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶前台的我的資料"
-      }
+      "reason": "會員要確認自己用哪個 Email 註冊、帳號是不是自己的。"
     },
     {
       "id": "feature_member_account_query",
@@ -161,14 +113,7 @@
         "member_account_list"
       ],
       "data": "member_account",
-      "mark": "dec",
-      "weight": "輕",
-      "reason": "會員打電話來問帳號的事，老闆要找得到他。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶會員帳號列表"
-      }
+      "reason": "會員打電話來問帳號的事，老闆要找得到他。"
     },
     {
       "id": "feature_member_account_reset",
@@ -180,14 +125,7 @@
         "member_password_dialog"
       ],
       "data": "member_account",
-      "mark": "dec",
-      "weight": "重",
-      "reason": "不寄信，忘記密碼的會員只能請店家幫他重設。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的：不寄信，忘記密碼由店家在後台重設"
-      }
+      "reason": "不寄信，忘記密碼的會員只能請店家幫他重設。"
     }
   ],
   "data": [
@@ -247,14 +185,8 @@
         }
       ],
       "refs": [],
-      "mark": "dec",
       "feature": "feature_employee",
-      "reason": "骨架帶的：登入要知道現在是誰、什麼角色。",
-      "decided": {
-        "date": "2026-10-22",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶員工"
-      }
+      "reason": "骨架帶的：登入要知道現在是誰、什麼角色。"
     },
     {
       "id": "member_account",
@@ -288,14 +220,8 @@
         }
       ],
       "refs": [],
-      "mark": "dec",
       "feature": "feature_member_account",
-      "reason": "骨架帶的：前台要知道登入的是哪位會員。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶前台的會員帳號"
-      }
+      "reason": "骨架帶的：前台要知道登入的是哪位會員。"
     }
   ],
   "pages": [
@@ -334,14 +260,7 @@
           "api": [
             "update_employee"
           ],
-          "mark": "dec",
-          "weight": "重",
-          "reason": "走了的人不刪，他做過的事還要看得到是誰做的。",
-          "decided": {
-            "date": "2026-10-22",
-            "who": "pm",
-            "reason": "骨架帶的"
-          }
+          "reason": "走了的人不刪，他做過的事還要看得到是誰做的。"
         },
         {
           "label": "復職",
@@ -359,24 +278,11 @@
           "api": [
             "update_employee"
           ],
-          "mark": "dec",
-          "weight": "輕",
-          "reason": "按錯或回來上班，打開帳號就好。",
-          "decided": {
-            "date": "2026-10-22",
-            "who": "pm",
-            "reason": "骨架帶的"
-          }
+          "reason": "按錯或回來上班，打開帳號就好。"
         }
       ],
-      "mark": "dec",
       "feature": "feature_employee",
-      "reason": "骨架帶的：有員工就要有地方看名單。",
-      "decided": {
-        "date": "2026-10-22",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "骨架帶的：有員工就要有地方看名單。"
     },
     {
       "id": "employee_detail",
@@ -406,23 +312,11 @@
             "create_employee",
             "update_employee"
           ],
-          "mark": "dec",
-          "reason": "新增的員工是在職，才登得進來。",
-          "decided": {
-            "date": "2026-11-16",
-            "who": "pm",
-            "reason": "骨架帶的"
-          }
+          "reason": "新增的員工是在職，才登得進來。"
         }
       ],
-      "mark": "dec",
       "feature": "feature_employee",
-      "reason": "骨架帶的：老闆新增員工、設定角色。",
-      "decided": {
-        "date": "2026-10-22",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "骨架帶的：老闆新增員工、設定角色。"
     },
     {
       "id": "member_register",
@@ -444,23 +338,11 @@
           "api": [
             "member_register"
           ],
-          "mark": "dec",
-          "reason": "註冊好就登入，直接到我的資料，不用再登入一次。",
-          "decided": {
-            "date": "2026-11-16",
-            "who": "pm",
-            "reason": "骨架帶的"
-          }
+          "reason": "註冊好就登入，直接到我的資料，不用再登入一次。"
         }
       ],
-      "mark": "dec",
       "feature": "feature_member_account",
-      "reason": "骨架帶的：前台的訪客在這裡註冊成會員。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "骨架帶的：前台的訪客在這裡註冊成會員。"
     },
     {
       "id": "member_me",
@@ -477,14 +359,8 @@
         "member_me"
       ],
       "actions": [],
-      "mark": "dec",
       "feature": "feature_member_account_view",
-      "reason": "骨架帶的：會員登入後看自己的帳號。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "骨架帶的：會員登入後看自己的帳號。"
     },
     {
       "id": "member_account_list",
@@ -508,14 +384,8 @@
           "api": []
         }
       ],
-      "mark": "dec",
       "feature": "feature_member_account_query",
-      "reason": "骨架帶的：老闆在後台看有哪些會員、幫忘記密碼的重設。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "骨架帶的：老闆在後台看有哪些會員、幫忘記密碼的重設。"
     },
     {
       "id": "member_password_dialog",
@@ -540,23 +410,11 @@
           "api": [
             "reset_member_password"
           ],
-          "mark": "dec",
-          "reason": "老闆設好新密碼存起來，再告訴會員。",
-          "decided": {
-            "date": "2026-11-16",
-            "who": "pm",
-            "reason": "骨架帶的"
-          }
+          "reason": "老闆設好新密碼存起來，再告訴會員。"
         }
       ],
-      "mark": "dec",
       "feature": "feature_member_account_reset",
-      "reason": "骨架帶的：老闆在這裡打會員的新密碼。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "骨架帶的：老闆在這裡打會員的新密碼。"
     }
   ],
   "principles": [
@@ -567,18 +425,7 @@
       "feature": "feature_employee",
       "about": "roles",
       "text": "員工名單只有老闆看得到、改得到；別的角色看不到",
-      "mark": "dec",
-      "weight": "重",
-      "reason": "誰是什麼角色、帳號密碼，是老闆的事。",
-      "alt": {
-        "text": "大家都看得到名單",
-        "effect": "知道有哪些同事；代價是帳號管理大家都看得到。"
-      },
-      "decided": {
-        "date": "2026-10-22",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "誰是什麼角色、帳號密碼，是老闆的事。"
     },
     {
       "id": "rule_employee_login",
@@ -587,18 +434,7 @@
       "feature": "feature_employee",
       "text": "每個人用自己的帳號登入，只做得到自己角色的事",
       "field": "employee.account",
-      "mark": "dec",
-      "weight": "重",
-      "kp": "權限與角色",
-      "alt": {
-        "text": "全店共用一個帳號，不分角色",
-        "effect": "不用管帳號；代價是分不出誰做的、誰都改得到什麼。"
-      },
-      "decided": {
-        "date": "2026-10-22",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶登入和角色"
-      }
+      "kp": "權限與角色"
     },
     {
       "id": "rule_employee_no_delete",
@@ -609,18 +445,7 @@
       "effect": [
         "act_employee_leave"
       ],
-      "mark": "dec",
-      "weight": "重",
-      "reason": "離職的人做過的事還要看得到是誰做的，所以不刪、只停用。",
-      "alt": {
-        "text": "走了就刪掉",
-        "effect": "名單乾淨；代價是他做過的事找不到是誰做的。"
-      },
-      "decided": {
-        "date": "2026-10-22",
-        "who": "pm",
-        "reason": "骨架帶的：lean-stack 自帶離職、不刪"
-      }
+      "reason": "離職的人做過的事還要看得到是誰做的，所以不刪、只停用。"
     },
     {
       "id": "rule_employee_account",
@@ -628,13 +453,9 @@
       "data": "employee",
       "feature": "feature_employee_leave",
       "text": "員工和登入帳號分開兩筆：員工記名字、角色、狀態，接著一個登入帳號；離職時帳號一起停用",
-      "mark": "eng",
+      "eng": true,
       "kp": "關注點分離",
-      "reason": "名字、角色、在職是公司的資料，帳號密碼是登入的事；員工之後要加到職日這類資料不用動登入，登入換方式也不用動員工。代價是新增員工要同時開帳號，包在同一個動作裡。",
-      "alt": {
-        "text": "把角色、在職直接放在登入帳號上，只有一筆",
-        "effect": "少一張表；代價是公司的資料和登入綁死。"
-      }
+      "reason": "名字、角色、在職是公司的資料，帳號密碼是登入的事；員工之後要加到職日這類資料不用動登入，登入換方式也不用動員工。代價是新增員工要同時開帳號，包在同一個動作裡。"
     },
     {
       "id": "rule_employee_leave_self",
@@ -645,14 +466,7 @@
       "guards": [
         "act_employee_leave"
       ],
-      "mark": "dec",
-      "weight": "重",
-      "reason": "老闆自己離職，就沒有人能登入管員工。",
-      "decided": {
-        "date": "2026-10-22",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "老闆自己離職，就沒有人能登入管員工。"
     },
     {
       "id": "rule_member_register",
@@ -664,14 +478,7 @@
       "guards": [
         "act_member_account_register"
       ],
-      "mark": "dec",
-      "weight": "重",
-      "reason": "會員用 Email 登入，同一個 Email 兩個帳號就分不出登入的是哪一個。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "會員用 Email 登入，同一個 Email 兩個帳號就分不出登入的是哪一個。"
     },
     {
       "id": "rule_member_login",
@@ -680,19 +487,8 @@
       "feature": "feature_member_account",
       "text": "會員用註冊的 Email 和密碼登入；系統不寄驗證信",
       "field": "member_account.email",
-      "mark": "dec",
-      "weight": "重",
       "kp": "權限與角色",
-      "reason": "不寄信就不用接寄信的服務；Email 只當登入的帳號。",
-      "alt": {
-        "text": "註冊後寄驗證信，點了連結才能登入",
-        "effect": "確定 Email 是本人的；代價是要接寄信的服務，信沒收到的客人登不進來。"
-      },
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的：先不寄信"
-      }
+      "reason": "不寄信就不用接寄信的服務；Email 只當登入的帳號。"
     },
     {
       "id": "rule_member_own",
@@ -704,14 +500,7 @@
         "member"
       ],
       "text": "會員只看得到自己的會員帳號，看不到別的會員",
-      "mark": "dec",
-      "weight": "重",
-      "reason": "名字、Email 是個人資料，別的會員不該看到。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "名字、Email 是個人資料，別的會員不該看到。"
     },
     {
       "id": "rule_member_no_admin",
@@ -723,14 +512,7 @@
         "member"
       ],
       "text": "會員只用前台：登入了也進不了後台，後台的資料碰不到",
-      "mark": "dec",
-      "weight": "重",
-      "reason": "前台、後台同一個網址，會員登入了也不能因此看到店裡的資料。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "前台、後台同一個網址，會員登入了也不能因此看到店裡的資料。"
     },
     {
       "id": "rule_member_roles",
@@ -743,18 +525,7 @@
         "sales"
       ],
       "text": "會員帳號列表、重設密碼只有老闆做得到；業務看不到",
-      "mark": "dec",
-      "weight": "重",
-      "reason": "重設密碼等於能登入那位會員的帳號，只給老闆。",
-      "alt": {
-        "text": "業務也能看列表、幫會員重設密碼",
-        "effect": "會員問帳號的事誰都能處理；代價是每個員工都能登入任何會員的帳號。"
-      },
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "重設密碼等於能登入那位會員的帳號，只給老闆。"
     },
     {
       "id": "rule_member_account",
@@ -762,13 +533,9 @@
       "data": "member_account",
       "feature": "feature_member_account",
       "text": "會員帳號和員工的帳號分開兩種：各自一張表、各自登入，會員的登入和員工的登入互不相通",
-      "mark": "eng",
+      "eng": true,
       "kp": "關注點分離",
-      "reason": "會員是系統外的人、員工是店裡的人，混在同一張帳號表，漏寫一個權限檢查會員就進得了後台。分開以後後台的端點只認員工的登入；代價是會員要另一套登入、登出的端點。",
-      "alt": {
-        "text": "會員也開成員工那種帳號，用角色分",
-        "effect": "少一張表、一套登入；代價是每支後台端點都要記得擋會員。"
-      }
+      "reason": "會員是系統外的人、員工是店裡的人，混在同一張帳號表，漏寫一個權限檢查會員就進得了後台。分開以後後台的端點只認員工的登入；代價是會員要另一套登入、登出的端點。"
     },
     {
       "id": "rule_member_reset",
@@ -779,18 +546,7 @@
       "effect": [
         "act_member_account_reset_save"
       ],
-      "mark": "dec",
-      "weight": "重",
-      "reason": "不寄信，忘記密碼的會員只能請店家幫他重設。",
-      "alt": {
-        "text": "寄重設密碼的信，會員自己點連結重設",
-        "effect": "會員不用找店家；代價是要接寄信的服務。"
-      },
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的：先不寄信"
-      }
+      "reason": "不寄信，忘記密碼的會員只能請店家幫他重設。"
     },
     {
       "id": "rule_member_reset_logout",
@@ -801,17 +557,9 @@
       "effect": [
         "act_member_account_reset_save"
       ],
-      "mark": "dec",
-      "weight": "重",
-      "reason": "密碼外流才要重設，舊的登入留著就等於沒重設。",
-      "decided": {
-        "date": "2026-11-16",
-        "who": "pm",
-        "reason": "骨架帶的"
-      }
+      "reason": "密碼外流才要重設，舊的登入留著就等於沒重設。"
     }
   ],
-  "numbers": [],
   "cases": [
     {
       "id": "case_employee",

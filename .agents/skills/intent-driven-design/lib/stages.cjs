@@ -30,6 +30,3 @@ const pageStage = p => { if (p._stage) return p._stage; const fs_ = APP ? (APP.f
 if (READONLY && CODE_DRIFT.length) console.log(`⚠ 跟程式對不上 ${CODE_DRIFT.length} 處（平常不擋，收版本時要對齊）：\n  ${CODE_DRIFT.join('\n  ')}\n`);
 const STAGE = { todo: '尚無頁面', ui: '只有頁面', btn: '按鈕還沒做', done: '接好後端', noback: '尚無後端' };
 // 一種資料做出來了沒：它的列表頁、詳細頁都接好後端了（互動元件可以晚點做）
-// 兩個標籤沒寫的，當成「沒把握」「重」：寧可排到前面讓人看到
-// 有沒有人的話可依據看 basis，不靠 AI 自己標；它只決定 AI 要不要先問，不是狀態
-const isUnsure = x => !hasBasis(x), isHeavy = x => x.weight !== '輕', isDeferTag = x => !!x.defer;

@@ -7,10 +7,9 @@ function relMapAll(own = J.data.slice()) {
   for (const d of own) for (const r of (d.refs || [])) { const t = byId(J.data, r.to); if (t && !own.includes(t) && !ghosts.includes(t)) ghosts.push(t); }
   // 框：一般一種資料一框、列欄位；超過 9 框（大的那一塊）照圖的紀律收：被選來用的收成一框「其他資料」（網頁上只分主要資料、其他資料）、從屬的寫在母資料框裡、別塊的照模組各收一框、欄位不列（改列階段），
   //   線只畫主要資料之間、跟收起來的那幾框（2026-10-23：ns-erp 的人事 24 框、業務一束梳子線讀不了）
-  const mark = c => c.mark === 'ai' ? '#8a94a6' : c.mark === 'dec' ? '#c2410c' : '#0f172a';
   const N = {}, edges = [], big = own.length + ghosts.length > 9;
   if (!big) {
-    own.forEach(d => N[d.id] = { name: d.name, code: d.id, ghost: false, lines: d.fields.map(f => { const c = cell(f); return { t: c.text, c: mark(c) }; }) });
+    own.forEach(d => N[d.id] = { name: d.name, code: d.id, ghost: false, lines: d.fields.map(f => ({ t: cell(f).text, c: '#0f172a' })) });
     ghosts.forEach(d => N[d.id] = { name: d.name, code: d.id, ghost: true, lines: [] });
     for (const d of own) for (const r of (d.refs || [])) if (N[r.to] && r.to !== d.id) edges.push({ from: d.id, to: r.to, text: r.text, part: !!r.part && !N[r.to].ghost });
   } else {
@@ -258,11 +257,6 @@ function modMap() {
 <div class="zoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="fit" title="符合畫面">⤢</button></div>
 <div class="relpanel" hidden>${info}</div></div>`;
 }
-const stsOf0 = m => ST.filter(st => blkOf(st) === m);
-const modFacts = m => { const sts = stsOf0(m), ds = (m.sys ? MAIN : MAIN.filter(d => modOf(d) === m)), ms = ds;
-  const inf = INF.filter(r => r.ans && (m.sys || infMod(r) === m)), opn = OPEN.filter(x => m.sys || openMod(x) === m);
-  return { sts, ds, ms, inf, dec: inf.filter(r => r.state === 'ok').length, opn, outs: HANDOFFS.filter(h => h.from === m), ins: HANDOFFS.filter(h => h.to === m),
-    purpose: m.sys ? (J.system.purpose || '') : (m.purpose || '') }; };
 const intentsOfMod = m => ((J.system || {}).intents || []).map((it, i) => ({ it, n: i + 1 })).filter(x => (m.intents || []).includes(x.n));
 const intentLabel = (it, n) => `${n}　${roleName(it.who)}｜${it.job || ''}`;
 // 總覽（系統架構 v3 第八節，2026-11-16 使用者：模組不單獨一頁，第一頁是總覽）：整套系統一張圖，人問「現在做到哪？」打開的就是這一頁。

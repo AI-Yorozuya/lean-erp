@@ -43,7 +43,7 @@ if (OPT.wiki || OPT.manual) {
 
   // ── 三、寫成人話的小工具：參數、公式、對照、角色名、按鈕、側欄路徑在 lib/kb/text.cjs ──
   const { fillParams, formulaLines, contrastLines, short, roleNames, onlyFrom, turnLine, cannotText, askUnknown } = KB.text, whereIs = KB.text.navPath;
-  // 「為什麼」只寫給員工看的理由 principles[].explain（舊的 why 是 AI 的理由，產生器會擋；2026-10-29 ns-erp：decided.reason 是決策紀錄、reason 是 AI 的推論，「照程式現況定」「第八輪評測」被助理拿去回答；黑名單擋不完）
+  // 「為什麼」只寫給員工看的理由 principles[].explain（舊的 why 是 AI 的理由，產生器會擋；reason 是工程決定的理由，不給員工）
   const whyOfRule = x => x.explain || '';
   // 情境示意：只放人挑過的案例（cases[].staff）；驗收案例是給測試的，先準備是 seed 的資料（可能有別人的電話）（2026-10-29 ns-erp：「把一則對話改成 181 天前」這種步驟進了知識庫）
   const exampleOf = c => c.staff !== true || !(c.steps || []).length ? null : [`例子（示範資料，不是真的資料）：${c.title}`, ...c.steps.map((s, i) => `- ${i + 1}. ${s.do} → ${s.see}`)];
@@ -150,8 +150,8 @@ if (OPT.wiki || OPT.manual) {
   const writeManual = () => { swapIn(MANUAL_OUT, tmp => { MAN.R.files.forEach(f => { fs.mkdirSync(path.join(tmp, f.m.category), { recursive: true }); fs.writeFileSync(path.join(tmp, f.m.category, f.m.file), f.text); });
       fs.writeFileSync(path.join(tmp, 'manuals.json'), JSON.stringify(MAN.R.manifest, null, 2) + '\n'); });
     if (MAN.warns.length) console.log(`手冊的提醒 ${MAN.warns.length} 處（不擋）：\n  ${MAN.warns.slice(0, 20).join('\n  ')}${MAN.warns.length > 20 ? `\n  …還有 ${MAN.warns.length - 20} 處` : ''}`);
-    const gen = MAN.R.files.filter(f => !f.source), src_ = MAN.R.files.filter(f => f.source), hid = gen.reduce((n, f) => n + f.hidden, 0);
-    console.log(`手冊寫到 ${path.relative(process.cwd(), MANUAL_OUT) || MANUAL_OUT}：${MAN.P.declared ? '' : '沒寫 manuals[]，照角色、模組出預設的章；'}${gen.length} 章（${gen.map(f => `${f.m.title} ${f.n} 筆`).join('、')}）${src_.length ? `、原樣帶過去 ${src_.length} 份（${src_.map(f => f.m.title).join('、')}）` : ''}${MAN.P.missing.length ? `；沒分到章的 ${MAN.P.missing.length} 筆` : ''}${hid ? `；還沒有人確認的規定 ${hid} 條不印` : ''}`); };
+    const gen = MAN.R.files.filter(f => !f.source), src_ = MAN.R.files.filter(f => f.source);
+    console.log(`手冊寫到 ${path.relative(process.cwd(), MANUAL_OUT) || MANUAL_OUT}：${MAN.P.declared ? '' : '沒寫 manuals[]，照角色、模組出預設的章；'}${gen.length} 章（${gen.map(f => `${f.m.title} ${f.n} 筆`).join('、')}）${src_.length ? `、原樣帶過去 ${src_.length} 份（${src_.map(f => f.m.title).join('、')}）` : ''}${MAN.P.missing.length ? `；沒分到章的 ${MAN.P.missing.length} 筆` : ''}`); };
   if (!OPT.wiki) { writeManual(); process.exit(0); }
 
   // ── 八、寫檔：先寫到旁邊的暫存資料夾，整批寫好才換上去（2026-10-22 稽核：寫到一半擋下來，留下半套）──
@@ -166,7 +166,7 @@ if (OPT.wiki || OPT.manual) {
 
 1. 照登入者的角色過濾：\`roles\` 裡有他的角色 id 的才給（產生器已經把「業務也是全體人員」這種算進去了，不要再合併別的角色）；管理員看全部，但不給 kind 是 cannot 的。讀哪一個角色由後端決定，不收前端的參數。
 2. 檢索：\`title\` + \`text\` + \`keywords\`（keywords 是畫面上的字，只拿來找、不給模型看）；給模型看 \`title\`、\`text\`，出處用 \`id\`。每筆最多 900 字，不用再切。
-3. \`status\` 都是 live（還沒做的功能只有一筆 notyet：問到就說這一版還沒有）；\`confirmed\` 是 false 的是 AI 推論、還沒有人確認過的規定，回答時講一聲。
+3. \`status\` 都是 live（還沒做的功能只有一筆 notyet：問到就說這一版還沒有）。
 4. 回答的規矩放在 meta.json：權限的事找誰（contacts.access，沒寫就是那一筆寫的角色）、知識庫沒寫的找誰（contacts.unknown：${askUnknown()}）；版本記 meta.json 的 version 和 commit，員工回報答錯時才查得到是哪一版。
 5. 即時的數字（業績、欠款、某一筆的狀態）不靠知識庫：讓助理用登入者自己的 session 打系統既有的 API，誰能看什麼由後端照系統架構擋，不另寫一套權限。
 6. \`hash\` 是標題加內文的雜湊：之後做 embedding 只重算 hash 變了的。

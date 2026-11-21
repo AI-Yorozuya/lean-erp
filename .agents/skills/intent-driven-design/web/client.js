@@ -104,7 +104,7 @@
     const old=()=>{const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');done();}catch(x){} a.remove();};
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,old); else old(); }
   document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]'); if(!b) return; e.stopPropagation(); copyText(b.dataset.copy);});
-  // ── 推論管理：照功能分段的表。點列開那一項（或那個功能）的對話框；鈕在列上也在對話框底下。回答收進「你的回答」，一次複製給 AI ──
+  // ── 功能頁：照功能分段的表。點列開那一項（或那個功能）的對話框；鈕在列上也在對話框底下 ──
   (function(){
     const root=document.querySelector('.view[data-view="infer"]'); if(!root){window.inferRoute=function(){};return;}
     const qcard=root.querySelector('.qcard'), NL=String.fromCharCode(10), VER=qcard.dataset.ver, KEY='ovAnswers:'+qcard.dataset.sys;
@@ -112,8 +112,7 @@
     const dlg=document.getElementById('dlg'), dlgc=document.getElementById('dlgc'), dlgb=document.getElementById('dlgb'), dlgt=document.getElementById('dlgt');
     let cur=null;
     try{ localStorage.removeItem(KEY); }catch(e){}   // 以前的「你的回答」不用了
-    function mark(){}
-    // 表上永遠是全部功能，照裡面沒確定的項數排；只有搜尋（功能和它底下的東西都搜）
+    // 表上永遠是全部功能；搜尋時功能和它底下的東西都搜
     // 下拉（模組、資料、誰、驗收）跟搜尋一起過濾
     const sels={}; qcard.querySelectorAll('.sel').forEach(s=>{ sels[s.id]=''; const btn=s.querySelector('.selbtn'), menu=s.querySelector('.menu'), txt=s.querySelector('.seltxt'); btn.addEventListener('click',e=>{ e.stopPropagation(); const open=!menu.hidden; qcard.querySelectorAll('.sel .menu').forEach(m=>m.hidden=true); menu.hidden=open; }); menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{ e.stopPropagation(); sels[s.id]=a.dataset.v; menu.querySelectorAll('a').forEach(x=>x.classList.toggle('on',x===a)); txt.textContent=a.textContent; menu.hidden=true; filter(); })); });
     document.addEventListener('click',()=>qcard.querySelectorAll('.sel .menu').forEach(m=>m.hidden=true));
@@ -124,7 +123,7 @@
     const curView=()=>{ const v=document.querySelector('.view[data-view]:not([hidden])'); return v?v.dataset.view:null; };
     function openDlg(code,tab){ const t=document.getElementById('dlg-'+code); if(!t) return; document.getElementById('dlg2').hidden=true; cur=code; dlgc.innerHTML=''; dlgc.appendChild(t.content.cloneNode(true)); const h=dlgc.querySelector('h2.ds'); dlgt.textContent=h?h.textContent:''; if(h) h.remove();
       dlgb.innerHTML=''; const x=document.createElement('button'); x.type='button'; x.className='bout'; x.textContent='關閉'; x.onclick=closeDlg; dlgb.appendChild(x); const bt=document.getElementById('btn-'+code); if(bt) dlgb.appendChild(bt.content.cloneNode(true));
-      mark(); applyShow(); dlgc.classList.toggle('fflex',!!dlgc.querySelector('.fcard,.dfill')); dlg.hidden=false; dlgc.querySelectorAll('.fpane:not([hidden]),.dscroll').forEach(p=>window.ovSplit&&window.ovSplit(p)); document.body.classList.add('noscroll'); dlgc.scrollTop=0; if(!tab&&dlgc.querySelector('.fcard')){ try{ tab=localStorage.getItem('ovFnTab'); }catch(e){} } if(tab){ const b=dlgc.querySelector('[data-tabkey="'+tab+'"]'); if(b) b.click(); } if(onInfer()) history.replaceState(null,'','#/infer/'+code); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v+'/'+code); } }
+      dlgc.classList.toggle('fflex',!!dlgc.querySelector('.fcard,.dfill')); dlg.hidden=false; dlgc.querySelectorAll('.fpane:not([hidden]),.dscroll').forEach(p=>window.ovSplit&&window.ovSplit(p)); document.body.classList.add('noscroll'); dlgc.scrollTop=0; if(!tab&&dlgc.querySelector('.fcard')){ try{ tab=localStorage.getItem('ovFnTab'); }catch(e){} } if(tab){ const b=dlgc.querySelector('[data-tabkey="'+tab+'"]'); if(b) b.click(); } if(onInfer()) history.replaceState(null,'','#/infer/'+code); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v+'/'+code); } }
     function closeDlg(){ dlg.hidden=true; document.getElementById('dlg2').hidden=true; cur=null; document.body.classList.remove('noscroll'); if(onInfer()) history.replaceState(null,'','#/infer'); else { const v=curView(); if(v) history.replaceState(null,'','#/'+v); } }
     document.querySelectorAll('tr.orow').forEach(tr=>tr.addEventListener('click',e=>{ if(e.target.closest('a,button')) return; openDlg(tr.dataset.code,tr.dataset.tab); }));
     window.openByCode=function(c,tab){ if(!c){ if(!dlg.hidden) closeDlg(); return; } c=c.replace(/^(feature|rule|page|d-row)-/,''); if(document.getElementById('dlg-'+c)) openDlg(c,tab); else if(!dlg.hidden) closeDlg(); };
@@ -145,17 +144,13 @@
       const p=a.getAttribute('href').replace(/^#\/?/,'').split('/'), ks=['all','wait','ask','ai','ok'], k=ks.includes(p[1])?2:1;
       if(window.ovOpen(p[k],p[k+1])){ e.preventDefault(); e.stopPropagation(); } },true);
     // 對話框裡：點一列→在上面彈第二層
-    // 功能對話框：全部／只看 AI 推論的（藏起人決定的列；一頁都是人決定的就寫一句）。選了記在這個瀏覽器
-    let onlyOpen=false; try{ onlyOpen=localStorage.getItem('ovOnlyOpen')==='1'; }catch(e){}
-    function applyShow(){ const only=onlyOpen&&!!dlgc.querySelector('[data-fshow]'); dlgc.querySelectorAll('[data-fshow]').forEach(b=>b.classList.toggle('on',(b.dataset.fshow==='open')===onlyOpen)); dlgc.querySelectorAll('.fpane').forEach(p=>{ const trs=[...p.querySelectorAll('tbody tr')]; trs.forEach(tr=>{ tr.hidden=only&&(!!tr.querySelector('.qst.st-ok')||!!tr.dataset.derived); }); const n=trs.filter(tr=>!tr.hidden).length; p.querySelectorAll('table').forEach(t=>{ t.hidden=!n; }); const d=p.querySelector('.fdone'); if(d) d.hidden=!!n; }); }
-    dlgc.addEventListener('click',e=>{ const b=e.target.closest('[data-fshow]'); if(!b) return; onlyOpen=b.dataset.fshow==='open'; try{ localStorage.setItem('ovOnlyOpen',onlyOpen?'1':'0'); }catch(err){} applyShow(); });
-    // 功能對話框的頁籤（問誰那一行跟著換）
-    dlgc.addEventListener('click',e=>{ const t=e.target.closest('[data-ftab]'); if(!t) return; try{ localStorage.setItem('ovFnTab',t.dataset.tabkey); }catch(err){} dlgc.querySelectorAll('[data-ftab]').forEach(x=>x.classList.toggle('on',x===t)); const sg=dlgc.querySelector('.fseg'); if(sg) sg.hidden=t.dataset.tabkey==='check'; dlgc.querySelectorAll('[data-fask]').forEach(x=>{ x.hidden=x.dataset.fask!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fcopy]').forEach(x=>{ x.hidden=x.dataset.fcopy!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fpane]').forEach(p=>{ p.hidden=p.dataset.fpane!==t.dataset.ftab; if(!p.hidden&&window.ovSplit) window.ovSplit(p); }); });
-    dlgc.addEventListener('click',e=>{ if(e.target.closest('button[data-copy],textarea,[data-ftab],[data-fshow]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); } });
-    // 複製這一頁：看得到的列編號排好，一次貼給 AI，或傳給這一頁要問的人
+    // 功能對話框的頁籤
+    dlgc.addEventListener('click',e=>{ const t=e.target.closest('[data-ftab]'); if(!t) return; try{ localStorage.setItem('ovFnTab',t.dataset.tabkey); }catch(err){} dlgc.querySelectorAll('[data-ftab]').forEach(x=>x.classList.toggle('on',x===t)); dlgc.querySelectorAll('[data-fcopy]').forEach(x=>{ x.hidden=x.dataset.fcopy!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fpane]').forEach(p=>{ p.hidden=p.dataset.fpane!==t.dataset.ftab; if(!p.hidden&&window.ovSplit) window.ovSplit(p); }); });
+    dlgc.addEventListener('click',e=>{ if(e.target.closest('button[data-copy],textarea,[data-ftab]')) return; const o=e.target.closest('[data-open]'); if(o){ e.preventDefault(); openDlg2(o.dataset.open); } });
+    // 複製這一頁：看得到的列編號排好，一次貼給 AI
     dlgc.addEventListener('click',e=>{ const b=e.target.closest('[data-copytab]'); if(!b) return; e.stopPropagation(); const p=dlgc.querySelector('[data-fpane="'+b.dataset.copytab+'"]'), fc=dlgc.querySelector('.fcard'); if(!p) return;
       const lines=[...p.querySelectorAll('tbody tr')].filter(tr=>!tr.hidden&&tr.dataset.say).map((tr,i)=>(i+1)+'. '+tr.dataset.say+(tr.dataset.code?'（'+tr.dataset.code+'）':''));
-      copyText('關於'+(fc?fc.dataset.fn:'')+'的'+b.dataset.tab+(onlyOpen?'（AI 推論的）':'')+'：'+NL+lines.join(NL),'已複製這一頁'); });
+      copyText('關於'+(fc?fc.dataset.fn:'')+'的'+b.dataset.tab+'：'+NL+lines.join(NL),'已複製這一頁'); });
     // 複製整個功能：每個頁籤的列加驗收案例，一次貼給 AI
     const fnCopyText=fc=>{ const parts=[...fc.querySelectorAll('[data-fpane]')].map(p=>{ const i=p.dataset.fpane, tb=fc.querySelector('[data-copytab="'+i+'"]');
         if(tb){ const lines=[...p.querySelectorAll('tbody tr')].filter(tr=>tr.dataset.say).map((tr,k)=>(k+1)+'. '+tr.dataset.say+(tr.dataset.code?'（'+tr.dataset.code+'）':'')); return lines.length?'【'+tb.dataset.tab+'】'+NL+lines.join(NL):''; }

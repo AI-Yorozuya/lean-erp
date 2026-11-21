@@ -22,7 +22,7 @@ KB.records = (() => { const T = KB.text;
   const contrastId = c => `contrast:${c.a}|${c.b}`;
   // 一筆：欄位固定這個順序（jsonl diff 穩定）
   const rec = (x, refs) => ({ id: x.id, kind: x.kind, title: x.title, text: x.text, roles: x.roles || [], data: x.data || null, feature: x.feature || null, module: x.module !== undefined ? x.module : modId(dataById(x.data)),
-    chapter: x.chapter || null, status: 'live', confirmed: x.confirmed !== false, refs, keywords: [...new Set((x.keywords || []).filter(Boolean))], formula: x.formula || null });
+    chapter: x.chapter || null, status: 'live', refs, keywords: [...new Set((x.keywords || []).filter(Boolean))], formula: x.formula || null });
   const crypto = require('crypto'), hashOf = x => crypto.createHash('sha1').update(`${x.title}\n${x.text}`).digest('hex').slice(0, 16);
 
   // ── 一個角色看得到的候選：V 是 KB.audience.view(R)，ctx 帶這一版改了什麼、去找誰 ──
@@ -51,12 +51,12 @@ KB.records = (() => { const T = KB.text;
         if (ed && lst) { const save = actsIn(ed).find(a => /儲存|確認|更新|完成/.test(a.label || '') && !(a.turns || []).some(t => t.from)); L.push(`- 修改：在〈${lst.name}〉點那一筆，打開〈${ed.name}〉改${save ? `，改完按「${save.label}」` : ''}`); } }
       const rs = featRules(st); if (rs.length) { rs.forEach(p => refs.rules.add(p.id)); L.push(`相關規定：${rs.map(ruleName).join('、')}`); }
       put({ id: `howto:${st.id}`, kind: 'howto', title: fnLabel(st), text: L.join('\n'), data: d.id, feature: st.id, keywords: [d.name, ...pgs.map(p => p.name)] }, refs); });
-    // 規定：資料名：一句；有公式接算法和例子；給員工看的理由寫在 explain（decided.reason、reason 是決策紀錄和 AI 的推論，不給）
+    // 規定：資料名：一句；有公式接算法和例子；給員工看的理由寫在 explain（reason 是工程決定的理由，不給）
     V.rules.forEach(p => { const d = dataById(p.data), st = featureOf(p), refs = newRefs();
       const L = [`${d ? `${d.name}：` : ''}${resolve(p.text, refs)}`, ...T.formulaText(p).map(l => resolve(l, refs)), ...(p.explain ? [`為什麼：${resolve(p.explain, refs)}`] : [])];
       if (T.contrastOf(p)) refs.contrast.add(contrastId(p.contrast));
       // 員工真的問過的問法 (ask) 也進 keywords：只拿來找、不給模型看；同一條規則換個講法才撈得到 (2026-10-29 ns-erp 角色評測 P03：「重開門片按確認議價會不會跑掉」撈不到合併鎖價)。ask_ai 不進，那是評測題
-      put({ id: p.id, kind: 'rule', title: ruleName(p), text: L.join('\n'), data: p.data, feature: p.feature, chapter: p.chapter, confirmed: p.mark !== 'ai', formula: T.formulas(p).length ? T.formulas(p) : null,
+      put({ id: p.id, kind: 'rule', title: ruleName(p), text: L.join('\n'), data: p.data, feature: p.feature, chapter: p.chapter, formula: T.formulas(p).length ? T.formulas(p) : null,
         keywords: [d && d.name, ...(st && live(st) ? [fdName(st), ...featurePages(st).filter(x => V.pages.includes(x)).map(x => x.name)] : []), ...[].concat(p.ask || []).map(q => String(q).trim()).filter(Boolean)] }, refs); });
     // 分析：問一份資料的整體時，助理附哪幾張圖、指標卡 (analyses)；只給看得到那種資料的角色，每張圖照它的 roles 篩
     //   員工會問「問業績會出現什麼圖」「能不能看佔比」，助理也要知道自己會附什麼 (2026-10-30 ns-erp)

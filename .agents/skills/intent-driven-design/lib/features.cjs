@@ -1,9 +1,9 @@
 'use strict';
 // ── 功能（feature）：人的主要抽象層。一句話：誰、做什麼、為了什麼。AI 把它落成資料、頁面、規則 ──
 const roleName = id => id === 'system' ? '系統' : ((byId(J.roles, id) || {}).name || id);
-// 誰定的、去問誰：角色 id，或 pm＝產品經理（不是系統的使用者，不在 roles 裡）
+// 誰定的：角色 id，或 pm＝產品經理（不是系統的使用者，不在 roles 裡）
 const whoName = w => w === 'pm' ? '產品經理' : roleName(w);
-// 最後決定的人（roles 標 decides）：權限、數值、業務邏輯最後由他定
+// 最後決定的人（roles 標 decides）：權限、業務邏輯最後由他定
 const DECIDER = J.roles.filter(r => r.decides);
 const featureText = st => roleName(st.role) + st.text;
 const featurePages = st => (st.pages || []).map(pageById).filter(Boolean);
@@ -23,9 +23,6 @@ const featureBtnGaps = st => { if (!API_ON) return []; const out = []; featurePa
 const featureBuilt = st => featureStage(st) === 'done';
 // 卡在哪：滑過去看
 const stuckPages = st => [...(isSysFeature(st) && !BACK_FEATS.has(st.id) ? ['後端找不到「系統架構・功能 ' + st.id + '」的區段'] : []), ...featurePages(st).filter(p => pageStage(p) !== 'done').map(p => `${p.name}：${STAGE[pageStage(p)]}`), ...(featureStage(st) === 'btn' ? featureBtnGaps(st) : [])].join('、');
-// 功能沒有自己的狀態：它旁邊只寫 AI 要問你幾件（底下的項目各自有狀態）
-// 要問你的＝AI 推論的業務邏輯裡，沒有你的話可依據的（unsure）；工程決定、數值另外算
-const askQ = r => r.ans && r.state === 'ask' && r.unsure && !r.eng && !r.num && !r.defer;   // 人說過先不決定的不再問，不算要問人、不亮紅字（2026-10-22 稽核）
 const featureOf = x => x && x.feature ? byId(J.features, x.feature) : null;
 // 顯示的順序：先照模組、資料照輕重；同一種資料裡完全照 json 的順序（就是人確認功能清單的順序，投影片、對話都用同一組編號），不照角色、也不分建立和動作（2026-10-21 使用者定：網頁照投影片；系統自己做的功能沒有按鈕，分建立和動作會把它排錯）；編號照這個順序，給人指著講用
 // 功能屬於哪種資料：自己寫了 data 就照寫的；沒寫就看它用到的第一個列表頁或詳細頁管哪種資料
@@ -51,7 +48,7 @@ giveNo('features', ST); giveNo('data', [...MAIN, ...DATA_ORDER.filter(d => !MAIN
 { const ps = [...DATA_ORDER, null].flatMap(d => J.pages.filter(p => (dataById(p.data) || null) === d)); giveNo('pages', [...ps, ...J.pages.filter(p => !ps.includes(p))]); }
 ST.forEach(st => { st.n = st.no; });
 // 動作：功能落在頁上的按鈕（會改已存資料的：儲存、刪除、成交、匯出…）。按鈕沒寫 feature 的，算在用到那一頁的每條功能（跟 scopeOf 同一個規則）
-// 其中帶 turns 或 makes 的，是資料生命週期上的一步，也是一項推論（種類「動作」）（2026-10-23 使用者定：功能展開成資料、頁面、動作、權限）
+// 其中帶 turns 或 makes 的，是資料生命週期上的一步（2026-10-23 使用者定：功能展開成資料、頁面、動作、權限）
 const ownActs = st => featurePages(st).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && (!a.feature || a.feature === st.id)).map(a => ({ p, a })));
 // 每條功能是頁上的一顆按鈕；系統自己做的、只是看的（列表的「查詢」、報表的「查看」）沒有按鈕
 const isLook = st => /^(查看|查詢)$/.test(String(st.name || '').trim());
@@ -139,20 +136,9 @@ J.pages.filter(w => w.kind === 'widget' && (w.roles || []).length).forEach(w => 
   if (extra.length) LATE_NOTES.push(`提醒：對話框〈${w.name}〉的 roles 多了${extra.map(roleName).join('、')}：打開它的${hosts.map(h => `〈${h.name}〉`).join('、')}他們看不到，打不開；拿掉，或改那一頁的 roles`); });
 const stOf = q => { q = String(q).trim(); return byId(J.features, q) || ST.find(st => String(st.n) === q.replace(/^功能\s*/, '')) || null; };
 
-// 頁是你照資料定的，沒標 mark 產生器當人講的，所以頁一定要標：人講過（意圖想要的結果、或做出來人說對）"src"，你定的 "ai" 加 reason；不是哪條功能做的那種資料一樣（2026-10-24 報價單詳細沒標、網頁印成人決定的）
-{ const list = xs => xs.slice(0, 6).map(x => `〈${x.name}〉`).join('、') + (xs.length > 6 ? `…等 ${xs.length} 個` : '');
-  const pg = J.pages.filter(p => !p.mark); if (pg.length) LATE_NOTES.push(`提醒：${pg.length} 頁沒標 mark（${list(pg)}）：頁是你照資料定的，沒標就當人講的；人講過這一頁（意圖想要的結果、或做出來人說對）寫 "src"，你定的寫 "ai" 和 reason`);
-  const made = new Set(ST.map(st => featureData(st).id)), dt = J.data.filter(d => !d.mark && !made.has(d.id)); if (dt.length) LATE_NOTES.push(`提醒：${dt.length} 種資料沒標 mark、也不是哪條功能做的那一種（${list(dt)}）：人講過寫 "src"，你加的寫 "ai" 和 reason`); }
-
-// 頁、資料說自己是什麼：功能對話框、項目對話框、詞彙表、複製問 AI 都用這兩句，不寫只重複名字的「要有這一頁」（2026-10-24 使用者退）
-const pageWhat = p => { const dn = (dataById(p.data) || {}).name || '';
-  if (p.kind === 'widget') { const from = (p.used_by || []).map(u => (pageById(u) || {}).name || u); return from.length ? `從${from.join('、')}打開的對話框` : '對話框'; }
-  return p.kind === 'list' ? `全部的${dn}，一列一筆` : p.kind === 'detail' ? `一筆${dn}` : p.kind === 'report' ? `${dn}的報表` : dn; };
-const pageSay = p => { const btns = (p.actions || []).filter(a => typeof a === 'object' && a.label).map(a => `「${a.label}」`); return `〈${p.name}〉${pageWhat(p)}${btns.length ? `，按鈕${btns.join('')}` : ''}`; };
-// 沒寫生命週期的：欄位有哪些，加誰引用它（從屬的寫從屬於誰）。不寫主要、被選來用的這種分類詞，那是站在別種資料看的（2026-10-24 客戶自己的功能裡寫「被選來用的資料」）
+// 資料說自己是什麼（詞彙表用）：寫了生命週期就是它；沒寫的：欄位有哪些，加誰引用它（從屬的寫從屬於誰）。不寫主要、被選來用的這種分類詞，那是站在別種資料看的（2026-10-24 客戶自己的功能裡寫「被選來用的資料」）
 const dataWhat = d => { if (d.life) return d.life; const fs_ = (d.fields || []).map(cell).filter(f => f.text), by = [...(d.refs || []).filter(r => r.part && r.text).map(r => r.text), ...J.data.flatMap(x => (x.refs || []).filter(r => r.to === d.id && !r.part && r.text).map(r => r.text))];
   return `欄位：${fs_.slice(0, 6).map(f => f.text).join('、')}${fs_.length > 6 ? '…' : ''}${by.length ? `；${by.slice(0, 3).join('；')}` : ''}`; };
-const dataSay = d => `〈${d.name}〉${dataWhat(d)}`;
 
 // 單純的按鈕（沒有 turns、makes、opens）按了會怎樣：儲存、刪除、修改、文件、匯入、新增照動詞說；都不是的說不出來，出頁時提醒補 turns、makes 或 opens（2026-10-24 使用者退只寫「按「刪除」」的列）
 const PLAIN_ACT = [[/^(儲存|存檔|確定)$|^確認(編輯|修改|新增|儲存)?$/, d => `存這筆${d}`], [/刪除|刪掉|移除/, d => `刪掉這筆${d}`], [/^(修改|編輯)$|^更新/, d => `改這筆${d}`], [DOC_VERB, () => '產生文件'], [/^匯入/, d => `匯入一批${d}`], [/^(套用|帶入)/, d => `把算出來的填進這筆${d}`], [/^(新增|建立|開立|開單|新建|註冊|下單)/, d => `新增一筆${d}`], [/^(重傳|重寄|重送|補傳|補寄|補送)/, () => '再送一次通知（走寄件匣）'], [/通知/, () => '送一則通知（走寄件匣）']];   // 通知：系統往外送的那條功能上補送的鈕（2026-11-16 試跑「重傳通知」四種寫法都套不上）

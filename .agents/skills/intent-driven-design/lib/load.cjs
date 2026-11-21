@@ -1,19 +1,19 @@
 'use strict';
 const out = POS[1] || (isDir ? path.join(arg, '系統架構.html') : src.replace(/\.json$/, '.html'));
 // ── 正本一份，分了模組就照模組拆成幾個檔（2026-10-23 使用者：大了就照模組拆；學 Redocly 的 split／bundle：入口檔留共用的，其餘照規則放）──
-//   系統架構.json 留整套共用的（system、roles、modules、code…）和不屬於任何一塊的；系統架構/<模組 id>.json 放那一塊的資料、功能、頁、規則、案例、數值、詞。
+//   系統架構.json 留整套共用的（system、roles、modules、code…）和不屬於任何一塊的；系統架構/<模組 id>.json 放那一塊的資料、功能、頁、規則、案例、詞。
 //   一項住哪個檔不讓人挑，照它跟著的那種資料（archHome）；合起來照模組的順序排（穩定排序），所以拆了再合跟沒拆一字不差，功能編號也不變。
 //   fingerprint.cjs 讀某一版、wiki.cjs 讀上一版也用這兩支，三處合法一樣
 // params：系統設定好的數字 (每才 70 元…) 只宣告一次，文字用 {param_…} 引用 (2026-10-29 ns-erp)；寫在哪個檔都可以 (沒掛 data 的不檢查住哪)
 // analyses：主管問一份資料的整體時看什麼 (指標卡、前幾名、佔比、趨勢)，助理照這份附圖、算結論 (2026-10-30 ns-erp)；跟著 data 住
-const ARCH_KEYS = ['data', 'features', 'pages', 'principles', 'cases', 'numbers', 'terms', 'params', 'analyses'];
+const ARCH_KEYS = ['data', 'features', 'pages', 'principles', 'cases', 'terms', 'params', 'analyses'];
 const archHome = R => { const D = new Map(), F = new Map(), P = new Map(); (R.data || []).forEach(d => d && D.set(d.id, d)); (R.features || []).forEach(f => f && F.set(f.id, f)); (R.pages || []).forEach(p => p && P.set(p.id, p));
   const ofData = (id, seen = new Set()) => { const d = D.get(id); if (!d || seen.has(id)) return null; seen.add(id); if (d.module) return d.module; const p = (Array.isArray(d.refs) ? d.refs : []).find(r => r && r.part); return p ? ofData(p.to, seen) : null; };
   const ofFeature = f => { if (!f) return null; if (f.data) return ofData(f.data); const ps = (f.pages || []).map(id => P.get(id)).filter(Boolean), p = ps.find(x => x.kind !== 'widget') || ps[0]; return p ? ofData(p.data) : null; };
   return (k, x) => { if (!x || typeof x !== 'object') return null;
     if (k === 'data') return ofData(x.id); if (k === 'features') return ofFeature(x); if (k === 'pages') return ofData(x.data);
     if (k === 'cases') return ofFeature(F.get(x.feature));
-    if (k === 'principles' || k === 'numbers') return x.data ? ofData(x.data) : ofFeature(F.get(x.feature));
+    if (k === 'principles') return x.data ? ofData(x.data) : ofFeature(F.get(x.feature));
     if (k === 'terms' || k === 'analyses') return x.data ? ofData(x.data) : null;
     if (k === 'params') return x.data ? ofData(x.data) : ANY_HOME; return null; }; };
 const ANY_HOME = Symbol('any');
@@ -34,14 +34,26 @@ const assembleArch = (index, parts) => {
   if (mids.length) { const home = archHome(R), ord = m => m == null ? mids.length : mids.indexOf(m);
     ARCH_KEYS.forEach(k => { if (Array.isArray(R[k])) R[k] = R[k].map((x, i) => ({ x, i, o: home(k, x) === ANY_HOME ? ord(from.get(x)) : ord(home(k, x)) })).sort((a, b) => (a.o - b.o) || (a.i - b.i)).map(y => y.x); }); }
   return { R, problems }; };
+// 系統架構整層是 AI 照程式和對話整理的，人定的只在 意圖功能.md 和決策紀錄（system.history），所以不逐項標誰定的、也不列要問人的清單：
+//   mark 不再使用（工程決定寫 eng: true）、decided 不再使用、alt 不再使用、weight 不再使用、defer 不再使用、system.open 不再使用、numbers 不再使用。
+//   舊的 json 還寫著的，讀進來就拿掉（mark 寫 eng 的轉成 eng: true），出頁時提醒一行可以從 json 刪掉（lib/checks.cjs）；seen 收這次讀到哪幾種。
+//   fingerprint.cjs 讀某一版的系統架構也過這一支，新舊兩版才比得起來
+const GONE_KEYS = ['mark', 'decided', 'alt', 'weight', 'defer'];
+const dropGone = (R, seen = new Set()) => { if (!R || typeof R !== 'object') return R;
+  const walk = o => { if (Array.isArray(o)) return o.forEach(walk); if (!o || typeof o !== 'object') return;
+    GONE_KEYS.forEach(k => { if (o[k] === undefined) return; seen.add(k); if (k === 'mark' && o.mark === 'eng') o.eng = true; delete o[k]; }); Object.values(o).forEach(walk); };
+  if (R.numbers !== undefined) { seen.add('numbers'); delete R.numbers; }
+  if (R.system && typeof R.system === 'object' && R.system.open !== undefined) { seen.add('system.open'); delete R.system.open; }
+  ['roles', 'modules', ...ARCH_KEYS].forEach(k => walk(R[k])); ['external', 'intents', 'musts'].forEach(k => walk((R.system || {})[k])); return R; };
+const GONE_SEEN = new Set();
 const parseArch = (text, name) => { try { return JSON.parse(text); } catch (e) { console.error(`${name} 不是合法的 JSON：${e.message}`); process.exit(1); } };
 const ARCH_DIR = path.basename(src) === '系統架構.json' ? path.join(path.dirname(src), '系統架構') : null;
-const ARCH_PARTS = ARCH_DIR && fs.existsSync(ARCH_DIR) && fs.statSync(ARCH_DIR).isDirectory() ? fs.readdirSync(ARCH_DIR).filter(f => f.endsWith('.json')).sort().map(f => ({ mod: f.replace(/\.json$/, ''), name: `系統架構/${f}`, json: parseArch(fs.readFileSync(path.join(ARCH_DIR, f), 'utf8'), `系統架構/${f}`) })) : [];
-const { R: J, problems: ARCH_PROBLEMS } = assembleArch(parseArch(fs.readFileSync(src, 'utf8'), path.basename(src)), ARCH_PARTS);
+const ARCH_PARTS = ARCH_DIR && fs.existsSync(ARCH_DIR) && fs.statSync(ARCH_DIR).isDirectory() ? fs.readdirSync(ARCH_DIR).filter(f => f.endsWith('.json')).sort().map(f => ({ mod: f.replace(/\.json$/, ''), name: `系統架構/${f}`, json: dropGone(parseArch(fs.readFileSync(path.join(ARCH_DIR, f), 'utf8'), `系統架構/${f}`), GONE_SEEN) })) : [];
+const { R: J, problems: ARCH_PROBLEMS } = assembleArch(dropGone(parseArch(fs.readFileSync(src, 'utf8'), path.basename(src)), GONE_SEEN), ARCH_PARTS);
 // 指紋比的是合起來的那一份（還沒補空陣列之前的樣子）
 const RAW = JSON.stringify(J);
 // 少寫的陣列當空的，不要讓整支產生器 TypeError 崩掉（2026-10-22 稽核：資料沒寫 fields）
-['features', 'data', 'pages', 'principles', 'cases', 'roles', 'numbers', 'terms', 'params', 'analyses'].forEach(k => { if (J[k] === undefined) J[k] = []; });
+['features', 'data', 'pages', 'principles', 'cases', 'roles', 'terms', 'params', 'analyses'].forEach(k => { if (J[k] === undefined) J[k] = []; });
 (J.data || []).forEach(d => { if (d && typeof d === 'object') { if (!Array.isArray(d.fields)) d.fields = []; if (!Array.isArray(d.refs)) d.refs = d.refs ? [].concat(d.refs) : []; } });
 (J.pages || []).forEach(p => { if (p && typeof p === 'object' && p.actions !== undefined && !Array.isArray(p.actions)) p.actions = []; });
 // 專案根：從資料檔所在的資料夾往上找，有 apps/ 的那一層
@@ -88,7 +100,7 @@ const frontSkip = f => { const x = frontOf(f); return !!x && x.skip.includes(fro
 const listHas = (list, rel) => list.some(x => x.endsWith('/') ? rel.startsWith(x) : rel === x);
 // 後端的 app：back_apps 底下的第一層資料夾
 const backApp = f => f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1).split('/')[0] : null;
-// 有沒有根據：basis 寫了至少一句
+// 有沒有根據（選填）：basis 寫了至少一句
 const hasBasis = x => Array.isArray(x.basis) ? x.basis.length > 0 : !!String(x.basis || '').trim();
 // 後端共用的程式（骨架的 app、權限小工具）：指紋不順著呼叫找進去，改了不算改到用到它的每條功能（AI 的測試管；2026-10-22 稽核：改一行 require_role 十條功能全算改到，跟文件不合）
 const isSharedBack = f => { const rel = f.startsWith(CODE.backApps + '/') ? f.slice(CODE.backApps.length + 1) : null; return !!rel && CODE.sharedBack.some(s => s.endsWith('/') ? rel.startsWith(s) : rel === s); };

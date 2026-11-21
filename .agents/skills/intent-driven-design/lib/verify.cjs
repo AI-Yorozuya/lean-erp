@@ -17,7 +17,7 @@ const chkOf = st => { if (st._chk) return st._chk; const built = featureBuilt(st
   return (st._chk = { show: st.hold ? 'hold' : built ? 'done' : featureStage(st), built }); };
 // 上線之後改了什麼：跟上一版 tag 那時候比；還沒上線過，全部都是新功能
 const sinceLive = st => !BASEP ? ['新功能'] : diffParts(BASEP.S[st.id], NOWP.S[st.id]);
-// 案例的預期結果是人決定過的事：要改它，系統架構裡它驗的那幾條（功能、規則、按鈕）一定要先有改動。
+// 案例的預期結果要改，系統架構裡它驗的那幾條（功能、規則、按鈕）一定要先有改動。
 //   不然就是把壞掉的東西改案例改到「過了」。--pass 時記下每則案例的預期結果，下次 --pass 拿來比
 const seeSig = s => hsh(String(s || '').replace(/[\s，,。.、；;：:（）()「」〈〉]/g, ''));
 const caseSig = c => (c.steps || []).map(s => seeSig(s.see));
@@ -28,15 +28,13 @@ const caseFull = c => (c.steps || []).map(s => hsh(seeSig(s.do) + '|' + seeSig(s
 const targetsOf = st => { const t = {}; casesOf(st).forEach(c => (c.steps || []).forEach(s => ((s.verifies || []).length ? s.verifies : [st.id]).forEach(id => { (t[id] = t[id] || []).push(seeSig(s.see)); }))); Object.values(t).forEach(a => a.sort()); return t; };
 // 驗功能本身的步驟：只看功能那句話和它自己的頁，不看整條功能用到的全部（2026-10-22 稽核：同資料任一欄位改一個字就放行）
 const SELF_PART = /^(功能|頁)(:|$)/;
-// 人決定過的（src、dec）只有人開口才變：改了它卻沒有比上次驗收更新的決定（decided.date），不算「系統架構改了」
-const decidedSince = (x, since) => { if (!x || (x.mark && !['src', 'dec'].includes(x.mark))) return true; const d = x.decided && x.decided.date; return !!(d && since && String(d) >= String(since)); };
-const mapChanged = (old, now, st, id, since) => { if (byId(J.principles, id) && !decidedSince(byId(J.principles, id), since)) return false;
+const mapChanged = (old, now, st, id) => {
   const keys = id === st.id ? Object.keys({ ...old, ...now }).filter(k => SELF_PART.test(k)) : byId(J.principles, id) ? ['規則:' + id] : /^\w+\.\w+$/.test(id) ? ['欄位:' + id]
     : (() => { const pg = J.pages.find(p => (p.actions || []).some(a => typeof a === 'object' && a.id === id)); return pg ? ['頁:' + pg.id] : []; })();
   return keys.some(k => (old[k] || [])[0] !== (now[k] || [])[0]); };
 // 驗某一項的那幾步，應該看到改了、少了、整則刪了，那一項在系統架構裡卻沒變：擋。插一步、換案例 id、照新規則改案例都不擋
 const bentSteps = (st, rec) => { if (!rec || !rec.targets) return []; const now = targetsOf(st), P0 = rec.parts || {}, P1 = NOWP.S[st.id] || {};
-  const changed = new Set([...new Set([...Object.keys(rec.targets), ...Object.keys(now)])].filter(id => mapChanged(P0, P1, st, id, rec.date)));
+  const changed = new Set([...new Set([...Object.keys(rec.targets), ...Object.keys(now)])].filter(id => mapChanged(P0, P1, st, id)));
   const owners = {}; Object.entries(rec.targets).forEach(([id, sigs]) => sigs.forEach(x => (owners[x] = owners[x] || new Set()).add(id)));
   const minus = (a, b) => { const left = [...b]; return a.filter(x => { const i = left.indexOf(x); if (i >= 0) { left.splice(i, 1); return false; } return true; }); };
   return Object.entries(rec.targets).filter(([id]) => !changed.has(id)).filter(([id, old]) => minus(old, now[id] || []).some(x => ![...(owners[x] || [])].some(o => changed.has(o)))).map(([id]) => ({ id })); };

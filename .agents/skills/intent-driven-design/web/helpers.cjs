@@ -1,7 +1,5 @@
 'use strict';
-// 網頁的小工具：跳脫、表格的格子、狀態標籤、連到功能的連結
-const tagHtml = (c, cls) => c.reason ? `<span class="tag">${esc(c.reason)}</span>` : '';
-const li = (c, extra = '') => { c = cell(c); return `<li class="${c.mark || 'src'}${extra}">${esc(c.text)}${tagHtml(c)}</li>`; };
+// 網頁的小工具：表格的格子、下拉、連到功能的連結
 const cjkW = (s, px) => { let w = 0; for (const ch of String(s)) w += /[⺀-﫿＀-￯]/.test(ch) ? px : px * 0.58; return w; };
 
 const pagesOfData = d => J.pages.filter(p => p.data === d.id);
@@ -21,8 +19,6 @@ const HANDOFFS = MODS.length ? J.pages.flatMap(p => (p.actions || []).filter(a =
   return [...new Set([...(a.turns || []).map(t => t.data || p.data), ...(a.makes || []), ...(a.changes || []).map(c => c.data)])].map(x => ({ a, p, from, data: dataById(x), to: modOf(dataById(x)) })).filter(h => h.from && h.to && h.from !== h.to); })) : [];
 let MK = 0;
 const featureShort = st => st.name ? `${st.n}　${fdName(st)}：${st.name}` : `功能 ${st.n}`;   // 帶資料名：報價單、客戶、商品都有「新增、修改、刪除」，不帶分不出來（2026-10-22 使用者）
-// 功能的狀態 chip：全站只有兩種，AI 推論的、人決定的（在推論管理的模型算好後才用得到）
-const ruleChip = id => { const r = INF.find(x => x.code === id); return r ? `<span class="qst st-${r.state}">${STATE[r.state]}</span>` : ''; };
 const fnStageKey = st => chkOf(st).show;
 const kidsOf = d => J.data.filter(x => parentOf(x) === d);
 // 總覽上點的東西在總覽上開對話框（#/mod/<程式名>），關掉還在總覽，不跳到功能頁

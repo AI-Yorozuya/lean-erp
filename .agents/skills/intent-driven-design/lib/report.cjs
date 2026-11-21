@@ -3,7 +3,7 @@
 const nPages = PAGES.length;
 OUTPUT_CASES.filter(o => !o.cs.length).forEach(o => LATE_NOTES.push(`提醒：意圖 ${o.n}〈${roleName(o.x.who)}｜${o.x.job}〉想要的結果（${o.x.output}）還沒有從頭走到想要的結果的驗收案例：寫一則、標 intent: ${o.n}`));
 const nCls = k => J.data.filter(d => DCLASS[d.id] === k).length;
-console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）\nAI 推論的：${CERT.ask} 項（要問人 ${WAITF} 項${INF.some(r => r.ans && r.state === 'ask' && r.defer) ? `（另有人說過先不決定的 ${INF.filter(r => r.ans && r.state === 'ask' && r.defer).length} 項，照推論做、不再問）` : ''}、工程決定 ${INF.filter(r => r.eng).length} 項、數值 ${todoNums.length} 個）；人決定的：${CERT.ok} 項`);
+console.log(`出 ${out}：主要資料 ${nCls('main')} 種、被選來用的 ${nCls('pick')} 種、過程中產生的 ${nCls('made')} 種，${J.features.length} 個功能、${J.data.length} 種資料、${nPages} 頁（不含互動元件）`);
 console.log(`線上：${ONLINE ? ONLINE.name + ' ' + ONLINE.date : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}${LIVE ? `；定版本之後改了 ${CHANGED.length} 條功能` : ''}；要寫 E2E 的地方 ${E2E.length} 個${E2E.length ? `（${Object.entries(E2E_STATE).map(([k, t]) => [t, E2E.filter(x => x.state === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join('、')}）` : ''}${HOLDS.length ? `；先不上 ${HOLDS.length} 條功能` : ''}`);
 if (PERM_RULES.length && TEST_NAMES) console.log(`權限：${PERM_RULES.length} 條，找得到同名測試 ${PERM_RULES.length - PERM_UNTESTED.length - PERM_BROKEN.length} 條${PERM_BROKEN.length ? `、測出程式沒照做 ${PERM_BROKEN.length} 條（${PERM_BROKEN.map(p => p.id).join('、')}）` : ''}${PERM_UNTESTED.length ? `、沒有測試 ${PERM_UNTESTED.length} 條` : ''}${PERM_UNTESTED.length || PERM_BROKEN.length ? '；上線關卡擋' : ''}`);
 STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.n}〈${fnLabel(st)}〉，做好，或拿掉先不上`));
@@ -16,7 +16,7 @@ STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.
     const next = i >= 0 && j > i ? old.slice(0, i) + body + old.slice(j + e0.length) : old.replace(/\s*$/, '\n\n') + body + '\n';
     if (next !== old) { fs.writeFileSync(ag, next); console.log(`總覽寫進 ${path.relative(process.cwd(), ag) || 'AGENTS.md'}（跟 json、html 一起 commit）`); } } }
 // 頁對到程式：路由載入、沒寫頁 id 的檔（code.skip 的骨架不用寫）；程式一個標記都還沒有，就提醒從哪裡開始
-// 別名用在句子裡：業務邏輯、功能、按鈕、欄位、驗收案例（待決定不掃，題目常常就是在問用詞）。總數印一行；
+// 別名用在句子裡：業務邏輯、功能、按鈕、欄位、驗收案例。總數印一行；
 //   不整批替換（換了可能變意思），做到那條功能時照 --feature 的「用到的詞」改那條功能的句子
 { const tot = new Map(), add = txt => aliasesIn(txt).forEach(({ a, w, n }) => { const k = `「${a}」→ ${w}`; tot.set(k, (tot.get(k) || 0) + n); });
   J.principles.forEach(p => add(p.text)); J.features.forEach(st => { add(st.text); add(st.name); });
@@ -35,7 +35,7 @@ if (APP && MARKED) { const miss = APP.views.filter(v => !v.ids.length && !frontS
 // 模組照意圖長（系統架構 v3 第六節）：lean-stack 帶的員工管理一塊，其他每件意圖一枝。還沒分的舊專案提醒（不擋，舊的照樣跑）
 if (!MODS.length) console.log(`提醒：還沒分模組：員工管理（lean-stack 帶的，跟著 lean-stack 更新）一塊，其他每件意圖長一枝${nCls('main') > 5 ? `；主要資料 ${nCls('main')} 種，看是不是其實有兩件意圖` : ''}。modules 寫出來（每塊寫 intents）、每種資料寫 module，再跑 --split（職位/系統分析師.md「模組：從意圖長出來」）`);
 // 員工是 lean-stack 帶的：跟這套系統的業務放在同一塊，拉 lean-stack 的更新時就分不開
-else { const sk = J.data.filter(d => SKELETON_IDS.has(d.id) && /骨架帶的/.test(String((d.decided || {}).reason || '')) && modOf(d)), mixed = [...new Set(sk.map(d => modOf(d)))].filter(m => J.data.some(d => modOf(d) === m && !SKELETON_IDS.has(d.id) && !parentOf(d)));
+else { const sk = J.data.filter(d => SKELETON_IDS.has(d.id) && modOf(d)), mixed = [...new Set(sk.map(d => modOf(d)))].filter(m => J.data.some(d => modOf(d) === m && !SKELETON_IDS.has(d.id) && !parentOf(d)));
   if (mixed.length) console.log(`提醒：模組「${mixed.map(m => m.name).join('、')}」裡混了 lean-stack 帶的員工和這套系統自己的資料：員工自己一塊（照 骨架.json 的 mod_staff），拉 lean-stack 的更新才只動那一塊`); }
 // 人寫的規則文件（json 的 docs：相對專案根的檔或資料夾）：每一份都要有業務邏輯的 basis 引用到它；引用太少的列出來（一條平均管超過 25 行）。
 //   系統架構要當 AI 助理回答員工問題的依據，手冊上的規則漏寫，助理就答不出來
@@ -47,7 +47,7 @@ if (J.docs && ROOT) { const files = []; const walkD = f => { const a = path.join
 // 模組切得對不對（2026-10-23）：Service Cutter 的耦合準則裡，業務系統用得到的三條。誰決定（Shared Owner）是模組的定義；
 //   一起建立、一起刪（Identity & Lifecycle）就是從屬跟著母資料，checks.cjs 擋；常一起被動到（Semantic Proximity）在這裡量。
 //   被選來用的共用資料（客戶、商品、員工）被別塊引用是正常的：歸給維護它的那一塊，別塊只引用。所以「該不該在這一塊」不看引用，看誰的按鈕在改它、產生它；
-//   「跟這一塊有沒有關係」才看引用。照 Bounded Context Canvas 的 Verification Metrics，只提醒、不擋：判斷交給人，拿不定的寫進 system.open 問人
+//   「跟這一塊有沒有關係」才看引用。照 Bounded Context Canvas 的 Verification Metrics，只提醒、不擋：判斷交給人
 if (MODS.length) {
   const top = d => d && parentOf(d) ? parentOf(d) : d, refTie = new Map(), changedBy = new Map();
   const tie = (a, b) => { a = top(a); b = top(b); if (!a || !b || a === b) return; [[a, b], [b, a]].forEach(([x, y]) => { if (!refTie.has(x)) refTie.set(x, new Set()); refTie.get(x).add(y); }); };

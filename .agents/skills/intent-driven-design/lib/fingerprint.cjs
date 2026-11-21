@@ -1,6 +1,6 @@
 'use strict';
 // ── 版本與影響：一條功能「改了什麼」照內容算，不記 commit（rebase 會換 commit 的編號，舊的紀錄就對不回去）──
-//   一條功能用到的東西：它那一句話；它的頁（按鈕、誰能用、看得到哪幾筆）；那些頁的資料和欄位；這些資料上的規則；它的數值；它的程式。
+//   一條功能用到的東西：它那一句話；它的頁（按鈕、誰能用、看得到哪幾筆）；那些頁的資料和欄位；這些資料上的規則；它的程式。
 //   每一樣算一個指紋，用來答「改這個會影響誰」（--impact、--feature 的「程式在哪」）。驗收不看它：驗收看 E2E，人看過哪一版記 E2E 檔的指紋（lib/e2e.cjs）。
 //   舊專案用 --pass 把功能的指紋存進 驗收紀錄.json，--pass 自己拿來比案例有沒有被改到「過了」；不再顯示成已驗收、待驗收，關卡不看。
 //   上線的版本是 git tag（v1、v2…，./ops deploy 打的），拿那時候的檔案用同一套算法比，就是「上線之後改了什麼」。
@@ -20,7 +20,7 @@ const snapNow = () => { const files = {}; if (!ROOT) return { json: JSON.parse(R
 // 分了模組的系統架構在那一版是幾個檔：系統架構.json 加 系統架構/<模組 id>.json，合起來跟現在用同一支（load.cjs 的 assembleArch）
 const REL_ARCH_DIR = REL_JSON && path.posix.basename(REL_JSON) === '系統架構.json' ? path.posix.join(path.posix.dirname(REL_JSON), '系統架構') : null;
 const archPartNames = ref => { if (!REL_ARCH_DIR) return []; const ls = git(['ls-tree', '-r', '-z', '--name-only', ref, '--', REL_ARCH_DIR + '/']); return ls ? ls.split('\0').filter(n => n.endsWith('.json')) : []; };
-const archFrom = (got, partNames) => { if (!got[REL_JSON]) return null; try { return assembleArch(JSON.parse(got[REL_JSON]), partNames.filter(n => got[n] != null).map(n => ({ mod: path.posix.basename(n, '.json'), name: n, json: JSON.parse(got[n]) }))).R; } catch (e) { return null; } };
+const archFrom = (got, partNames) => { if (!got[REL_JSON]) return null; try { return assembleArch(dropGone(JSON.parse(got[REL_JSON])), partNames.filter(n => got[n] != null).map(n => ({ mod: path.posix.basename(n, '.json'), name: n, json: dropGone(JSON.parse(got[n])) }))).R; } catch (e) { return null; } };
 // 某一版的系統架構，合成一份（wiki 讀上一版用）
 const archAt = ref => { const parts = archPartNames(ref), got = {}; [REL_JSON, ...parts].forEach(n => { const t = git(['show', `${ref}:${n}`]); if (t != null) got[n] = t; }); return archFrom(got, parts); };
 const snapAt = ref => { const ls = git(['ls-tree', '-r', '-z', '--name-only', ref, '--', ...CODE_ROOTS]); if (ls == null) return null;
@@ -31,9 +31,9 @@ const snapAt = ref => { const ls = git(['ls-tree', '-r', '-z', '--name-only', re
   const json = archFrom(got, parts);
   [REL_JSON, ...parts].forEach(n => { delete got[n]; }); return { json, files: got }; };
 const hsh = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 10);
-// 只比會影響行為的內容：標記、根據、理由、決定、例子這些說明改了，程式的行為沒變
-const NOISE = new Set(['no', 'term_no', 'no_used', 'mark', 'basis', 'reason', 'decided', 'kp', 'feature', 'tag', 'sure', 'weight', 'alt', 'why', 'said', 'built', 'check', 'explain', 'readers', 'contacts', 'chapter']);   // explain、readers、contacts、chapter 只管知識庫和手冊（2026-10-29）
-// 規則的 ask（員工真的問過的問法，評測題用）也只管知識庫；別處的 ask（數值、待決定的去問誰）照算，所以只拿掉規則身上的
+// 只比會影響行為的內容：根據、理由、例子這些說明改了，程式的行為沒變
+const NOISE = new Set(['no', 'term_no', 'no_used', 'basis', 'reason', 'kp', 'feature', 'tag', 'sure', 'why', 'said', 'built', 'check', 'explain', 'readers', 'contacts', 'chapter']);   // explain、readers、contacts、chapter 只管知識庫和手冊（2026-10-29）
+// 規則的 ask（員工真的問過的問法，評測題用）也只管知識庫，不算
 const stable = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).filter(kk => !NOISE.has(kk) && !(kk === 'ask' && /^rule_/.test(v.id || ''))).sort().reduce((o, kk) => { o[kk] = v[kk]; return o; }, {}) : v);
 // 區段標記是單獨一行的註解（# 或 //）；寫在說明裡提到的「系統架構・功能 x」只是說明，不分區段（但 id 一樣要存在）
 const MARK_RE = /^\s*(?:#|\/\/)\s*系統架構・(功能|資料) ([a-z0-9_]+(?:[、,，]\s*[a-z0-9_]+)*)/;
@@ -66,8 +66,7 @@ const scopeOf = (R, st) => { const pages = {}, datas = {}; (R.pages || []).forEa
   const refd = new Set(), derived = new Set(); base.forEach(id => ((datas[id] || {}).refs || []).forEach(r => { if (!base.has(r.to) && datas[r.to]) { refd.add(r.to); if (r.derived) derived.add(r.to); } }));
   (R.data || []).forEach(d => { if ((d.refs || []).some(r => r.part && derived.has(r.to))) { derived.add(d.id); if (!base.has(d.id)) refd.add(d.id); } });
   const rules = (R.principles || []).filter(p => p.feature === st.id || base.has(p.data) || derived.has(p.data));
-  const nums = (R.numbers || []).filter(x => x.feature ? x.feature === st.id : base.has(x.data));   // 寫了 feature 就只列在那一條（2026-10-21 走一遍：數值在同一種資料的每條功能都列一次，看起來像都缺）
-  return { pages: ps, own, base, refd, derived, rules, nums, datas }; };
+  return { pages: ps, own, base, refd, derived, rules, datas }; };
 const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap.files) || {}, S = {}, shared = {}, usedBy = {};
   const pages = {}, datas = {}; (R.pages || []).forEach(p => { pages[p.id] = p; }); (R.data || []).forEach(d => { datas[d.id] = d; });
   const fnNameAt = st => { const ps = (st.pages || []).map(id => pages[id]).filter(Boolean), pg = ps.find(x => x.kind !== 'widget') || ps[0], d = datas[st.data] || (pg && datas[pg.data]); return st.name && d ? `${d.name}：${st.name}` : (st.name || st.text || st.id); };
@@ -93,7 +92,6 @@ const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap
     // 從它算出來的資料：只算它算出來的欄位（例：銷售分析用報價單的運費、總額），一般欄位改了不影響這條功能
     sc.derived.forEach(did => { const d = datas[did]; (d.fields || []).forEach(f => { if (f && typeof f === 'object' && f.id && f.calc) put(`欄位:${did}.${f.id}`, f, `${d.name}|${f.text}`); }); });
     sc.rules.forEach(p => put('規則:' + p.id, { text: String(p.text || '').replace(/[\s，,。.、；;：:（）()「」〈〉]/g, ''), about: p.about || null }, p.text));
-    sc.nums.forEach(x => put('數值:' + x.id, { text: x.text }, x.text));
     (st.pages || []).forEach(id => { const nm = (pages[id] || {}).name || id;
       [...(pageFiles[id] || [])].forEach(f => { P['畫面:' + f] = [hsh(F[f]), `〈${nm}〉的畫面`]; });
       [...(pageKids[id] || [])].forEach(f => { P['畫面:' + f] = [hsh(F[f]), `〈${nm}〉的畫面`]; }); });
@@ -114,7 +112,7 @@ const partsOf = snap => { const R = (snap && snap.json) || {}, F = (snap && snap
   const filePages = {}; Object.entries(pageFiles).forEach(([id, set]) => [...set, ...(pageKids[id] || [])].forEach(f => { (filePages[f] = filePages[f] || []).push(id); }));
   return { json: R, filePages, S, shared, usedBy: Object.fromEntries(Object.entries(usedBy).map(([k, v]) => [k, [...v]])), names: Object.fromEntries((R.features || []).map(st => [st.id, fnNameAt(st)])) }; };
 // 兩份指紋比出來，照種類寫成人話
-const PART_ORD = ['功能', '頁', '資料', '欄位', '規則', '數值', '畫面', '程式'];
+const PART_ORD = ['功能', '頁', '資料', '欄位', '規則', '畫面', '程式'];
 // 每一項：s 人話、pre 種類、id 哪一樣（頁 id、資料.欄位、規則 id、檔名…），首頁拿來算影響到哪幾頁
 const dropShared = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !(k.startsWith('程式:') && k.includes(':def:') && isSharedBack(k.split(':')[1]))));
 const diffItems = (a, b) => { a = dropShared(a); b = dropShared(b); if (!a['功能']) return [{ s: '新功能', pre: '新功能', id: '' }];
@@ -125,7 +123,6 @@ const diffItems = (a, b) => { a = dropShared(a); b = dropShared(b); if (!a['功�
     else if (pre === '資料') push(!A ? `多用到〈${L}〉` : !B ? `不再用到〈${L}〉` : `〈${L}〉的狀態轉換或關係改了`);
     else if (pre === '欄位') { const [dn, fn] = String(L).split('|'); push(!A ? `${dn}多了欄位〈${fn}〉` : !B ? `${dn}少了欄位〈${fn}〉` : `${dn}的欄位〈${fn}〉改了`); }
     else if (pre === '規則') { const p = (J.principles || []).find(x => x.id === id), k = p ? ruleKind(p) : '業務邏輯'; push(!A ? `新的${k}：${L}` : !B ? `拿掉${k}：${L}` : `${k}改了：${L}`); }
-    else if (pre === '數值') push(!A ? `新的數值要定：${L}` : !B ? `數值定了：${L}` : `數值改了：${L}`);
     else push(`${L}改了`); });   // 畫面：〈報價單詳細〉的畫面改了；程式：後端改了、畫面改了
   return out; };
 const diffParts = (a, b) => [...new Set(diffItems(a, b).map(x => x.s))];
