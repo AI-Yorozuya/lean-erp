@@ -3,7 +3,7 @@
 const mapLines = () => { const L = [], put = (...xs) => L.push(...xs);
   const stLine = st => `功能 ${st.n} ${st.id}｜${roleName(st.role)}｜${fnLabel(st)}｜${fnStage(st)}`;
   put(`# ${J.system.name} 系統架構全貌（給 AI 讀；一條功能的細節跑 --feature <功能 id 或編號>）`, '', J.system.purpose || '');
-  OUTPUT_CASES.forEach(({ x, n, cs }) => put(`意圖 ${n}：${roleName(x.who)}｜${x.job}｜痛點：${x.pain || '（說不出）'}｜想要的結果：${x.output}｜走到想要的結果的案例：${cs.length ? cs.map(c => { const st = byId(J.features, c.feature); return `${c.id}（功能 ${st ? st.n : '?'}${st && st.hold ? '，先不上' : ''}）`; }).join('、') : '還沒有（案例標 intent）'}`));
+  OUTPUT_CASES.forEach(({ x, n, cs }) => put(`意圖 ${n}：${roleName(x.who)}｜${x.job}｜痛點：${x.pain || '（說不出）'}｜想要的結果：${x.output}｜走到想要的結果的案例：${cs.length ? cs.map(c => { const st = byId(J.features, c.feature); return `${c.id}（功能 ${st ? st.n : '?'}${st && st.hold ? '，先不上' : ''}）`; }).join('、') : '還沒有（案例標 intent）'}${intentProgress(n) ? `｜做到哪：${intentProgress(n)}` : ''}`));
   if (J.system.problem) put(`現在的痛：${J.system.problem}`);
   put('', `角色：${J.roles.map(r => `${r.name} ${r.id}`).join('、')}`);
   put(`版本：線上 ${ONLINE ? ONLINE.name : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}；下一版 ${NEXT_V}；E2E 人看過的那一版 ${E2E.filter(x => x.state === 'seen').length} / ${E2E.length} 支${HOLDS.length ? `；先不上 ${HOLDS.length} 條` : ''}`);

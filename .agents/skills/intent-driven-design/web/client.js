@@ -141,8 +141,8 @@
     // 已經開著一層就在上面彈第二層；功能的對話框有頁籤，一律開在第一層。換頁只有側欄和頁上的頁籤
     window.ovOpen=function(code,tab){ code=String(code||'').replace(/^(feature|rule|page|d-row)-/,''); const t=document.getElementById('dlg-'+code); if(!t) return false; if(dlg.hidden||t.content.querySelector('.fcard')) openDlg(code,tab); else openDlg2(code); return true; };
     document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#/"]'); if(!a||a.closest('nav')||e.target.closest('[data-open]')) return;
-      const p=a.getAttribute('href').replace(/^#\/?/,'').split('/'), ks=['all','wait','ask','ai','ok'], k=ks.includes(p[1])?2:1;
-      if(window.ovOpen(p[k],p[k+1])){ e.preventDefault(); e.stopPropagation(); } },true);
+      const p=a.getAttribute('href').replace(/^#\/?/,'').split('/');
+      if(window.ovOpen(p[1],p[2])){ e.preventDefault(); e.stopPropagation(); } },true);
     // 對話框裡：點一列→在上面彈第二層
     // 功能對話框的頁籤
     dlgc.addEventListener('click',e=>{ const t=e.target.closest('[data-ftab]'); if(!t) return; try{ localStorage.setItem('ovFnTab',t.dataset.tabkey); }catch(err){} dlgc.querySelectorAll('[data-ftab]').forEach(x=>x.classList.toggle('on',x===t)); dlgc.querySelectorAll('[data-fcopy]').forEach(x=>{ x.hidden=x.dataset.fcopy!==t.dataset.ftab; }); dlgc.querySelectorAll('[data-fpane]').forEach(p=>{ p.hidden=p.dataset.fpane!==t.dataset.ftab; if(!p.hidden&&window.ovSplit) window.ovSplit(p); }); });
@@ -158,8 +158,8 @@
       return '關於'+fc.dataset.fn+'的全部：'+NL+parts.join(NL+NL); };
     document.addEventListener('click',e=>{ const b=e.target.closest('[data-copyfn]'); if(!b) return; e.stopPropagation(); const box=b.closest('.dlgbox'), fc=box&&box.querySelector('.fcard'); if(!fc) return;
       copyText(fnCopyText(fc),'已複製整個功能'); });
-    // 路由：#/infer、#/infer/<程式名>（舊的 #/infer/<頁籤>/<程式名> 也認）
-    window.inferRoute=function(a,b){ const ks=['all','wait','ask','ai','ok']; const code=ks.includes(a)?b:a;
+    // 路由：#/infer、#/infer/<程式名>
+    window.inferRoute=function(code){
       if(code&&document.getElementById('dlg-'+code)) openDlg(code); else if(!dlg.hidden) closeDlg(); };
     filter();
   })();

@@ -129,7 +129,7 @@ ${TERM_CARD}
 //   E2E 的地方：每件意圖一支（從頭走到想要的結果）、每種有狀態的資料一支（流程的每一步都走一次）、每個看得到哪幾筆有限制的頁一支（換角色各看一次）
 // 意圖還沒長在任何一塊（舊專案的模組沒寫 intents）：模組那一格寫「—」，不算進「系統」
 //   E2E 那一格：沒有檔「還沒寫」、有檔沒紀錄「寫了，還沒看」、跟人看過的那一版一樣「看過」、不一樣「改過，還沒看」（lib/e2e.cjs 算；改過還沒看的標出來）
-const e2eRow = x => withCells(`<tr><td class="nowrap">${x.kind}</td><td>${esc(x.what)}</td><td class="nowrap${x.state === 'changed' ? ' e2e-chg' : ''}">${E2E_STATE[x.state]}</td></tr>`, x.kind === '意圖' && !x.m && MODS.length ? gc('', NONE) : modCell(x.m));
+const e2eRow = x => withCells(`<tr><td class="nowrap">${x.kind}</td><td>${esc(x.what)}${x.kind === '意圖' && intentProgress(x.it.n) ? `｜做到哪：${esc(intentProgress(x.it.n))}` : ''}</td><td class="nowrap${x.state === 'changed' ? ' e2e-chg' : ''}">${E2E_STATE[x.state]}</td></tr>`, x.kind === '意圖' && !x.m && MODS.length ? gc('', NONE) : modCell(x.m));
 const acceptView = `<section class="view fill" data-view="ver" data-title="驗收" hidden>
 <p class="vline">${liveLine}</p>
 ${lcard({ id: 'e2e', ph: '意圖、流程或畫面', mods: true, table: listTable(`${modTh()}<th>種類</th><th>要寫 E2E 的地方</th><th>E2E</th>`, E2E.map(e2eRow).join('\n'), MODS.length ? 4 : 3) }).replace('class="card qcard lcard"', 'class="card qcard lcard" data-card="e2e"')}

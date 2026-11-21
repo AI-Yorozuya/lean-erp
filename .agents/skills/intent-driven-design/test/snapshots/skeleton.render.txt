@@ -5,7 +5,7 @@
 總覽寫進 AGENTS.md（跟 json、html 一起 commit）
 
 rc=0
-html sha256=67fa12d26b1c994b1832cb8e1869e0f7494b4ae87b30e3b645e1c92021f8e570
+html sha256=5a2c0e7f5deeedc62b56702be02360090d5cc67ccecaf2db50cbe62fd0395ec9
 
 --- AGENTS.md 的總覽（產生器寫的那段）---
 ## 這套系統的總覽（產生器寫的，不手改；改了 json 重出頁就會更新）

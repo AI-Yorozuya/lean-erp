@@ -98,6 +98,10 @@ const CASES = [
   ['規則的 fixed_at 指到不存在的按鈕，不出頁', d => jedit(d, J => { J.principles.find(p => p.id === 'rule_quote_total').fixed_at = 'act_nope'; }), [], 1, 'fixed_at 寫 act_nope：沒有這個 id 的按鈕'],
   ['算出來的欄位 inputs 指到不存在的欄位，不出頁', d => jedit(d, J => { J.data.find(x => x.id === 'quote').fields.find(f => f.id === 'total').inputs = ['quote_item.nope']; }), [], 1, 'inputs 寫 quote_item.nope：沒有這個欄位'],
   // 決策紀錄的格式（變了有沒有記，定版本時拿上一版比：見下面有版本號的那幾則）
+  // 一件意圖做到哪（人看的單位是意圖）：照那件意圖的 E2E 寫了沒、路上的功能接好後端幾條算，不另外記人看過畫面沒有
+  ['意圖的進度：後端接了、E2E 還沒寫，總覽寫出來', null, ['--map'], 0, '做到哪：都接好後端，E2E 還沒寫'],
+  ['意圖的進度：後端接了、E2E 還沒寫，出頁時提醒先寫 E2E', null, [], 0, '路上已經有 1 條功能接了後端，e2e/e2e_intent_1.spec.js 還沒寫'],
+  ['意圖的進度：E2E 寫了、都接好後端，等人看它跑', d => { fs.mkdirSync(path.join(d, 'e2e'), { recursive: true }); fs.writeFileSync(path.join(d, 'e2e', 'e2e_intent_1.spec.js'), '// x'); }, ['--map'], 0, '做到哪：都接好後端，等人看 E2E 跑', '還沒寫：應該看到什麼'],
   ['決策紀錄沒寫為什麼，不出頁', d => jedit(d, J => { J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['intent:1'], was: 'a', now: 'b', who: 'pm' }]; }), [], 1, '沒寫 why：為什麼改，照抄人講的那一句'],
   ['決策紀錄 replaces 指到不存在的那一筆，不出頁', d => jedit(d, J => { J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['intent:1'], was: 'a', now: 'b', why: 'c', who: 'pm', replaces: 'h9' }]; }), [], 1, 'replaces 寫 h9：前面沒有這一筆'],
 ];

@@ -56,8 +56,7 @@
         "employee_detail"
       ],
       "data": "employee",
-      "kp": "人員與角色",
-      "reason": "系統要知道現在是誰、什麼角色；名單由老闆管。"
+      "kp": "人員與角色"
     },
     {
       "id": "feature_employee_query",
@@ -67,8 +66,7 @@
       "pages": [
         "employee_list"
       ],
-      "data": "employee",
-      "reason": "老闆要在列表找員工、看誰在職"
+      "data": "employee"
     },
     {
       "id": "feature_employee_leave",
@@ -78,8 +76,7 @@
       "pages": [
         "employee_list"
       ],
-      "data": "employee",
-      "reason": "離職的人做過的事還要看得到是誰做的，所以不刪、只停用。"
+      "data": "employee"
     },
     {
       "id": "feature_member_account",
@@ -90,8 +87,7 @@
         "member_register"
       ],
       "data": "member_account",
-      "kp": "人員與角色",
-      "reason": "客人要在前台用自己的帳號做事，系統才知道是誰。"
+      "kp": "人員與角色"
     },
     {
       "id": "feature_member_account_view",
@@ -101,8 +97,7 @@
       "pages": [
         "member_me"
       ],
-      "data": "member_account",
-      "reason": "會員要確認自己用哪個 Email 註冊、帳號是不是自己的。"
+      "data": "member_account"
     },
     {
       "id": "feature_member_account_query",
@@ -112,8 +107,7 @@
       "pages": [
         "member_account_list"
       ],
-      "data": "member_account",
-      "reason": "會員打電話來問帳號的事，老闆要找得到他。"
+      "data": "member_account"
     },
     {
       "id": "feature_member_account_reset",
@@ -124,8 +118,7 @@
         "member_account_list",
         "member_password_dialog"
       ],
-      "data": "member_account",
-      "reason": "不寄信，忘記密碼的會員只能請店家幫他重設。"
+      "data": "member_account"
     }
   ],
   "data": [
@@ -185,8 +178,7 @@
         }
       ],
       "refs": [],
-      "feature": "feature_employee",
-      "reason": "骨架帶的：登入要知道現在是誰、什麼角色。"
+      "feature": "feature_employee"
     },
     {
       "id": "member_account",
@@ -220,8 +212,7 @@
         }
       ],
       "refs": [],
-      "feature": "feature_member_account",
-      "reason": "骨架帶的：前台要知道登入的是哪位會員。"
+      "feature": "feature_member_account"
     }
   ],
   "pages": [
@@ -259,8 +250,7 @@
           ],
           "api": [
             "update_employee"
-          ],
-          "reason": "走了的人不刪，他做過的事還要看得到是誰做的。"
+          ]
         },
         {
           "label": "復職",
@@ -277,12 +267,10 @@
           ],
           "api": [
             "update_employee"
-          ],
-          "reason": "按錯或回來上班，打開帳號就好。"
+          ]
         }
       ],
-      "feature": "feature_employee",
-      "reason": "骨架帶的：有員工就要有地方看名單。"
+      "feature": "feature_employee"
     },
     {
       "id": "employee_detail",
@@ -311,12 +299,10 @@
           "api": [
             "create_employee",
             "update_employee"
-          ],
-          "reason": "新增的員工是在職，才登得進來。"
+          ]
         }
       ],
-      "feature": "feature_employee",
-      "reason": "骨架帶的：老闆新增員工、設定角色。"
+      "feature": "feature_employee"
     },
     {
       "id": "member_register",
@@ -337,12 +323,10 @@
           "feature": "feature_member_account",
           "api": [
             "member_register"
-          ],
-          "reason": "註冊好就登入，直接到我的資料，不用再登入一次。"
+          ]
         }
       ],
-      "feature": "feature_member_account",
-      "reason": "骨架帶的：前台的訪客在這裡註冊成會員。"
+      "feature": "feature_member_account"
     },
     {
       "id": "member_me",
@@ -359,8 +343,7 @@
         "member_me"
       ],
       "actions": [],
-      "feature": "feature_member_account_view",
-      "reason": "骨架帶的：會員登入後看自己的帳號。"
+      "feature": "feature_member_account_view"
     },
     {
       "id": "member_account_list",
@@ -384,8 +367,7 @@
           "api": []
         }
       ],
-      "feature": "feature_member_account_query",
-      "reason": "骨架帶的：老闆在後台看有哪些會員、幫忘記密碼的重設。"
+      "feature": "feature_member_account_query"
     },
     {
       "id": "member_password_dialog",
@@ -409,12 +391,10 @@
           "feature": "feature_member_account_reset",
           "api": [
             "reset_member_password"
-          ],
-          "reason": "老闆設好新密碼存起來，再告訴會員。"
+          ]
         }
       ],
-      "feature": "feature_member_account_reset",
-      "reason": "骨架帶的：老闆在這裡打會員的新密碼。"
+      "feature": "feature_member_account_reset"
     }
   ],
   "principles": [
@@ -424,8 +404,7 @@
       "data": "employee",
       "feature": "feature_employee",
       "about": "roles",
-      "text": "員工名單只有老闆看得到、改得到；別的角色看不到",
-      "reason": "誰是什麼角色、帳號密碼，是老闆的事。"
+      "text": "員工名單只有老闆看得到、改得到；別的角色看不到"
     },
     {
       "id": "rule_employee_login",
@@ -444,8 +423,7 @@
       "text": "員工不刪：走了就離職，名單裡還在，以前做過的事看得到是誰做的",
       "effect": [
         "act_employee_leave"
-      ],
-      "reason": "離職的人做過的事還要看得到是誰做的，所以不刪、只停用。"
+      ]
     },
     {
       "id": "rule_employee_account",
@@ -465,8 +443,7 @@
       "text": "不能把自己離職",
       "guards": [
         "act_employee_leave"
-      ],
-      "reason": "老闆自己離職，就沒有人能登入管員工。"
+      ]
     },
     {
       "id": "rule_member_register",
@@ -477,8 +454,7 @@
       "field": "member_account.email",
       "guards": [
         "act_member_account_register"
-      ],
-      "reason": "會員用 Email 登入，同一個 Email 兩個帳號就分不出登入的是哪一個。"
+      ]
     },
     {
       "id": "rule_member_login",
@@ -487,8 +463,7 @@
       "feature": "feature_member_account",
       "text": "會員用註冊的 Email 和密碼登入；系統不寄驗證信",
       "field": "member_account.email",
-      "kp": "權限與角色",
-      "reason": "不寄信就不用接寄信的服務；Email 只當登入的帳號。"
+      "kp": "權限與角色"
     },
     {
       "id": "rule_member_own",
@@ -499,8 +474,7 @@
       "roles": [
         "member"
       ],
-      "text": "會員只看得到自己的會員帳號，看不到別的會員",
-      "reason": "名字、Email 是個人資料，別的會員不該看到。"
+      "text": "會員只看得到自己的會員帳號，看不到別的會員"
     },
     {
       "id": "rule_member_no_admin",
@@ -511,8 +485,7 @@
       "roles": [
         "member"
       ],
-      "text": "會員只用前台：登入了也進不了後台，後台的資料碰不到",
-      "reason": "前台、後台同一個網址，會員登入了也不能因此看到店裡的資料。"
+      "text": "會員只用前台：登入了也進不了後台，後台的資料碰不到"
     },
     {
       "id": "rule_member_roles",
@@ -524,8 +497,7 @@
         "boss",
         "sales"
       ],
-      "text": "會員帳號列表、重設密碼只有老闆做得到；業務看不到",
-      "reason": "重設密碼等於能登入那位會員的帳號，只給老闆。"
+      "text": "會員帳號列表、重設密碼只有老闆做得到；業務看不到"
     },
     {
       "id": "rule_member_account",
@@ -545,8 +517,7 @@
       "text": "會員忘記密碼，老闆在後台設一個新密碼，再告訴會員；系統不寄重設密碼的信",
       "effect": [
         "act_member_account_reset_save"
-      ],
-      "reason": "不寄信，忘記密碼的會員只能請店家幫他重設。"
+      ]
     },
     {
       "id": "rule_member_reset_logout",
@@ -556,8 +527,7 @@
       "text": "重設密碼後，會員原本的登入失效，要用新密碼重新登入",
       "effect": [
         "act_member_account_reset_save"
-      ],
-      "reason": "密碼外流才要重設，舊的登入留著就等於沒重設。"
+      ]
     }
   ],
   "cases": [

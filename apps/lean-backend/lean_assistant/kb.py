@@ -170,5 +170,4 @@ class KnowledgeBase:
             if other:
                 at = len(linked) + 1
                 picked = picked[:at] + other + picked[at:]
-        return [{'source': r['title'], 'id': r['id'], 'text': r['text'],
-                 **({'confirmed': False} if r.get('confirmed') is False else {})} for r in picked[:limit]]
+        return [{'source': r['title'], 'id': r['id'], 'text': r['text']} for r in picked[:limit]]
