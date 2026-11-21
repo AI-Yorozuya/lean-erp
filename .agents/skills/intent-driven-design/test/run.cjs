@@ -65,13 +65,16 @@ const snapshot = (name, dir) => {
   reset(dir); };
 
 // ── 二、擋得住：稽核（2026-10-22）找到的洞，各一則 ──
+// 2026-11-21：跟程式對不上的（換成假的、權限、api 名字）平常出頁只提醒（exit 0、訊息照樣印），定版本（--gate）才擋（exit 3）
 const PY = 'apps/lean-backend/apps/sales/tests.py', QUOTES = 'apps/lean-backend/apps/sales/quotes.py';
 const CASES = [
   ['業務邏輯的同名測試標 expectedFailure，上線關卡擋', d => fedit(d, PY, t => t.replace(/^(    def test_rule_quote_sent_lock)/m, '    @unittest.expectedFailure\n$1').replace(/^import /m, 'import unittest\nimport ')), ['--gate'], 3, '程式沒照做'],
-  ['把業務數值換成假的（patch.object 大寫常數），不出頁', d => fedit(d, PY, t => t.replace(/(\n    def test_rule_quote_total\(self[^)]*\):\n)/, "$1        from unittest import mock; import apps.sales.quotes as q; mock.patch.object(q, 'REMIND_DAYS', 999).start()\n")), [], 1, '換成假的'],
-  ['setattr 換掉自己的程式，不出頁', d => fedit(d, PY, t => t.replace(/(\n    def test_rule_quote_total\(self[^)]*\):\n)/, "$1        import apps.sales.quotes as q; setattr(q, 'next_no', lambda: 'X')\n")), [], 1, '換成假的'],
-  ['共用小工具裡的 require_role 改了，權限對不上', d => fedit(d, QUOTES, t => t.replace(/(def _turn\([^\n]*\n[^\n]*\n)    require_role\(request, \*EDITORS\)/, '$1    require_role(request, Employee.Role.BOSS)')), [], 1, '權限對不上'],
-  ['接好後端的頁 api 名字寫錯，不出頁', d => jedit(d, J => { J.pages.find(p => p.id === 'quote_list').api = ['list_quotez']; }), [], 1, '後端找不到這支端點'],
+  ['把業務數值換成假的（patch.object 大寫常數），平常出頁只提醒', d => fedit(d, PY, t => t.replace(/(\n    def test_rule_quote_total\(self[^)]*\):\n)/, "$1        from unittest import mock; import apps.sales.quotes as q; mock.patch.object(q, 'REMIND_DAYS', 999).start()\n")), [], 0, '換成假的'],
+  ['把業務數值換成假的，定版本（--gate）擋', d => fedit(d, PY, t => t.replace(/(\n    def test_rule_quote_total\(self[^)]*\):\n)/, "$1        from unittest import mock; import apps.sales.quotes as q; mock.patch.object(q, 'REMIND_DAYS', 999).start()\n")), ['--gate'], 3, '跟程式對不上：'],
+  ['setattr 換掉自己的程式，平常出頁只提醒', d => fedit(d, PY, t => t.replace(/(\n    def test_rule_quote_total\(self[^)]*\):\n)/, "$1        import apps.sales.quotes as q; setattr(q, 'next_no', lambda: 'X')\n")), [], 0, '換成假的'],
+  ['共用小工具裡的 require_role 改了，平常出頁只提醒權限對不上', d => fedit(d, QUOTES, t => t.replace(/(def _turn\([^\n]*\n[^\n]*\n)    require_role\(request, \*EDITORS\)/, '$1    require_role(request, Employee.Role.BOSS)')), [], 0, '權限對不上'],
+  ['共用小工具裡的 require_role 改了，定版本（--gate）擋', d => fedit(d, QUOTES, t => t.replace(/(def _turn\([^\n]*\n[^\n]*\n)    require_role\(request, \*EDITORS\)/, '$1    require_role(request, Employee.Role.BOSS)')), ['--gate'], 3, '跟程式對不上：權限對不上'],
+  ['接好後端的頁 api 名字寫錯，平常出頁只提醒', d => jedit(d, J => { J.pages.find(p => p.id === 'quote_list').api = ['list_quotez']; }), [], 0, '後端找不到這支端點'],
   ['人確認過的功能 said 找不到，不出頁', d => jedit(d, J => { J.features.find(f => f.said).said = '原話裡沒有這一句'; }), [], 1, 'said 在原話裡找不到'],
   ['意圖功能.md 的意圖標題寫錯，件數對不上', d => fedit(d, 'intents/意圖功能.md', t => t.replace(/^### ([^｜\n]+)｜/m, '### $1：')), [], 1, '件意圖'],
   ['改了案例的預期結果、規則只多一個字（沒有新的決定），--pass 不讓記', d => jedit(d, J => { const c = J.cases.find(c => c.id === 'case_quote_send'); c.steps[2].see = '存不起來'; c.rev = (c.rev || 1) + 1; J.principles.find(p => p.id === 'rule_quote_sent_lock').text += '喔'; }), ['--pass', 'feature_quote_send', '--by', '老闆'], 1, '都沒變'],
@@ -86,6 +89,14 @@ const CASES = [
   ['規則的 guards 指到不存在的按鈕，不出頁', d => jedit(d, J => { J.principles.find(p => p.id === 'rule_quote_sent_lock').guards = ['act_nope']; }), [], 1, 'guards 寫 act_nope：沒有這個 id 的按鈕'],
   ['規則的 fixed_at 指到不存在的按鈕，不出頁', d => jedit(d, J => { J.principles.find(p => p.id === 'rule_quote_total').fixed_at = 'act_nope'; }), [], 1, 'fixed_at 寫 act_nope：沒有這個 id 的按鈕'],
   ['算出來的欄位 inputs 指到不存在的欄位，不出頁', d => jedit(d, J => { J.data.find(x => x.id === 'quote').fields.find(f => f.id === 'total').inputs = ['quote_item.nope']; }), [], 1, 'inputs 寫 quote_item.nope：沒有這個欄位'],
+  // 決策紀錄（2026-11-21）：人確認過的東西改了要記一筆；只在 commit 前（--gate）擋，平常出頁不擋
+  ['人確認過的功能改了說法、沒記為什麼，commit 前擋', d => jedit(d, J => { J.features.find(f => f.id === 'feature_quote_send').text += '（改過）'; }), ['--gate'], 1, '人確認過的功能 feature_quote_send 改了，沒有記為什麼'],
+  ['人確認過的功能換了誰做、沒記為什麼，commit 前擋', d => jedit(d, J => { J.features.find(f => f.id === 'feature_quote_send').role = 'boss'; }), ['--gate'], 1, '沒有記為什麼：在 system.history 加一筆'],
+  ['意圖的想要的結果改了、沒記為什麼，commit 前擋', d => jedit(d, J => { J.system.intents[0].output = '每一張報價單都有人跟進'; }), ['--gate'], 1, '第 1 件意圖改了，沒有記為什麼'],
+  ['意圖改了、記了一筆，不擋這一條', d => jedit(d, J => { J.system.intents[0].output = '每一張報價單都有人跟進'; J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['intent:1'], was: '一份要跟進的報價清單', now: '每一張報價單都有人跟進', why: '清單是做法，我要的是有人跟進', who: 'pm' }]; }), ['--gate'], 3, null, '沒有記為什麼'],
+  ['意圖改了、沒記，平常出頁不擋', d => jedit(d, J => { J.system.intents[0].output = '每一張報價單都有人跟進'; }), [], 0, null, '沒有記為什麼'],
+  ['決策紀錄沒寫為什麼，不出頁', d => jedit(d, J => { J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['intent:1'], was: 'a', now: 'b', who: 'pm' }]; }), [], 1, '沒寫 why：為什麼改，照抄人講的那一句'],
+  ['決策紀錄 replaces 指到不存在的那一筆，不出頁', d => jedit(d, J => { J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['intent:1'], was: 'a', now: 'b', why: 'c', who: 'pm', replaces: 'h9' }]; }), [], 1, 'replaces 寫 h9：前面沒有這一筆'],
 ];
 const blockers = dir => { for (const [title, mutate, args, rc, must, mustNot] of CASES) { reset(dir); if (mutate) mutate(dir);
     const r = args === null ? (() => { const x = spawnSync('node', [GEN, 'intentz/', '--map'], { cwd: dir, encoding: 'utf8' }); return { rc: x.status, out: x.stdout + x.stderr }; })() : run(dir, ...args);
@@ -490,7 +501,7 @@ const modChecks = dir => {
   { const py = path.join(dir, 'apps/lean-backend/apps/staff/ping_apis.py'), src = "from ninja import Router\nrouter = Router()\n\n# 系統架構・功能 feature_employee\n@router.get('/ping', auth=boss_auth)\ndef ping_boss(request):\n    return {}\n";
     reset(dir); fs.writeFileSync(py, src); aedit(dir, 'mod_staff', J => { J.pages.find(p => p.id === 'employee_list').api = ['ping_boss']; }); const r0 = run(dir);
     reset(dir); fs.writeFileSync(py, src); aedit(dir, 'mod_staff', J => { J.pages.find(p => p.id === 'employee_list').api = ['ping_boss']; }); jedit(dir, J => { J.code = Object.assign(J.code || {}, { auth: { boss_auth: ['boss'] } }); }); const r1 = run(dir);
-    if (!(r0.rc !== 0 && /權限對不上.*ping_boss/.test(r0.out)) || r1.rc !== 0 || /權限對不上/.test(r1.out)) fail(`code.auth：沒寫要對不上（exit ${r0.rc}）、寫了 boss_auth→boss 要對得上（exit ${r1.rc}：${r1.out.split('\n').filter(l => /權限|ping/.test(l)).join(' / ').slice(0, 240)}）`); else ok(); }
+    if (!(r0.rc === 0 && /權限對不上.*ping_boss/.test(r0.out)) || r1.rc !== 0 || /權限對不上/.test(r1.out)) fail(`code.auth：沒寫要對不上（exit ${r0.rc}）、寫了 boss_auth→boss 要對得上（exit ${r1.rc}：${r1.out.split('\n').filter(l => /權限|ping/.test(l)).join(' / ').slice(0, 240)}）`); else ok(); }
   // 掃描器照 code.stack 選（2026-10-23 使用者定：判準不綁 stack）：沒有那一套的掃描器要講清楚，不是悶著出頁
   { reset(dir); jedit(dir, J => { J.code = Object.assign(J.code || {}, { stack: 'rails' }); }); const r = run(dir);
     if (r.rc === 0 || !/沒有 rails 的掃描器.*django-vue/.test(r.out)) fail(`code.stack 沒有的 stack 要說沒有這套的掃描器、列出有哪幾套（exit ${r.rc}：${r.out.split('\n')[0].slice(0, 200)}）`); else ok(); }
@@ -559,7 +570,7 @@ const archChecks = dir => {
   const it = J.system.intents[0], lock = J.principles.find(p => p.id === 'rule_quote_sent_lock'), mv = (h.split('data-view="overview"')[1] || '').split('</section>\n<section')[0], cv = view('calc'), vv = view('ver');
   const states = J.data.filter(d => (d.fields || []).some(f => f.state)).length, scoped = J.pages.filter(p => Object.values(p.scope || {}).some(v => !/^(全部|所有)$/.test(String(v).trim()))).length;
   const bad = [r.rc === 0 || `exit ${r.rc}`,
-    [...h.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join() === 'overview,intent,infer,data,page,flow,calc,perm,sys,ver' && (h.match(/<hr class="navsep">/g) || []).length === 4 || '側欄要分五組：總覽｜意圖、功能｜資料、畫面｜流程、計算、權限｜其他、驗收',
+    [...h.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join() === 'overview,intent,infer,data,page,flow,calc,perm,sys,hist,ver' && (h.match(/<hr class="navsep">/g) || []).length === 4 || '側欄要分五組：總覽｜意圖、功能｜資料、畫面｜流程、計算、權限｜其他、決策紀錄、驗收',
     (view('intent').includes('<th>資料收在哪個模組</th>') && view('flow').includes('>列表</button>') && !view('flow').includes('>總覽</button>')) || '意圖頁那一格叫「資料收在哪個模組」；流程頁的檢視叫列表（不跟總覽撞名）',
     (view('intent').includes(`<td>${it.output}</td>`) && view('intent').includes('<th>想要的結果</th>') && !/產出/.test(view('intent'))) || '意圖頁要一件一列寫想要的結果（不叫產出）',
     (mv.indexOf('<b>報價</b>') >= 0 && mv.indexOf('<b>報價</b>') < mv.indexOf('<b>員工管理</b>') && mv.includes(`<b>${J.roles.find(x => x.id === it.who).name}｜${it.job}</b>`) && /<b>報價<\/b><\/a><span class="omit">意圖 1<\/span>/.test(mv) && mv.includes('資料收在〈報價〉')) || '總覽照意圖長：意圖在最上面、寫資料收在哪個模組；長自意圖的那一塊排在員工管理前面、框上寫它從哪件意圖長出來',
@@ -619,10 +630,10 @@ snapshot('skeleton', sk);
 { const MA = 'apps/lean-backend/apps/members/apis.py', SHELL = 'apps/lean-web/src/components/layout/WebShell.vue';
   const SK_CASES = [
     ['骨架照原樣出頁要過（前台的註冊頁打不用登入的端點、給訪客）', null, 0, null],
-    ['註冊頁不給訪客、給會員：打不用登入的端點，權限對不上', d => aedit(d, 'mod_member', J => { const p = J.pages.find(x => x.id === 'member_register'); p.roles = ['member']; p.actions[0].roles = ['member']; }), 1, '不用登入就能打'],
-    ['註冊的端點拿掉 auth=None：給訪客的按鈕打要登入的端點，權限對不上', d => fedit(d, MA, t => t.replace("@router.post('/register', auth=None,", "@router.post('/register',")), 1, '卻要登入才打得到'],
-    ['會員的 router 改掛員工的登入：router 層的 auth 也要讀得到，權限對不上', d => fedit(d, MA, t => t.replace("router = Router(tags=['member'], auth=member_auth)", "router = Router(tags=['member'], auth=django_auth)").replace('from ninja.errors import HttpError', 'from ninja.errors import HttpError\nfrom ninja.security import django_auth')), 1, 'member_me'],
-    ['前台選單的我的資料給訪客看：前台的選單也比，權限對不上', d => fedit(d, SHELL, t => t.replace("{ to: '/me', label: '我的資料', roles: ['member'] }", "{ to: '/me', label: '我的資料', roles: ['guest'] }")), 1, '側欄的 /me'],
+    ['註冊頁不給訪客、給會員：打不用登入的端點，權限對不上', d => aedit(d, 'mod_member', J => { const p = J.pages.find(x => x.id === 'member_register'); p.roles = ['member']; p.actions[0].roles = ['member']; }), 0, '不用登入就能打'],
+    ['註冊的端點拿掉 auth=None：給訪客的按鈕打要登入的端點，權限對不上', d => fedit(d, MA, t => t.replace("@router.post('/register', auth=None,", "@router.post('/register',")), 0, '卻要登入才打得到'],
+    ['會員的 router 改掛員工的登入：router 層的 auth 也要讀得到，權限對不上', d => fedit(d, MA, t => t.replace("router = Router(tags=['member'], auth=member_auth)", "router = Router(tags=['member'], auth=django_auth)").replace('from ninja.errors import HttpError', 'from ninja.errors import HttpError\nfrom ninja.security import django_auth')), 0, 'member_me'],
+    ['前台選單的我的資料給訪客看：前台的選單也比，權限對不上', d => fedit(d, SHELL, t => t.replace("{ to: '/me', label: '我的資料', roles: ['member'] }", "{ to: '/me', label: '我的資料', roles: ['guest'] }")), 0, '側欄的 /me'],
   ];
   SK_CASES.forEach(([title, mutate, rc, must]) => { reset(sk); if (mutate) mutate(sk); const r = run(sk);
     if (r.rc !== rc || (must && !r.out.includes(must))) fail(`前台、會員：${title}（要 exit ${rc}${must ? `、出現「${must}」` : ''}；實際 exit ${r.rc}：${r.out.split('\n').filter(l => /權限|不出頁/.test(l)).slice(0, 3).join(' / ').slice(0, 300)}）`); else ok(); });

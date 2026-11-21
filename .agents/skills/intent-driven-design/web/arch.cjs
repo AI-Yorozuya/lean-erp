@@ -111,6 +111,11 @@ const mustDialog = (mu, i) => `<template id="dlg-must-${i + 1}" data-head="原�
 <dl class="dmeta"><dt>原則</dt><dd>${esc(mu.text || '')}</dd>${mu.happened ? `<dt>出過的事</dt><dd>${esc(noSha(mu.happened))}</dd>` : ''}</dl>
 ${dSec('保護它的規則', mustRules(mu).length ? `<ul class="dlist">${mustRules(mu).map(p => `<li>${esc(ruleName(p))}</li>`).join('')}</ul>` : '')}
 </template>`;
+// ── 決策紀錄（自己一頁，2026-11-21 使用者定）：人確認過的東西每改一次一筆，新的在上；後來又改了的那一筆標出來 ──
+const histRow = h => `<tr><td class="c-no">${h.n}</td><td class="nowrap">${esc(h.date)}</td><td>${lines((h.about || []).map(id => esc(histAbout(id))))}</td><td>${histLine(h)}${HIST_REPLACED.has(h.id) ? '<br>（後來又改了）' : ''}</td><td>${esc(h.why)}</td><td class="nowrap">${esc(whoName(h.who))}</td></tr>`;
+const histView = `<section class="view fill" data-view="hist" data-title="決策紀錄" hidden>
+${lcard({ id: 'hi', ph: '動到什麼、為什麼', table: listTable('<th>編號</th><th>哪天</th><th>動到什麼</th><th>原本、改成</th><th>為什麼</th><th>誰定的</th>', HIST.slice().reverse().map(histRow).join('\n'), 6) })}
+</section>`;
 const sysView = `<section class="view fill" data-view="sys" data-title="其他" hidden>
 ${kTabs([['ext', '外部系統'], ['must', '原則'], ['param', '參數'], ['term', '詞彙']])}
 ${lcard({ id: 'ex', pane: 'ext', ph: '外部系統、拿它做什麼或功能', table: listTable('<th>外部系統</th><th>拿它做什麼</th><th>用到的功能</th><th>不通時怎麼辦</th>', EXTS_.map(extRow).join('\n'), 4) })}

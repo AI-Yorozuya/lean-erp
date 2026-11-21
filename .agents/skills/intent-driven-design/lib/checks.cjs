@@ -39,6 +39,9 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
 
 // ── 一個東西一個名字：資料、頁、步驟、原則的 id 全站不重名，重了不出頁 ──
 const LATE_NOTES = [];
+// 跟程式對不上的（2026-11-21 使用者定：系統架構和程式分開管）：平常出頁、commit 只提醒，收版本時（--gate，./ops release）才擋。
+//   系統架構自己前後不一致的照樣進 dup，隨時擋。這裡收的是要讀程式才知道的：區段標記、頁 id、端點、權限、同名測試、先不上的頁還在側欄
+const CODE_DRIFT = [];
 // 意圖功能.md 確認過、系統架構還沒建的功能（2026-11-21 使用者：功能確認完，網頁的功能頁就要列出來）：功能頁照清單列，見 intentFeatureCheck
 const PENDING_FNS = [];
 const PERM_ROWS = [], PERM_MISSING = [];   // 權限的對照（--perms 印出來）：每支端點、每頁的路由、側欄每一項，程式給誰、系統架構寫誰   // 檢查時發現、不擋出頁的提醒，出完頁再印
@@ -342,7 +345,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       for (const m of text.matchAll(/(?<![\w.])setattr\(\s*([\w.]+)\s*,\s*['"](\w+)['"]/g)) { if (m[1] === 'self') continue; const t = `${m[1]}.${m[2]}`; if (!okTarget(t)) bad.push(t); }
       for (const m of text.matchAll(/monkeypatch\.setattr\(\s*(?:['"]([^'"]+)['"]|([\w.]+))/g)) { const t = m[1] || m[2]; if (!okTarget(t)) bad.push(t); }
       if (/\b(MagicMock|Mock)\(/.test(text) && !bad.length && !/patch/.test(text)) bad.push('MagicMock');
-      if (bad.length) dup.push(`${file} 的 ${name} 把 ${[...new Set(bad)].join('、')} 換成假的：同名測試要走真的業務邏輯，只能換掉外部系統${EXTS.length ? `（${EXTS.map(x => x.name).join('、')}）` : '（系統架構還沒寫任何外部系統）'}和時間、亂數、背景任務的派工`); }); }
+      if (bad.length) CODE_DRIFT.push(`${file} 的 ${name} 把 ${[...new Set(bad)].join('、')} 換成假的：同名測試要走真的業務邏輯，只能換掉外部系統${EXTS.length ? `（${EXTS.map(x => x.name).join('、')}）` : '（系統架構還沒寫任何外部系統）'}和時間、亂數、背景任務的派工`); }); }
   // 驗收案例：每則屬於一條功能（feature），是那條功能可以重複用的劇本：去哪一頁、先準備、做什麼、應該看到、驗的是哪幾條。
   //   是功能對話框裡的例子、知識庫的情境，不是人一則一則走的驗收（驗收看 E2E）；功能改了，AI 改劇本
   { const ids = new Set([...(J.features || []).map(x => x.id), ...(J.principles || []).map(x => x.id), ...(J.pages || []).flatMap(p => (p.actions || []).filter(a => typeof a === 'object' && a.id).map(a => a.id)),
@@ -370,7 +373,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     // 孤兒測試：程式裡有 test_rule_x／test_act_x／test_page_x，系統架構卻沒有 rule_x／act_x／頁 x，規則拿掉了測試要一起刪
     // 頁的權限（誰看得到）也可以掛同名測試 test_page_<頁 id>：權限只寫在結構（頁、按鈕的 roles），不另寫一條只重述的規則（2026-10-29 ns-erp：砍掉 60 條「某頁只有某部門」的規則）
     const testIds = new Set([...ids, ...(J.pages || []).map(p => p.id)]);
-    if (TEST_NAMES) [...TEST_NAMES].filter(t => /^test_(rule|act|page)_/.test(t)).map(t => t.startsWith('test_page_') ? t.slice(10) : t.slice(5)).filter(x => !testIds.has(x)).forEach(x => dup.push(`程式裡有 test_${x}，系統架構沒有 ${x}：規則拿掉了，測試要一起刪${SKELETON_IDS.has(x) ? `；這條是 lean-stack 骨架帶的（骨架.json 有），從 lean-stack 拉了更新就照 骨架.json 把它加進系統架構（設計.md 第 3 步「拉 lean-stack 的更新」）` : ''}`)); }
+    if (TEST_NAMES) [...TEST_NAMES].filter(t => /^test_(rule|act|page)_/.test(t)).map(t => t.startsWith('test_page_') ? t.slice(10) : t.slice(5)).filter(x => !testIds.has(x)).forEach(x => CODE_DRIFT.push(`程式裡有 test_${x}，系統架構沒有 ${x}：規則拿掉了，測試要一起刪${SKELETON_IDS.has(x) ? `；這條是 lean-stack 骨架帶的（骨架.json 有），從 lean-stack 拉了更新就照 骨架.json 把它加進系統架構（設計.md 第 3 步「拉 lean-stack 的更新」）` : ''}`)); }
   // 版本是上線時打的 git tag，改了什麼由產生器算；人看過哪一版 E2E 記在 驗收紀錄.json。這兩樣不寫在系統架構裡
   if (J.releases) dup.push('releases 不再使用：版本是 ./ops deploy 上線時打的 git tag，改了什麼由產生器算；誰決定、為什麼寫在每一項的 decided');
   (J.features || []).forEach(st => { if (st.checked !== undefined) dup.push(`功能 ${st.id} 的 checked 不再使用：拿掉。驗收看驗收頁的 E2E，人看過一支跑 --seen <E2E 名字> --by <誰>`);
@@ -382,11 +385,11 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const models = {}; (J.data || []).forEach(d => { models[pascal(d.id)] = d.id; });
     const bizApps = new Set(Object.entries(NOWS.files).filter(([f, t]) => backApp(f) && STACK.isModelFile(f) && t.split('\n').some(l => models[STACK.modelAt(l)])).map(([f]) => backApp(f)));
     const pset = new Set((J.pages || []).map(x => x.id));
-    Object.entries(NOWS.files).forEach(([f, t]) => { if (/\/management\//.test(f)) return; t.split('\n').forEach((l, i) => { for (const m of l.matchAll(MENTION_RE)) idList(m[2]).forEach(id => { if (!(m[1] === '功能' ? sids : m[1] === '資料' ? dset : pset).has(id)) dup.push(`${shortCode(f)} 第 ${i + 1} 行寫的${m[1]} ${id} 不存在`); }); }); });
+    Object.entries(NOWS.files).forEach(([f, t]) => { if (/\/management\//.test(f)) return; t.split('\n').forEach((l, i) => { for (const m of l.matchAll(MENTION_RE)) idList(m[2]).forEach(id => { if (!(m[1] === '功能' ? sids : m[1] === '資料' ? dset : pset).has(id)) CODE_DRIFT.push(`${shortCode(f)} 第 ${i + 1} 行寫的${m[1]} ${id} 不存在`); }); }); });
     if (REGION_MARKED) Object.entries(NOWS.files).forEach(([f, t]) => { if (!regionFile(f)) return; const r = regionsOf(t), lines = t.split('\n'), regionAt = i => r.regions.filter(g => g.from <= i).pop();
       if (!bizApps.has(backApp(f)) || isSharedBack(f)) return;   // 骨架帶的共用程式（code.shared_back，例會員的登入 members/auth.py）不屬於哪條功能，不分區段
-      lines.forEach((l, i) => { if (STACK.isEndpointLine(l) && !regionAt(i)) dup.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
-        const mn = STACK.isModelFile(f) ? STACK.modelAt(l) : null; if (mn && models[mn]) { const g = regionAt(i); if (!g || g.kind !== '資料' || !g.ids.includes(models[mn])) dup.push(`${shortCode(f)} 第 ${i + 1} 行的 ${mn} 沒在「系統架構・資料 ${models[mn]}」的區段裡`); } }); }); }
+      lines.forEach((l, i) => { if (STACK.isEndpointLine(l) && !regionAt(i)) CODE_DRIFT.push(`${shortCode(f)} 第 ${i + 1} 行的端點沒在標記的區段裡：上面加「# 系統架構・功能 <功能 id>」`);
+        const mn = STACK.isModelFile(f) ? STACK.modelAt(l) : null; if (mn && models[mn]) { const g = regionAt(i); if (!g || g.kind !== '資料' || !g.ids.includes(models[mn])) CODE_DRIFT.push(`${shortCode(f)} 第 ${i + 1} 行的 ${mn} 沒在「系統架構・資料 ${models[mn]}」的區段裡`); } }); }); }
   // 先不上只給新功能：上一版已經上線的功能被改壞了，要修好或把改壞它的改動撤回，不能藏起來（藏起來等於這一版功能變少）
   if (BASEP && BASEP.json) (J.features || []).forEach(st => { const old = (BASEP.json.features || []).find(x => x.id === st.id); if (st.hold && old && !old.hold) dup.push(`功能 ${st.id} 在 ${LIVE.name} 已經${LIVE_ONLINE ? '上線' : '定版本'}，不能標先不上：被改壞了就修好，或把改壞它的改動撤回`); });
   // 先不上的功能：只有它用的列表頁、詳細頁、報表頁不能在側欄（人點得到，就等於上線了）。跟別的功能共用的頁，AI 把那顆鈕藏起來
@@ -394,7 +397,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const navOfFile = f => navTos[(frontOf(f) || {}).src] || new Set();
     (J.features || []).filter(st => st.hold).forEach(st => (st.pages || []).forEach(pid => { const p = (J.pages || []).find(x => x.id === pid); if (!p || p.kind === 'widget') return;
       if ((J.features || []).some(o => !o.hold && (o.pages || []).includes(pid))) return;
-      (APP.files[pid] || []).forEach(f => { const r = APP.routes[f], navTo = navOfFile(f); if (r && (navTo.has(r) || navTo.has(APP.names[f]))) dup.push(`功能 ${st.id} 先不上，但它的「${p.name}」（${r}）還在側欄：從 ${path.posix.basename((frontOf(f) || CODE).nav)} 拿掉`); }); })); }
+      (APP.files[pid] || []).forEach(f => { const r = APP.routes[f], navTo = navOfFile(f); if (r && (navTo.has(r) || navTo.has(APP.names[f]))) CODE_DRIFT.push(`功能 ${st.id} 先不上，但它的「${p.name}」（${r}）還在側欄：從 ${path.posix.basename((frontOf(f) || CODE).nav)} 拿掉`); }); })); }
   // 一條功能一個動作：資料的新增、修改、刪除一條；改狀態（停用也算）、產生別的資料的動作各自一條。同一條功能不能同時有建立的鈕和動作的鈕
   { const by = {}; (J.pages || []).forEach(p => (p.actions || []).forEach(a => { if (typeof a !== 'object' || !a.feature) return; const ts = a.turns || [], k = by[a.feature] = by[a.feature] || { make: [], act: [] };
       if (ts.some(t => !t.from)) k.make.push(a.label); else if (ts.some(t => t.from && t.from !== t.to) || (a.makes || []).length) k.act.push(a.label); }));
@@ -403,7 +406,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   // code 寫的位置要找得到
   if (J.code && ROOT) ['front', 'back', 'back_apps', 'nav', 'logo'].forEach(k => { if (J.code[k] && !fs.existsSync(path.join(ROOT, J.code[k]))) dup.push(`code.${k} 寫的 ${J.code[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); });
   if (J.code && ROOT && Array.isArray(J.code.fronts)) J.code.fronts.forEach((x, i) => ['src', 'nav'].forEach(k => { if (x && x[k] && !fs.existsSync(path.join(ROOT, x[k]))) dup.push(`code.fronts 第 ${i + 1} 個的 ${k} 寫的 ${x[k]} 找不到（路徑相對專案根 ${path.basename(ROOT)}）`); }));
-  if (APP) Object.keys(APP.files).forEach(id => { if (!(J.pages || []).some(p => p.id === id)) dup.push(`程式 ${APP.files[id].join('、')} 寫了頁 ${id}，系統架構沒有這一頁`); });
+  if (APP) Object.keys(APP.files).forEach(id => { if (!(J.pages || []).some(p => p.id === id)) CODE_DRIFT.push(`程式 ${APP.files[id].join('、')} 寫了頁 ${id}，系統架構沒有這一頁`); });
   // 詞彙（2026-10-15 使用者定）：一件事一個詞、兩件事不共用一個詞。資料、角色、模組、頁彼此不同名；
   //   不算撞名：頁用它那種資料的名字（「銀行帳號」頁就是銀行帳號的列表）、模組用角色的名字（業務的那一塊叫業務）或它裡面那種資料的名字、不同資料用同一個狀態名（同一個意思）、
   //   記人的資料（kind 是人員或對象）用系統外那個角色的名字（2026-11-21 使用者定：買東西的人叫會員，店裡記他的那一筆資料也叫會員；登入用的那一種照舊叫會員帳號）。系統裡的角色（老闆、店員）不算：員工那種資料不叫「老闆」。
@@ -440,19 +443,41 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const want = {}, who = {}, add = (fn, rs, by) => { want[fn] = want[fn] || new Set(); rs.forEach(r => want[fn].add(r)); (who[fn] = who[fn] || []).push(by); };
     (J.pages || []).forEach(p => { (p.api || []).forEach(fn => add(fn, pRoles(p), `頁〈${p.name}〉`)); (p.actions || []).forEach(a => { if (typeof a === 'object') (a.api || []).forEach(fn => add(fn, aRoles(a, p), `〈${p.name}〉的「${a.label}」`)); }); });
     Object.entries(want).forEach(([fn, set]) => { const eps = epOf(fn); if (!eps) return PERM_MISSING.push({ fn, by: who[fn] });
-      if (eps.length > 1) return dup.push(`後端有 ${eps.length} 支端點都叫 ${fn}（${eps.map(e => shortCode(e.f)).join('、')}）：改成不同的名字，或 api 寫 app.函式名（${eps.map(e => `${backApp(e.f)}.${fn}`).join('、')}）才對得到`);
+      if (eps.length > 1) return CODE_DRIFT.push(`後端有 ${eps.length} 支端點都叫 ${fn}（${eps.map(e => shortCode(e.f)).join('、')}）：改成不同的名字，或 api 寫 app.函式名（${eps.map(e => `${backApp(e.f)}.${fn}`).join('、')}）才對得到`);
       const e = eps[0], need = norm([...set]), at = `${shortCode(e.f)} 第 ${e.line} 行的 ${fn}`;
       // 不用登入就能打的端點（auth=None）：系統架構要寫訪客（角色 guest: true，還沒登入的人）用得到它，例前台的註冊、看商品（2026-11-16）
-      if (e.public) { if (need.some(isGuest)) { PERM_ROWS.push({ k: '後端', at, have: need, need, by: who[fn] }); return; } return dup.push(`權限對不上：${at} 不用登入就能打，系統架構的${who[fn].join('、')}只給 ${nm(need)}：要給還沒登入的人用，頁或按鈕的 roles 寫訪客（guest: true 的角色）；不然端點拿掉 auth=None`); }
-      if (need.some(isGuest)) return dup.push(`權限對不上：系統架構的${who[fn].join('、')}給訪客（還沒登入的人）用，${at} 卻要登入才打得到：端點寫 auth=None，或 roles 拿掉訪客`);
-      if (e.unread) return dup.push(`讀不出 ${at} 的 require_role 給哪些角色：寫成 require_role(request, Employee.Role.X)、一個大寫常數（BOSS = Employee.Role.BOSS）、*TUPLE 或 'boss'`);
-      const have = norm(e.roles || all); PERM_ROWS.push({ k: '後端', at, have, need, by: who[fn] }); if (!same(have, need)) dup.push(`權限對不上：${at} 讓 ${nm(have)} 打；系統架構的${who[fn].join('、')}寫 ${nm(need)}。照系統架構改程式；要改的是權限，先改系統架構`); });
+      if (e.public) { if (need.some(isGuest)) { PERM_ROWS.push({ k: '後端', at, have: need, need, by: who[fn] }); return; } return CODE_DRIFT.push(`權限對不上：${at} 不用登入就能打，系統架構的${who[fn].join('、')}只給 ${nm(need)}：要給還沒登入的人用，頁或按鈕的 roles 寫訪客（guest: true 的角色）；不然端點拿掉 auth=None`); }
+      if (need.some(isGuest)) return CODE_DRIFT.push(`權限對不上：系統架構的${who[fn].join('、')}給訪客（還沒登入的人）用，${at} 卻要登入才打得到：端點寫 auth=None，或 roles 拿掉訪客`);
+      if (e.unread) return CODE_DRIFT.push(`讀不出 ${at} 的 require_role 給哪些角色：寫成 require_role(request, Employee.Role.X)、一個大寫常數（BOSS = Employee.Role.BOSS）、*TUPLE 或 'boss'`);
+      const have = norm(e.roles || all); PERM_ROWS.push({ k: '後端', at, have, need, by: who[fn] }); if (!same(have, need)) CODE_DRIFT.push(`權限對不上：${at} 讓 ${nm(have)} 打；系統架構的${who[fn].join('、')}寫 ${nm(need)}。照系統架構改程式；要改的是權限，先改系統架構`); });
     // 前端：一頁的路由（同一個檔有好幾個網址就合起來）、側欄那一項，跟頁的 roles 一樣。對話框跟著打開它的頁，不另外比
     if (APP && FRONT_PERMS) { const skip = f => frontSkip(f), pagesIn = f => (J.pages || []).filter(p => p.kind !== 'widget' && (APP.files[p.id] || []).includes(f));
       const byFile = {}; FRONT_PERMS.routes.forEach(r => { if (!skip(r.file)) (byFile[r.file] = byFile[r.file] || []).push(r); });
       Object.entries(byFile).forEach(([f, rs]) => { const have = rs.some(r => !r.roles) ? norm(all) : norm(rs.flatMap(r => r.roles));
-        pagesIn(f).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '路由', at: rs.map(r => r.path).join('、'), have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) dup.push(`權限對不上：前端路由 ${rs.map(r => r.path).join('、')} 讓 ${nm(have)} 進〈${p.name}〉；系統架構寫 ${nm(need)}（${shortCode(f)}）`); }); });
+        pagesIn(f).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '路由', at: rs.map(r => r.path).join('、'), have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) CODE_DRIFT.push(`權限對不上：前端路由 ${rs.map(r => r.path).join('、')} 讓 ${nm(have)} 進〈${p.name}〉；系統架構寫 ${nm(need)}（${shortCode(f)}）`); }); });
       FRONT_PERMS.nav.forEach(n => { const r = FRONT_PERMS.routes.find(x => x.path === n.to && (!n.front || !x.front || x.front === n.front)); if (!r || skip(r.file)) return; const have = norm(n.roles || all);
-        pagesIn(r.file).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '側欄', at: n.to, have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) dup.push(`權限對不上：側欄的 ${n.to} 給 ${nm(have)} 看〈${p.name}〉；系統架構寫 ${nm(need)}（${path.posix.basename((CODE.fronts.find(x => x.src === n.front) || CODE).nav)}）`); }); }); } }
+        pagesIn(r.file).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '側欄', at: n.to, have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) CODE_DRIFT.push(`權限對不上：側欄的 ${n.to} 給 ${nm(have)} 看〈${p.name}〉；系統架構寫 ${nm(need)}（${path.posix.basename((CODE.fronts.find(x => x.src === n.front) || CODE).nav)}）`); }); }); } }
+  // 決策紀錄（system.history[]，2026-11-21 使用者定：放進系統架構的 json）：人確認過的東西每改一次記一筆，舊的不刪不改；後來又推翻的新記一筆，replaces 寫被取代那一筆的 id
+  //   about 可以指到已經拿掉的項目（紀錄留著），所以不查 id 還在不在
+  { const H = (J.system && J.system.history) || [], hids = new Set();
+    H.forEach((h, i) => { const tag = `決策紀錄第 ${i + 1} 筆${h && h.id ? `（${h.id}）` : ''}`;
+      if (!h || typeof h !== 'object' || Array.isArray(h)) { dup.push(`${tag} 要寫成 { id, date, about, was, now, why, who }`); return; }
+      if (!String(h.id || '').trim()) dup.push(`${tag} 沒寫 id：照順序 h1、h2…，寫了不改`); else if (hids.has(h.id)) dup.push(`${tag} 的 id 跟前面重複：換下一個號碼`); hids.add(h.id);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(h.date || ''))) dup.push(`${tag} 的 date 寫哪天改的（例 2026-11-21）`);
+      if (!Array.isArray(h.about) || !h.about.length) dup.push(`${tag} 的 about 寫動到哪幾項，寫成陣列：功能、資料、規則、頁、按鈕的 id；意圖寫 intent:第幾件（例 ["intent:1"]）`);
+      if (!String(h.was || '').trim() && !String(h.now || '').trim()) dup.push(`${tag} 的 was（原本是什麼）、now（改成什麼）至少寫一個：新增的只寫 now，拿掉的只寫 was`);
+      if (!String(h.why || '').trim()) dup.push(`${tag} 沒寫 why：為什麼改，照抄人講的那一句`);
+      if (!String(h.who || '').trim()) dup.push(`${tag} 沒寫 who：誰定的（角色 id，或 pm）`);
+      if (h.replaces && !H.slice(0, i).some(x => x && x.id === h.replaces)) dup.push(`${tag} 的 replaces 寫 ${h.replaces}：前面沒有這一筆`); });
+    // 改了沒記（只在 --gate 查：commit 前的 hook 跑的就是它，exit 1 不讓 commit；平常出頁不擋，改到一半也看得到網頁）：
+    //   跟上一次 commit 比，人確認過的功能、規則改了或拿掉了，意圖的哪一行改了，這一次要多一筆紀錄指到它。上一次 commit 還沒有系統架構（第一次建）不查
+    const OLD = OPT.gate && typeof archAt === 'function' ? archAt('HEAD') : null;
+    if (OLD) { const oldH = new Set(((OLD.system && OLD.system.history) || []).map(h => h && h.id)), fresh = new Set(H.filter(h => h && !oldH.has(h.id)).flatMap(h => Array.isArray(h.about) ? h.about : []));
+      const need = (id, what) => { if (!fresh.has(id)) dup.push(`${what}，沒有記為什麼：在 system.history 加一筆 { "id": "h${H.length + 1}", "date": 今天, "about": ["${id}"], "was": 原本是什麼, "now": 改成什麼, "why": 照抄人講的那一句, "who": 誰定的 }`); };
+      const core = x => stable({ text: x.text, name: x.name, role: x.role, data: x.data });
+      [['features', '功能'], ['principles', '規則']].forEach(([k, zh]) => (OLD[k] || []).filter(o => o && o.mark === 'dec' && !(o.decided && o.decided.reason === '骨架帶的')).forEach(o => { const n = (J[k] || []).find(x => x.id === o.id);
+        if (!n) need(o.id, `人確認過的${zh} ${o.id} 拿掉了`); else if (core(n) !== core(o)) need(o.id, `人確認過的${zh} ${o.id} 改了`); }));
+      const ikey = x => stable({ who: x.who, job: x.job, pain: x.pain, output: x.output });
+      ((OLD.system && OLD.system.intents) || []).forEach((o, i) => { const n = ((J.system && J.system.intents) || [])[i]; if (!n) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖拿掉了`); else if (ikey(n) !== ikey(o)) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖改了`); }); } }
   if (dup.length) dataProblems(dup);
 })();

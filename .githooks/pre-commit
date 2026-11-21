@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# 系統架構先改，程式後改：每次 commit 前跑一次系統架構產生器的檢查。
-# 系統架構和程式對不上（頁 id、區段標記、權限、同名測試換了假的……產生器會說「不出頁」的那些）就不讓 commit。
-# 還沒驗收不擋：那是上線關卡（./ops release、./ops deploy）的事。
+# 每次 commit 前跑一次系統架構產生器的檢查。
+# 系統架構自己有錯（產生器會說「不出頁」的那些）、人確認過的東西改了沒記一筆決策紀錄，就不讓 commit。
+# 跟程式對不上（頁 id、區段標記、權限、同名測試換了假的）、還沒驗收都不擋：那是上線關卡（./ops release、./ops deploy）的事。
 # 啟用一次就好：git config core.hooksPath .githooks（START.md、設計.md 第 3 步都有寫）
 ROOT="$(git rev-parse --show-toplevel)"
 G="$ROOT/.agents/skills/intent-driven-design/build.cjs"
@@ -35,5 +35,5 @@ if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then
   exit 0
 fi
 printf '%s\n' "$out" >&2
-echo "✗ 系統架構和程式對不上，這次不 commit。照上面改：系統架構先改，程式後改。" >&2
+echo "✗ 系統架構有錯，這次不 commit。照上面列的改系統架構（intents/）；人確認過的東西改了，在 system.history 記一筆。" >&2
 exit 1

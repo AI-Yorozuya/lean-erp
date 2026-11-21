@@ -26,6 +26,7 @@ STALE_HOLD.forEach(st => console.log(`先不上已經跨了一版：功能 ${st.
   if (tot.size) { const xs = [...tot.entries()].sort((a, b) => b[1] - a[1]), n = xs.reduce((s2, x) => s2 + x[1], 0);
     console.log(`提醒：句子裡用了別名 ${n} 處（${xs.length} 個），做到那條功能時改成正式的詞（--feature 的「用到的詞」會列）：${xs.slice(0, 6).map(([k, c]) => `${k} ${c} 處`).join('、')}${xs.length > 6 ? '…' : ''}`); } }
 LATE_NOTES.forEach(x => console.log(x));
+if (CODE_DRIFT.length) console.log(`跟程式對不上 ${CODE_DRIFT.length} 處（平常不擋；收版本時要對齊，./ops release 會擋）：\n  ${CODE_DRIFT.join('\n  ')}`);
 if (APP && !MARKED) console.log(`提醒：程式還沒標記。頁的程式開頭寫「系統架構・頁面 <id>」、後端和 api 照功能分區段，才對得到頁和程式、算得出改了程式改到哪幾條功能、會動到哪幾支 E2E`);
 if (APP && MARKED) { const miss = APP.views.filter(v => !v.ids.length && !frontSkip(v.rel)).map(v => shortFile(v.rel)); if (miss.length) console.log(`提醒：這些頁的程式開頭沒寫頁的 id：${miss.join('、')}`); }
 // 狀態名是階段：兩到四個字、不帶「了」。超過或帶了就提醒（不擋，名字要人定）

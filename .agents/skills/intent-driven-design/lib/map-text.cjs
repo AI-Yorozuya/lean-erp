@@ -8,6 +8,9 @@ const mapLines = () => { const L = [], put = (...xs) => L.push(...xs);
   put('', `角色：${J.roles.map(r => `${r.name} ${r.id}`).join('、')}`);
   put(`版本：線上 ${ONLINE ? ONLINE.name : 'v0'}${LIVE && !LIVE_ONLINE ? `；已定版本 ${LIVE.name}（${LIVE.date}）還沒上線` : ''}；下一版 ${NEXT_V}；E2E 人看過的那一版 ${E2E.filter(x => x.state === 'seen').length} / ${E2E.length} 支${HOLDS.length ? `；先不上 ${HOLDS.length} 條` : ''}`);
   put(`待決定 ${OPEN.length} 題；AI 推論的 ${nState('ask')} 項、人決定的 ${nState('ok')} 項；待釐清 ${UNSETTLED} 件、先不做 ${OUT_N} 件（intents/${INTENT_NAME}；新需求先對照先不做）`);
+  // 還沒往上收的（2026-11-21 使用者定：問「現在做到哪」先講這幾件；聊過還沒收成意圖的在對話裡，產生器算不到，AI 自己講）
+  { const hs = ((J.system || {}).history || []).filter(h => h && (!LIVE || String(h.date) >= String(LIVE.date).slice(0, 10))).length;
+    put(`還沒往上收的：意圖功能.md 確認了、還沒進系統架構的功能 ${PENDING_FNS.length} 條；${LIVE ? `${LIVE.name} 之後改了 ${CHANGED.length} 條功能、` : '還沒定過版本，'}記了 ${hs} 筆決策紀錄，還沒定成版本${CODE_DRIFT.length ? `；跟程式對不上 ${CODE_DRIFT.length} 處（定版本時要對齊）` : ''}`); }
   if (PERM_RULES.length && TEST_NAMES) put(`權限 ${PERM_RULES.length} 條：找得到同名測試 ${PERM_RULES.length - PERM_UNTESTED.length - PERM_BROKEN.length} 條${PERM_BROKEN.length ? `，測出程式沒照做 ${PERM_BROKEN.length} 條（${PERM_BROKEN.map(p => p.id).join('、')}）` : ''}${PERM_UNTESTED.length ? `，沒有測試 ${PERM_UNTESTED.length} 條` : ''}`);
   const groups = MODS.length ? [...MODS.map(m => ({ m, sts: ST.filter(st => modOf(featureData(st)) === m), ds: J.data.filter(d => modOf(d) === m) })), { m: null, sts: ST.filter(st => !modOf(featureData(st))), ds: J.data.filter(d => !modOf(d)) }].filter(g => g.sts.length || g.ds.length) : [{ m: null, sts: ST, ds: J.data }];
   groups.forEach(g => { put('', g.m ? `## 模組 ${g.m.no} ${g.m.name} ${g.m.id}（${MOD_KINDS[g.m.kind] ? MOD_KINDS[g.m.kind] + '；' : ''}檔：${archWhere(g.m.id)}${g.m.mark === 'ai' ? `；怎麼分是 ${STATE.ask}` : ''}）` : (MODS.length ? '## 不屬於模組的' : '## 資料與功能'));

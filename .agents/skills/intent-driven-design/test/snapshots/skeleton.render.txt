@@ -6,7 +6,7 @@ AI 推論的：2 項（要問人 0 項、工程決定 2 項、數值 0 個）；
 總覽寫進 AGENTS.md（跟 json、html 一起 commit）
 
 rc=0
-html sha256=f9629019bb54d762bbf392c49e395329eb887d29754d9dc4fa06b449bbd6b4a1
+html sha256=c77c4b87574bd36ac8bd65172509914bd05867e6cc18be004305a1a78fbfd389
 
 --- AGENTS.md 的總覽（產生器寫的那段）---
 ## 這套系統的總覽（產生器寫的，不手改；改了 json 重出頁就會更新）
@@ -18,6 +18,7 @@ html sha256=f9629019bb54d762bbf392c49e395329eb887d29754d9dc4fa06b449bbd6b4a1
 角色：老闆 boss、業務 sales、管理員 admin、會員 member、訪客 guest
 版本：線上 v0；下一版 v1；E2E 人看過的那一版 0 / 2 支
 待決定 0 題；AI 推論的 2 項、人決定的 23 項；待釐清 0 件、先不做 0 件（intents/意圖功能.md；新需求先對照先不做）
+還沒往上收的：意圖功能.md 確認了、還沒進系統架構的功能 0 條；還沒定過版本，記了 0 筆決策紀錄，還沒定成版本
 權限 4 條：找得到同名測試 4 條
 
 ### 模組 1 員工管理 mod_staff（通用；檔：系統架構/mod_staff.json）

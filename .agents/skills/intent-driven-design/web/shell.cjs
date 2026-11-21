@@ -18,7 +18,8 @@ const ICON = {
 // 選單照 lean-admin 的側欄（AppShell.vue），一層、都不掛數字。照系統架構 v3 第八節分五組（2026-11-16 使用者）：
 //   總覽（整套一張圖，人問「現在做到哪？」打開這一頁）｜意圖、功能（人最先確認的：意圖是人講的，功能是 AI 推、人逐條確認的）
 //   ｜資料、畫面（叫得出名字、指給 AI 改的東西）｜流程、計算、權限（規則，做每條功能時才碰）｜其他、驗收。模組不單獨一頁：在總覽是大框，在其他每一頁是上面的下拉
-const NAV = [[['overview', '總覽', 'blocks']], [['intent', '意圖', 'target'], ['infer', '功能', 'list']], [['data', '資料', 'data'], ['page', '畫面', 'page']], [['flow', '流程', 'flow'], ['calc', '計算', 'calc'], ['perm', '權限', 'perm']], [['sys', '其他', 'overview'], ['ver', '驗收', 'tag']]];
+const NAV = [[['overview', '總覽', 'blocks']], [['intent', '意圖', 'target'], ['infer', '功能', 'list']], [['data', '資料', 'data'], ['page', '畫面', 'page']], [['flow', '流程', 'flow'], ['calc', '計算', 'calc'], ['perm', '權限', 'perm']], [['sys', '其他', 'overview'], ['hist', '決策紀錄', 'history'], ['ver', '驗收', 'tag']]];
+ICON.history = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>';
 ICON.target = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>';
 ICON.calc = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/></svg>';
 ICON.list = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
@@ -56,6 +57,7 @@ ${flowView}
 ${calcView}
 ${permView}
 ${sysView}
+${histView}
 ${acceptView}
 ${J.data.map(dataDialog).join('\n')}
 ${openDlgs()}

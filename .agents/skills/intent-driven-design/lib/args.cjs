@@ -33,13 +33,13 @@ if (ARGV.includes('--selfcheck')) {
       bad.push(`${f} 第 ${i + 1} 行還在用 ${k}（產生器不再收它）`); });
     for (const m of l.matchAll(/〈意圖驅動設計〉(v[\d.]+)/g)) if (ver && m[1] !== ver) bad.push(`${f} 第 ${i + 1} 行寫方法頁是 ${m[1]}，產生器出的是 ${ver}`); }));
   console.log(bad.length ? bad.join('\n') : `skill 的文件跟產生器對得上（不再使用的欄位 ${gone.length} 個、方法頁 ${ver}）`); process.exit(bad.length ? 1 : 0); }
-// 系統架構和程式對不上：出頁、關卡、驗收、版本說明一律停（exit 1）。只讀的模式（--map、--feature、--ask、--cases、--impact、--perms）照樣印，
+// 系統架構自己有問題（前後不一致、欄位寫錯、人確認過的改了沒記）：出頁、關卡、驗收、版本說明一律停（exit 1）。跟程式對不上的另外收在 CODE_DRIFT（lib/checks.cjs），平常只提醒。只讀的模式（--map、--feature、--ask、--cases、--impact、--perms）照樣印，
 //   問題列在最前面：不然加一條規則、還沒補案例之前，連那條功能的工單都看不到（2026-10-22 稽核）
 // --wiki 也算：舊版本照現在的檢查可能有新的提醒，知識庫照樣要出得來
 const READONLY = !!(OPT.map || OPT.feature || OPT.ask || OPT.cases || OPT.impact || OPT.perms || OPT.wiki || OPT.manual) && !OPT.pass && !OPT.gate && !OPT.notes;
 const dataProblems = xs => { if ((OPT.wiki || OPT.manual) && !OPT['wiki-here'] && (OPT.tag || (typeof TAGS !== 'undefined' && TAGS.length))) return;   // --wiki 要在版本上產生：工作目錄的問題不關這份知識庫的事，那一版的問題由產生它的那一趟印
   if (!READONLY) { console.error('資料檔有問題，不出頁：\n  ' + xs.join('\n  ')); process.exit(1); }
-  console.log(`⚠ 系統架構和程式有 ${xs.length} 個地方對不上（網頁不出、關卡不過，先改這些）：\n  ${xs.join('\n  ')}\n`); };
+  console.log(`⚠ 系統架構有 ${xs.length} 個地方要先改（網頁不出、關卡不過）：\n  ${xs.join('\n  ')}\n`); };
 const arg = POS[0];
 if (!arg) { console.error('用法：node build.cjs <系統架構.json 或專案資料夾> [輸出.html] [--pass 功能 --by 誰] [--seen E2E --by 誰] [--gate] [--notes] [--map] [--feature 功能] [--ask] [--cases [功能]] [--impact id] [--perms] [--method] [--wiki [--tag vN]]'); process.exit(1); }
 const isDir = fs.existsSync(arg) && fs.statSync(arg).isDirectory();

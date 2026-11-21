@@ -14,7 +14,7 @@ AI 推論的：13 項（要問人 1 項（另有人說過先不決定的 2 項�
 提醒：19 條規則沒有短名（rule_quote_followup、rule_quote_remind、rule_quote_remind_show、rule_quote_remind_job、rule_quote_visibility…）：principles 寫 name，名詞片語、八個字左右，功能對話框第一欄就是它
 
 rc=0
-html sha256=49f86271fab25daa0672aadf6d08f205e183267549960d972eeb922900c2bf71
+html sha256=36ccfc4076b91a7af620e99819846ab78e80de3a2d8c292c2e4577bcc1939eec
 
 --- AGENTS.md 的總覽（產生器寫的那段）---
 ## 這套系統的總覽（產生器寫的，不手改；改了 json 重出頁就會更新）
@@ -27,6 +27,7 @@ html sha256=49f86271fab25daa0672aadf6d08f205e183267549960d972eeb922900c2bf71
 角色：老闆 boss、業務 sales、管理員 admin
 版本：線上 v0；下一版 v1；E2E 人看過的那一版 0 / 5 支
 待決定 0 題；AI 推論的 13 項、人決定的 26 項；待釐清 1 件、先不做 0 件（intents/意圖功能.md；新需求先對照先不做）
+還沒往上收的：意圖功能.md 確認了、還沒進系統架構的功能 0 條；還沒定過版本，記了 0 筆決策紀錄，還沒定成版本
 權限 4 條：找得到同名測試 4 條
 
 ### 模組 1 報價 mod_quote（核心；檔：系統架構/mod_quote.json；怎麼分是 AI 推論的）

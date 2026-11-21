@@ -25,7 +25,9 @@ const pageStage = p => { if (p._stage) return p._stage; const fs_ = APP ? (APP.f
 // 頁的 api 寫了後端沒有的名字：頁已經接好後端還這樣，就是寫錯名字，權限等於沒比（2026-10-22 稽核）；按鈕的列在那條功能的「還差什麼」
 //   只看頁自己讀的 api：按鈕打的端點還沒有，是那條功能還沒做（按鈕還沒做），不是寫錯（2026-10-22 冷氣維修行：頁接好了、取消和收款還沒做）
 { const bad = PERM_MISSING.filter(x => (J.pages || []).some(p => pageStage(p) === 'done' && (p.api || []).includes(x.fn)));
-  if (bad.length) dataProblems(bad.map(x => `${x.by.join('、')}的 api 寫 ${x.fn}，後端找不到這支端點：照程式的函式名改，權限才比得到`)); }
+  CODE_DRIFT.push(...bad.map(x => `${x.by.join('、')}的 api 寫 ${x.fn}，後端找不到這支端點：照程式的函式名改，權限才比得到`)); }
+// 只讀的模式（--map、--feature…）：跟程式對不上的列在最前面，照樣往下印
+if (READONLY && CODE_DRIFT.length) console.log(`⚠ 跟程式對不上 ${CODE_DRIFT.length} 處（平常不擋，收版本時要對齊）：\n  ${CODE_DRIFT.join('\n  ')}\n`);
 const STAGE = { todo: '尚無頁面', ui: '只有頁面', btn: '按鈕還沒做', done: '接好後端', noback: '尚無後端' };
 // 一種資料做出來了沒：它的列表頁、詳細頁都接好後端了（互動元件可以晚點做）
 // 兩個標籤沒寫的，當成「沒把握」「重」：寧可排到前面讓人看到

@@ -1,13 +1,13 @@
 # 開始前：環境設定
 
-> **已經有 Claude Code、Docker、GitHub 帳號的人請跳過這頁**，直接看 [README](README.md)。
+> **已經有 Claude Code、Docker、Node.js、GitHub 帳號的人請跳過這頁**，直接看 [README](README.md)。
 > 這頁是一次性的設定，大概半小時。裝完就不用再碰。
 
 ## 你不必懂的事
 
 docker、git、npm 這些是 **Claude 的工作，不是你的**。這頁只要求你「照著做得到」，不要求你「懂為什麼」——願意先不求甚解，是這條路上最省時間的態度。
 
-## 三件事
+## 四件事
 
 ### 1. Claude Code
 
@@ -35,7 +35,19 @@ docker compose version
 
 > 卡住最常見的原因：裝好了但沒**打開** Docker Desktop。它要在背景跑著。
 
-### 3. GitHub 帳號
+### 3. Node.js
+
+<https://nodejs.org/> 下載 LTS 版安裝。把意圖和功能出成網頁的那支程式用它跑；講意圖、確認功能、建系統架構只要 Claude Code 和它，Docker 到做功能、把系統跑起來才用得到。
+
+**確認裝好了**：
+
+```bash
+node --version
+```
+
+有版本號就成功。
+
+### 4. GitHub 帳號
 
 <https://github.com/signup>。這一步只是為了把程式碼拿下來、之後存得回去。
 
@@ -64,10 +76,11 @@ curl -s localhost:8000/api/v1/health
 
 ## 過關檢查
 
-五個都打勾就可以開始了：
+六個都打勾就可以開始了：
 
 - [ ] `claude --version` 有版本號
 - [ ] `docker compose version` 有版本號
+- [ ] `node --version` 有版本號
 - [ ] `curl localhost:8000/api/v1/health` 回 `{"status": "ok"}`
 - [ ] 瀏覽器打得開後台，`admin / admin1234` 登得進去
 - [ ] 側欄「背景任務」按「跑一個示範任務」，進度會從 0 走到 100
