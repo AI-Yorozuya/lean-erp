@@ -52,6 +52,7 @@ const flowDialog = d => { const m = modOf(d), its = intentsOfData(d);
 <dl class="dmeta">${m ? `<dt>模組</dt><dd>${esc(m.name)}</dd>` : ''}<dt>哪幾件意圖會經過</dt><dd>${its.length ? its.map(intentLink).join('、') : NONE}</dd></dl>
 ${dSec('生命週期', `<p class="lifep">${lifeChain(d)}</p>`)}
 ${dSec('每一步', stepsTable(d))}
+${histSec(d.id)}
 </template>`; };
 // 泳道圖：一列一種人（系統自己推的排最後），由左到右是狀態；每一步畫在推它的人那一列，格子裡寫按的鈕。停用的狀態灰色放最後
 let LANE_N = 0;
@@ -111,7 +112,7 @@ const mustDialog = (mu, i) => `<template id="dlg-must-${i + 1}" data-head="原�
 <dl class="dmeta"><dt>原則</dt><dd>${esc(mu.text || '')}</dd>${mu.happened ? `<dt>出過的事</dt><dd>${esc(noSha(mu.happened))}</dd>` : ''}</dl>
 ${dSec('保護它的規則', mustRules(mu).length ? `<ul class="dlist">${mustRules(mu).map(p => `<li>${esc(ruleName(p))}</li>`).join('')}</ul>` : '')}
 </template>`;
-// ── 決策紀錄（自己一頁，2026-11-21 使用者定）：人確認過的東西每改一次一筆，新的在上；後來又改了的那一筆標出來 ──
+// ── 決策紀錄（自己一頁，2026-11-21 使用者定）：人確認過的東西每加一次、每改一次一筆，新的在上；後來又改了的那一筆標出來 ──
 const histRow = h => `<tr><td class="c-no">${h.n}</td><td class="nowrap">${esc(h.date)}</td><td>${lines((h.about || []).map(id => esc(histAbout(id))))}</td><td>${histLine(h)}${HIST_REPLACED.has(h.id) ? '<br>（後來又改了）' : ''}</td><td>${esc(h.why)}</td><td class="nowrap">${esc(whoName(h.who))}</td></tr>`;
 const histView = `<section class="view fill" data-view="hist" data-title="決策紀錄" hidden>
 ${lcard({ id: 'hi', ph: '動到什麼、為什麼', table: listTable('<th>編號</th><th>哪天</th><th>動到什麼</th><th>原本、改成</th><th>為什麼</th><th>誰定的</th>', HIST.slice().reverse().map(histRow).join('\n'), 6) })}

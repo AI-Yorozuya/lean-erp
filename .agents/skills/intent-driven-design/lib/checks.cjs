@@ -457,7 +457,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
         pagesIn(f).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '路由', at: rs.map(r => r.path).join('、'), have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) CODE_DRIFT.push(`權限對不上：前端路由 ${rs.map(r => r.path).join('、')} 讓 ${nm(have)} 進〈${p.name}〉；系統架構寫 ${nm(need)}（${shortCode(f)}）`); }); });
       FRONT_PERMS.nav.forEach(n => { const r = FRONT_PERMS.routes.find(x => x.path === n.to && (!n.front || !x.front || x.front === n.front)); if (!r || skip(r.file)) return; const have = norm(n.roles || all);
         pagesIn(r.file).forEach(p => { const need = norm(pRoles(p)); PERM_ROWS.push({ k: '側欄', at: n.to, have, need, by: [`頁〈${p.name}〉`] }); if (!same(have, need)) CODE_DRIFT.push(`權限對不上：側欄的 ${n.to} 給 ${nm(have)} 看〈${p.name}〉；系統架構寫 ${nm(need)}（${path.posix.basename((CODE.fronts.find(x => x.src === n.front) || CODE).nav)}）`); }); }); } }
-  // 決策紀錄（system.history[]，2026-11-21 使用者定：放進系統架構的 json）：人確認過的東西每改一次記一筆，舊的不刪不改；後來又推翻的新記一筆，replaces 寫被取代那一筆的 id
+  // 決策紀錄（system.history[]，2026-11-21 使用者定：放進系統架構的 json）：人確認過的東西每加一次、每改一次記一筆，舊的不刪不改；後來又推翻的新記一筆，replaces 寫被取代那一筆的 id
   //   about 可以指到已經拿掉的項目（紀錄留著），所以不查 id 還在不在
   { const H = (J.system && J.system.history) || [], hids = new Set();
     H.forEach((h, i) => { const tag = `決策紀錄第 ${i + 1} 筆${h && h.id ? `（${h.id}）` : ''}`;
@@ -469,7 +469,7 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       if (!String(h.why || '').trim()) dup.push(`${tag} 沒寫 why：為什麼改，照抄人講的那一句`);
       if (!String(h.who || '').trim()) dup.push(`${tag} 沒寫 who：誰定的（角色 id，或 pm）`);
       if (h.replaces && !H.slice(0, i).some(x => x && x.id === h.replaces)) dup.push(`${tag} 的 replaces 寫 ${h.replaces}：前面沒有這一筆`); });
-    // 改了沒記（只在 --gate 查：commit 前的 hook 跑的就是它，exit 1 不讓 commit；平常出頁不擋，改到一半也看得到網頁）：
+    // 加了、改了沒記（只在 --gate 查：commit 前的 hook 跑的就是它，exit 1 不讓 commit；平常出頁不擋，改到一半也看得到網頁）：
     //   跟上一次 commit 比，人確認過的功能、規則改了或拿掉了，意圖的哪一行改了，這一次要多一筆紀錄指到它。上一次 commit 還沒有系統架構（第一次建）不查
     const OLD = OPT.gate && typeof archAt === 'function' ? archAt('HEAD') : null;
     if (OLD) { const oldH = new Set(((OLD.system && OLD.system.history) || []).map(h => h && h.id)), fresh = new Set(H.filter(h => h && !oldH.has(h.id)).flatMap(h => Array.isArray(h.about) ? h.about : []));
@@ -478,6 +478,10 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
       [['features', '功能'], ['principles', '規則']].forEach(([k, zh]) => (OLD[k] || []).filter(o => o && o.mark === 'dec' && !(o.decided && o.decided.reason === '骨架帶的')).forEach(o => { const n = (J[k] || []).find(x => x.id === o.id);
         if (!n) need(o.id, `人確認過的${zh} ${o.id} 拿掉了`); else if (core(n) !== core(o)) need(o.id, `人確認過的${zh} ${o.id} 改了`); }));
       const ikey = x => stable({ who: x.who, job: x.job, pain: x.pain, output: x.output });
-      ((OLD.system && OLD.system.intents) || []).forEach((o, i) => { const n = ((J.system && J.system.intents) || [])[i]; if (!n) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖拿掉了`); else if (ikey(n) !== ikey(o)) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖改了`); }); } }
+      ((OLD.system && OLD.system.intents) || []).forEach((o, i) => { const n = ((J.system && J.system.intents) || [])[i]; if (!n) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖拿掉了`); else if (ikey(n) !== ikey(o)) need(`intent:${i + 1}`, `第 ${i + 1} 件意圖改了`); });
+      // 新加的也記（2026-11-21 使用者定：每一次往系統架構收都是一筆決策，定版本時照這幾筆分出動到的和沒動到的）：
+      //   這一次多了人確認過的功能或規則（骨架帶的不算），這一次至少要多一筆紀錄；不逐項對 about，一次收進來的可以記成一筆
+      const added = [['features', '功能'], ['principles', '規則']].flatMap(([k, zh]) => (J[k] || []).filter(n => n && n.mark === 'dec' && !(n.decided && n.decided.reason === '骨架帶的') && !(OLD[k] || []).some(o => o && o.id === n.id)).map(n => `${zh} ${n.id}`));
+      if (added.length && !H.some(h => h && !oldH.has(h.id))) dup.push(`新加了人確認過的${added.slice(0, 5).join('、')}${added.length > 5 ? ` 等 ${added.length} 項` : ''}，這一次沒有記決策紀錄：在 system.history 加一筆 { "id": "h${H.length + 1}", "date": 今天, "about": [新加的那幾項的 id], "now": 加了什麼, "why": 為了哪一件意圖的痛點，照抄人講的那一句, "who": 誰定的 }`); } }
   if (dup.length) dataProblems(dup);
 })();

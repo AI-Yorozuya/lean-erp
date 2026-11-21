@@ -33,7 +33,7 @@ if (ARGV.includes('--selfcheck')) {
       bad.push(`${f} 第 ${i + 1} 行還在用 ${k}（產生器不再收它）`); });
     for (const m of l.matchAll(/〈意圖驅動設計〉(v[\d.]+)/g)) if (ver && m[1] !== ver) bad.push(`${f} 第 ${i + 1} 行寫方法頁是 ${m[1]}，產生器出的是 ${ver}`); }));
   console.log(bad.length ? bad.join('\n') : `skill 的文件跟產生器對得上（不再使用的欄位 ${gone.length} 個、方法頁 ${ver}）`); process.exit(bad.length ? 1 : 0); }
-// 系統架構自己有問題（前後不一致、欄位寫錯、人確認過的改了沒記）：出頁、關卡、驗收、版本說明一律停（exit 1）。跟程式對不上的另外收在 CODE_DRIFT（lib/checks.cjs），平常只提醒。只讀的模式（--map、--feature、--ask、--cases、--impact、--perms）照樣印，
+// 系統架構自己有問題（前後不一致、欄位寫錯、人確認過的加了、改了沒記）：出頁、關卡、驗收、版本說明一律停（exit 1）。跟程式對不上的另外收在 CODE_DRIFT（lib/checks.cjs），平常只提醒。只讀的模式（--map、--feature、--ask、--cases、--impact、--perms）照樣印，
 //   問題列在最前面：不然加一條規則、還沒補案例之前，連那條功能的工單都看不到（2026-10-22 稽核）
 // --wiki 也算：舊版本照現在的檢查可能有新的提醒，知識庫照樣要出得來
 const READONLY = !!(OPT.map || OPT.feature || OPT.ask || OPT.cases || OPT.impact || OPT.perms || OPT.wiki || OPT.manual) && !OPT.pass && !OPT.gate && !OPT.notes;

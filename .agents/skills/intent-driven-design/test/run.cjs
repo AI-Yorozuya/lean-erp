@@ -67,6 +67,9 @@ const snapshot = (name, dir) => {
 // ── 二、擋得住：稽核（2026-10-22）找到的洞，各一則 ──
 // 2026-11-21：跟程式對不上的（換成假的、權限、api 名字）平常出頁只提醒（exit 0、訊息照樣印），定版本（--gate）才擋（exit 3）
 const PY = 'apps/lean-backend/apps/sales/tests.py', QUOTES = 'apps/lean-backend/apps/sales/quotes.py';
+// 多加一條人確認過的規則（照 rule_quote_remind 抄一條，驗它的那幾步也驗新的這條），給「新加的也要記一筆」那幾則用
+const addRule = J => { const s = J.principles.find(p => p.id === 'rule_quote_remind'); J.principles.push({ ...s, id: 'rule_quote_remind_again', core: false, text: '提醒過 3 天客戶還是沒回，再提醒業務一次' });
+  const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (Array.isArray(o.verifies) && o.verifies.includes('rule_quote_remind')) o.verifies.push('rule_quote_remind_again'); Object.values(o).forEach(walk); } }; walk(J); };
 const CASES = [
   ['業務邏輯的同名測試標 expectedFailure，上線關卡擋', d => fedit(d, PY, t => t.replace(/^(    def test_rule_quote_sent_lock)/m, '    @unittest.expectedFailure\n$1').replace(/^import /m, 'import unittest\nimport ')), ['--gate'], 3, '程式沒照做'],
   ['把業務數值換成假的（patch.object 大寫常數），平常出頁只提醒', d => fedit(d, PY, t => t.replace(/(\n    def test_rule_quote_total\(self[^)]*\):\n)/, "$1        from unittest import mock; import apps.sales.quotes as q; mock.patch.object(q, 'REMIND_DAYS', 999).start()\n")), [], 0, '換成假的'],
@@ -95,6 +98,9 @@ const CASES = [
   ['意圖的想要的結果改了、沒記為什麼，commit 前擋', d => jedit(d, J => { J.system.intents[0].output = '每一張報價單都有人跟進'; }), ['--gate'], 1, '第 1 件意圖改了，沒有記為什麼'],
   ['意圖改了、記了一筆，不擋這一條', d => jedit(d, J => { J.system.intents[0].output = '每一張報價單都有人跟進'; J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['intent:1'], was: '一份要跟進的報價清單', now: '每一張報價單都有人跟進', why: '清單是做法，我要的是有人跟進', who: 'pm' }]; }), ['--gate'], 3, null, '沒有記為什麼'],
   ['意圖改了、沒記，平常出頁不擋', d => jedit(d, J => { J.system.intents[0].output = '每一張報價單都有人跟進'; }), [], 0, null, '沒有記為什麼'],
+  ['新加一條人確認過的規則、沒記一筆，commit 前擋', d => jedit(d, addRule), ['--gate'], 1, '新加了人確認過的規則 rule_quote_remind_again，這一次沒有記決策紀錄'],
+  ['新加一條人確認過的規則、記了一筆，不擋這一條', d => jedit(d, J => { addRule(J); J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['rule_quote_remind_again'], now: '提醒過 3 天還沒回，再提醒一次', why: '送出超過 3 天就提醒業務', who: 'pm' }]; }), ['--gate'], 3, null, '沒有記決策紀錄'],
+  ['新加一條人確認過的規則、沒記，平常出頁不擋', d => jedit(d, addRule), [], 0, null, '沒有記決策紀錄'],
   ['決策紀錄沒寫為什麼，不出頁', d => jedit(d, J => { J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['intent:1'], was: 'a', now: 'b', who: 'pm' }]; }), [], 1, '沒寫 why：為什麼改，照抄人講的那一句'],
   ['決策紀錄 replaces 指到不存在的那一筆，不出頁', d => jedit(d, J => { J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['intent:1'], was: 'a', now: 'b', why: 'c', who: 'pm', replaces: 'h9' }]; }), [], 1, 'replaces 寫 h9：前面沒有這一筆'],
 ];
@@ -151,6 +157,15 @@ const wikiChecks = dir => {
   { reset(dir); fedit(dir, 'apps/lean-backend/apps/sales/quotes.py', t => t.split('系統架構・功能 feature_quote_remind').join('feature_quote_remind')); const r = run(dir, '--wiki'), K = kbOf(dir);
     if (r.rc !== 0 || K.some(x => x.id === 'rule_quote_remind' || x.refs.rules.includes('rule_quote_remind')) || !K.some(x => x.id === 'notyet:feature_quote_remind') || allMd().includes('〔rule_quote_remind〕'))
       fail(`知識：後端沒有區段的功能當還沒做（exit ${r.rc}：${r.out.slice(0, 160)}）`); else ok(); }
+  // 決策紀錄指到畫面、資料、規則、按鈕、意圖（2026-11-21）：「動到什麼」寫得出種類和名字，不准把還在的畫面寫成已經拿掉；資料和流程的對話框列得出改過什麼
+  { reset(dir); jedit(dir, J => { const btn = J.pages.flatMap(p => p.actions || []).find(a => typeof a === 'object' && a.id);
+      J.system.history = [{ id: 'h1', date: '2026-11-21', about: ['quote_list', 'quote', 'rule_quote_remind', 'intent:1', btn.id], was: 'ZZ原本', now: 'ZZ改成', why: 'ZZ為什麼', who: 'pm' }]; });
+    const r = run(dir), h = r.rc === 0 ? fs.readFileSync(path.join(dir, 'intents', '系統架構.html'), 'utf8') : '';
+    const tpl = id => { const i = h.indexOf(`id="${id}"`); return i < 0 ? '' : h.slice(i, h.indexOf('</template>', i)); };
+    const bad = [r.rc === 0 || `exit ${r.rc}`, !h.includes('quote_list（已經拿掉）') || '還在的畫面被寫成已經拿掉',
+      ['畫面：報價單列表', '資料：報價單', '規則：', '意圖 1：', '按鈕：'].every(k => h.includes(k)) || '「動到什麼」每一項前面要寫種類和名字',
+      tpl('dlg-quote').includes('ZZ為什麼') || '資料的對話框要列改過什麼', tpl('dlg-flow-quote').includes('ZZ為什麼') || '流程的對話框要列改過什麼'].filter(x => x !== true);
+    if (bad.length) fail(`決策紀錄：指到畫面、資料、規則、按鈕、意圖（${bad.join('；')}）`); else ok(); }
   // 後端一個區段標記都沒有的專案（2026-10-29 ns-erp）：掃不到不代表沒做，當做好了
   { reset(dir); const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.py') ? [path.join(d, e.name)] : []);
     walk(path.join(dir, 'apps', 'lean-backend')).forEach(f => { const t = fs.readFileSync(f, 'utf8'); if (t.includes('系統架構・功能')) fs.writeFileSync(f, t.split('系統架構・功能').join('功能')); });
