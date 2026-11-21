@@ -31,15 +31,16 @@ const E2E = [
 const featureOfId = id => { const st = byId(J.features, id); if (st) return st; const r = byId(J.principles || [], id); if (r && r.feature) return byId(J.features, r.feature) || null;
   for (const p of J.pages) for (const a of (p.actions || [])) if (a && typeof a === 'object' && a.id === id && a.feature) return byId(J.features, a.feature) || null; return null; };
 const intentPath = n => [...new Set(CASES.filter(c => c.intent === n).flatMap(c => [byId(J.features, c.feature), ...(c.steps || []).flatMap(s => (s.verifies || []).map(featureOfId))]).filter(st => st && !st.hold))];
-// 一件意圖做到哪（人看的單位是意圖，不另外記人看過畫面沒有）：那件意圖的 E2E 是人在原型上說對之後才寫的，所以還沒寫＝畫面設計中，寫了＝畫面完成；再看路上的功能接好後端幾條
+// 一件意圖做到哪（人看的單位是意圖，不另外記人看過畫面沒有）：那件意圖的 E2E 接後端之前就寫，照功能步驟和路上那幾條功能的案例；看它寫了沒、人看過沒，和路上的功能動工了沒、接好後端幾條
 const intentProgress = n => { const fs_ = intentPath(n), x = E2E.find(e => e.name === `e2e_intent_${n}`); if (!fs_.length || !x) return '';
-  const done = fs_.filter(st => chkOf(st).built).length, all = done === fs_.length;
-  if (x.state === 'seen') return all ? 'E2E 看過' : `E2E 看過，接好後端 ${done}／${fs_.length} 條`;
-  if (x.state === 'none') return all ? '都接好後端，E2E 還沒寫' : fs_.some(st => featureStage(st) !== 'todo') ? '畫面設計中' : '還沒做';
-  return !all ? `畫面完成，接好後端 ${done}／${fs_.length} 條` : x.state === 'changed' ? 'E2E 改過，還沒看' : '都接好後端，等人看 E2E 跑'; };
+  const done = fs_.filter(st => chkOf(st).built).length, all = done === fs_.length, back = all ? '都接好後端' : `接好後端 ${done}／${fs_.length} 條`;
+  if (x.state === 'seen') return all ? 'E2E 看過' : `E2E 看過，${back}`;
+  if (x.state === 'none') return fs_.some(st => !['todo', 'noback'].includes(featureStage(st))) ? `${back}，E2E 還沒寫` : '還沒做';
+  if (x.state === 'changed') return all ? 'E2E 改過，還沒看' : `E2E 改過，還沒看，${back}`;
+  return all ? '都接好後端，等人看 E2E 跑' : `E2E 寫了，${back}`; };
 // 後端先接了、那件意圖的 E2E 還沒寫：應該看到什麼會變成照程式跑出來的抄。提醒，不擋
 INTENTS.forEach(it => { const x = E2E.find(e => e.name === `e2e_intent_${it.n}`), built = intentPath(it.n).filter(st => chkOf(st).built);
-  if (x && x.state === 'none' && built.length) LATE_NOTES.push(`提醒：意圖 ${it.n} 路上已經有 ${built.length} 條功能接了後端，${x.file} 還沒寫：應該看到什麼，照人在原型上說對的那一遍先寫成 E2E，再接後端`); });
+  if (x && x.state === 'none' && built.length) LATE_NOTES.push(`提醒：意圖 ${it.n} 路上已經有 ${built.length} 條功能接了後端，${x.file} 還沒寫：應該看到什麼，照路上那幾條功能的案例先寫成 E2E，再接後端`); });
 const e2eByName = q => { const k = String(q || '').trim().replace(/^.*\//, '').replace(/\.spec\.js$/, ''); return E2E.find(x => x.name === k) || null; };
 const e2eLine = x => `${x.name}（${x.kind}｜${x.what}）`;
 // 驗收頁沒有這一列的 E2E 檔、驗收紀錄裡對不到的：提醒，不擋（意圖刪了、資料改名了，舊的那支要一起改名或刪）
