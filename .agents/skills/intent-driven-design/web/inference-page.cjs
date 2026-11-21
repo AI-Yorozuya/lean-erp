@@ -130,14 +130,16 @@ const fnRow = st => { const rs = INF.filter(r => r.st === st && r.ans && !['工�
 <td class="c-no">${st.n}</td>${modCell(m)}${gc(`${m ? m.id : '_'}|${d.id}${st.variant ? `|${st.variant}` : ''}`, `${esc(d.name)}${variantOf(st) ? `・${esc(variantOf(st))}` : ''}`)}<td class="c-fn2"><b>${esc(st.name || '')}</b></td><td class="c-stc"><span class="qst st-${fnSelf(st)}">${STATE[fnSelf(st)]}</span></td><td class="c-role">${esc(roleName(st.role))}</td><td class="c-say"><span class="qt" title="${esc(featureText(st))}">${esc(featureText(st))}</span></td></tr>`; };
 // 排法跟系統總覽一樣（ST 的順序：模組、資料）；模組、資料各是一欄，每一列都寫（不用分段列）
 const iRows = ST.map(st => fnRow(st)).join('\n');
+// 意圖功能.md 確認過、系統架構還沒建的功能（PENDING_FNS）：照清單列在最後，沒有編號、點不開（還沒有那條功能的內容）
+const pRows = PENDING_FNS.map(x => `<tr class="qp"><td class="c-no">—</td>${MODS.length ? gc('_pending', '—') : ''}${gc(`_pending|${x.data}`, esc(x.data))}<td class="c-fn2"><b>${esc(x.acts.join('、'))}</b></td><td class="c-stc"><span class="qst st-ok">${STATE.ok}</span></td><td class="c-role">${esc(x.who)}</td><td class="c-say"><span class="qt">還沒建立系統架構</span></td></tr>`).join('\n');
 // 有 system.intents（意圖收斂 v1.3 起）就一件一列：誰｜工作，底下想解決的痛點、想要的結果；沒有就照舊放那一句 purpose
 // 意圖三樣在 意圖功能.md，網頁不放意圖卡（2026-10-21 使用者定）；標題下那一句系統簡介也拿掉（2026-10-24 使用者：沒意義的附註小字，講過很多次）；一定不能錯是規則上的標記；先不做只在 意圖功能.md（給 AI 收新需求時對照），網頁不列（2026-10-23 使用者定）
 const inferView = `<section class="view fill" data-view="infer" data-title="功能">
 <div class="card qcard" data-ver="${esc(LIVE ? LIVE.name : '')}" data-sys="${esc(J.system.name)}">
 <div class="qtool"><div class="srch"><input type="search" id="qsearch" placeholder="功能、一句話或程式名" aria-label="搜尋"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span></div>${MODS.length > 1 ? selBox('q-mod', '模組', [['', '全部'], ...MODS.filter(m => ST.some(st => modOf(featureData(st)) === m)).map(m => [m.id, m.name])]) : ''}${selBox('q-data', '資料', [['', '全部'], ...stDatas.map(d => [d.id, d.name])])}${selBox('q-role', '誰', [['', '全部'], ...stRoles.map(r => [r, roleName(r)])])}</div>
-<div class="qtw"><table class="qtbl"><colgroup><col class="c-no" style="width:${colW(['編號', ...ST.map(st => st.n)])}">${MODS.length ? `<col class="c-mod" style="width:${colW(['模組', '系統', ...MODS.map(m => m.name)])}">` : ''}<col class="c-dat" style="width:${colW(['資料', ...ST.map(fdName)])}"><col class="c-fn2" style="width:${colW(['功能', ...ST.map(st => st.name || '')])}"><col class="c-st" style="width:100px"><col class="c-role" style="width:${colW(['誰', ...ST.map(st => roleName(st.role))])}"><col class="c-say"></colgroup>
+<div class="qtw"><table class="qtbl"><colgroup><col class="c-no" style="width:${colW(['編號', ...ST.map(st => st.n)])}">${MODS.length ? `<col class="c-mod" style="width:${colW(['模組', '系統', ...MODS.map(m => m.name)])}">` : ''}<col class="c-dat" style="width:${colW(['資料', ...ST.map(fdName), ...PENDING_FNS.map(x => x.data)])}"><col class="c-fn2" style="width:${colW(['功能', ...ST.map(st => st.name || ''), ...PENDING_FNS.map(x => x.acts.join('、'))])}"><col class="c-st" style="width:100px"><col class="c-role" style="width:${colW(['誰', ...ST.map(st => roleName(st.role)), ...PENDING_FNS.map(x => x.who)])}"><col class="c-say"></colgroup>
 <thead><tr><th>編號</th>${modTh()}<th>資料</th><th>功能</th><th class="c-stc">狀態</th><th>誰</th><th>做什麼</th></tr></thead>
-<tbody>${iRows}
+<tbody>${iRows}${pRows ? '\n' + pRows : ''}
 <tr class="qempty" hidden><td colspan="${MODS.length ? 7 : 6}">找不到符合的。</td></tr></tbody></table></div>
 </div>
 </section>

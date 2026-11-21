@@ -39,6 +39,8 @@ const DCLASS = (() => { const main = new Set(), made = new Set();
 
 // ── 一個東西一個名字：資料、頁、步驟、原則的 id 全站不重名，重了不出頁 ──
 const LATE_NOTES = [];
+// 意圖功能.md 確認過、系統架構還沒建的功能（2026-11-21 使用者：功能確認完，網頁的功能頁就要列出來）：功能頁照清單列，見 intentFeatureCheck
+const PENDING_FNS = [];
 const PERM_ROWS = [], PERM_MISSING = [];   // 權限的對照（--perms 印出來）：每支端點、每頁的路由、側欄每一項，程式給誰、系統架構寫誰   // 檢查時發現、不擋出頁的提醒，出完頁再印
 // ── 外部系統（2026-10-15 使用者定，借 C4 最上面那層）：這套系統跟外面接的東西（寄信、S3、Gemini、LINE）。
 //   system.external[]：id、name、does（拿它做什麼）、features[]（哪幾條功能用到）、down（它不通時系統怎麼辦，人要決定的事）、code[]（程式裡它叫什麼：套件名或模組路徑）。
@@ -257,6 +259,8 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
   //   一、清單的每一個動作，系統架構要有那個誰、那種資料、名字含這個動作的功能；二、人確認過的功能（mark 是 dec），每一個動作要在清單裡。
   //   AI 推論、人還沒確認的功能（ai）不用在清單；骨架帶的功能（骨架.json 的 id、decided 寫骨架帶的）不在意圖裡，不比。
   //   「先不做」「待釐清」不比：只看已確認那一段裡每件意圖底下「功能」那一串。
+  //   還沒建系統架構（系統架構裡只有骨架帶的功能）：清單的功能找不到不擋，記進 PENDING_FNS，功能頁照清單列出來；
+  //   人說「建立系統架構」之後（系統架構有了這套系統自己的功能），清單有、系統架構沒有的照樣擋。
   function intentFeatureCheck(lines) {
     const a = lines.findIndex(l => /^##\s*(已確認|討論好的)\s*$/.test(l)); if (a < 0) return;
     const items = []; let it = null, inFn = false;
@@ -275,12 +279,15 @@ const libMatch = (mod, c) => mod === c || mod.startsWith(c + '.');
     const acts = st => String(st.name || '').split(/[、,，]\s*/).map(x => x.trim()).filter(Boolean);
     const F = (J.features || []).map(st => { const d = dOf(st), v = varOf(st, d); return { st, who: rn(st.role), names: d ? [d.name, ...(v ? [`${d.name}・${v}`] : [])] : [], acts: acts(st) }; });
     const fits = (x, y) => x.who === y.who && y.names.includes(x.data);
+    const skel = st => SKELETON_IDS.has(st.id) || /骨架帶的/.test(String((st.decided || {}).reason || ''));
+    const notBuilt = !(J.features || []).some(f => !skel(f)); PENDING_FNS.length = 0;
     items.forEach(x => { const miss = x.acts.filter(w => !F.some(f => fits(x, f) && f.acts.includes(w))); if (!miss.length) return;
+      if (notBuilt) { PENDING_FNS.push({ it: x.it, who: x.who, data: x.data, acts: miss }); return; }
       const near = F.filter(f => fits(x, f)).map(f => `${f.st.id}「${f.st.name}」`);
       // 同一種資料、同一個動作，系統架構是另一個人做的（2026-11-16 課程：清單寫「店員｜訂單：出貨時傳 LINE 通知客戶」，那是系統做的）
       const other = F.filter(f => f.who !== x.who && f.names.includes(x.data) && miss.some(w => f.acts.includes(w))).map(f => `「${f.who}｜${x.data}：${f.st.name}」`);
       dup.push(`${INTENT_NAME}「${x.it}」底下的功能「${x.line}」，系統架構找不到「${x.who}｜${x.data}：${miss.join('、')}」${near.length ? `（同一個人、同一種資料的功能有 ${near.join('、')}）` : ''}${other.length ? `（系統架構有 ${[...new Set(other)].join('、')}，是另一個人做的：清單的誰要跟系統架構一樣，系統自己做的寫「系統」）` : ''}：功能改了名就兩邊一起改，漏了就補進系統架構`); });
-    const skel = st => SKELETON_IDS.has(st.id) || /骨架帶的/.test(String((st.decided || {}).reason || ''));
+    if (PENDING_FNS.length) LATE_NOTES.push(`${INTENT_NAME} 已確認的功能有 ${PENDING_FNS.length} 條還沒建進系統架構，網頁的功能頁先照清單列出來。人說「建立系統架構」才往下建（設計.md 第 3 步），不自己接著建、不為了出頁先補資料或頁面`);
     F.filter(f => f.st.mark === 'dec' && !skel(f.st)).forEach(f => { const miss = f.acts.filter(w => !items.some(x => x.who === f.who && f.names.includes(x.data) && x.acts.includes(w))); if (!miss.length) return;
       dup.push(`功能 ${f.st.id}「${f.who}｜${f.names[f.names.length - 1] || '?'}：${f.st.name}」標了人確認過（dec），${INTENT_NAME} 已確認的功能清單裡沒有「${f.who}｜${f.names[f.names.length - 1] || '?'}：${miss.join('、')}」：人確認的功能寫進那件意圖底下的功能清單，人還沒確認就標 ai`); }); }
   // 意圖功能.md（舊專案是功能清單.md）：「先不做」「待釐清」都不對 json，只數進總覽（OUT_N、UNSETTLED）

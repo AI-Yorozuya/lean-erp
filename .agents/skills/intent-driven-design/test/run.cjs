@@ -639,6 +639,17 @@ snapshot('skeleton', sk);
     const b = run(sk); if (b.rc === 0 || !/「會員」同時是/.test(b.out)) fail(`不是記人的資料（kind 事）叫「會員」：照樣擋（exit ${b.rc}）`); else ok();
     reset(sk); aedit(sk, 'mod_staff', J => { J.data.find(x => x.id === 'employee').name = '老闆'; });
     const c = run(sk); if (c.rc === 0 || !/「老闆」同時是/.test(c.out)) fail(`員工那種資料叫「老闆」（系統裡的角色）：照樣擋（exit ${c.rc}）`); else ok(); }
+  reset(sk);
+  // 功能確認完、還沒建系統架構（2026-11-21 使用者：功能確認完，網頁的功能頁就要列出來）：系統架構只有骨架帶的功能時，清單上的功能找不到不擋，功能頁照清單列；
+  // 系統架構有了這套系統自己的功能之後（建過了），清單有、系統架構沒有的照樣擋
+  { const SAID = '我要每張單寄出後，會員都知道寄了。';
+    const setup = () => { reset(sk); fs.mkdirSync(path.join(sk, 'intents', '原話'), { recursive: true }); fs.writeFileSync(path.join(sk, 'intents', '原話', '2026-11-21.md'), `# 原話\n\n${SAID}\n`);
+      fs.writeFileSync(path.join(sk, 'intents', '意圖功能.md'), `# 意圖和功能\n\n## 已確認\n\n### 老闆｜出貨（2026-11-21 確認）\n原話：「${SAID}」\n- 誰來使用：老闆\n- 想解決的痛點：上週有會員問了兩次寄了沒\n- 想要的結果：每張單寄出後，會員都知道寄了\n\n功能：\n- 老闆｜訂單：新增、查看、修改、刪除\n- 老闆｜訂單：出貨\n- 系統｜訂單：出貨時傳 LINE 通知會員\n\n### 先不做\n（還沒有。）\n\n## 待釐清\n`);
+      jedit(sk, J => { J.system.intents = [{ who: 'boss', job: '出貨', pain: '上週有會員問了兩次寄了沒', output: '每張單寄出後，會員都知道寄了', said: SAID }]; }); };
+    setup(); const a = run(sk), html = fs.existsSync(path.join(sk, 'intents', '系統架構.html')) ? fs.readFileSync(path.join(sk, 'intents', '系統架構.html'), 'utf8') : '';
+    if (a.rc !== 0 || !a.out.includes('已確認的功能有 3 條還沒建進系統架構') || (html.match(/<tr class="qp">/g) || []).length !== 3 || !html.includes('<b>出貨時傳 LINE 通知會員</b>')) fail(`功能確認完、還沒建系統架構：要出頁、說 3 條還沒建、功能頁照清單列 3 列（exit ${a.rc}，功能頁 ${(html.match(/<tr class="qp">/g) || []).length} 列：${(a.out.match(/[^\n]*(找不到|不出頁)[^\n]*/) || [''])[0].slice(0, 200)}）`); else ok();
+    setup(); aedit(sk, 'mod_staff', J => { J.features.push({ id: 'feature_employee_export', name: '匯出', role: 'boss', text: '測試：系統架構已經有這套系統自己的功能', pages: ['employee_list'], data: 'employee', mark: 'ai', reason: '測試' }); });
+    const b = run(sk); if (b.rc === 0 || !b.out.includes('系統架構找不到「老闆｜訂單：出貨」')) fail(`系統架構建過之後，清單有、系統架構沒有的功能照樣擋（exit ${b.rc}：${(b.out.match(/[^\n]*找不到[^\n]*/) || [b.out.slice(0, 160)])[0].slice(0, 200)}）`); else ok(); }
   reset(sk); }
 // ── 意圖功能.md 有確認過的功能、系統架構還沒有（2026-11-16 使用者：問「現在做到哪？」只答現況、先問再建）：產生器說幾條、叫 AI 先問 ──
 { const d = path.join(WORK, 'no-arch'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(path.join(d, 'intents'), { recursive: true });
