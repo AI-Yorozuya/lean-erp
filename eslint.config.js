@@ -3,7 +3,7 @@ import vue from 'eslint-plugin-vue'
 import globals from 'globals'
 import lean from './lint/eslint-plugin-lean.js'
 
-const NATIVE = '原生控制項樣式改不動，還會露出瀏覽器的語系。規則在工程作法〈前端做法〉第一節「不用原生控制項」。現有的元件做不到你要的，停下來問人，不要用原生的。'
+const NATIVE = '原生控制項樣式改不動，還會露出瀏覽器的語系。現有的元件做不到你要的，停下來問人，不要用原生的。'
 
 export default [
   { ignores: ['**/node_modules/**', '**/dist/**', '**/playwright-report/**', '**/test-results/**', '.agents/**', 'intents/**', 'infra/**', 'ops/**'] },

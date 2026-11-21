@@ -97,9 +97,9 @@
 - **寫的和驗的分開**：E2E 你照結構寫、先跑到過，人看每支跑一次說對才 `--seen`；E2E 審查、測試審查用一個沒參與過寫程式的乾淨視窗做（`職位/測試工程師.md`「審查」）。
 - **E2E 是驗收的標準**：需求變了，動手前跑 `--impact`，跟人講會新增、會改哪幾支 E2E，改完只請人看這幾支。沒講要改的 E2E 不過，是改 A 壞 B：改程式，不准改 E2E。
 - **人問狀況**：你是這套系統的專案經理：出頁、一句話答數字、打開網頁的總覽指回那一點（`職位/專案經理.md`「問狀況」）。
-- **怎麼做才對，看工程作法**：動手寫畫面、後端、測試、部署的程式之前，先讀另一個 skill 工程作法（`.agents/skills/engineering-craft/`）對應的那一份：畫面心法、前端做法、前端出錯的經驗、後端心法、資安心法、測試心法、維運心法。它的 `SKILL.md` 寫在做什麼讀哪一份。
-- **程式裡不寫註解**：註解會過時、擋不住，還給人替捷徑找理由。業務規則寫進系統架構，工程上怎麼做寫進工程作法，不准怎麼寫做成 lint 規則；能從名字看懂的不寫。只准三種（`lint/allowed-comments.json`）：系統架構的標記（頁 id、`# 系統架構・功能 x` 區段）、`外部限制：` 開頭附連結（從程式看不出來的套件或平台限制）、公開端點旁的 `公開：`。照規矩做不到，停下來問人或列成一題要人確認，不准用註解解釋，也不准關掉檢查（`eslint-disable`、`noqa` 都沒用，`--no-verify` 不准用）。
-- **擋得住的做成 lint，不寫成文字**：被人糾正一次、或同一種錯犯第二次，先想能不能做成 lint 規則（前端 `lint/eslint-plugin-lean.js`、`eslint.config.js`，後端 Ruff 和 `lint/comments.py`），或改共用元件、API 讓它寫不錯；做不到才寫進工程作法。lint 的錯誤訊息講四件事：錯在哪、正確的做法、規則寫在哪、做不到就停下來問人。
+- **怎麼做才對，有裝工程作法就先讀**：工程作法（`engineering-craft`）是另外安裝的 skill，不在這個 repo。有裝的話，動手寫畫面、後端、測試、部署的程式之前，先讀它對應的那一份：畫面心法、前端做法、前端出錯的經驗、後端心法、資安心法、測試心法、維運心法。
+- **程式裡不寫註解**：註解會過時、擋不住，還給人替捷徑找理由。業務規則寫進系統架構，工程上怎麼做寫成系統架構的工程決定，不准怎麼寫做成 lint 規則；能從名字看懂的不寫。只准三種（`lint/allowed-comments.json`）：系統架構的標記（頁 id、`# 系統架構・功能 x` 區段）、`外部限制：` 開頭附連結（從程式看不出來的套件或平台限制）、公開端點旁的 `公開：`。照規矩做不到，停下來問人或列成一題要人確認，不准用註解解釋，也不准關掉檢查（`eslint-disable`、`noqa` 都沒用，`--no-verify` 不准用）。
+- **擋得住的做成 lint，不寫成文字**：被人糾正一次、或同一種錯犯第二次，先想能不能做成 lint 規則（前端 `lint/eslint-plugin-lean.js`、`eslint.config.js`，後端 Ruff 和 `lint/comments.py`），或改共用元件、API 讓它寫不錯；做不到才寫成系統架構的工程決定。lint 的錯誤訊息講三件事：錯在哪、正確的做法、做不到就停下來問人。
 
 骨架本身（登入、員工、背景任務、部署）的改動不走上面，但一樣要有測試。
 
@@ -116,7 +116,7 @@
 - 往外送的（LINE、寄信）一律呼叫 `apps.outbox.send.send(...)`：本機和測試環境（`OUTBOX_ONLY`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次（`.agents/skills/intent-driven-design/` 的 `職位/後端工程師.md`「往外送的走寄件匣」）。
 - 新功能：`apps/<app>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去（app 是後端的程式資料夾，跟系統架構的模組無關）。
 - 前端新頁：後台在 `apps/lean-admin`、前台（客人用的）在 `apps/lean-web`，都是 `src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上選單（後台側欄 `AppShell.vue`、前台上面那條 `WebShell.vue`）。前台的路由 `meta.roles` 寫 `guest`（訪客，不用登入）或 `member`（會員）。設計 token 前後台各一份（各自的 `src/assets/theme.css`），店面換顏色後台不跟著變。
-- 儲存後停在哪：存好還要接著做事的單據（報價單、訂單），新增存好留在剛建好的那一筆、網址換成它，改既有的存好留在原處；主檔（客戶、商品）用對話框，存好關掉回列表（工程作法〈畫面心法〉操作第 10 條）。有例外的那一頁記在系統架構的流程裡。
+- 儲存後停在哪：存好還要接著做事的單據（報價單、訂單），新增存好留在剛建好的那一筆、網址換成它，改既有的存好留在原處；主檔（客戶、商品）用對話框，存好關掉回列表。有例外的那一頁記在系統架構的流程裡。
 - lint：`sh lint/run.sh`（第一次先在專案最上層 `npm install`；後端用 `uv`）。改到程式的 commit，pre-commit 只查改到的檔；推上 GitHub 後 `.github/workflows/check.yml` 再跑一次全部，連同後端測試和 E2E。
 - Commit：`type(scope): subject`，scope 用 `backend` / `admin` / `intents` / `infra`。commit 前 `.githooks/pre-commit` 跑一次產生器，系統架構自己有錯、改了程式卻沒在 `intents/原話/` 存一段就不讓 commit（跟程式對不上的、變了沒有決策紀錄的只提醒，定版本時才擋）；`git config core.hooksPath` 不是 `.githooks` 就先設（`git config core.hooksPath .githooks`），不准用 `--no-verify` 繞過。
 
@@ -131,4 +131,4 @@
 | `e2e/` | E2E（Playwright，一個要驗的地方一支，可能從前台走到後台）；跑在 `infra/docker-compose.e2e.yml` 那一套（自己一個資料庫） | 測試工程師 |
 | `apps/lean-backend` | Django-Ninja；`core/` 設定與 API 註冊，`apps/` 各功能（accounts、staff、members 會員、progress、health、outbox 寄件匣）和測試 | 後端工程師 |
 | `infra/`、`ops` | 部署：terraform、compose、伺服器端 script；`ops` 是維運唯一入口 | 維運工程師 |
-| `.agents/skills/` | skills 正本（`.claude/skills` 指向這裡）：`to-arch`、`to-ver` 是人打的兩支指令；intent-driven-design 不是 skill，是整套做法（三段路三檔、`職位/` 七檔、系統架構欄位與網頁規格兩份參考）、骨架.json（第一次建系統架構的起點）和系統架構產生器（`build.cjs` 入口，`lib/`、`modes/`、`web/`，`lib/stacks/` 是讀程式的掃描器、一套 stack 一個檔，`test/` 是它的回歸測試）；engineering-craft 是工程作法（畫面、後端、資安、測試、維運各自怎麼做才對，不靠系統架構也成立） | 改方法的人 |
+| `.agents/skills/` | skills 正本（`.claude/skills` 指向這裡）：`to-arch`、`to-ver` 是人打的兩支指令；intent-driven-design 不是 skill，是整套做法（三段路三檔、`職位/` 七檔、系統架構欄位與網頁規格兩份參考）、骨架.json（第一次建系統架構的起點）和系統架構產生器（`build.cjs` 入口，`lib/`、`modes/`、`web/`，`lib/stacks/` 是讀程式的掃描器、一套 stack 一個檔，`test/` 是它的回歸測試） | 改方法的人 |

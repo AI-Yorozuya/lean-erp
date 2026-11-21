@@ -38,7 +38,7 @@ const noHardcodedColor = {
     type: 'problem',
     schema: [],
     messages: {
-      color: '這裡把顏色寫死了：「{{cls}}」。正確的做法：用 theme.css 的 token（bg-primary、text-muted-foreground、bg-destructive…），沒有合適的就在 theme.css 加一個 token，前台、後台各自的 theme.css 都要看。規則在工程作法〈前端做法〉第一節「顏色和尺寸走 token，不寫死」。不確定該用哪個 token，停下來問人，不要寫死。',
+      color: '這裡把顏色寫死了：「{{cls}}」。正確的做法：用 theme.css 的 token（bg-primary、text-muted-foreground、bg-destructive…），沒有合適的就在 theme.css 加一個 token，前台、後台各自的 theme.css 都要看。不確定該用哪個 token，停下來問人，不要寫死。',
     },
   },
   create(context) {
