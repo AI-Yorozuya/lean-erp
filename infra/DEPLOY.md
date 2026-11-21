@@ -55,7 +55,7 @@ private repo 會多一步：`./ops launch` 印出一把 deploy key，貼到 GitH
 
 ## 日常
 
-- **定版本**（跟 AI 說「定版本」）：`./ops release --name "這一版叫什麼"`。先過關卡，過了打 git tag `vN`（只認 v 加整數）：第一行是版本名，後面是這一版的功能。沒有伺服器也能定版本。接著重出系統架構網頁和這一版的知識庫（`node .agents/skills/intent-driven-design/build.cjs intents/`、再加 `--wiki`），一起 commit：只差這些產生出來的檔，算同一版，不會多打一個版本號。
+- **定版本**（跟 AI 說「定版本」）：`./ops release --name "這一版叫什麼"`。先過關卡，過了打 git tag `vN`（只認 v 加整數）：第一行是版本名，後面是這一版的功能。沒有伺服器也能定版本。接著重出系統架構網頁和這一版的知識庫（`node .agents/method/build.cjs intents/`、再加 `--wiki`），一起 commit：只差這些產生出來的檔，算同一版，不會多打一個版本號。
 - **上線**（跟 AI 說「上線」）：`git push` → `./ops deploy`。部署的一定是定過版本的那一版（還沒定版本會停下來請你先 `./ops release`），它的知識庫跟著一起上去；成功把 `online` 標到那一版，系統架構網頁首頁寫「線上：vN」。migrate 失敗會自動退回上一版，正在跑的服務不受影響。
 - **關卡**（`./ops release`、`./ops deploy`、`./ops launch` 都先過）：
   1. 要在伺服器部署的那個 branch 上，GitHub 上沒有你這裡沒有的 commit；`apps/`、`intents/` 沒有還沒 commit 的改動。

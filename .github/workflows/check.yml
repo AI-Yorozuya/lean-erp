@@ -18,8 +18,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: npm ci
       - run: sh lint/run.sh
-      - run: node .agents/skills/intent-driven-design/build.cjs --selfcheck
-      - run: node .agents/skills/intent-driven-design/test/run.cjs
+      - run: node .agents/method/build.cjs --selfcheck
+      - run: node .agents/method/test/run.cjs
 
   backend:
     runs-on: ubuntu-latest

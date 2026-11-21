@@ -225,7 +225,7 @@ repo_urls() { # 印出 "https網址 ssh網址"
 # 後端測試全過，E2E 全部在瀏覽器跑一次全過。
 # tag 第一行是版本名，後面是這一版的功能（產生器 --notes 算的）。上線（deploy）再過一次關卡當保險，部署這一版，成功把 online 標到它；HEAD 沒有版本號才順手打一個。
 # 跳過關卡：./ops deploy --force "原因"，只有人能跑，原因寫進 tag。
-OVERVIEW="$ROOT/.agents/skills/intent-driven-design/build.cjs"
+OVERVIEW="$ROOT/.agents/method/build.cjs"
 INTENTS="$ROOT/intents"
 REL_NAME=""
 REL_FORCE=""
@@ -349,7 +349,7 @@ release_tag() {
     warn "這一版的 commit 還沒推上 GitHub，版本號 v$n 先留在本機。合回 main、git push 之後，再跑 git push origin v$n"
   fi
   say "這一版是 v$n（$name）"
-  if has_overview; then say "下一步：重出系統架構網頁和這一版的知識庫，一起 commit：node .agents/skills/intent-driven-design/build.cjs intents/ && node .agents/skills/intent-driven-design/build.cjs intents/ --wiki"; fi
+  if has_overview; then say "下一步：重出系統架構網頁和這一版的知識庫，一起 commit：node .agents/method/build.cjs intents/ && node .agents/method/build.cjs intents/ --wiki"; fi
 }
 mark_online() {
   # 上線成功：online 這個 tag 標到這一版，產生器照它寫「線上：vN」

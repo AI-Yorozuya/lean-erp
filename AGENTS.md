@@ -6,7 +6,7 @@
 
 ## 這條路：意圖驅動設計
 
-人當產品經理，其他角色交給你：你戴七頂帽子，系統分析師、前端工程師、專案經理、後端工程師、測試工程師、維運工程師、資安工程師。做法全在 `.agents/skills/intent-driven-design/`（不是 skill，是整套做法的說明檔和產生器 `build.cjs`；檔案怎麼分看它的 `README.md`），照路上三段走：
+人當產品經理，其他角色交給你：你戴七頂帽子，系統分析師、前端工程師、專案經理、後端工程師、測試工程師、維運工程師、資安工程師。做法全在 `.agents/method/`（不是 skill，是整套做法的說明檔和產生器 `build.cjs`；檔案怎麼分看它的 `README.md`），照路上三段走：
 
 | 路段 | 人說 | 你做 | 留下 |
 |---|---|---|---|
@@ -84,7 +84,7 @@
 
 ## 照系統架構做（每次動程式都要守）
 
-細節在 `.agents/skills/intent-driven-design/` 的三段路和 `職位/` 七檔；這裡是每次都要守的：
+細節在 `.agents/method/` 的三段路和 `職位/` 七檔；這裡是每次都要守的：
 
 - **新的一件事先收進系統架構，再做。** 新需求、新的資料、頁、角色、狀態、外部系統，先進系統架構（先落 `intents/意圖功能.md` 待釐清，確認了再進 json），上面沒有的不進程式；實作中發現它寫錯或漏了，停下來先改它，程式是對的也一樣。調版面、改字、修 bug 這類沒動到系統架構上任何一項的，直接改，細節留在 commit。改了 json 就重出頁，json、html、驗收紀錄、AGENTS.md 的總覽一起 commit。
 - **改了程式就存原話**：每次改到程式的 commit，把這次改動相關的人的話照抄進 `intents/原話/<今天>.md` 最後一段（第一行「## <今天>　這次改了什麼」；人回「好」「A」的，連你提的那一題和選項一起寫；密碼、金鑰、客戶的真實資料不存；沒有人講的話寫「沒有」），沒存 commit 會擋。為什麼這樣改只在對話裡，這時不存就沒了。決策紀錄不在這時記：定版本時（`/to-ver`）從這一版存的原話彙整，系統架構也在那時照程式對齊。開工前先讀總覽「講定的」那一行，要全文跑 `--said`：系統架構是上一版那一刻的，這一版講定的事在原話裡。
@@ -105,7 +105,7 @@
 
 ## 上線：一次上線就是一個版本
 
-- 平常照常改（新的事先收進系統架構、後端測試和 E2E 全過）；一批功能做好了或有要上線的日子，人說「定版本」，才停下來不再加功能，驗收頁列的每一支 E2E 都寫好、人看過、全部通過，就 `./ops release --name "版本名"` 打版本號（沒有伺服器也能）。定版本、先不上、人看過的 E2E 被改到、沒過怎麼判，照 `.agents/skills/intent-driven-design/` 的 `驗收與上線.md`。
+- 平常照常改（新的事先收進系統架構、後端測試和 E2E 全過）；一批功能做好了或有要上線的日子，人說「定版本」，才停下來不再加功能，驗收頁列的每一支 E2E 都寫好、人看過、全部通過，就 `./ops release --name "版本名"` 打版本號（沒有伺服器也能）。定版本、先不上、人看過的 E2E 被改到、沒過怎麼判，照 `.agents/method/` 的 `驗收與上線.md`。
 - **驗收在本機看 E2E 跑**：E2E 放在專案最上層的 `e2e/`，一個地方一支（意圖 `e2e_intent_<第幾件>`、流程 `e2e_flow_<資料 id>`、有限制的頁 `e2e_scope_<頁 id>`）。你在瀏覽器跑給人看（`cd e2e && npx playwright test <檔名> --headed`），人說對才跑 `--seen <E2E 名字> --by <看的人>` 記下他看的那一版，`intents/驗收紀錄.json` 不手改。E2E 的應該看到是人看過說對的事：要改它，系統架構先改，改完請人再看。
 - **人說「上線」**：`git push`，再 `./ops deploy`，部署定版本那一版。上線關卡沒過（exit 10），把它印的那段原樣轉告人。人自己決定跳過關卡，才在他的終端機跑 `./ops deploy --force "原因"`；你不跑，也不建議人跑。
 
@@ -113,7 +113,7 @@
 
 - 後端指令走 `uv run`（例：`uv run python manage.py check`），不要直接戳 `.venv/bin/python`。本機沒有 `.env` 時先 `cp apps/lean-backend/.env.example apps/lean-backend/.env`。
 - 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`，打開 <http://localhost:5173> 是前台、<http://localhost:5173/admin/> 是後台（網址怎麼分見 `infra/DEPLOY.md`「網址怎麼分」）；後端測試：`docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test`；E2E：`cd e2e && npm run e2e`（第一次先 `npm install && npx playwright install chromium`）。E2E 跑在專用的另一套（`infra/docker-compose.e2e.yml`，自己一個資料庫，`npm run e2e` 自己起、跑完留著，`npm run down` 關），每一支開始前只清那一套的資料庫、重灌種子資料（`manage.py e2e_reset`，只在 E2E 那一套跑得動）；你本機開發那一套的資料不動。
-- 往外送的（LINE、寄信）一律呼叫 `apps.outbox.send.send(...)`：本機和測試環境（`OUTBOX_ONLY`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次（`.agents/skills/intent-driven-design/` 的 `職位/後端工程師.md`「往外送的走寄件匣」）。
+- 往外送的（LINE、寄信）一律呼叫 `apps.outbox.send.send(...)`：本機和測試環境（`OUTBOX_ONLY`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次（`.agents/method/` 的 `職位/後端工程師.md`「往外送的走寄件匣」）。
 - 新功能：`apps/<app>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去（app 是後端的程式資料夾，跟系統架構的模組無關）。
 - 前端新頁：後台在 `apps/lean-admin`、前台（客人用的）在 `apps/lean-web`，都是 `src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上選單（後台側欄 `AppShell.vue`、前台上面那條 `WebShell.vue`）。前台的路由 `meta.roles` 寫 `guest`（訪客，不用登入）或 `member`（會員）。設計 token 前後台各一份（各自的 `src/assets/theme.css`），店面換顏色後台不跟著變。
 - 儲存後停在哪：存好還要接著做事的單據（報價單、訂單），新增存好留在剛建好的那一筆、網址換成它，改既有的存好留在原處；主檔（客戶、商品）用對話框，存好關掉回列表。有例外的那一頁記在系統架構的流程裡。
@@ -131,4 +131,5 @@
 | `e2e/` | E2E（Playwright，一個要驗的地方一支，可能從前台走到後台）；跑在 `infra/docker-compose.e2e.yml` 那一套（自己一個資料庫） | 測試工程師 |
 | `apps/lean-backend` | Django-Ninja；`core/` 設定與 API 註冊，`apps/` 各功能（accounts、staff、members 會員、progress、health、outbox 寄件匣）和測試 | 後端工程師 |
 | `infra/`、`ops` | 部署：terraform、compose、伺服器端 script；`ops` 是維運唯一入口 | 維運工程師 |
-| `.agents/skills/` | skills 正本（`.claude/skills` 指向這裡）：`to-arch`、`to-ver` 是人打的兩支指令；intent-driven-design 不是 skill，是整套做法（三段路三檔、`職位/` 七檔、系統架構欄位與網頁規格兩份參考）、骨架.json（第一次建系統架構的起點）和系統架構產生器（`build.cjs` 入口，`lib/`、`modes/`、`web/`，`lib/stacks/` 是讀程式的掃描器、一套 stack 一個檔，`test/` 是它的回歸測試） | 改方法的人 |
+| `.agents/skills/` | skills 正本（`.claude/skills` 指向這裡）：`to-arch`、`to-ver` 是人打的兩支指令 | 改方法的人 |
+| `.agents/method/` | 整套做法（三段路三檔、`職位/` 七檔、系統架構欄位與網頁規格兩份參考）、骨架.json（第一次建系統架構的起點）和系統架構產生器（`build.cjs` 入口，`lib/`、`modes/`、`web/`，`lib/stacks/` 是讀程式的掃描器、一套 stack 一個檔，`test/` 是它的回歸測試） | 改方法的人 |
