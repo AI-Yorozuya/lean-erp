@@ -116,7 +116,7 @@ ${HP_RN.map(([x, t]) => `<circle cx="${x}" cy="66" r="9" class="hprn"/><text x="
 <text x="450" y="122" text-anchor="middle" class="hps">資料、頁面、動作、權限、規格</text>
 <path d="M920 110 V150 H260 V116" class="hpb2"/><path d="M260 108 l-6 10 h12 z" class="hpah2"/><text x="590" y="172" text-anchor="middle" class="hpt hpq2">加功能</text>
 </svg>`;
-// 三段各一格：路段、驅動、AI 做、留下、人說。跟 skill 開頭那張表、AGENTS.md、投影片同一組話
+// 三段各一格：路段、驅動、AI 做、留下、人說。跟 AGENTS.md、投影片同一組話
 const hpSegs = `<div class="hp-three hp-segs">${[
   ['想法 → 功能', '設計由意圖驅動', '問出意圖三樣：誰來使用、想解決的痛點、想要的結果；推論出功能，列功能步驟和清單給人確認', '意圖功能.md、原話', ['我要做一個〔…〕', '/to-arch']],
   ['功能 → 系統架構 → MVP', '開發由架構驅動', '每條功能展開成資料、頁面、動作、權限、規格；拿不定主意的列在決策頁問人；一次做一條，寫程式和同名測試', '系統架構、程式、同名測試', ['/to-arch', '現在做到哪？', '這裡不對']],

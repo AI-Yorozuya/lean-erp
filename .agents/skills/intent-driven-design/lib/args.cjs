@@ -8,8 +8,8 @@ for (let i = 0; i < ARGV.length; i++) { const a = ARGV[i]; if (a === '--pass') O
 { const KNOWN = ['pass', 'seen', 'feature', 'by', 'impact', 'cases', 'gate', 'notes', 'said', 'map', 'perms', 'method', 'selfcheck', 'wiki', 'tag', 'wiki-here', 'wiki-out', 'wiki-label', 'wiki-date', 'wiki-commit', 'wiki-prev', 'manual', 'manual-out', 'split'], bad = Object.keys(OPT).filter(k => !KNOWN.includes(k));
   if (bad.length) { console.error(`不認得的參數：${bad.map(k => '--' + k).join('、')}。認得的：${KNOWN.map(k => '--' + k).join(' ')}`); process.exit(2); }
   if (POS.length > 2 || (POS[1] && !/\.html?$/i.test(POS[1]))) { console.error(`多出來的參數：${POS.slice(1).join(' ')}。第二個位置只能是輸出的 .html（--feature、--impact 後面的值要緊跟在旗標後面）`); process.exit(2); } }
-// --selfcheck（2026-10-22：skill 的文件一再跟不上產生器，example、方法頁版本都漂過）：改完 build.cjs 跑這個，不用專案資料夾。
-//   一、這支產生器說「不再使用」的欄位，skill 的 .md 還在某一行用 `欄位` 寫、那一行又沒說它不再使用或是舊的 → 列出來；
+// --selfcheck（2026-10-22：說明檔一再跟不上產生器，example、方法頁版本都漂過）：改完 build.cjs 跑這個，不用專案資料夾。
+//   一、這支產生器說「不再使用」的欄位，說明檔還在某一行用 `欄位` 寫、那一行又沒說它不再使用或是舊的 → 列出來；
 //   二、方法頁的版本（<title>意圖驅動設計 vX>）跟 .md 裡寫的〈意圖驅動設計〉vY 對不上 → 列出來。
 if (ARGV.includes('--selfcheck')) {
   const me = GEN_FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n'), bad = [];
@@ -32,7 +32,7 @@ if (ARGV.includes('--selfcheck')) {
     gone.forEach(k => { if (new RegExp('`(?:[\\w\\[\\]]+\\.)?' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '`').test(l) && !/不再使用|舊的/.test(l))   // `system.out` 這種帶上一層的也算（2026-10-26 稽核漏抓）
       bad.push(`${f} 第 ${i + 1} 行還在用 ${k}（產生器不再收它）`); });
     for (const m of l.matchAll(/〈意圖驅動設計〉(v[\d.]+)/g)) if (ver && m[1] !== ver) bad.push(`${f} 第 ${i + 1} 行寫方法頁是 ${m[1]}，產生器出的是 ${ver}`); }));
-  console.log(bad.length ? bad.join('\n') : `skill 的文件跟產生器對得上（不再使用的欄位 ${gone.length} 個、方法頁 ${ver}）`); process.exit(bad.length ? 1 : 0); }
+  console.log(bad.length ? bad.join('\n') : `說明檔跟產生器對得上（不再使用的欄位 ${gone.length} 個、方法頁 ${ver}）`); process.exit(bad.length ? 1 : 0); }
 // 系統架構自己有問題（前後不一致、欄位寫錯、人確認過的加了、改了沒記）：出頁、關卡、驗收、版本說明一律停（exit 1）。跟程式對不上的另外收在 CODE_DRIFT（lib/checks.cjs），平常只提醒。只讀的模式（--map、--feature、--cases、--impact、--perms）照樣印，
 //   問題列在最前面：不然加一條規則、還沒補案例之前，連那條功能的工單都看不到（2026-10-22 稽核）
 // --wiki 也算：舊版本照現在的檢查可能有新的提醒，知識庫照樣要出得來

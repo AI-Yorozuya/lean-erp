@@ -13,7 +13,7 @@
 //   node build.cjs intents/ --wiki [--tag vN]   知識庫：定版本那一版，一件事一筆（知識.jsonl，給 AI 知識助理照角色檢索；不出頁）；入口檔寫了 manuals[] 就連員工手冊一起出
 //   node build.cjs intents/ --manual [--tag vN] 員工手冊：同一批知識照 manuals[] 的章節排版（intents/手冊/manuals.json 加每一章的 md；不出頁）
 //   node build.cjs intents/ --split              分了模組：一塊一個檔 系統架構/<模組 id>.json（第一次從骨架起也跑）
-//   node build.cjs --selfcheck   改了這支就跑：skill 的 .md 跟產生器對不對得上（不用專案資料夾）
+//   node build.cjs --selfcheck   改了這支就跑：說明檔跟產生器對不對得上（不用專案資料夾）
 //   node build.cjs intents/ [出到哪.html] --method   方法頁單獨出成一頁〈意圖驅動設計〉（預設 intents/意圖驅動設計.html）；網頁的側欄不放方法頁
 // 正本是 json：AI 改 json、重跑；人看 html，html 不手改。
 // 版面 token 照 lean-admin（shadcn neutral、Inter、圓角 6px、卡片 border＋shadow-sm、頁標題 18px semibold），
