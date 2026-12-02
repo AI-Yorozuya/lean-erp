@@ -20,8 +20,8 @@ uv run python -m lean_assistant.sync check [資料夾]    檔案跟 MANIFEST.jso
 
 | 檔 | 做什麼 |
 |---|---|
-| `kb.py` | 讀產生器出的知識庫（知識.jsonl），照角色過濾、BM25、詞彙與對照連帶撈 |
-| `spec.py` | 讀系統架構（資料、詞彙、頁） |
+| `kb.py` | 讀專案準備的知識庫（`知識庫/知識.jsonl`），照角色過濾、BM25、詞彙與對照連帶撈 |
+| `spec.py` | 讀專案準備的 `知識架構.json`（資料、詞彙、頁） |
 | `catalog.py` | 使用者的講法 → 清單上的哪一個；沒把握就列候選問使用者 |
 | `llm.py` | OpenAI 相容的 chat completions（地端 vLLM、雲端都一樣） |
 | `think.py` | 寫結論那一步先想；思考預算用完接收尾句 |

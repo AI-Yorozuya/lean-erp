@@ -1,5 +1,5 @@
 <script setup>
-// 員工列表＋員工編輯對話框（系統架構・頁面 employee_list、employee_detail）
+// 畫面：員工列表、員工編輯對話框
 import { ref } from 'vue'
 import { Plus, Pencil, UserX, RotateCcw } from '@lucide/vue'
 import { listEmployees, createEmployee, updateEmployee } from '@/api'

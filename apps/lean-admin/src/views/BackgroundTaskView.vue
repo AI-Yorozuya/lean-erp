@@ -1,4 +1,5 @@
 <script setup>
+// 畫面：背景任務
 import { ref, onMounted, onUnmounted } from 'vue'
 import { RefreshCw, Play } from '@lucide/vue'
 import { listJobs, startDemoJob } from '@/api'

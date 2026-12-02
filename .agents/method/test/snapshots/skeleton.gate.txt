@@ -1,5 +1,0 @@
-上線關卡沒過：
-- E2E e2e_flow_employee（流程｜員工：新的 →（儲存）在職；在職 →（離職）離職；離職 →（復職）在職）寫了，還沒看：在瀏覽器跑給人看，人說對再 --seen e2e_flow_employee --by <誰>
-- E2E e2e_scope_member_me（權限｜我的資料：會員只看自己的）寫了，還沒看：在瀏覽器跑給人看，人說對再 --seen e2e_scope_member_me --by <誰>
-
-rc=3

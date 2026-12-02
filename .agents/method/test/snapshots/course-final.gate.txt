@@ -1,8 +1,0 @@
-上線關卡沒過：
-- E2E e2e_intent_1（意圖｜業務｜管理報價單：從頭走到想要的結果「一份要跟進的報價清單，看哪幾張傳出去還沒回」）還沒寫：寫 e2e/e2e_intent_1.spec.js
-- E2E e2e_flow_quote（流程｜報價單：新的 →（儲存）草稿；已送出 →（儲存）草稿；草稿 →（送出）已送出；已送出 →（成交）成交；成交 →（撤銷成交）已送出；已送出 →（沒成交）沒成交；沒成交 →（撤銷沒成交）已送出）還沒寫：寫 e2e/e2e_flow_quote.spec.js
-- E2E e2e_flow_employee（流程｜員工：在職 →（離職）離職；離職 →（復職）在職）還沒寫：寫 e2e/e2e_flow_employee.spec.js
-- E2E e2e_scope_quote_list（權限｜報價單列表：業務只看自己開的單）還沒寫：寫 e2e/e2e_scope_quote_list.spec.js
-- E2E e2e_scope_quote_detail（權限｜報價單詳細：業務只看自己開的單）還沒寫：寫 e2e/e2e_scope_quote_detail.spec.js
-
-rc=3

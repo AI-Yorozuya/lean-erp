@@ -25,3 +25,6 @@ dist/
 # ./ops 的本機狀態：SSH 私鑰、連線目標快取
 infra/.ops/
 media/
+
+# 五個 md 檔畫出來的網頁：隨時 /to-arch 重畫，不進版控
+知識架構.html

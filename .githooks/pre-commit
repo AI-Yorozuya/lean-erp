@@ -1,61 +1,25 @@
 #!/usr/bin/env bash
-# 每次 commit 前跑一次系統架構產生器的檢查。
-# 系統架構自己有錯（產生器會說「不出頁」的那些）、這次改了程式卻沒存原話，就不讓 commit。
-# 跟程式對不上（頁 id、區段標記、權限、同名測試換了假的）、變了沒有決策紀錄、還沒驗收都不擋：那是上線關卡（./ops release、./ops deploy）的事。
-# 過了之後照現況印幾行提醒（不擋）：有確認過的功能還沒進系統架構、這次只改程式沒動系統架構、上一版之後改了幾條功能和存了幾段原話還沒定版。要不要打 /to-arch、/to-ver 由人決定。
-# 啟用一次就好：git config core.hooksPath .githooks（START.md、設計.md 第 3 步都有寫）
+# commit 前跑三樣，都只在改到那一塊時才跑：
+#   改到讀五個檔的程式（.agents/arch/）：跑它的測試，沒過不 commit。
+#   改到 apps/：照程式重寫 intents/frontend.md、intents/backend.md，一起放進這次 commit。
+#   改到前端、後端、e2e 的程式：跑 lint（只查改到的檔），沒過不 commit。
+# 啟用一次就好：git config core.hooksPath .githooks（START.md 有寫）
 ROOT="$(git rev-parse --show-toplevel)"
-G="$ROOT/.agents/method/build.cjs"
-# 改到產生器本身（build.cjs、lib/、modes/、web/）：先跑它的回歸測試和 --selfcheck，沒過不 commit
-# 中文檔名（設計.md、職位/…）要原樣列出來才比得到：core.quotePath=false（2026-10-22 稽核：預設會印成 \350… 開頭的跳脫字，幾乎都沒跑到）
-if git -c core.quotePath=false diff --cached --name-only | grep -qE '^\.agents/method/'; then
-  command -v node >/dev/null 2>&1 || { echo "沒有 node：跑不了產生器的回歸測試" >&2; exit 1; }
-  node "$G" --selfcheck >&2 || { echo "✗ 說明檔跟產生器對不上（--selfcheck）" >&2; exit 1; }
-  node "$ROOT/.agents/method/test/run.cjs" >&2 || { echo "✗ 產生器的回歸測試沒過：node .agents/method/test/run.cjs；輸出是刻意改的就看過差異、加 --update" >&2; exit 1; }
+ARCH="$ROOT/.agents/arch/arch.cjs"
+STAGED="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRD)"
+if printf '%s\n' "$STAGED" | grep -qE '^(\.agents/arch/|apps/)'; then
+  command -v node >/dev/null 2>&1 || { echo "✗ 沒有 node：先裝 node（https://nodejs.org 下載 LTS），再 commit。" >&2; exit 1; }
+fi
+if printf '%s\n' "$STAGED" | grep -qE '^\.agents/arch/'; then
+  node "$ROOT/.agents/arch/test.cjs" >&2 || { echo "✗ .agents/arch 的測試沒過：node .agents/arch/test.cjs 看哪一項，改到過再 commit。" >&2; exit 1; }
+fi
+if printf '%s\n' "$STAGED" | grep -qE '^apps/'; then
+  node "$ARCH" --scan >&2 || { echo "✗ 照程式重寫 frontend.md、backend.md 沒成功：node .agents/arch/arch.cjs --scan 看錯在哪，改到過再 commit。" >&2; exit 1; }
+  git add "$ROOT/intents/frontend.md" "$ROOT/intents/backend.md"
 fi
 # 程式的 lint（lint/run.sh）：這次改到前端、後端、e2e 的程式才跑，只查改到的檔；沒過不 commit。只改 intents/ 的 commit 不受影響
 LINTED="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR | grep -E '^(apps/|e2e/|lint/|eslint\.config\.js$)' | grep -E '\.(js|vue|css|py)$')"
 if [ -n "$LINTED" ]; then
   sh "$ROOT/lint/run.sh" $LINTED || { echo "✗ lint 沒過，這次不 commit。不准用 --no-verify 跳過。" >&2; exit 1; }
 fi
-{ [ -f "$ROOT/intents/系統架構.json" ] && [ -f "$G" ]; } || exit 0
-command -v node >/dev/null 2>&1 || { echo "沒有 node：這次略過系統架構檢查" >&2; exit 0; }
-out="$(node "$G" "$ROOT/intents" --gate 2>&1)"; rc=$?
-if [ "$rc" = 0 ] || [ "$rc" = 3 ]; then
-  # 網頁、總覽、編號有沒有重出（2026-10-26 稽核：json 改了沒重出也 commit 得進去，course/final 落後 main 的產生器就是這樣來的）
-  # 重出一次：多出來的差異就是這次 commit 少帶的；git add 後再 commit
-  d0="$(git diff -- "$ROOT/intents" "$ROOT/AGENTS.md" | git hash-object --stdin)"
-  node "$G" "$ROOT/intents" >/dev/null 2>&1
-  d1="$(git diff -- "$ROOT/intents" "$ROOT/AGENTS.md" | git hash-object --stdin)"
-  if [ "$d0" != "$d1" ]; then
-    echo "✗ 系統架構重出後有變（網頁、AGENTS.md 的總覽或 json 的編號）：" >&2
-    git -c core.quotePath=false diff --name-only -- "$ROOT/intents" "$ROOT/AGENTS.md" | sed 's/^/  /' >&2
-    echo "  剛剛已經重出好了：看過、git add 後再 commit（json、html、驗收紀錄、AGENTS.md 一起）" >&2
-    exit 1
-  fi
-  staged="$(git -c core.quotePath=false diff --cached --name-only)"
-  # 改了程式要存原話：系統架構和決策紀錄定版本才整理，為什麼這樣改只在對話裡，這時不存就沒了
-  if printf '%s\n' "$staged" | grep -qE '^(apps|e2e)/' && ! printf '%s\n' "$staged" | grep -qE '^intents/原話/.+\.md$'; then
-    echo "✗ 這次改了程式，沒有存原話，這次不 commit。" >&2
-    echo "  在 intents/原話/$(date +%F).md 最後加一段：第一行「## $(date +%F)　這次改了什麼」，底下照抄人講的那幾句；人回「好」「A」的，連你提的那一題和選項一起寫。" >&2
-    echo "  只存跟這次改動有關的話，密碼、金鑰、客戶的真實資料不存。這次沒有人講的話（你自己修的）就寫一行「沒有」。git add 後再 commit。" >&2
-    exit 1
-  fi
-  # 提醒，不擋：印給跑 commit 的人或 AI，AI 把這幾行轉告人
-  line="$(node "$G" "$ROOT/intents" --map 2>/dev/null | grep -m1 '還沒往上收的')"
-  num() { printf '%s' "$line" | sed -n "s/.*$1 \([0-9][0-9]*\) $2.*/\1/p"; }
-  pend="$(num '還沒進系統架構的功能' '條')"; chg="$(num '改了' '條功能')"; his="$(num '存了' '段原話')"
-  tips=""
-  [ -n "$pend" ] && [ "$pend" != 0 ] && tips="$tips\n  確認過的功能有 $pend 條還沒進系統架構：要往下推就打 /to-arch"
-  if printf '%s\n' "$staged" | grep -qE '^(apps|e2e)/' && ! printf '%s\n' "$staged" | grep -qE '^intents/'; then
-    tips="$tips\n  這次改了程式、沒動系統架構：是新的一件事，打 /to-arch 把意圖和功能說對；其他的定版本時一起對"
-  fi
-  if { [ -n "$his" ] && [ "$his" != 0 ]; } || { [ -n "$chg" ] && [ "$chg" != 0 ]; }; then
-    tips="$tips\n  上一版之後存了 ${his:-0} 段原話${chg:+、改了 $chg 條功能}，還沒定成版本：改得差不多就打 /to-ver"
-  fi
-  [ -n "$tips" ] && printf '提醒（不擋這次 commit；請轉告人，要不要做由人決定）：%b\n' "$tips" >&2
-  exit 0
-fi
-printf '%s\n' "$out" >&2
-echo "✗ 系統架構有錯，這次不 commit。照上面列的改系統架構（intents/）。" >&2
-exit 1
+exit 0

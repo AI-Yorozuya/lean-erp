@@ -21,7 +21,7 @@ class EmployeeLoginRuleTests(TestCase):
         r = self.client.post('/api/v1/auth/login', {'username': username, 'password': PW}, content_type='application/json')
         return r.status_code
 
-    def test_rule_employee_login(self):
+    def test_each_employee_uses_own_account(self):
         self.assertEqual(self.login('xiaomei'), 200)
         me = self.client.get('/api/v1/auth/me').json()
         self.assertEqual((me['display_name'], me['role']), ('小美', 'sales'))
@@ -32,7 +32,7 @@ class EmployeeLoginRuleTests(TestCase):
         self.assertEqual(me['role'], 'boss')
         self.assertEqual(self.client.get('/api/v1/employees').status_code, 200)
 
-    def test_rule_employee_no_delete(self):
+    def test_employee_leaves_not_deleted(self):
         self.assertEqual(self.login('boss'), 200)
         r = self.client.patch(f'/api/v1/employees/{self.other.id}', {'active': False}, content_type='application/json')
         self.assertEqual(r.status_code, 200)
@@ -42,7 +42,7 @@ class EmployeeLoginRuleTests(TestCase):
         self.login('boss')
         self.assertEqual(self.client.delete(f'/api/v1/employees/{self.other.id}').status_code, 405)
 
-    def test_rule_employee_roles(self):
+    def test_only_boss_manages_employees(self):
         self.login('xiaomei')
         self.assertEqual(self.client.get('/api/v1/employees').status_code, 403)
         self.assertEqual(self.client.get(f'/api/v1/employees/{self.boss.id}').status_code, 403)
@@ -68,7 +68,7 @@ class EmployeeApiTests(TestCase):
         r = self.client.post('/api/v1/auth/login', {'username': 'xiaolin', 'password': 'xiaolin-1234'}, content_type='application/json')
         self.assertEqual(r.status_code, 200)
 
-    def test_rule_employee_account(self):
+    def test_leave_disables_login_account(self):
         r = self.client.post('/api/v1/employees', {'name': '小林', 'role': 'sales', 'username': 'xiaolin', 'password': 'xiaolin-1234'},
                              content_type='application/json')
         emp = Employee.objects.select_related('user').get(pk=r.json()['id'])
@@ -85,7 +85,7 @@ class EmployeeApiTests(TestCase):
                              content_type='application/json')
         self.assertEqual(r.status_code, 422)
 
-    def test_rule_employee_leave_self(self):
+    def test_cannot_leave_self(self):
         r = self.client.patch(f'/api/v1/employees/{self.boss.id}', {'active': False}, content_type='application/json')
         self.assertEqual(r.status_code, 422)
 

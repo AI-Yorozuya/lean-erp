@@ -11,7 +11,8 @@ class Spec:
 
     def load(self) -> dict:
         root = Path(self._root())
-        files = [root / '系統架構.json', *sorted((root / '系統架構').glob('*.json'))]
+        name = '知識架構'
+        files = [root / f'{name}.json', *sorted((root / name).glob('*.json'))]
         stamp = tuple((p.name, p.stat().st_mtime_ns) for p in files if p.exists())
         if stamp == self._cache['stamp']:
             return self._cache

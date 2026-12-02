@@ -1,5 +1,5 @@
 <script setup>
-// 會員帳號列表＋會員帳號重設密碼對話框（系統架構・頁面 member_account_list、member_password_dialog）
+// 畫面：會員帳號列表、會員帳號重設密碼對話框
 import { ref } from 'vue'
 import { KeyRound } from '@lucide/vue'
 import { listMembers, resetMemberPassword } from '@/api'

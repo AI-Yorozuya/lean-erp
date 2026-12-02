@@ -1,5 +1,5 @@
 <script setup>
-// 註冊（系統架構・頁面 member_register）
+// 畫面：註冊
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { fetchCsrf, memberRegister } from '@/api'

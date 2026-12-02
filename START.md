@@ -37,7 +37,7 @@ docker compose version
 
 ### 3. Node.js
 
-<https://nodejs.org/> 下載 LTS 版安裝。把意圖和功能出成網頁的那支程式用它跑；講意圖、確認功能、建系統架構只要 Claude Code 和它，Docker 到做功能、把系統跑起來才用得到。
+<https://nodejs.org/> 下載 LTS 版安裝。把 `intents/` 的檔畫成網頁的那支程式用它跑；講意圖、把講定的收進檔案只要 Claude Code 和它，Docker 到做功能、把系統跑起來才用得到。
 
 **確認裝好了**：
 

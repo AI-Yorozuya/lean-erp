@@ -3,6 +3,7 @@ from django.db import models
 from apps._common.models import TimeStampedModel
 
 
+# 資料：寄件匣
 class OutboxMessage(TimeStampedModel):
     system = models.CharField('外部系統', max_length=50)
     to = models.CharField('送給誰', max_length=200)

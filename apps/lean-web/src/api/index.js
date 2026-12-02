@@ -18,12 +18,12 @@ export function memberLogout() {
   return http.post('/member/logout').then((res) => res.data)
 }
 
-// 系統架構・功能 feature_member_account
+// 功能：註冊會員
 export function memberRegister(payload) {
   return http.post('/member/register', payload).then((res) => res.data)
 }
 
-// 系統架構・功能 feature_member_account_view
+// 功能：查看我的資料
 export function memberMe() {
   return http.get('/member/me').then((res) => res.data)
 }

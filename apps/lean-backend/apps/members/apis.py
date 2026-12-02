@@ -22,7 +22,7 @@ def clean_email(raw):
     return email
 
 
-# 系統架構・功能 feature_member_account
+# 功能：註冊會員
 class MemberRegisterIn(Schema):
     name: str
     email: str
@@ -55,7 +55,7 @@ def member_register(request, data: MemberRegisterIn):
     return account
 
 
-# 系統架構・功能 feature_member_account_view
+# 功能：查看我的資料
 @router.get('/me', response=MemberOut)
 def member_me(request):
     return request.auth

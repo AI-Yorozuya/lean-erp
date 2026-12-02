@@ -4,7 +4,7 @@ from django.db import models
 from apps._common.models import TimeStampedModel
 
 
-# 系統架構・資料 employee
+# 資料：員工
 class Employee(TimeStampedModel):
     class Role(models.TextChoices):
         BOSS = 'boss', '老闆'

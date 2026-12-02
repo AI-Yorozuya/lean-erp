@@ -4,8 +4,8 @@
 #   ./ops launch            第一次上線（可重跑，從斷點接）           AI
 #   ./ops apply             改雲端：plan → 打專案名確認 → apply        人
 #   ./ops domain <網域>     綁網域、開 HTTPS                          AI
-#   ./ops release [--name 版本名] 定版本：過了關卡就打版本號 vN（不用機器）   AI
-#   ./ops deploy            上線：再過一次關卡，部署定版本那一版        AI
+#   ./ops release [--name 版本名] 定版本：測試全過就打版本號 vN（不用機器）   AI
+#   ./ops deploy            上線：測試全過才部署（第一次上線順手定成 v1）  AI
 #   ./ops deploy --force 原因     跳過上線關卡（原因寫進版本）          人
 #   ./ops status            看正式環境狀態                            AI
 #   ./ops backup            立刻備份                                  AI
@@ -220,12 +220,12 @@ repo_urls() { # 印出 "https網址 ssh網址"
   echo "https://github.com/$path.git git@github.com:$path.git"
 }
 
-# ── 上線關卡：一次上線就是一個版本（見 AGENTS.md「上線」）──────────────
-# 定版本（release）：過了關卡就打 tag vN，不用機器——驗收頁列的每一支 E2E 都寫好、是人看過的那一版（系統架構產生器 --gate），
-# 後端測試全過，E2E 全部在瀏覽器跑一次全過。
-# tag 第一行是版本名，後面是這一版的功能（產生器 --notes 算的）。上線（deploy）再過一次關卡當保險，部署這一版，成功把 online 標到它；HEAD 沒有版本號才順手打一個。
+# ── 上線關卡：一次上線就是一個版本（見 AGENTS.md「紅線」）──────────────
+# 定版本（release）：過了關卡就打 tag vN，不用機器。關卡只有一樣：測試全過（後端測試全過，E2E 全部在瀏覽器跑一次全過）。
+# tag 第一行是版本名，後面是 intents/ 五個檔跟上一版比多了、改了、少了哪幾條（.agents/arch/arch.cjs --diff）。
+# 上線（deploy）再過一次關卡當保險，部署這一版，成功把 online 標到它。還沒定過任何版本的第一次上線，過了關卡順手定成 v1。
 # 跳過關卡：./ops deploy --force "原因"，只有人能跑，原因寫進 tag。
-OVERVIEW="$ROOT/.agents/method/build.cjs"
+ARCH="$ROOT/.agents/arch/arch.cjs"
 INTENTS="$ROOT/intents"
 REL_NAME=""
 REL_FORCE=""
@@ -238,7 +238,7 @@ parse_release_args() {
     esac
   done
 }
-has_overview() { [ -f "$INTENTS/系統架構.json" ] && [ -f "$OVERVIEW" ]; }
+has_intents() { [ -f "$INTENTS/intent.md" ] && [ -f "$ARCH" ] && command -v node >/dev/null 2>&1; }
 release_gate() {
   # 伺服器部署的是 GitHub 上預設 branch 的最新版：關卡要檢查的就是那一版
   local cur def behind
@@ -255,16 +255,8 @@ release_gate() {
   version_gate
 }
 version_gate() {
-  # 關卡算的是這裡的檔：系統架構、驗收紀錄、程式有沒 commit 的改動，算出來的就不是要定的那一版
-  [ -z "$(git -C "$ROOT" status --porcelain -- apps intents)" ] || die "apps/ 或 intents/ 有還沒 commit 的改動（驗收紀錄也算）：關卡算的是你這裡的檔，上線的是 GitHub 上的版本。先 commit、push，再 ./ops deploy"
-  if has_overview; then
-    need_tools node
-    say "上線關卡：驗收頁的每一支 E2E 都寫好、是人看過的那一版"
-    local rc=0
-    node "$OVERVIEW" "$INTENTS" --gate || rc=$?
-    [ "$rc" = "0" ] || [ "$rc" = "3" ] || die "系統架構有錯（上面列的），產生器算不出關卡：先修好系統架構或程式，再 ./ops deploy"
-    [ "$rc" = "0" ] || pause_for_human "上線關卡沒過。照上面列的補：還沒寫的 E2E 請 AI 寫，寫了、改過還沒看的請 AI 在瀏覽器跑給你看一次，你說對它再記下來；還沒做好的功能做好，或標成先不上。真的要跳過，請在你自己的終端機跑：./ops deploy --force \"原因\""
-  fi
+  # 關卡跑的是這裡的檔：有沒 commit 的改動，跑過的就不是要定的那一版
+  [ -z "$(git -C "$ROOT" status --porcelain -- apps intents)" ] || die "apps/ 或 intents/ 有還沒 commit 的改動：關卡跑的是你這裡的檔，上線的是 GitHub 上的版本。先 commit、push，再跑一次"
   say "上線關卡：後端測試（約 1 分鐘）"
   need_tools docker
   docker info >/dev/null 2>&1 || die "docker 沒開：打開 Docker Desktop 再跑一次"
@@ -288,7 +280,7 @@ e2e_gate() { # e2e_gate <E2E 那一套的 compose 專案名>
   local proj="$1" files log
   files="$(find "$E2E_DIR" -maxdepth 1 -name 'e2e_*.spec.js' 2>/dev/null | head -1)"
   if [ -z "$files" ]; then
-    say "上線關卡：E2E（沒有 e2e/e2e_*.spec.js，驗收頁也沒有要寫的地方，略過）"
+    say "上線關卡：E2E（沒有 e2e/e2e_*.spec.js，略過）"
     return
   fi
   say "上線關卡：E2E（在 E2E 專用的那一套、瀏覽器把每一支跑一次，約 2 到 5 分鐘；第一次要起那一套，多 1 到 3 分鐘）"
@@ -303,43 +295,36 @@ e2e_gate() { # e2e_gate <E2E 那一套的 compose 專案名>
   fi
   tail -3 "$log"; rm -f "$log"
 }
-# 產生器出的檔：網頁、AGENTS.md 的地圖、知識庫（位置照系統架構的 code.wiki）。定版本之後要重出再 commit，那個 commit 跟版本那一刻只差這些，是同一版
-generated_exclude() {
-  local wiki="intents/知識庫"
-  if [ -f "$INTENTS/系統架構.json" ] && command -v node >/dev/null 2>&1; then
-    wiki="$(node -e 'const J=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write((J.code&&J.code.wiki)||"intents/知識庫")' "$INTENTS/系統架構.json" 2>/dev/null || echo "intents/知識庫")"
-  fi
-  printf '%s\n' ':(exclude)intents/系統架構.html' ':(exclude)AGENTS.md' ":(exclude)$wiki"
-}
-# 版本號只認 v 加整數（v1、v2…；跟產生器一樣）：v1.1、v2.0-rc 這種不算，算了會讓 $(( )) 出錯、ops 中途停掉
-versions() { git -C "$ROOT" tag -l 'v*' | grep -E '^v[0-9]+$' | sed 's/^v//' | sort -n; }
+# 版本號只認 v 加整數（v1、v2…；跟 .agents/arch/arch.cjs 一樣）：v1.1、v2.0-rc 這種不算，算了會讓 $(( )) 出錯、ops 中途停掉
+# 還沒有任何版本號時 grep 找不到會回 1，在 set -o pipefail 底下整條算失敗、release_tag 第一次定版本會無聲停掉：找不到當成空的
+versions() { git -C "$ROOT" tag -l 'v*' | { grep -E '^v[0-9]+$' || true; } | sed 's/^v//' | sort -n; }
 latest_version() { versions | tail -1; }
-head_version() { # 印出 HEAD 是哪一版（vN）；跟最新那一版只差產生器出的檔也算；不是任何一版就不印
-  local last l ex=()
+head_version() { # 印出 HEAD 是哪一版（vN）；不是任何一版就不印
+  local last
   last="$(latest_version)"
   [ -n "$last" ] || return 0
   git -C "$ROOT" merge-base --is-ancestor "v$last" HEAD 2>/dev/null || return 0
-  while IFS= read -r l; do ex+=("$l"); done < <(generated_exclude)
-  git -C "$ROOT" diff --quiet "v$last" HEAD -- . "${ex[@]}" && echo "v$last"
+  git -C "$ROOT" diff --quiet "v$last" HEAD -- . && echo "v$last"
   return 0
 }
 release_tag() {
-  # 這個 commit 已經是某一版就不再打（定版本後重出網頁、重跑 launch、同一版再部署一次）
+  # 這個 commit 已經是某一版就不再打（重跑 launch、同一版再部署一次）
   git -C "$ROOT" fetch -q origin --tags 2>/dev/null || true
   local cur
   cur="$(head_version)"
   if [ -n "$cur" ]; then say "這一版已經是 $cur，不另打版本號"; return 0; fi
-  local last n name notes msg
+  local last n name msg
   last="$(latest_version)"
   if [ -n "$last" ] && ! git -C "$ROOT" merge-base --is-ancestor "v$last" HEAD 2>/dev/null; then
     die "這裡的程式不在最新的版本 v$last 之後（比它舊，或岔開了）：切到包含 v$last 的那一版、改好再定版本"
   fi
   n=$(( ${last:-0} + 1 ))
   name="${REL_NAME:-v$n}"
-  notes=""
-  if has_overview; then notes="$(node "$OVERVIEW" "$INTENTS" --notes 2>/dev/null || true)"; fi
+  local diff=""
+  # 五個檔跟上一版比（打版本號之前算：打完上一版就變成這一版）：多了、改了、少了哪幾條
+  if [ -n "$last" ] && has_intents; then diff="$(node "$ARCH" "$INTENTS" --diff 2>/dev/null || true)"; fi
   msg="$name"
-  [ -z "$notes" ] || msg="$(printf '%s\n\n%s' "$msg" "$notes")"
+  [ -z "$diff" ] || msg="$(printf '%s\n\n%s' "$msg" "$diff")"
   [ -z "$REL_FORCE" ] || msg="$(printf '%s\n%s' "$msg" "跳過關卡：$REL_FORCE")"
   git -C "$ROOT" tag -a "v$n" -m "$msg" HEAD
   # 這一版的 commit 還不在 GitHub 上（branch 沒 push，或還沒合回 main）：版本號先留在本機，推 tag 會連 commit 一起公開出去
@@ -349,11 +334,10 @@ release_tag() {
     warn "這一版的 commit 還沒推上 GitHub，版本號 v$n 先留在本機。合回 main、git push 之後，再跑 git push origin v$n"
   fi
   say "這一版是 v$n（$name）"
-  if has_overview; then say "下一步：重出系統架構網頁和這一版的知識庫，一起 commit：node .agents/method/build.cjs intents/ && node .agents/method/build.cjs intents/ --wiki"; fi
+  [ -z "$diff" ] || printf '%s\n' "$diff"
 }
 mark_online() {
-  # 上線成功：online 這個 tag 標到這一版，產生器照它寫「線上：vN」
-  # 標在版本那一個 commit 上（不是後來只重出網頁的 commit），產生器才認得出線上是哪一版
+  # 上線成功：online 這個 tag 標到這一版
   local v
   v="$(head_version)"
   git -C "$ROOT" tag -f online "${v:-HEAD}^{commit}" >/dev/null
@@ -481,11 +465,11 @@ cmd_domain() {
   say "上線了：https://$d"
 }
 
-# 上線的一定是定過版本的那一版（它的知識庫、驗收都跟著同一版）；跳過關卡（--force）才在部署之前順手打版本號。版本號在部署之前打好，部署了卻沒打的情況不會有
+# 上線的一定是有版本號的那一版。還沒定過任何版本（第一次上線），或跳過關卡（--force）：過了前面的關卡，在部署之前順手打版本號。版本號在部署之前打好，部署了卻沒打的情況不會有
 need_version() {
   if [ -n "$(head_version)" ]; then return 0; fi
-  if [ -n "$REL_FORCE" ]; then release_tag; return 0; fi
-  die "這一版還沒定版本：先 ./ops release（打版本號），重出網頁和知識庫、commit、push，再 ./ops deploy"
+  if [ -n "$REL_FORCE" ] || [ -z "$(latest_version)" ]; then release_tag; return 0; fi
+  die "這一版還沒定版本：先 ./ops release（打版本號），再 ./ops deploy"
 }
 cmd_deploy() { parse_release_args "$@"; check_guards; need_pushed; release_gate; need_version; target; need_ssh; remote deploy; mark_online; }
 cmd_status() { target; need_ssh; remote status; }

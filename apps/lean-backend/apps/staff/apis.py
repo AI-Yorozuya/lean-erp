@@ -14,7 +14,7 @@ from core.pagination import paginate
 
 router = Router(tags=['employees'], auth=django_auth)
 
-# 系統架構・功能 feature_employee
+# 功能：查詢員工
 
 
 class EmployeeOut(Schema):
@@ -66,12 +66,14 @@ def list_employees(request, q: str = '', status: str = 'active', page: int = 1, 
     return paginate(qs, page, page_size)
 
 
+# 功能：查看員工
 @router.get('/{int:emp_id}', response=EmployeeOut)
 def get_employee(request, emp_id: int):
     require_role(request, Employee.Role.BOSS)
     return get_object_or_404(Employee.objects.select_related('user'), pk=emp_id)
 
 
+# 功能：新增員工
 @router.post('', response=EmployeeOut)
 def create_employee(request, data: EmployeeCreate):
     require_role(request, Employee.Role.BOSS)
@@ -92,7 +94,7 @@ def create_employee(request, data: EmployeeCreate):
         return Employee.objects.create(name=name, role=data.role, user=user)
 
 
-# 系統架構・功能 feature_employee、feature_employee_leave
+# 功能：修改員工、員工離職
 @router.patch('/{int:emp_id}', response=EmployeeOut)
 def update_employee(request, emp_id: int, data: EmployeeUpdate):
     require_role(request, Employee.Role.BOSS)

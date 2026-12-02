@@ -5,6 +5,7 @@ from django.utils import timezone
 from apps._common.models import TimeStampedModel
 
 
+# 資料：背景任務
 class Job(TimeStampedModel):
     class Status(models.TextChoices):
         PENDING = 'PENDING', '排隊中'

@@ -51,11 +51,11 @@ prefix_rule(
     justification = "-v 會連資料庫 volume 一起刪；要停服務用 docker compose down（不加 -v）。",
 )
 
-# 系統架構先改，程式後改：commit 前的檢查（.githooks/pre-commit）不准繞過。
+# commit 前的檢查（.githooks/pre-commit）不准繞過。
 prefix_rule(
     pattern = ["git", "commit", "--no-verify"],
     decision = "forbidden",
-    justification = "系統架構和程式對不上才會被擋：照產生器的錯誤改，不要繞過。",
+    justification = "lint 或測試沒過才會被擋：照它印的訊息改，不要繞過。",
     match = ["git commit --no-verify -m x"],
     not_match = ["git commit -m x"],
 )

@@ -1,4 +1,5 @@
 <script setup>
+// 畫面：儀表板
 import { BasePageTitle } from '@/components/base'
 </script>
 

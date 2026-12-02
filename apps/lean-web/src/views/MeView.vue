@@ -1,5 +1,5 @@
 <script setup>
-// 我的資料（系統架構・頁面 member_me）
+// 畫面：我的資料
 import { onMounted, ref } from 'vue'
 import { memberMe } from '@/api'
 import { useSession } from '@/session'

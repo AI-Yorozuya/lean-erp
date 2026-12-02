@@ -31,7 +31,7 @@ class MemberPage(Schema):
     count: int
 
 
-# 系統架構・功能 feature_member_account_query
+# 功能：查詢會員帳號
 @router.get('', response=MemberPage)
 def list_members(request, q: str = '', page: int = 1, page_size: int = 20):
     require_role(request, Employee.Role.BOSS)
@@ -42,7 +42,7 @@ def list_members(request, q: str = '', page: int = 1, page_size: int = 20):
     return paginate(qs, page, page_size)
 
 
-# 系統架構・功能 feature_member_account_reset
+# 功能：重設會員密碼
 class MemberPasswordIn(Schema):
     password: str
 

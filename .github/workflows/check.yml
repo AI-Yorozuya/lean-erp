@@ -1,4 +1,4 @@
-# 每次推上 GitHub、每個 PR 都跑：lint、產生器的回歸測試、後端測試、E2E。跟本機的指令一樣（AGENTS.md「本機開發」那段）。
+# 每次推上 GitHub、每個 PR 都跑：lint、.agents/arch 的測試、後端測試、E2E。跟本機的指令一樣（AGENTS.md「本機開發」那段）。
 name: check
 
 on:
@@ -18,8 +18,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: npm ci
       - run: sh lint/run.sh
-      - run: node .agents/method/build.cjs --selfcheck
-      - run: node .agents/method/test/run.cjs
+      - run: node .agents/arch/test.cjs
 
   backend:
     runs-on: ubuntu-latest

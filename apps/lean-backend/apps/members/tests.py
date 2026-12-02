@@ -40,7 +40,7 @@ class MemberRuleTests(TestCase):
     def staff_login(self, client, username):
         return post(client, '/api/v1/auth/login', {'username': username, 'password': PW}).status_code
 
-    def test_rule_member_register(self):
+    def test_one_email_one_account(self):
         r = post(self.client, '/api/v1/member/register', {'name': '小林', 'email': 'Xiaolin@Example.com', 'password': 'xiaolin-pass-1234'})
         self.assertEqual(r.status_code, 200)
         me = self.client.get('/api/v1/member/me').json()
@@ -62,7 +62,7 @@ class MemberRuleTests(TestCase):
                 self.assertIn(msg, r.json()['detail'])
         self.assertFalse(MemberAccount.objects.filter(email__in=['a@example.com', 'b@example.com']).exists())
 
-    def test_rule_member_login(self):
+    def test_login_with_email_and_password(self):
         self.assertEqual(self.member_login(self.client, 'aming@example.com', 'wrong-pass'), 401)
         self.assertEqual(self.client.get('/api/v1/member/me').status_code, 401)
         self.assertEqual(self.member_login(self.client, 'AMING@example.com'), 200)
@@ -70,7 +70,7 @@ class MemberRuleTests(TestCase):
         self.assertEqual(self.client.post('/api/v1/member/logout').status_code, 200)
         self.assertEqual(self.client.get('/api/v1/member/me').status_code, 401)
 
-    def test_rule_member_own(self):
+    def test_member_sees_only_self(self):
         self.member_login(self.client, 'xiaohua@example.com')
         me = self.client.get('/api/v1/member/me').json()
         self.assertEqual(me['email'], 'xiaohua@example.com')
@@ -78,13 +78,13 @@ class MemberRuleTests(TestCase):
         self.assertEqual(self.client.get('/api/v1/member/me', {'id': self.aming.id}).json()['email'], 'xiaohua@example.com')
         self.assertEqual(self.client.get('/api/v1/members').status_code, 401)
 
-    def test_rule_member_no_admin(self):
+    def test_member_cannot_use_admin(self):
         self.member_login(self.client, 'aming@example.com')
         for url in ['/api/v1/auth/me', '/api/v1/employees', '/api/v1/members', '/api/v1/progress']:
             self.assertEqual(self.client.get(url).status_code, 401, url)
         self.assertEqual(post(self.client, f'/api/v1/members/{self.xiaohua.id}/password', {'password': 'taken-over-1234'}).status_code, 401)
 
-    def test_rule_member_roles(self):
+    def test_only_boss_manages_members(self):
         self.staff_login(self.client, 'xiaomei')
         self.assertEqual(self.client.get('/api/v1/members').status_code, 403)
         self.assertEqual(post(self.client, f'/api/v1/members/{self.aming.id}/password', {'password': 'new-pass-5678'}).status_code, 403)
@@ -96,7 +96,7 @@ class MemberRuleTests(TestCase):
         self.assertNotIn('password', r.json()['items'][0])
         self.assertEqual(post(self.client, f'/api/v1/members/{self.aming.id}/password', {'password': 'new-pass-5678'}).status_code, 200)
 
-    def test_rule_member_account(self):
+    def test_member_and_employee_accounts_are_separate(self):
         users_before = get_user_model().objects.count()
         post(Client(), '/api/v1/member/register', {'name': '小林', 'email': 'xiaolin@example.com', 'password': 'xiaolin-pass-1234'})
         self.assertEqual(get_user_model().objects.count(), users_before)
@@ -104,7 +104,7 @@ class MemberRuleTests(TestCase):
         self.assertEqual(self.client.get('/api/v1/member/me').status_code, 401)
         self.assertEqual(self.member_login(Client(), 'boss', PW), 401)
 
-    def test_rule_member_reset(self):
+    def test_boss_resets_member_password(self):
         self.staff_login(self.client, 'boss')
         r = post(self.client, f'/api/v1/members/{self.aming.id}/password', {'password': 'new-pass-5678'})
         self.assertEqual(r.status_code, 200)
@@ -112,7 +112,7 @@ class MemberRuleTests(TestCase):
         self.assertEqual(self.member_login(Client(), 'aming@example.com', 'new-pass-5678'), 200)
         self.assertEqual(post(self.client, f'/api/v1/members/{self.aming.id}/password', {'password': '1234'}).status_code, 422)
 
-    def test_rule_member_reset_logout(self):
+    def test_reset_logs_member_out(self):
         member = Client()
         self.member_login(member, 'aming@example.com')
         self.assertEqual(member.get('/api/v1/member/me').status_code, 200)

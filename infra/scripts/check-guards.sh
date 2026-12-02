@@ -27,10 +27,10 @@ need "$TF/user_data.sh.tftpl" 'RequiresMountsFor=/data' 'docker 要等資料碟�
 need "$TF/variables.tf" 'var.ssh_cidr != "0.0.0.0/0"' 'SSH 不准對全世界開放'
 need "$ROOT/apps/lean-backend/core/settings.py" "DEBUG=False 但 DJANGO_SECRET_KEY 沒設" '正式環境缺 SECRET_KEY 就拒絕啟動'
 need "$ROOT/apps/lean-backend/core/settings.py" "DEBUG=False 但 ALLOWED_HOSTS 是空的" '正式環境缺 ALLOWED_HOSTS 就拒絕啟動'
-need "$ROOT/ops" 'check_guards; need_pushed; release_gate; need_version; target' '上線前先過關卡（E2E 都看過、測試全過）、上線的是定過版本的那一版'
-need "$ROOT/ops" '"$OVERVIEW" "$INTENTS" --gate' '上線關卡要問系統架構產生器每支 E2E 寫了沒、人看過沒'
+need "$ROOT/ops" 'check_guards; need_pushed; release_gate; need_version; target' '上線前先過關卡（測試全過）、上線的是有版本號的那一版'
+need "$ROOT/ops" 'run --rm -T backend uv run python manage.py test' '定版本、上線前後端測試要全過'
 need "$ROOT/ops" 'e2e_gate "$proj"' '定版本要在瀏覽器把每一支 E2E 跑一次，不過不定版'
-need "$ROOT/.githooks/pre-commit" '--gate' 'commit 前檢查系統架構和程式對得上'
+need "$ROOT/.githooks/pre-commit" 'lint/run.sh' 'commit 前跑 lint'
 
 if [ "$fail" != 0 ]; then
   printf '\n這些保護是刻意的（見 AGENTS.md「修錯時不准拆的保護」）。不要用刪保護的方式修錯——改回來，再找真正的原因。\n' >&2

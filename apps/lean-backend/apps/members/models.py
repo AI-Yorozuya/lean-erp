@@ -5,7 +5,7 @@ from django.utils.crypto import salted_hmac
 from apps._common.models import TimeStampedModel
 
 
-# 系統架構・資料 member_account
+# 資料：會員帳號
 class MemberAccount(TimeStampedModel):
     name = models.CharField('名字', max_length=50)
     email = models.EmailField('Email', max_length=254, unique=True)
