@@ -60,8 +60,8 @@ git --version
 ## 把系統跑起來
 
 ```bash
-git clone https://github.com/AI-Yorozuya/lean-stack.git
-cd lean-stack
+git clone https://github.com/AI-Yorozuya/lean-erp.git
+cd lean-erp
 git config core.hooksPath .githooks
 docker compose -f infra/docker-compose.local.yml up --build -d
 ```

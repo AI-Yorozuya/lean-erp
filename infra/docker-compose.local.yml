@@ -4,9 +4,9 @@
 # E2E 不跑在這一套：它在 docker-compose.e2e.yml 那一套（自己一個資料庫），這一套你自己建的資料不會被 E2E 清掉。
 #
 # 設計重點：
-# 0. name 固定 lean-stack：專案名預設會取「compose 檔所在目錄名」，這檔在 infra/ 底下，
+# 0. name 固定 lean-erp：專案名預設會取「compose 檔所在目錄名」，這檔在 infra/ 底下，
 #    不釘死的話專案名會變 infra，container/volume 名跟著改，等於孤立掉舊的 DB volume
-#    （lean-stack_lean-stack-pg-data）。釘死 name 讓身份不隨檔案位置漂移。
+#    （lean-erp_lean-erp-pg-data）。釘死 name 讓身份不隨檔案位置漂移。
 # 1. dev/prod parity：本機就跑「真 redis + 真 worker」，不開 celery eager ——
 #    eager 會藏掉只有真 worker 才會炸的 async bug，那正是「demo 會動、上 prod 垮」的牆。
 # 2. 前端也收進 compose：整個 app 的狀態在 Docker Desktop 一眼看完（綠燈=活著），
@@ -15,13 +15,13 @@
 #    留在容器的匿名 volume，不污染 host、也不被 host 蓋掉）。
 # 4. build context / bind mount 路徑相對「compose 檔所在目錄」(infra/)，所以是 ../apps/...
 #    （與 docker-compose.prod.yml 同一套相對路徑慣例）。
-name: lean-stack
+name: lean-erp
 
 services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: lean_stack
+      POSTGRES_DB: lean_erp
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
@@ -29,9 +29,9 @@ services:
       # 同機開第二份 checkout 時覆寫：LEAN_PG_PORT=5435（並配 `docker compose -p <別名>` 免搶 container/volume）。
       - "${LEAN_PG_PORT:-5434}:5432"
     volumes:
-      - lean-stack-pg-data:/var/lib/postgresql/data
+      - lean-erp-pg-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d lean_stack"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lean_erp"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -50,7 +50,7 @@ services:
       context: ../apps/lean-backend
     # DATABASE_URL / CELERY_BROKER_URL 用 compose 的 service 名當 host。
     environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_stack
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_erp
       CELERY_BROKER_URL: redis://redis:6379/0
       DJANGO_SECRET_KEY: dev-only-insecure-change-me
       DEBUG: "True"
@@ -83,7 +83,7 @@ services:
       - ../apps/lean-backend:/app
       - /app/.venv
     environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_stack
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_erp
       CELERY_BROKER_URL: redis://redis:6379/0
       DJANGO_SECRET_KEY: dev-only-insecure-change-me
       DEBUG: "True"
@@ -104,7 +104,7 @@ services:
       - ../apps/lean-backend:/app
       - /app/.venv
     environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_stack
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_erp
       CELERY_BROKER_URL: redis://redis:6379/0
       DJANGO_SECRET_KEY: dev-only-insecure-change-me
       DEBUG: "True"
@@ -152,4 +152,4 @@ services:
 
 
 volumes:
-  lean-stack-pg-data:
+  lean-erp-pg-data:

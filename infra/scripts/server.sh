@@ -201,7 +201,7 @@ cmd_restore() { # restore [時間點]：沒給時間點就列出可還原的備�
 cmd_install_timer() {
   sudo tee /etc/systemd/system/lean-backup.service > /dev/null <<UNIT
 [Unit]
-Description=lean-stack daily backup
+Description=lean-erp daily backup
 RequiresMountsFor=/data
 
 [Service]
@@ -212,7 +212,7 @@ ExecStart=/bin/bash $APP_DIR/infra/scripts/server.sh backup
 UNIT
   sudo tee /etc/systemd/system/lean-backup.timer > /dev/null <<'UNIT'
 [Unit]
-Description=lean-stack daily backup (03:00 Asia/Taipei)
+Description=lean-erp daily backup (03:00 Asia/Taipei)
 
 [Timer]
 OnCalendar=*-*-* 19:00:00 UTC

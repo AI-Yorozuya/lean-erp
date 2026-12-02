@@ -14,7 +14,7 @@
 # 資料放哪：伺服器上 docker 的 data-root 設在資料碟 /data/docker（見 terraform user_data），
 # 所以下面的 named volume（DB、Caddy 憑證）都落在資料碟上；機器重建，資料碟掛回來就都在。
 # name 釘死：不釘的話專案名會取 compose 檔所在目錄（infra），volume 名跟著漂。
-name: lean-stack-prod
+name: lean-erp-prod
 
 # 容器 log 的上限：每個容器最多 5 份、每份 50MB，舊的自動丟。不設的話 docker 的 json log 會一直長，
 # 跑幾個月把資料碟塞滿，整台停擺（top-erp commit 48ebab9 踩過）。log 裡的密碼由 Django 的 LOGGING 先遮掉。
@@ -32,7 +32,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - lean-stack-pg-data-prod:/var/lib/postgresql/data
+      - lean-erp-pg-data-prod:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -124,6 +124,6 @@ services:
     logging: *default-logging
 
 volumes:
-  lean-stack-pg-data-prod:
+  lean-erp-pg-data-prod:
   caddy-data:
   caddy-config:

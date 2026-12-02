@@ -14,7 +14,7 @@
       "port": 8901
     },
     {
-      "name": "lean-stack",
+      "name": "lean-erp",
       "url": "http://localhost:5173",
       "port": 5173
     }

@@ -1,7 +1,7 @@
 # 複製成 terraform.tfvars 後填入實際值（terraform.tfvars 已被 gitignore）。
 # 這裡只放「非機密」設定；雲端憑證走 aws login（見 DEPLOY.md）。
 
-project_name  = "lean-stack"
+project_name  = "lean-erp"
 aws_region    = "ap-northeast-1" # Tokyo
 instance_type = "t3.small"
 

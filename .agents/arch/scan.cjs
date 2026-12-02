@@ -1,5 +1,5 @@
 'use strict';
-// 掃 apps/，寫出 frontend.md（畫面、路由）和 backend.md（資料、API）。認的是 lean-stack 這一套：Vue router、Django model、django-ninja 的 Router。
+// 掃 apps/，寫出 frontend.md（畫面、路由）和 backend.md（資料、API）。認的是 lean-erp 這一套：Vue router、Django model、django-ninja 的 Router。
 // 名字從程式裡的一行標記來：畫面檔開頭「// 畫面：員工列表、員工編輯對話框」、model 上面「# 資料：員工」、端點上面「# 功能：查詢員工」（到下一個「# 功能：」為止）。
 // 沒寫標記的照樣列，名字先用程式裡的名字。
 const fs = require('fs'), path = require('path');

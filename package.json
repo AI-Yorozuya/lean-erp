@@ -1,5 +1,5 @@
 {
-  "name": "lean-stack-lint",
+  "name": "lean-erp-lint",
   "private": true,
   "type": "module",
   "scripts": {

@@ -48,7 +48,7 @@ resource "aws_key_pair" "ops" {
 # 22 (SSH，鎖來源)、80 / 443 (給 Caddy)。其餘一律擋。
 resource "aws_security_group" "app" {
   name        = "${var.project_name}-sg"
-  description = "lean-stack single-server: SSH + HTTP + HTTPS"
+  description = "lean-erp single-server: SSH + HTTP + HTTPS"
 
   ingress {
     description = "SSH"

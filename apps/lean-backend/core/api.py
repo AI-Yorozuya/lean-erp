@@ -9,7 +9,7 @@ from apps.outbox.apis import router as outbox_router
 from apps.progress.apis import router as progress_router
 from apps.staff.apis import router as staff_router
 
-api = NinjaAPI(title='lean-stack API', version='1.0.0')
+api = NinjaAPI(title='lean-erp API', version='1.0.0')
 
 api.add_router('/health', health_router)
 api.add_router('/auth', auth_router)

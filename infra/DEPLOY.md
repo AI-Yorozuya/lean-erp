@@ -36,7 +36,7 @@
 
 1. **AWS 帳號**：開帳號 → root 開 MFA → 建一個日常用的 IAM user（附 `AdministratorAccess` 與 `SignInLocalDevelopmentAccess`）→ Billing → Budgets 設預算警示。
    新帳號偶爾要等驗證幾小時，提早做。
-2. **GitHub 帳號**：在 lean-stack 頁面按「Use this template」建你自己的 repo（做生意的 code 建議選 private），clone 下來。
+2. **GitHub 帳號**：在 lean-erp 頁面按「Use this template」建你自己的 repo（做生意的 code 建議選 private），clone 下來。
 3. **Cloudflare 帳號**：網域放在 Cloudflare（在 Cloudflare 買；或已有網域、`.tw` 這類 Cloudflare 不賣的，到原網域商把 NS 改成 Cloudflare 給的那兩筆）。
 4. **裝工具**：git、[AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)（2.32 以上）、[terraform](https://developer.hashicorp.com/terraform/install)、Claude Code 或 Codex。Windows 請用 WSL。
    用 Codex 的話，第一次打開專案時選「信任這個專案」，repo 裡的 `.codex/rules/` 才會生效。

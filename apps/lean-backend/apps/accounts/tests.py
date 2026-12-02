@@ -79,20 +79,20 @@ class E2EResetTests(TransactionTestCase):
         self.assertTrue(get_user_model().objects.filter(username='keep').exists())
 
     def test_refuses_without_debug(self):
-        with patch.dict(connection.settings_dict, {'NAME': 'lean_stack_e2e'}):
+        with patch.dict(connection.settings_dict, {'NAME': 'lean_erp_e2e'}):
             self.assert_refused(DEBUG=False, LEAN_E2E=True)
 
     def test_refuses_on_local_dev_stack(self):
-        with patch.dict(connection.settings_dict, {'NAME': 'lean_stack_e2e'}):
+        with patch.dict(connection.settings_dict, {'NAME': 'lean_erp_e2e'}):
             self.assert_refused(DEBUG=True, LEAN_E2E=False)
 
     def test_refuses_other_database(self):
-        with patch.dict(connection.settings_dict, {'NAME': 'lean_stack'}):
+        with patch.dict(connection.settings_dict, {'NAME': 'lean_erp'}):
             self.assert_refused(DEBUG=True, LEAN_E2E=True)
 
     def test_resets_to_seed(self):
         User = get_user_model()
-        with override_settings(DEBUG=True, LEAN_E2E=True), patch.dict(connection.settings_dict, {'NAME': 'lean_stack_e2e'}):
+        with override_settings(DEBUG=True, LEAN_E2E=True), patch.dict(connection.settings_dict, {'NAME': 'lean_erp_e2e'}):
             call_command('e2e_reset', stdout=io.StringIO())
         self.assertFalse(User.objects.filter(username='keep').exists())
         self.assertTrue(User.objects.filter(username='boss').exists())

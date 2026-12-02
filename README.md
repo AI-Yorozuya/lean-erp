@@ -1,4 +1,4 @@
-# lean-stack — 商業系統的基礎骨架
+# lean-erp — 商業系統的基礎骨架
 
 一個商業系統起手就該有、但跟你的業務邏輯無關的東西，先做好放在這裡：**登入、員工、會員、背景任務、部署**。你的資料與頁面從這裡長出來。
 
@@ -28,7 +28,7 @@ infra/              本機 docker compose、正式環境 compose + Caddy、Terra
 - 背景任務：前端按按鈕 → 後端派工 → worker 背景跑 → 前端輪詢看進度，一張 Job 表就懂；要每天自動跑，在 settings 的排程表（`CELERY_BEAT_SCHEDULE`）加一筆
 - 部署：本機一個指令全起；正式環境 Caddy 自動 HTTPS；Terraform 開機器
 
-**骨架裡沒有的**：任何業務的資料與頁面。客戶、商品、報價單這些，是你跟 AI 聊出來、它做出來的。想看做好的樣子，切到分支 [`course/final`](https://github.com/AI-Yorozuya/lean-stack/tree/course/final)（課程的跟進報價系統，從這個骨架長出來的）。
+**骨架裡沒有的**：任何業務的資料與頁面。客戶、商品、報價單這些，是你跟 AI 聊出來、它做出來的。想看做好的樣子，切到分支 `course/final`（課程的跟進報價系統，從這個骨架長出來的）。
 
 ## 紅線
 

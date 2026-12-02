@@ -1,4 +1,4 @@
-# lean-stack — AI 助理指引
+# lean-erp — AI 助理指引
 
 > 這份是所有 AI（Claude Code、Codex…）共讀的正本。`CLAUDE.md` 只是引用這份。
 
@@ -87,7 +87,7 @@
 三層，擋的都是**誤操作**，不是隔離：
 - `./ops` 的人的關卡：要在終端機打專案名。
 - Claude Code：`.claude/settings.json` 禁止直接跑 `terraform apply/destroy`、刪 docker volume、讀 `infra/.env.prod` 與 `infra/.ops/`。
-- Codex：`.codex/rules/lean-stack.rules` 禁止 `./ops apply`、`./ops restore`、`terraform apply/destroy`、刪 volume（Codex 能拿到終端機，第一層擋不住它；這層只在「信任的專案」生效）。
+- Codex：`.codex/rules/lean-erp.rules` 禁止 `./ops apply`、`./ops restore`、`terraform apply/destroy`、刪 volume（Codex 能拿到終端機，第一層擋不住它；這層只在「信任的專案」生效）。
 
 你和使用者用同一份 AWS 憑證、同一把 SSH key，真要繞是繞得過的。所以上面的「不准繞過」是規則，不是建議。
 

@@ -4,7 +4,7 @@
 variable "project_name" {
   description = "資源命名前綴（對齊 repo 名）"
   type        = string
-  default     = "lean-stack"
+  default     = "lean-erp"
 }
 
 variable "aws_region" {

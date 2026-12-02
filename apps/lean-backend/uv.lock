@@ -389,7 +389,7 @@ wheels = [
 ]
 
 [[package]]
-name = "lean-stack-backend"
+name = "lean-erp-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

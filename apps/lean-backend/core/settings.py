@@ -93,7 +93,7 @@ WSGI_APPLICATION = 'core.wsgi.application'
 ASGI_APPLICATION = 'core.asgi.application'
 
 DATABASES = {
-    'default': env.db('DATABASE_URL', default='postgres://postgres:postgres@localhost:5432/lean_stack'),
+    'default': env.db('DATABASE_URL', default='postgres://postgres:postgres@localhost:5432/lean_erp'),
 }
 
 DATABASES['default']['CONN_HEALTH_CHECKS'] = True

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lean-stack 維運唯一入口。人和 AI 都只用這支，不要臨場拼 ssh + docker。
+# lean-erp 維運唯一入口。人和 AI 都只用這支，不要臨場拼 ssh + docker。
 #
 #   ./ops launch            第一次上線（可重跑，從斷點接）           AI
 #   ./ops apply             改雲端：plan → 打專案名確認 → apply        人
@@ -46,7 +46,7 @@ tfvar() { # tfvar 名稱 預設值：讀 terraform.tfvars 裡的值
   [ -f "$TF/terraform.tfvars" ] && v="$(sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"?([^\"#]*)\"?.*/\1/p" "$TF/terraform.tfvars" | tail -1 | tr -d ' ')"
   echo "${v:-$2}"
 }
-project_name() { tfvar project_name lean-stack; }
+project_name() { tfvar project_name lean-erp; }
 tf() { terraform -chdir="$TF" "$@"; }
 tf_out() { # 讀 terraform output；還沒有機器時 terraform 會把警告印在 stdout（exit 0），要擋掉
   local v
@@ -263,7 +263,7 @@ version_gate() {
   local log
   log="$(mktemp)"
   # 跑在 E2E 專用的那一套（infra/docker-compose.e2e.yml，專案名跟 e2e/stack.js 同一個環境變數）：不碰學員本機開發那一套，它沒起也不用替它起
-  local proj="${LEAN_E2E_PROJECT:-lean-stack-e2e}"
+  local proj="${LEAN_E2E_PROJECT:-lean-erp-e2e}"
   if ! docker compose -p "$proj" -f "$ROOT/infra/docker-compose.e2e.yml" run --rm -T backend uv run python manage.py test >"$log" 2>&1; then
     tail -40 "$log"; rm -f "$log"
     die "後端測試沒全過（上面是最後幾行）。修好、commit，再跑一次"

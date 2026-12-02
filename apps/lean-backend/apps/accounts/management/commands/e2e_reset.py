@@ -3,7 +3,7 @@
 只清 E2E 那一套的資料庫（infra/docker-compose.e2e.yml），三道門都要過才動手：
   1. DEBUG=True：正式環境（DEBUG=False）一律拒絕。
   2. LEAN_E2E=1：只有 E2E 那一套的後端設它；學員自己本機開發那一套沒設，自己建的資料不會被清掉。
-  3. 資料庫的名字是 _e2e 結尾（lean_stack_e2e）：環境變數設錯了，也清不到別的資料庫。
+  3. 資料庫的名字是 _e2e 結尾（lean_erp_e2e）：環境變數設錯了，也清不到別的資料庫。
 每一支 E2E 開始前 e2e/base.js 自己叫它：
     docker compose -f infra/docker-compose.e2e.yml exec -T backend uv run python manage.py e2e_reset
 """
