@@ -44,6 +44,7 @@ section{border-bottom:1px solid var(--rule)}
 .teal{background:var(--tealbg)}
 .cl{background:var(--clbg)}
 .scroll{overflow-x:auto;margin:8px 0 16px}
+.erd pre.mermaid{margin:0;font-size:13px;background:var(--tint);border:1px solid var(--rule);border-radius:10px;padding:16px;min-width:0}.erd svg{max-width:100%;height:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
 th{font-weight:700;background:var(--tint);white-space:nowrap}
@@ -67,10 +68,10 @@ li{margin:3px 0}
 <p class="lede">lean-erp 的第一個模組。整合 ERPNext、Odoo＋OCA、一家台灣公司自製 ERP（下稱參考案例）三套系統的做法、台灣市面七家假勤系統，以及查證到 2026-12-03 的台灣法規。</p>
 <p>三個核心決定：資料分成事實、設定、結果三層，客戶客製只動設定和少數幾個寫明的規則點；結果算完存快照，只鎖結果、不鎖事實，事後的更正自動算成差額記到下個月；法規寫成一張附出處和生效日的「法定下限表」，每次存設定、每次月結都拿去比對。</p>
 <div class="facts">
-<div class="fact"><b>35</b><span>張新表，加上員工表加欄位</span></div>
+<div class="fact"><b>36</b><span>張新表，加上員工表加欄位</span></div>
 <div class="fact"><b>11</b><span>個規則點（客製入口）</span></div>
 <div class="fact"><b>43</b><span>項法定下限（第一版）</span></div>
-<div class="fact"><b>8</b><span>件要你決定的事</span></div>
+<div class="fact"><b>8</b><span>件待你決定的事</span></div>
 </div>
 </div>
 <div class="fig" aria-label="三層架構圖">
@@ -163,7 +164,7 @@ li{margin:3px 0}
 </div></section>
 
 <section id="model" class="band"><div class="wrap">
-<h2>資料表：35 張新表，額度存數字加單位、出勤存分鐘</h2>
+<h2>資料表：36 張新表，額度存數字加單位、出勤存分鐘</h2>
 <p><b>單位</b>：法定額度用「天」訂，所以假別額度存數字加單位（天／小時）；帳本照假別的單位記（天制的假記天，小時制的記分鐘）；請一天就扣一天，出勤上另記照當天排班換算的分鐘（四週變形一天排 10 小時，扣 1 天、出勤記 600 分鐘），所以排長班的人不會少休。出勤一律存整數分鐘。依曆連續的假（產假）用日曆天。時間存帶時區的時刻，計算和日期一律用台北時間。</p>
 <p><b>保存</b>：打卡、補打卡、簽核、帳本、設定異動不刪，作廢用欄位標記；出勤相關保存至少 5 年。每日請假和每日出勤是可以重算的衍生資料。</p>
 <h3><code>approval</code> 共用簽核（5 張）</h3>
@@ -171,17 +172,18 @@ li{margin:3px 0}
 <thead><tr><th>表</th><th>主要欄位</th><th>來源</th></tr></thead>
 <tbody>
 <tr><td>簽核流程</td><td>單據種類、適用範圍（全公司或某些部門）、生效日（三個一起唯一；同一人符合多條時取範圍最小的）、名字</td><td><span class="tag t-take">參考案例</span></td></tr>
-<tr><td>流程關卡</td><td>流程、順序、類型（指定人／直屬主管／上兩層主管／人事／職務代理人）、指定的人、條件（例如請假超過幾天才加這關；寫成欄位，不寫 python）</td><td><span class="tag t-take">參考案例＋OCA 條件</span></td></tr>
+<tr><td>流程關卡</td><td>流程、順序、類型（指定人／主管（照組織樹往上找）／再上一層主管／人事／職務代理人）、指定的人、條件（例如請假超過幾天才加這關；寫成欄位，不寫 python）</td><td><span class="tag t-take">參考案例＋OCA 條件</span></td></tr>
 <tr><td>簽核單</td><td>單據種類、單據 id、申請人、建單人、狀態、撤銷類型（自行撤銷／退回／人事撤銷／系統撤銷）、撤銷原因、撤銷人、送出和結案時間、用的流程版本。<b>單的狀態只記在這裡</b></td><td><span class="tag t-take">參考案例</span></td></tr>
 <tr><td>簽核待辦</td><td>簽核單、順序、類型、該簽的人（啟動時快照）、狀態（等待／待簽／同意／退回／略過／取消）、實際簽的人、是否代簽、意見、時間。<b>只加不刪</b></td><td><span class="tag t-take">參考案例＋ERPNext 待辦</span><span class="tag t-avoid">避開 OCA 不快照</span></td></tr>
 <tr><td>簽核代理</td><td>委託人、受託人、起訖、範圍（全部或某種單）</td><td><span class="tag t-new">競品必備</span></td></tr>
 </tbody></table></div>
-<h3><code>staff</code> 員工（現有員工表加欄位，新增 4 張）</h3>
+<h3><code>staff</code> 員工（現有員工表加欄位，新增 5 張）</h3>
 <div class="scroll"><table class="stack">
 <thead><tr><th>表</th><th>主要欄位</th><th>來源</th></tr></thead>
 <tbody>
-<tr><td>員工（加欄位）</td><td>直屬主管（建議，待第 1 點）、部門、性別、出生日（童工判斷）、居住縣市（颱風停班）、工時類型（全時／部分工時）、每日正常工時、預設班別、打卡地點。角色改成可以多選，加「人事」（老闆兼人事時兩個都勾）</td><td><span class="tag t-take">ERPNext reports_to</span></td></tr>
-<tr><td>部門</td><td>名字、能不能請假</td><td><span class="tag t-take">參考案例</span></td></tr>
+<tr><td>員工（加欄位）</td><td>組織節點（主要單位，一個人只掛一個）、部門、性別、出生日（童工判斷）、居住縣市（颱風停班）、工時類型（全時／部分工時）、每日正常工時、預設班別、打卡地點。角色改成可以多選，加「人事」（老闆兼人事時兩個都勾）</td><td><span class="tag t-take">參考案例</span></td></tr>
+<tr><td>組織節點</td><td>名字、上一層、主管（可以多人，任一人可簽）、排序。員工掛在節點上；找主管從申請人的節點往上，第一個「扣掉申請人自己還有主管」的節點來簽，找到最上層都沒有就跳過主管關</td><td><span class="tag t-take">參考案例組織樹，簡化成員工直接掛節點</span></td></tr>
+<tr><td>部門</td><td>名字、能不能請假。只管職能和權限，不管誰簽誰的單</td><td><span class="tag t-take">參考案例</span></td></tr>
 <tr><td>任職期間</td><td>員工、到職日、離職日、類型（在職／留職停薪和事由）；年資從這張算，扣掉留停</td><td><span class="tag t-take">參考案例留停和復職</span></td></tr>
 <tr><td>眷屬</td><td>員工、名字、關係、生日（育嬰、育兒假、喪假對象要用）</td><td><span class="tag t-take">參考案例</span></td></tr>
 <tr><td>LINE 綁定</td><td>員工、LINE 使用者 id、綁定時間、解綁時間</td><td><span class="tag t-new">競品必備</span></td></tr>
@@ -217,6 +219,52 @@ li{margin:3px 0}
 <tr><td>結果</td><td>月統計</td><td>員工、月份、統計內容、用的設定版本、法規比對結果、結算時間。已結就不再改</td><td><span class="tag t-new">新設計</span></td></tr>
 <tr><td>結果</td><td>更正</td><td>員工、原月份、記入月份、項目、差額、來源事件、狀態（有效／作廢）</td><td><span class="tag t-take">參考案例人工做法改成自動</span></td></tr>
 </tbody></table></div>
+<h3>表和表怎麼連</h3>
+<p>四個重點：組織節點是一棵樹，員工掛在節點上、主管也記在節點上，簽核照它往上找；三種單都是一對一掛一張簽核單，所以單的狀態只記在簽核單上；帳本有一條指向自己的線，每一筆「使用」都記下扣的是哪一筆「給假」，補休才能先扣最早的、到期照當初的倍率折錢；月統計往下接更正，已結的月份不改，事後補登的差額記到下個月。</p>
+<div class="scroll erd"><pre class="mermaid">erDiagram
+  OrgNode ||--o{ OrgNode : parent
+  OrgNode ||--o{ Employee : members
+  Employee }o--o{ OrgNode : manages
+  Department ||--o{ Employee : has
+  Employee ||--o{ Employment : "periods"
+  Employee ||--o{ ClockLog : punches
+  Employee ||--o{ Schedule : "one per day"
+  ShiftVersion ||--o{ Schedule : uses
+  ApprovalFlow ||--o{ ApprovalStep : steps
+  ApprovalFlow ||--o{ ApprovalRequest : "version used"
+  ApprovalRequest ||--o{ ApprovalTask : tasks
+  ApprovalRequest ||--|| LeaveRequest : "1 to 1"
+  ApprovalRequest ||--|| ClockCorrection : "1 to 1"
+  ApprovalRequest ||--|| OvertimeRequest : "1 to 1"
+  LeaveTypeVersion ||--o{ LeaveRequest : type
+  LeaveEvent ||--o{ LeaveRequest : event
+  LeaveRequest ||--o{ LeaveDay : "per day"
+  LeaveRequest ||--o{ LedgerEntry : "use / reverse"
+  OvertimeRequest ||--o{ LedgerEntry : "comp-time grant"
+  LedgerEntry ||--o{ LedgerEntry : "draws from grant"
+  LedgerEntry ||--o{ PendingPayout : payout
+  Employee ||--o{ DailyAttendance : "one per day"
+  DailyAttendance ||--o{ MonthlySummary : "rolled up"
+  MonthlySummary ||--o{ Correction : "diff to next month"
+</pre></div>
+<p class="small">圖用的是之後寫程式會用的英文名字。圖載入不了時（離線），上面會直接顯示關聯的文字。</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>圖上</th><th>中文</th></tr></thead>
+<tbody>
+<tr><td><code>Employee</code>、<code>Department</code>、<code>Employment</code></td><td>員工、部門、任職期間</td></tr>
+<tr><td><code>OrgNode</code></td><td>組織節點</td></tr>
+<tr><td><code>ApprovalFlow</code>、<code>ApprovalStep</code></td><td>簽核流程、流程關卡</td></tr>
+<tr><td><code>ApprovalRequest</code>、<code>ApprovalTask</code></td><td>簽核單、簽核待辦</td></tr>
+<tr><td><code>ShiftVersion</code>、<code>Schedule</code></td><td>班別（含版本）、排班</td></tr>
+<tr><td><code>ClockLog</code>、<code>ClockCorrection</code></td><td>打卡紀錄、補打卡單</td></tr>
+<tr><td><code>LeaveTypeVersion</code>、<code>LeaveEvent</code></td><td>假別（含版本）、請假事件</td></tr>
+<tr><td><code>LeaveRequest</code>、<code>LeaveDay</code></td><td>請假單、每日請假</td></tr>
+<tr><td><code>OvertimeRequest</code></td><td>加班單</td></tr>
+<tr><td><code>LedgerEntry</code></td><td>假別帳本</td></tr>
+<tr><td><code>PendingPayout</code>、<code>Correction</code></td><td>待發給薪資、更正</td></tr>
+<tr><td><code>DailyAttendance</code>、<code>MonthlySummary</code></td><td>每日出勤、月統計</td></tr>
+</tbody></table></div>
+<p class="small">圖上只畫主要的關聯；其他表（班表樣板、打卡地點、打卡機、假勤設定、勞資同意紀錄、設定異動紀錄、行事曆日、停班、個人停班、綁定裝置、眷屬、LINE 綁定、簽核代理、待重算、月結）都是掛在員工或設定上的單純關聯。</p>
 <p class="small">法定下限表不是資料表，放在程式碼裡當資料檔，跟著底座發版。排程（夜間補跑、特休發放、修法檢查）每次跑都寫進現有的背景任務表，人事頁看得到最後一次跑的時間。</p>
 </div></section>
 
@@ -225,10 +273,11 @@ li{margin:3px 0}
 <div class="cols">
 <div class="card"><h3>簽核單</h3>
 <ul><li>簽核中 → 核准，或 → 撤銷。兩個終點都不能回頭；要改就重開一張。</li>
+<li>一人只掛一個主要節點。跨店支援用排班處理（支援那幾天排在別店的班，人還是歸原單位）；另一邊的主管要簽就在流程加「指定人」關卡，只要知道就送通知；「兼任第二個節點、兩邊都簽」等有客戶需要再做。</li>
 <li>每一關啟動時，把「該簽的人」快照起來；之後流程或組織改了，進行中的單不受影響。</li>
 <li>申請人撤單的範圍依「要你決定」第 8 點（建議開放到還沒到日子的已核准假）；簽核人用「退回」；人事任何時候都能撤，要填原因。</li>
 <li>人事替<b>別人</b>建的單不走簽核，建好就是核准，只有人事能撤；建單人等於申請人時，一律走簽核。</li>
-<li>自己不能簽自己的單：申請人剛好是某一關該簽的人（例如人事自己請假到了人事關），那一關跳過他本人，交給其他人事或老闆。</li></ul></div>
+<li>自己不能簽自己的單：申請人剛好是某一關該簽的人（例如人事自己請假到了人事關），那一關怎麼辦見「要你決定」第 9 點。</li></ul></div>
 <div class="card"><h3>請假單、補打卡單、加班單</h3>
 <ul><li>送出就寫每日請假（狀態「佔用」）和帳本「使用」；核准後每日請假轉「生效」，標記待重算；退回或撤銷，每日請假作廢、帳本寫反向一筆。</li>
 <li>出勤只算生效的假；簽核中的假顯示「簽核中」，先不算缺工；月結時還在簽核中的，列給人事處理。</li>
@@ -241,7 +290,7 @@ li{margin:3px 0}
 <li>系統自動重算那幾天，把和快照的差額寫成「更正」，記到第一個開放的月份。</li>
 <li>人事重開已結的月份要有原因、留紀錄；重開時，從這個月產生、還沒結的更正一律作廢，重新結算後再產生，不會算兩次。</li></ul></div>
 </div>
-<p class="small">主管怎麼找、簽核中的假怎麼算、月結怎麼鎖、員工能撤哪些單，都是建議做法，等你在「要你決定」第 1、3、4、8 點定。</p>
+<p class="small">簽核中的假怎麼算、月結怎麼鎖、員工能撤哪些單、人事自己的單誰簽，都是建議做法，等你在「要你決定」第 3、4、8、9 點定。</p>
 </div></section>
 
 <section id="calc" class="band"><div class="wrap">
@@ -345,17 +394,17 @@ li{margin:3px 0}
 </div></section>
 
 <section id="perm" class="band"><div class="wrap">
-<h2>權限：主管不是角色，是關係</h2>
+<h2>權限：主管不是角色，是組織樹上的位置</h2>
 <div class="scroll"><table class="stack">
 <thead><tr><th>誰</th><th>看得到</th><th>能做</th></tr></thead>
 <tbody>
 <tr><td>員工</td><td>自己的打卡、出勤、請假、餘額、月統計</td><td>打卡、申請三種單、撤自己的單（範圍依第 8 點）、下載自己的出勤紀錄副本</td></tr>
-<tr><td>主管（員工上有人以他為直屬主管）</td><td>往下所有部屬的出勤和單據</td><td>簽核、設簽核代理</td></tr>
+<tr><td>主管（組織節點上的主管）</td><td>自己的節點往下整棵的人的出勤和單據</td><td>簽核、設簽核代理</td></tr>
 <tr><td>人事（新角色）</td><td>全部</td><td>改設定、排班、行事曆、停班、替別人建單、撤任何單、月結、重開月份、作廢打卡（要原因）</td></tr>
 <tr><td>老闆（現有角色）</td><td>全部</td><td>同人事；另外管員工和角色、簽核流程</td></tr>
 </tbody></table></div>
 <p>角色改成可以多選，老闆兼人事、業務兼人事都放得下。所有人事的改動都寫進設定異動紀錄。整個系統只用員工 id 一種識別（參考案例混用兩種 id，人事看到別人的出勤）。</p>
-<p>router 照骨架的規矩掛 <code>django_auth</code>，再用角色和主管關係過濾資料範圍。三個公開端點各自用 <code>auth=None</code> 明講並驗簽章：LINE webhook、一鍵核准連結（簽章、有期限、用過即失效）、打卡機（裝置金鑰）。</p>
+<p>router 照骨架的規矩掛 <code>django_auth</code>，再用角色和組織樹過濾資料範圍。三個公開端點各自用 <code>auth=None</code> 明講並驗簽章：LINE webhook、一鍵核准連結（簽章、有期限、用過即失效）、打卡機（裝置金鑰）。</p>
 </div></section>
 
 <section id="ux" class="band"><div class="wrap">
@@ -429,6 +478,9 @@ li{margin:3px 0}
 <li>08:10:59 不算遲到；不滿 1 分鐘不算缺工</li>
 <li>上午請假，遲到從下午上班算起</li>
 <li>一人部門免代理人</li>
+<li>新進員工掛上節點就找得到主管；主管換人只改節點一次</li>
+<li>節點有兩位主管，任一人核准就過</li>
+<li>主管自己請假，往上找到上一層節點的主管；最上層也沒有，就跳過主管關</li>
 <li>改了流程，進行中的單該簽的人不變；退回後簽核紀錄還在</li>
 <li>人事替自己建單要走簽核，到人事關交給其他人事或老闆</li>
 <li>帳本撤銷是反向一筆，不是刪掉</li>
@@ -449,7 +501,7 @@ li{margin:3px 0}
 <div class="scroll"><table class="stack">
 <thead><tr><th>段</th><th>內容</th><th>對到 intent.md 的事</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>員工加欄位、任職期間、部門、眷屬、角色多選加人事；共用簽核（含代理、一鍵核准連結）；寄件匣通知</td><td>設定簽核流程、簽核、查看待我簽核</td></tr>
+<tr><td>1</td><td>員工加欄位、組織節點、任職期間、部門、眷屬、角色多選加人事；共用簽核（含代理、一鍵核准連結）；寄件匣通知</td><td>設定簽核流程、簽核、查看待我簽核</td></tr>
 <tr><td>2</td><td>行事曆和國定假日清單、停班、個人停班、班別、班表樣板、排班、勞資同意紀錄；打卡（手機、打卡機）；每日出勤和待重算；補打卡；試行模式</td><td>匯入辦公日曆、調整行事曆、設定停班、設定班別、排班、打卡、計算每日出勤、查看出勤紀錄、申請補打卡</td></tr>
 <tr><td>3</td><td>假別和版本、請假事件、請假單、每日請假、假別帳本、請假給薪、特休發放和年度結算、待發給薪資</td><td>設定假別、發放特休、查看假別餘額、申請請假、撤銷請假</td></tr>
 <tr><td>4</td><td>加班單、加班分段、補假、補休和到期、上限檢查</td><td>申請加班、申請補休</td></tr>
@@ -460,8 +512,8 @@ li{margin:3px 0}
 </div></section>
 
 <section id="decide" class="band"><div class="wrap">
-<h2>要你決定的 8 件事</h2>
-<div class="ask"><b>1　主管怎麼找。</b>建議：員工上加「直屬主管」，往上一層層找。另一個選擇是參考案例的組織樹。參考案例改用樹是因為「部門指定主管」表達不了上級，但直屬主管欄位本來就能往上找。</div>
+<h2>要你決定的事：1 件已定，8 件待定</h2>
+<div class="ask"><b>1　主管怎麼找（2026-12-03 已定）。</b>用組織樹：節點有上一層、主管可以多人；員工掛一個主要節點，從自己的節點往上找主管。理由：一個單位好幾位主管、新人自動找到主管、主管換人只改一次，這三件「每個人記一個直屬主管」都做不到。一人兩主管的情況（跨店支援、兼職、派駐）第一版用排班、指定人關卡、通知處理。</div>
 <div class="ask"><b>2　打卡機。</b>建議：平板顯示每 10 秒換的 QR，員工用手機掃。另一個選擇是參考案例的員工秀 QR、打卡機掃。</div>
 <div class="ask"><b>3　簽核中的假。</b>建議：出勤顯示「簽核中」、先不算缺工。參考案例是照缺工算，員工容易誤會。</div>
 <div class="ask"><b>4　月結。</b>建議：只鎖結果快照，事實照收，差額自動記到下個月。參考案例整月鎖做過又廢掉，因為鎖太硬。</div>
@@ -469,6 +521,7 @@ li{margin:3px 0}
 <div class="ask"><b>6　性平法新制。</b>建議：先放進下限表，生效日空著，行政院公告後發版填上。</div>
 <div class="ask"><b>7　LINE。</b>建議：放第 6 段，不擋前面的上線；但競品都有，第一個客戶上線前要做好。</div>
 <div class="ask"><b>8　員工自己撤已核准、還沒到日子的假。</b>建議：開放，撤銷後通知主管。另一個選擇是照參考案例，只有人事能撤。</div>
+<div class="ask"><b>9　人事自己的單，人事關誰簽。</b>一個選擇是照參考案例，人事自己簽；另一個是跳過本人，交給其他人事，沒有其他人事就給老闆。中小企業的人事常常只有一個人，選後者等於都是老闆簽。</div>
 </div></section>
 
 <section id="gaps" class="band"><div class="wrap">
@@ -485,5 +538,7 @@ li{margin:3px 0}
 </ul>
 <p class="small">資料來源：frappe/hrms、frappe/frappe、frappe/erpnext 原始碼；odoo/odoo 19.0 和 master、OCA/server-ux 18.0、OCA/hr-attendance、OCA/hr-holidays 原始碼；參考案例的程式和文件；law.moj.gov.tw、laws.mol.gov.tw、mol.gov.tw、bli.gov.tw、mohw.gov.tw、data.gov.tw；七家競品官網和說明頁。2026-12-03 整理，並經過一輪獨立檢查。</p>
 </div></section>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>{try{const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);mermaid.initialize({startOnLoad:false,theme:dark?'dark':'neutral'});mermaid.run({querySelector:'pre.mermaid'})}catch(e){}}</script>
 </body>
 </html>
