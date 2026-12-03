@@ -52,6 +52,7 @@
 | 資料夾 | 放什麼 |
 |---|---|
 | `intents/` | 講定的事：五個 md 檔；網頁 `知識架構.html` 是程式畫的 |
+| `docs/` | 還沒講定的設計和研究（例：`假勤設計.html`），講定的再收進 `intents/`；公開 repo，不放真實公司的資料 |
 | `apps/lean-admin` | Vue3 + shadcn-vue 後台，網址 `/admin`（登入頁、空的儀表板、員工、會員帳號、背景任務頁） |
 | `apps/lean-web` | Vue3 + shadcn-vue 前台，網址 `/`，手機優先（空的首頁、註冊、登入、我的資料） |
 | `apps/lean-backend` | Django-Ninja；`core/` 設定與 API 註冊，`apps/` 各功能（accounts、staff、members 會員、progress、health、outbox 寄件匣）和測試 |

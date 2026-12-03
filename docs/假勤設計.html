@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>假勤系統設計</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design document read by the owner and engineers, conclusion first
+   IDEA an engineering spec sheet with a layered plan drawing on the first screen
+   PICTURE the three-layer system drawing: settings, facts, results, with shared approvals and the legal floor
+   COLOUR white ground, ink, teal for facts, claret for the legal floor, pale pink band for the title
+   TYPE Libre Franklin for headings and figures, Noto Sans TC for Chinese text
+   LAYOUT title band with conclusion left and drawing right on laptop; stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16120f);--band:light-dark(#ffe3dc,#2a1c17);--ink:light-dark(#1a1817,#f1ebe6);--mute:light-dark(#5b5550,#b9b0a8);--rule:light-dark(#e6dedb,#3a302b);--teal:light-dark(#0d7680,#4cc3cd);--claret:light-dark(#990f3d,#ff7aa5);--tint:light-dark(#f6f2f0,#211a16);--tealbg:light-dark(#e3f3f4,#10292b);--clbg:light-dark(#fbe7ee,#33141f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--band)}
+h1{font:800 clamp(32px,4.4vw,48px)/1.08 "Libre Franklin","Noto Sans TC",sans-serif;letter-spacing:-.02em;margin:0 0 16px;text-wrap:balance}
+h2{font:700 26px/1.25 "Noto Sans TC",sans-serif;margin:0 0 12px;text-wrap:balance}
+h3{font:700 18px/1.4 "Noto Sans TC",sans-serif;margin:28px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;max-width:60ch}
+.first{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:start}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:20px}
+.fact{border-top:2px solid var(--ink);padding-top:8px}
+.fact b{display:block;font:800 30px/1.1 "Libre Franklin",sans-serif}
+.fact span{font-size:14px;color:var(--mute)}
+.fig{position:relative;width:100%}
+.fig svg{width:100%;height:auto;display:block}
+.nav{display:flex;gap:6px 18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg);font-size:15px;white-space:nowrap}
+.nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid transparent;flex:none}
+.nav a:hover{border-color:var(--teal)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:2}}
+section{border-bottom:1px solid var(--rule)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
+.card{background:var(--tint);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.card h3{margin-top:0}
+.teal{background:var(--tealbg)}
+.cl{background:var(--clbg)}
+.scroll{overflow-x:auto;margin:8px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:700;background:var(--tint);white-space:nowrap}
+td code,p code,li code{font-size:13px;background:var(--tint);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+ul,ol{margin:0 0 12px;padding-left:1.3em;max-width:76ch}
+li{margin:3px 0}
+.tag{display:inline-block;font-size:12px;line-height:1.6;padding:0 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.t-take{color:var(--teal)}.t-avoid{color:var(--claret)}.t-new{color:var(--mute)}
+.small{font-size:14px;color:var(--mute)}
+.ask{border-left:4px solid var(--claret);border-radius:0;padding:4px 0 4px 16px;margin:16px 0}
+@media(max-width:860px){.first{grid-template-columns:1fr;gap:24px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+<div class="wrap first">
+<div>
+<h1>假勤系統設計：事實不改、規則可調、法規自動比對</h1>
+<p class="lede">lean-erp 的第一個模組。整合 ERPNext、Odoo＋OCA、一家台灣公司自製 ERP（下稱參考案例）三套系統的做法、台灣市面七家假勤系統，以及查證到 2026-12-03 的台灣法規。</p>
+<p>三個核心決定：資料分成事實、設定、結果三層，客戶客製只動設定和少數幾個寫明的規則點；結果算完存快照，只鎖結果、不鎖事實，事後的更正自動算成差額記到下個月；法規寫成一張附出處和生效日的「法定下限表」，每次存設定、每次月結都拿去比對。</p>
+<div class="facts">
+<div class="fact"><b>35</b><span>張新表，加上員工表加欄位</span></div>
+<div class="fact"><b>11</b><span>個規則點（客製入口）</span></div>
+<div class="fact"><b>43</b><span>項法定下限（第一版）</span></div>
+<div class="fact"><b>8</b><span>件要你決定的事</span></div>
+</div>
+</div>
+<div class="fig" aria-label="三層架構圖">
+<svg viewBox="0 0 640 470" role="img"><title>假勤三層架構</title><desc>設定層經由規則點把事實層算成結果；三種單掛共用簽核；法定下限表比對設定和結果。</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>
+<g font-family="Noto Sans TC, sans-serif" font-size="14">
+<rect x="10" y="10" width="470" height="110" rx="12" fill="var(--tint)" stroke="var(--rule)"/>
+<text x="26" y="36" font-weight="700" fill="var(--ink)">設定：客戶客製只改這裡</text>
+<g fill="var(--bg)" stroke="var(--rule)"><rect x="26" y="52" width="102" height="52" rx="8"/><rect x="138" y="52" width="102" height="52" rx="8"/><rect x="250" y="52" width="102" height="52" rx="8"/><rect x="362" y="52" width="102" height="52" rx="8"/></g>
+<g fill="var(--ink)" text-anchor="middle"><text x="77" y="83">假別</text><text x="189" y="83">班別</text><text x="301" y="83">假勤設定</text><text x="413" y="83">簽核流程</text></g>
+<rect x="496" y="10" width="134" height="110" rx="12" fill="var(--clbg)" stroke="var(--claret)"/>
+<text x="563" y="56" text-anchor="middle" font-weight="700" fill="var(--claret)">法定下限表</text>
+<text x="563" y="80" text-anchor="middle" font-size="12" fill="var(--claret)">附法條、生效日</text>
+<line x1="496" y1="65" x2="484" y2="65" stroke="var(--claret)" marker-end="url(#a)"/>
+<rect x="10" y="150" width="470" height="44" rx="10" fill="var(--bg)" stroke="var(--ink)" stroke-dasharray="4 3"/>
+<text x="245" y="177" text-anchor="middle" fill="var(--ink)">11 個規則點：預設照勞基法，可換成客戶的版本</text>
+<line x1="245" y1="122" x2="245" y2="146" stroke="var(--ink)" marker-end="url(#a)"/>
+<rect x="10" y="224" width="470" height="110" rx="12" fill="var(--tealbg)" stroke="var(--teal)"/>
+<text x="26" y="250" font-weight="700" fill="var(--teal)">事實：發生過什麼，只加不刪</text>
+<g fill="var(--bg)" stroke="var(--teal)"><rect x="26" y="266" width="102" height="52" rx="8"/><rect x="138" y="266" width="102" height="52" rx="8"/><rect x="250" y="266" width="102" height="52" rx="8"/><rect x="362" y="266" width="102" height="52" rx="8"/></g>
+<g fill="var(--ink)" text-anchor="middle"><text x="77" y="297">行事曆停班</text><text x="189" y="297">打卡</text><text x="301" y="297">三種單</text><text x="413" y="297">假別帳本</text></g>
+<line x1="245" y1="196" x2="245" y2="220" stroke="var(--ink)" marker-end="url(#a)"/>
+<rect x="496" y="224" width="134" height="110" rx="12" fill="var(--bg)" stroke="var(--ink)"/>
+<text x="563" y="272" text-anchor="middle" font-weight="700" fill="var(--ink)">共用簽核</text>
+<text x="563" y="296" text-anchor="middle" font-size="12" fill="var(--mute)">關卡、待辦、代理</text>
+<line x1="484" y1="292" x2="492" y2="292" stroke="var(--ink)" marker-end="url(#a)" marker-start="url(#a)"/>
+<line x1="245" y1="336" x2="245" y2="360" stroke="var(--ink)" marker-end="url(#a)"/>
+<rect x="10" y="364" width="620" height="96" rx="12" fill="var(--tint)" stroke="var(--rule)"/>
+<text x="26" y="390" font-weight="700" fill="var(--ink)">結果：程式算出來，月結時存快照</text>
+<g fill="var(--bg)" stroke="var(--rule)"><rect x="26" y="404" width="180" height="42" rx="8"/><rect x="220" y="404" width="180" height="42" rx="8"/><rect x="414" y="404" width="200" height="42" rx="8"/></g>
+<g fill="var(--ink)" text-anchor="middle"><text x="116" y="430">每日出勤</text><text x="310" y="430">月統計快照</text><text x="514" y="430">更正、待發給薪資</text></g>
+<path d="M563 122 L563 400" fill="none" stroke="var(--claret)" stroke-dasharray="3 3" marker-end="url(#a)"/>
+</g></svg>
+</div>
+</div>
+</header>
+<nav class="nav" aria-label="章節">
+<a href="#research">研究結論</a><a href="#extend">擴充層</a><a href="#model">資料表</a><a href="#state">狀態</a><a href="#calc">計算</a><a href="#version">版本與快照</a><a href="#law">法定下限</a><a href="#perm">權限</a><a href="#ux">畫面與通知</a><a href="#migrate">導入與搬資料</a><a href="#tests">驗收情境</a><a href="#phase">分階段</a><a href="#decide">要你決定</a><a href="#gaps">沒查證的</a>
+</nav>
+
+<section id="research" class="band"><div class="wrap">
+<h2>研究結論：四個來源各拿什麼、避開什麼</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>來源</th><th>拿來用</th><th>要避開</th></tr></thead>
+<tbody>
+<tr><td>參考案例（一家台灣公司自製的 ERP）</td><td>台灣規則最齊：補打卡、停班、週年制特休、生理假併病假、家庭照顧假併事假、照組織找主管、代理人、單的狀態只記在簽核單上；送出就寫每天的請假紀錄，用「佔用／生效」區分</td><td>一半規則寫死（特休年資表、寬限 10 分、加班倍率）；設定沒版本，重跑舊月份用今天的規則；行事曆只分假日和工作日，假日上班一律整段乘 2；沒通知；做過整月鎖帳又廢掉（鎖太硬擋到合理補登）；夜班不支援</td></tr>
+<tr><td>ERPNext（frappe/hrms）</td><td>打卡一筆一筆記，出勤由排程算；班別的前後緩衝、跨日班歸上班那天；打卡地點加半徑；班表樣板滾動排 90 天；帳本一筆一筆記；員工和部門上可以指定請假核准人；待辦加一鍵核准信</td><td>通用流程引擎照角色決定誰簽，要「申請人的主管」得自己寫條件；請假只有一個核准人；撤銷時直接刪帳本列；待審的假不佔額度，可以超請；只有在家上班或公出申請，沒有忘刷的補打卡單；沒有補班日、分段倍率</td></tr>
+<tr><td>Odoo 19＋OCA</td><td>結果層是「可重算的衍生資料，加上已進薪資那天的鎖」；Odoo 開發中版本的時間規則會逐筆記「哪個來源給了哪個額度」；OCA 簽核把規則和實例分兩張表、用擋狀態轉換接進任何單據、審核中可改欄位白名單</td><td>客製靠覆寫任意私有函式，19 到開發中版本大改，繼承的客製都要重寫；OCA 的假勤模組從 18.0 到 19.0 少了一半以上（還沒移植）；OCA 簽核不快照審核人、退回會刪歷史；沒有例假休息日、補班日、46 小時上限、補休到期折錢</td></tr>
+<tr><td>台灣七家（104、Apollo、鼎新、文中、1HR、Swingvy、NUEiP 等）</td><td>必備清單：GPS 多範圍、Wi-Fi／IP、綁裝置、LINE 打卡和通知、忘刷單、2／4／8 週變形工時、七休一、輪班間隔、匯入政府行事曆、颱風停班批次套用、事前事後加班、46／54／138 警告、補休到期照加班當天費率折現、依天數加簽核關卡、代理簽核</td><td>「自動跟上修法」多半是寫一篇指南叫人事自己設（飛騰的病假新制方案 2026-03-26 才發，比施行晚約 3 個月）；沒有一家公開「哪一版支援哪條法規」；規則太僵；客製又貴又封閉</td></tr>
+</tbody></table></div>
+<p>我們的差異只有兩句：<b>法規寫成可以比對的表，而且公開「哪一版支援哪條法規」</b>；<b>開源，客戶用 AI 在寫明的擴充點上客製，底座更新不會蓋掉。</b></p>
+</div></section>
+
+<section id="extend" class="band"><div class="wrap">
+<h2>擴充層：客製只走三條路，越前面越安全</h2>
+<div class="cols">
+<div class="card"><h3>1　改設定</h3><p>假別、班別、假勤設定、簽核流程都是資料表，依生效日分版本；排班每天一列，可以隨時改。公司間常見的差異（年資表給更多、遲到多久算曠職、加班幾分鐘一單位、停班給不給薪、病假給全薪）都做成設定，不用寫程式。</p></div>
+<div class="card"><h3>2　換規則點</h3><p>底座寫明 11 個規則點，每個有固定的輸入、輸出和版本號。預設實作照勞基法。客戶的版本放在 <code>custom/</code>，向底座註冊替換或追加。</p></div>
+<div class="card"><h3>3　加客戶模組</h3><p>客戶獨有的業務另開 app，只能讀假勤的公開查詢，不能改事實層。</p></div>
+</div>
+<h3>守住的方法（做成檢查，不靠文件）</h3>
+<ul>
+<li><b>lint 擋</b>：<code>custom/</code> 只准匯入規則點的公開介面，碰底座內部就不過。</li>
+<li><b>法規驗收題對「目前生效的實作」跑</b>：客戶換掉任何規則點，換完的版本照樣要過法定下限的題目。法定下限表每一列都寫明比對哪個設定、對應哪幾題驗收題，或「只提醒」；行為類的規則（不得拒絕、不得扣全勤、依曆連續）靠驗收題守。</li>
+<li><b>規則點改版有版本號</b>：底座要改某個規則點的輸入輸出，就升版號；舊版本的客戶實作跑合約測試會失敗，訊息寫怎麼改到過。</li>
+<li>不學 Odoo 的「任何私有函式都能覆寫」，也不學 frappe 的「用設定檔產生資料表和畫面」。</li>
+</ul>
+<h3>11 個規則點</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>規則點</th><th>輸入</th><th>輸出</th><th>種類</th></tr></thead>
+<tbody>
+<tr><td>打卡歸屬</td><td>一筆打卡、那幾天的排班、班別版本</td><td>屬於哪一天、哪一段班；或「班外」</td><td>替換</td></tr>
+<tr><td>每日出勤</td><td>班別快照、打卡、生效的請假、核准的加班單、停班（含個人停班）、日別、補打卡、任職狀態</td><td>應出勤、實出勤、遲到、早退、曠職、異常、加班分鐘（打卡和核定怎麼取照設定）</td><td>替換</td></tr>
+<tr><td>請假時數</td><td>起訖時間、排班、行事曆、停班（含個人停班）、假別、額度單位</td><td>每天幾分鐘、停班不計幾分鐘</td><td>替換</td></tr>
+<tr><td>請假檢查</td><td>申請內容、餘額、事件、已有的單</td><td>錯誤和警告清單。法定不得拒絕的假，只能給警告不能給錯誤（驗收題守）</td><td>追加</td></tr>
+<tr><td>請假給薪</td><td>每日請假、年資、本年度和前一年度的帳、事件</td><td>每一分鐘落在哪個給薪比例（全薪／半薪／不給薪／其他），一分鐘只落一個桶</td><td>替換</td></tr>
+<tr><td>加班分段</td><td>加班分鐘、日別、當天正常工時、是否天災</td><td>每段分鐘和倍率代碼；國定假日和特休日另標「加發一日」</td><td>替換</td></tr>
+<tr><td>發放特休</td><td>員工、任職期間、年資表版本、制度</td><td>給假異動</td><td>替換</td></tr>
+<tr><td>年度結算</td><td>一本年度的帳</td><td>遞延、換錢（進待發給薪資）、過期異動</td><td>替換</td></tr>
+<tr><td>全勤判定</td><td>整月出勤、請假、停班（含個人停班）</td><td>是否全勤、扣的比例；法定不得扣的假不會讓全勤減少（驗收題守）</td><td>替換</td></tr>
+<tr><td>簽核人選</td><td>關卡、單據、組織、代理</td><td>該簽的人</td><td>替換</td></tr>
+<tr><td>月統計彙總</td><td>整月每日出勤、每日請假給薪、加班分段、待發給薪資</td><td>交給薪資的項目（見計算第 12 點）</td><td>追加</td></tr>
+</tbody></table></div>
+<h3>AI 客製的流程</h3>
+<ol>
+<li>客戶說要改什麼；AI 先寫進 <code>intents/rule.md</code>，客戶說對。</li>
+<li>能用設定做的就改設定；做不到才寫規則點，放 <code>custom/</code>。</li>
+<li>跑法規驗收題和合約測試；低於法定的地方，用白話告訴客戶差多少、哪一條。</li>
+</ol>
+</div></section>
+
+<section id="model" class="band"><div class="wrap">
+<h2>資料表：35 張新表，額度存數字加單位、出勤存分鐘</h2>
+<p><b>單位</b>：法定額度用「天」訂，所以假別額度存數字加單位（天／小時）；帳本照假別的單位記（天制的假記天，小時制的記分鐘）；請一天就扣一天，出勤上另記照當天排班換算的分鐘（四週變形一天排 10 小時，扣 1 天、出勤記 600 分鐘），所以排長班的人不會少休。出勤一律存整數分鐘。依曆連續的假（產假）用日曆天。時間存帶時區的時刻，計算和日期一律用台北時間。</p>
+<p><b>保存</b>：打卡、補打卡、簽核、帳本、設定異動不刪，作廢用欄位標記；出勤相關保存至少 5 年。每日請假和每日出勤是可以重算的衍生資料。</p>
+<h3><code>approval</code> 共用簽核（5 張）</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>表</th><th>主要欄位</th><th>來源</th></tr></thead>
+<tbody>
+<tr><td>簽核流程</td><td>單據種類、適用範圍（全公司或某些部門）、生效日（三個一起唯一；同一人符合多條時取範圍最小的）、名字</td><td><span class="tag t-take">參考案例</span></td></tr>
+<tr><td>流程關卡</td><td>流程、順序、類型（指定人／直屬主管／上兩層主管／人事／職務代理人）、指定的人、條件（例如請假超過幾天才加這關；寫成欄位，不寫 python）</td><td><span class="tag t-take">參考案例＋OCA 條件</span></td></tr>
+<tr><td>簽核單</td><td>單據種類、單據 id、申請人、建單人、狀態、撤銷類型（自行撤銷／退回／人事撤銷／系統撤銷）、撤銷原因、撤銷人、送出和結案時間、用的流程版本。<b>單的狀態只記在這裡</b></td><td><span class="tag t-take">參考案例</span></td></tr>
+<tr><td>簽核待辦</td><td>簽核單、順序、類型、該簽的人（啟動時快照）、狀態（等待／待簽／同意／退回／略過／取消）、實際簽的人、是否代簽、意見、時間。<b>只加不刪</b></td><td><span class="tag t-take">參考案例＋ERPNext 待辦</span><span class="tag t-avoid">避開 OCA 不快照</span></td></tr>
+<tr><td>簽核代理</td><td>委託人、受託人、起訖、範圍（全部或某種單）</td><td><span class="tag t-new">競品必備</span></td></tr>
+</tbody></table></div>
+<h3><code>staff</code> 員工（現有員工表加欄位，新增 4 張）</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>表</th><th>主要欄位</th><th>來源</th></tr></thead>
+<tbody>
+<tr><td>員工（加欄位）</td><td>直屬主管（建議，待第 1 點）、部門、性別、出生日（童工判斷）、居住縣市（颱風停班）、工時類型（全時／部分工時）、每日正常工時、預設班別、打卡地點。角色改成可以多選，加「人事」（老闆兼人事時兩個都勾）</td><td><span class="tag t-take">ERPNext reports_to</span></td></tr>
+<tr><td>部門</td><td>名字、能不能請假</td><td><span class="tag t-take">參考案例</span></td></tr>
+<tr><td>任職期間</td><td>員工、到職日、離職日、類型（在職／留職停薪和事由）；年資從這張算，扣掉留停</td><td><span class="tag t-take">參考案例留停和復職</span></td></tr>
+<tr><td>眷屬</td><td>員工、名字、關係、生日（育嬰、育兒假、喪假對象要用）</td><td><span class="tag t-take">參考案例</span></td></tr>
+<tr><td>LINE 綁定</td><td>員工、LINE 使用者 id、綁定時間、解綁時間</td><td><span class="tag t-new">競品必備</span></td></tr>
+</tbody></table></div>
+<h3><code>attendance</code> 假勤（26 張）</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>層</th><th>表</th><th>主要欄位</th><th>來源</th></tr></thead>
+<tbody>
+<tr><td>設定</td><td>假別</td><td>代碼、名字、額度方式（每年給／每次事件／依年資／每月次數／不限／補休）、額度數字和單位、依關係的額度對照（喪假 8／6／3）、給薪方式（全薪／半薪／不給薪／依規則點）、最小單位、假日算不算、依曆連續、影響全勤（不影響／比例扣／整筆）、併入哪一假和門檻（生理假第 4 天起併病假）、用完後怎麼辦（擋／轉不給薪／提示改請）、適用事件、最低年資、應附證明。依生效日分版本</td><td><span class="tag t-take">參考案例＋ERPNext</span></td></tr>
+<tr><td>設定</td><td>班別</td><td>上班、下班、跨日、多段工作和休息段、正常工時、遲到寬限、遲到超過幾分鐘算曠職半天或一天、早退寬限、上班前多久可打、下班後多久可打、加班起算、加班最小單位和進位、要不要打上班卡和下班卡、半天切點。依生效日分版本</td><td><span class="tag t-take">兩邊合併</span></td></tr>
+<tr><td>設定</td><td>班表樣板</td><td>名字、週期天數、每一天的班別和日別</td><td><span class="tag t-take">ERPNext</span></td></tr>
+<tr><td>設定</td><td>打卡地點</td><td>名字、緯度、經度、半徑、允許的 IP 段</td><td><span class="tag t-take">ERPNext</span></td></tr>
+<tr><td>設定</td><td>打卡機</td><td>名字、地點、裝置金鑰、最後連線時間；不是員工，不出現在選人名單</td><td><span class="tag t-avoid">避開參考案例打卡機帳號混進人員</span></td></tr>
+<tr><td>設定</td><td>假勤設定</td><td>特休制度（週年／曆年／自訂日）和年資→天數表、遞延、未休處理、加班倍率表、加班取打卡或核定或兩者取小、加班上限方案（46 或 54／138）和三個月週期起算月、變形工時（無／2／4／8 週）、全勤規則、停班預設給薪和停班出勤加給、補休期限。依生效日分版本</td><td><span class="tag t-new">新設計</span></td></tr>
+<tr><td>設定</td><td>勞資同意紀錄</td><td>事項（延長工時、54／138、變形工時、輪班間隔縮短、國定假日調移）、同意方式（工會／勞資會議／個人）、日期、文號、報備日期</td><td><span class="tag t-new">法規要求</span></td></tr>
+<tr><td>設定</td><td>設定異動紀錄</td><td>哪張表、哪一筆、前後值、誰、何時、原因、法規比對結果</td><td><span class="tag t-take">參考案例員工異動</span></td></tr>
+<tr><td>事實</td><td>行事曆日</td><td>日期、日別（工作日／休息日／例假／國定假日）、名稱、來源（條例清單／政府行事曆參考／人工）、原日別、調移的勞資同意紀錄</td><td><span class="tag t-take">參考案例＋日別</span></td></tr>
+<tr><td>事實</td><td>排班</td><td>員工、日期（唯一）、班別版本（可空＝休）、日別（覆寫行事曆，輪班和變形工時用）、來源（樣板／人工）。一天多段用班別的多段表達</td><td><span class="tag t-take">ERPNext 改成每天一列</span></td></tr>
+<tr><td>事實</td><td>停班</td><td>日期、時段（全天／上午／下午）、範圍（全公司／部門／地點／縣市）、給薪方式、原因</td><td><span class="tag t-take">參考案例＋縣市</span></td></tr>
+<tr><td>事實</td><td>個人停班</td><td>員工、日期、時段、事由（居住地停班／上下班必經地停班／交通受阻）、證明</td><td><span class="tag t-new">天災要點第六點</span></td></tr>
+<tr><td>事實</td><td>打卡紀錄</td><td>員工、時刻（到秒，計算到分鐘）、上班／下班／不分、來源（手機／打卡機／LINE／匯入）、打卡機、地點、經緯度、IP、裝置、作廢和原因</td><td><span class="tag t-take">ERPNext</span></td></tr>
+<tr><td>事實</td><td>綁定裝置</td><td>員工、裝置憑證（綁定時發給手機保存的 token）、綁定時間、解綁時間</td><td><span class="tag t-new">競品必備</span></td></tr>
+<tr><td>事實</td><td>補打卡單</td><td>員工、日期、上班時間、下班時間、原因；掛簽核單</td><td><span class="tag t-take">參考案例</span></td></tr>
+<tr><td>事實</td><td>請假事件</td><td>員工、事件類型（結婚／喪／妊娠／分娩／流產／配偶妊娠／配偶分娩／子女）、事件日、對象眷屬和關係、妊娠週數、可請的起訖、適用的額度版本（照事件日）</td><td><span class="tag t-new">補參考案例靠人工的缺口</span></td></tr>
+<tr><td>事實</td><td>請假單</td><td>員工、假別、事件、開始和結束時刻、總分鐘、原因、職務代理人、附件、提前銷假日；掛簽核單</td><td><span class="tag t-take">參考案例</span></td></tr>
+<tr><td>衍生</td><td>每日請假</td><td>請假單、員工、日期、起訖時刻、分鐘、停班不計分鐘、狀態（佔用／生效／作廢）。送出就寫，可重算</td><td><span class="tag t-take">參考案例</span></td></tr>
+<tr><td>事實</td><td>加班單</td><td>員工、日期、預計起訖、核定分鐘、補償方式（加班費／補休）、事前或事後、天災事變、原因；掛簽核單</td><td><span class="tag t-new">競品必備</span></td></tr>
+<tr><td>事實</td><td>假別帳本</td><td>員工、假別、所屬年度起訖、動作（期初／給假／使用／取消使用／調整／遞延轉出／遞延轉入／換錢／過期／補假）、數量（正負）和單位（天／分鐘）、換算的分鐘、扣抵的給假列（使用時拆成多筆，先扣最早到期的）、來源單據、來源日期、到期日、補休的加班日倍率代碼、誰、何時。<b>只加不刪，改變寫反向一筆加正向一筆</b>。上限型假別（事假、病假、生理假、家庭照顧假）不記給假，額度從假別版本讀</td><td><span class="tag t-take">ERPNext 逐筆＋參考案例動作＋Odoo 來源記錄</span><span class="tag t-avoid">避開 ERPNext 刪列</span></td></tr>
+<tr><td>結果</td><td>待發給薪資</td><td>員工、項目（特休換錢／補休折錢）、分鐘、倍率代碼、一日工資基準日、應付月份、來源帳本列、已入薪資、入帳月份</td><td><span class="tag t-take">參考案例應付月份和已發旗標</span></td></tr>
+<tr><td>結果</td><td>每日出勤</td><td>員工、日期（唯一）、日別、班別快照、上班卡、下班卡、應出勤、實出勤、遲到、早退、曠職、異常、生效請假分鐘、簽核中請假分鐘、停班分鐘、加班分段、設定版本、規則點版本、計算時間、試行或正式</td><td><span class="tag t-take">參考案例＋ERPNext 狀態</span></td></tr>
+<tr><td>結果</td><td>待重算</td><td>員工、日期（唯一）、原因、標記時間</td><td><span class="tag t-new">新設計</span></td></tr>
+<tr><td>結果</td><td>月結</td><td>月份、狀態（開放／已結）、結算人、結算時間、重開紀錄</td><td><span class="tag t-new">新設計</span></td></tr>
+<tr><td>結果</td><td>月統計</td><td>員工、月份、統計內容、用的設定版本、法規比對結果、結算時間。已結就不再改</td><td><span class="tag t-new">新設計</span></td></tr>
+<tr><td>結果</td><td>更正</td><td>員工、原月份、記入月份、項目、差額、來源事件、狀態（有效／作廢）</td><td><span class="tag t-take">參考案例人工做法改成自動</span></td></tr>
+</tbody></table></div>
+<p class="small">法定下限表不是資料表，放在程式碼裡當資料檔，跟著底座發版。排程（夜間補跑、特休發放、修法檢查）每次跑都寫進現有的背景任務表，人事頁看得到最後一次跑的時間。</p>
+</div></section>
+
+<section id="state" class="band"><div class="wrap">
+<h2>狀態：簽核只往前走，月結只鎖結果</h2>
+<div class="cols">
+<div class="card"><h3>簽核單</h3>
+<ul><li>簽核中 → 核准，或 → 撤銷。兩個終點都不能回頭；要改就重開一張。</li>
+<li>每一關啟動時，把「該簽的人」快照起來；之後流程或組織改了，進行中的單不受影響。</li>
+<li>申請人撤單的範圍依「要你決定」第 8 點（建議開放到還沒到日子的已核准假）；簽核人用「退回」；人事任何時候都能撤，要填原因。</li>
+<li>人事替<b>別人</b>建的單不走簽核，建好就是核准，只有人事能撤；建單人等於申請人時，一律走簽核。</li>
+<li>自己不能簽自己的單：申請人剛好是某一關該簽的人（例如人事自己請假到了人事關），那一關跳過他本人，交給其他人事或老闆。</li></ul></div>
+<div class="card"><h3>請假單、補打卡單、加班單</h3>
+<ul><li>送出就寫每日請假（狀態「佔用」）和帳本「使用」；核准後每日請假轉「生效」，標記待重算；退回或撤銷，每日請假作廢、帳本寫反向一筆。</li>
+<li>出勤只算生效的假；簽核中的假顯示「簽核中」，先不算缺工；月結時還在簽核中的，列給人事處理。</li>
+<li>有上限的假用完：照假別的「用完後怎麼辦」處理。法定不得拒絕的假（性平法 §14 到 §20）不擋，轉成不給薪或提示改請；病假用完可以提示改請事假或特休。</li>
+<li>核准後內容不能改，只能撤銷重開。例外：依曆連續的假可以「提前銷假」（產假第 9 到 14 週），只縮短結束日，不切斷前段。</li>
+<li>衝突（例如補打卡那天已經請了全天假）：送出時檢查一次，核准時再檢查一次。</li></ul></div>
+<div class="card teal"><h3>月結（不學參考案例的整月鎖）</h3>
+<ul><li>開放 → 已結。已結的月統計是快照，不再改。</li>
+<li>事實照樣可以補：已結月份的補打卡、撤假照收。</li>
+<li>系統自動重算那幾天，把和快照的差額寫成「更正」，記到第一個開放的月份。</li>
+<li>人事重開已結的月份要有原因、留紀錄；重開時，從這個月產生、還沒結的更正一律作廢，重新結算後再產生，不會算兩次。</li></ul></div>
+</div>
+<p class="small">主管怎麼找、簽核中的假怎麼算、月結怎麼鎖、員工能撤哪些單，都是建議做法，等你在「要你決定」第 1、3、4、8 點定。</p>
+</div></section>
+
+<section id="calc" class="band"><div class="wrap">
+<h2>計算：事件只標記，背景合併重算，結果每次都一樣</h2>
+<ol>
+<li><b>標記</b>：打卡、送單、核准、撤銷、改排班、設停班或個人停班、改行事曆、改設定，都只在「待重算」記下（員工, 日期）；同一天重複標記會合併成一筆。</li>
+<li><b>重算</b>：背景工作（現有的 Celery worker）取出待重算，依序重算每日請假（停班、排班改了，分鐘跟著變，帳本寫反向加正向的調整）、每日出勤。重算過去的日子用當天生效的班別版本，所以同樣的事實加上同樣的設定版本，結果一定一樣。</li>
+<li><b>夜間補跑</b>：每天 06:30 再算前 3 天，補回重啟時漏掉的（參考案例的教訓）。</li>
+<li><b>跨日班</b>：出勤日＝班次開始那天；打卡用「上班前多久可打、下班後多久可打」的窗口決定屬於哪一段班（ERPNext 的做法）。</li>
+<li><b>今天和未來</b>：先不算進統計（參考案例）。查詢和開頁面不寫任何帳本、不觸發結算（參考案例踩過）。</li>
+<li><b>寬限和零頭</b>：遲到寬限只給有來上班的人；不滿 1 分鐘的零頭不算缺工；遲到超過設定的分鐘數算曠職半天或一天。</li>
+<li><b>請假時數</b>：照排班的班別算每一天，扣掉休息段；遇假日依假別決定算不算；依曆連續的假照日曆天；停班時段不計。</li>
+<li><b>請假給薪</b>：「請假給薪」規則點把每一分鐘分到一個給薪桶。預設：病假一年 30 天內半薪、超過不給薪；生理假一年 3 天內單獨算，之後併入病假；產假滿 6 個月全薪、未滿減半；事假和家庭照顧假不給薪。</li>
+<li><b>加班分段</b>：依日別套倍率表。平日：前 2 小時、再 2 小時。休息日：前 2 小時、第 3 到 8 小時、第 9 到 12 小時。國定假日和特休日：加發一天，超過 8 小時的部分照平日分段。例假：只限天災事變，加倍並補假。加班分鐘取打卡、核定、或兩者取小，照設定。</li>
+<li><b>補假</b>：國定假日遇例假或休息日、例假因天災出勤，帳本記「補假」。</li>
+<li><b>補休和特休</b>：
+<ul>
+<li>補休：核准的加班選補休，就在帳本記「給假」，帶加班日的倍率代碼和到期日。請補休時先扣最早到期的，使用列記扣的是哪一筆。到期或離職，剩下的寫進「待發給薪資」，照當初的倍率算。</li>
+<li>特休：週年制在週年那天給，曆年制在 1/1 給（第一年照比例，離職時不得少於週年制）。年度結束先遞延（只能到下一年，下一年優先扣），其餘寫進待發給薪資，記在所屬年度那本。參考案例曾因記錯年度，造成大批員工的特休「錢領了、假也休了」。</li>
+<li>離職時：6 個月年資用離職日判斷，不拿新年度的特休去折現。</li>
+<li>已結轉並換錢的年度，又撤銷那年的假：補一筆換錢。</li>
+<li>預請下一年度的假時，不提前結算去年。</li>
+</ul></li>
+<li><b>月統計交給薪資的項目</b>：各給薪桶的請假分鐘、加班分段和加發日數、缺工和曠職分鐘、全勤和扣的比例、停班不給薪分鐘、待發給薪資本月應付的項目、本月的更正。</li>
+<li><b>導入期</b>：每日出勤可以標「試行」，照算但不產生扣款，避免打卡還沒全面導入就大量誤扣（參考案例的教訓）。</li>
+</ol>
+</div></section>
+
+<section id="version" class="band"><div class="wrap">
+<h2>版本與快照：事後說得出當時怎麼算</h2>
+<ul>
+<li>假別、班別、假勤設定、簽核流程依生效日分版本；每天用當天生效的版本；月層級的規則（全勤）用月底那天的版本，並記下用的是哪一版。</li>
+<li>事件型的假（婚、喪、產、陪產）照<b>事件日</b>的版本決定額度：新制施行前結婚、8 天還沒休完的，照過渡規定處理。</li>
+<li>每日出勤存班別快照、設定版本、規則點版本。</li>
+<li>月統計快照存統計內容、設定版本、法規比對結果。</li>
+<li>所有設定的修改寫進設定異動紀錄：誰、何時、前後值、原因、當時的法規比對結果。</li>
+<li>帳本每一筆都記來源單據、來源日期和扣抵的給假列，撤銷時精準寫回（Odoo 開發中版本的做法）。</li>
+</ul>
+</div></section>
+
+<section id="law" class="band"><div class="wrap">
+<h2>法定下限表：第一版 43 項，附出處、生效日、強度</h2>
+<p>每條欄位：代碼、比對的設定欄位或對應的驗收題、比較方式（至少／至多／表／行為）、值、法條、網址或函釋字號、生效日、失效日、強度（強制／行政要點／建議）。「已公布、施行日未定」的條目先放進去，生效日空著（建議，待第 6 點）；行政院定了日期，底座發一版把日期填上，客戶升級後到那天自動生效。</p>
+<h3>比對的時機</h3>
+<ul><li>存設定時：低於強制的下限，就顯示哪一條、差多少（存不存得了，見「要你決定」第 5 點）。</li>
+<li>月結時：結果寫進月統計快照。</li>
+<li>隨時：管理指令一次查全部。</li></ul>
+<h3>AI 盯修法</h3>
+<ol><li>排程讀官方來源：全國法規資料庫的最新訊息頁、勞動部、勞保局、人事行政總處。</li>
+<li>發現變動，就提出修改這個資料檔的改動，附原文出處，並新增對應的驗收題。</li>
+<li>人看過、合併、發版。</li>
+<li>公開「法規版本頁」：每一版底座支援哪些法條、哪天生效。這是競品都沒有的。</li></ol>
+<h3>第一版條目</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>類別</th><th>條目</th><th>出處</th><th>強度</th><th>比對／驗收</th></tr></thead>
+<tbody>
+<tr><td>出勤紀錄</td><td>逐日記到分鐘、保存 5 年；勞工申請副本不得拒絕；勞檢或勞工申請時以書面提出</td><td>勞基法 §30；細則 §21</td><td>強制</td><td>驗收：打卡不能刪；員工可下載副本</td></tr>
+<tr><td>工時</td><td>每日正常 8 小時、每週 40 小時；加班後每日最多 12 小時</td><td>§30、§32</td><td>強制</td><td>比對：班別正常工時；驗收：單日超過 12 小時警告</td></tr>
+<tr><td>工時</td><td>延長工時要經工會同意，沒有工會的經勞資會議同意</td><td>§32 第 1 項</td><td>強制</td><td>比對：勞資同意紀錄有延長工時</td></tr>
+<tr><td>工時</td><td>加班每月 46 小時；經工會（沒有工會的經勞資會議）同意可 54 小時、每三個月 138 小時，30 人以上要報備；休息日出勤算進去，§40 的例假出勤不算</td><td>§32、§36</td><td>強制</td><td>比對：加班上限方案、勞資同意紀錄；驗收：46、138 警告</td></tr>
+<tr><td>工時</td><td>連續工作 4 小時至少休息 30 分鐘</td><td>§35</td><td>強制</td><td>比對：班別連續工作段</td></tr>
+<tr><td>工時</td><td>每 7 天要有 2 天休息，1 天例假、1 天休息日</td><td>§36 第 1 項</td><td>強制</td><td>驗收：連上 7 天警告</td></tr>
+<tr><td>工時</td><td>輪班原則每週換一次，換班要勞工同意；換班間隔至少 11 小時（特定情形經同意 8 小時）</td><td>§34</td><td>強制</td><td>比對：縮短間隔要有勞資同意；驗收：間隔 9 小時警告</td></tr>
+<tr><td>工時</td><td>二週變形：每天最多多 2 小時、每週最多 48 小時；八週變形：每天不超過 8 小時、每週最多 48 小時；都只限指定行業並經同意</td><td>§30 第 2 到 4 項</td><td>強制</td><td>比對：變形工時設定、勞資同意紀錄；驗收：排班超過上限警告</td></tr>
+<tr><td>工時</td><td>四週變形：每天最多多挪 2 小時；當天正常工時到 10 小時的，加班最多 2 小時；每 2 週至少 2 天例假、每 4 週例假加休息日至少 8 天</td><td>§30-1、§36</td><td>強制</td><td>比對：同上；驗收：10 小時日加班超過 2 小時警告</td></tr>
+<tr><td>工時</td><td>女性夜間工作：§49 第 1 項已失效；不得強制有正當理由的人上夜班；妊娠、哺乳期間 22 時到 6 時不得工作</td><td>§49；釋字 807</td><td>強制</td><td>驗收：妊娠或哺乳期間排 22 到 6 時的班警告</td></tr>
+<tr><td>工時</td><td>童工（15 到 16 歲）每日不超過 8 小時、不得在例假日工作、20 時到 6 時不得工作</td><td>§47、§48</td><td>強制</td><td>驗收：未滿 16 歲排夜班或超過 8 小時警告</td></tr>
+<tr><td>加班費</td><td>每小時工資＝月薪（含全勤獎金、固定伙食津貼）÷30÷8，月薪相當於 240 小時工資時適用</td><td>勞動部函釋（77、90、96 年）</td><td>強制</td><td>只提醒（薪資模組比對）</td></tr>
+<tr><td>加班費</td><td>平日：前 2 小時加給至少 1/3，再 2 小時至少 2/3</td><td>§24</td><td>強制</td><td>比對：加班倍率表；驗收：平日 3 小時</td></tr>
+<tr><td>加班費</td><td>休息日：月薪外另加，前 2 小時 1又1/3、第 3 到 8 小時 1又2/3、第 9 到 12 小時 2又2/3（最後一段是勞動部說明）</td><td>§24</td><td>強制</td><td>比對：加班倍率表；驗收：休息日 10 小時</td></tr>
+<tr><td>加班費</td><td>國定假日、特休日出勤：加發一日工資，不論做幾小時；超過 8 小時照平日加班</td><td>§39；87 年函</td><td>強制</td><td>比對：加班倍率表；驗收：國定假日 3 小時</td></tr>
+<tr><td>加班費</td><td>例假：只限天災事變突發，工資加倍、事後補假、24 小時內報備，不算進 46 小時</td><td>§40</td><td>強制</td><td>驗收：例假出勤沒標天災就警告；標了加倍、補假、不算 46</td></tr>
+<tr><td>國定假日</td><td>紀念日及節日實施條例的清單（勞工一年 16 天）；遇例假或休息日要補假；和工作日調移要勞工個人同意</td><td>§37；細則 §23-1；勞動部說明</td><td>強制</td><td>比對：行事曆照條例清單；驗收：遇週六補假、調移要有個人同意</td></tr>
+<tr><td>補休</td><td>勞工選、雇主同意；1:1；先發生先補；期限不超過年度末；到期或離職照加班當天標準發錢</td><td>§32-1；細則 §22-2</td><td>強制</td><td>比對：補休期限；驗收：到期照倍率折錢</td></tr>
+<tr><td>特休</td><td>年資表：半年 3、1 年 7、2 年 10、3 年 14、5 年 15、10 年起每年加 1 到 30 天；由勞工排定</td><td>§38</td><td>強制</td><td>比對：年資→天數表</td></tr>
+<tr><td>特休</td><td>符合條件 30 日內告知；遞延只到下一年且優先扣；年度結束或離職未休要發錢，一日工資含全勤獎金；工資清冊記載並書面通知</td><td>§38；細則 §24、§24-1、§24-2</td><td>強制</td><td>驗收：30 日內產生告知、遞延優先扣、換錢進待發給薪資</td></tr>
+<tr><td>全勤</td><td>婚假、喪假、公傷病假、公假，以及妊娠未滿 3 個月流產請的病假，不得扣全勤</td><td>請假規則 §9</td><td>強制</td><td>比對：假別的影響全勤；驗收：婚喪公假不扣全勤</td></tr>
+<tr><td>全勤</td><td>性平法 §14 到 §20 的假和措施（生理假、產假、產檢假、陪產檢及陪產假、育嬰、哺乳、減少工時、家庭照顧假）：不得拒絕、不得扣全勤或做不利處分</td><td>性平法 §21</td><td>強制</td><td>比對：影響全勤、用完後不得為「擋」；驗收：換掉請假檢查也不能擋</td></tr>
+<tr><td>假別</td><td>婚假 14 天（第 9 到 14 天政府補助）；照函釋只算工作日、結婚前 10 天起 3 個月內請完，雇主同意可 1 年內；新制前已登記結婚、8 天沒請完也還沒過期的，適用 14 天</td><td>請假規則 §2（115-10-01）；勞動部婚假新制 QA（2026-09-16）和函釋</td><td>強制</td><td>比對：假別額度；驗收：遇週末不扣</td></tr>
+<tr><td>假別</td><td>喪假 8／6／3 天，全薪；可依習俗分次，百日內請完</td><td>請假規則 §3；74 年函</td><td>強制</td><td>比對：關係對照；驗收：分三次、第 101 天</td></tr>
+<tr><td>假別</td><td>普通傷病假：未住院一年 30 天半薪；住院二年內合計 1 年；癌症門診、安胎併入住院；超過 30 天的部分可不給薪；用完可用事假或特休抵</td><td>請假規則 §4、§5</td><td>強制</td><td>比對：假別額度、給薪；驗收：第 31 天不給薪</td></tr>
+<tr><td>假別</td><td>病假一年 10 天內不得不利處分；扣全勤要按日數比例扣</td><td>請假規則 §9、§9-1（115-01-01）</td><td>強制</td><td>比對：影響全勤為比例扣；驗收：第 5 天</td></tr>
+<tr><td>假別</td><td>事假一年 14 天，無薪；照顧家人的可按小時請</td><td>請假規則 §7</td><td>強制</td><td>比對：假別額度、最小單位</td></tr>
+<tr><td>假別</td><td>家庭照顧假 7 天併入事假；按小時一年 56 小時</td><td>性平法 §20；請假規則 §7</td><td>強制</td><td>比對：併入事假、最小單位；驗收：按小時、併入</td></tr>
+<tr><td>假別</td><td>公傷病假原領工資；公假全薪</td><td>請假規則 §6、§8</td><td>強制</td><td>比對：給薪方式</td></tr>
+<tr><td>假別</td><td>生理假每月 1 天半薪；一年 3 天內不併入病假，之後併入</td><td>性平法 §14</td><td>強制</td><td>比對：併入門檻；驗收：第 4 天併入</td></tr>
+<tr><td>假別</td><td>產假：分娩或妊娠 3 個月以上流產 8 週、4 週，依曆連續（含假日）；滿 6 個月全薪、未滿減半</td><td>性平法 §15；勞基法 §50</td><td>強制</td><td>比對：依曆連續、給薪；驗收：遇國定假日</td></tr>
+<tr><td>假別</td><td>產假：妊娠 2 到 3 個月流產 1 週、未滿 2 個月 5 天，勞基法沒有給薪義務</td><td>性平法 §15；91 年令</td><td>強制</td><td>比對：假別額度</td></tr>
+<tr><td>假別</td><td>產檢假 7 天全薪，可選半日或小時</td><td>性平法 §15；104 年令</td><td>強制</td><td>比對：假別額度、最小單位</td></tr>
+<tr><td>假別</td><td>陪產檢及陪產假 7 天全薪，分娩前後 15 天內；可選半日或小時；依配偶事件，不限性別</td><td>性平法 §15；111 年令</td><td>強制</td><td>比對：額度、適用事件</td></tr>
+<tr><td>假別</td><td>育嬰留停：任職滿 6 個月、子女 3 歲前、最長 2 年；可按日，合計 30 天</td><td>性平法 §16；育嬰辦法</td><td>強制</td><td>驗收：按日 30 天不算缺勤；任職滿 6 個月判斷</td></tr>
+<tr><td>假別</td><td>哺乳：子女未滿 2 歲每天 60 分鐘；加班 1 小時以上另給 30 分鐘；算工作時間</td><td>性平法 §18</td><td>強制</td><td>只提醒（第一版不登記哺乳時間）</td></tr>
+<tr><td>假別</td><td>子女未滿 3 歲可每天減少 1 小時或調整工時（30 人以上）</td><td>性平法 §19</td><td>強制</td><td>只提醒</td></tr>
+<tr><td>假別</td><td>部分工時：特休和各種假照工時比例</td><td>勞動部部分工時指導原則</td><td>行政要點</td><td>比對：部分工時的額度照每日正常工時比例</td></tr>
+<tr><td>待施行</td><td>產假 14 週（第 9 到 14 週可提前銷假）、陪產檢及陪產假 14 天、流產 2 週或 10 天、產檢假沒休完可接在產假後、新增育兒假；施行日由行政院定</td><td>性平法 115-11-13 三讀（勞動部新聞稿）</td><td>強制（生效日空）</td><td>驗收：填上生效日後產假變 14 週</td></tr>
+<tr><td>停班</td><td>工作地、居住地或上下班必經地停班，或交通受阻未出勤：不得算曠職、遲到，不得強迫補班、改請事假、扣全勤</td><td>天然災害出勤管理要點第六點</td><td>行政要點</td><td>比對：停班不得扣全勤；驗收：居住地停班</td></tr>
+<tr><td>停班</td><td>停班當天工資宜照給；要求出勤的宜加給，並提供通勤協助</td><td>同上第六點之一</td><td>建議</td><td>只提醒</td></tr>
+<tr><td>工資</td><td>最低工資月薪 29,500、時薪 196；116-01-01 起 30,900、205（給薪資模組用，假勤只做提醒）</td><td>最低工資法</td><td>強制</td><td>只提醒（薪資模組）</td></tr>
+<tr><td>行事曆</td><td>政府行事曆是公務員的辦公日曆（含彈性放假、補班），不能直接當勞工的國定假日；匯入只當參考，國定假日照條例清單產生，補班要人事確認並記勞資同意</td><td>data.gov.tw 14718；§37</td><td>強制</td><td>驗收：匯入政府行事曆不改國定假日</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section id="perm" class="band"><div class="wrap">
+<h2>權限：主管不是角色，是關係</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>誰</th><th>看得到</th><th>能做</th></tr></thead>
+<tbody>
+<tr><td>員工</td><td>自己的打卡、出勤、請假、餘額、月統計</td><td>打卡、申請三種單、撤自己的單（範圍依第 8 點）、下載自己的出勤紀錄副本</td></tr>
+<tr><td>主管（員工上有人以他為直屬主管）</td><td>往下所有部屬的出勤和單據</td><td>簽核、設簽核代理</td></tr>
+<tr><td>人事（新角色）</td><td>全部</td><td>改設定、排班、行事曆、停班、替別人建單、撤任何單、月結、重開月份、作廢打卡（要原因）</td></tr>
+<tr><td>老闆（現有角色）</td><td>全部</td><td>同人事；另外管員工和角色、簽核流程</td></tr>
+</tbody></table></div>
+<p>角色改成可以多選，老闆兼人事、業務兼人事都放得下。所有人事的改動都寫進設定異動紀錄。整個系統只用員工 id 一種識別（參考案例混用兩種 id，人事看到別人的出勤）。</p>
+<p>router 照骨架的規矩掛 <code>django_auth</code>，再用角色和主管關係過濾資料範圍。三個公開端點各自用 <code>auth=None</code> 明講並驗簽章：LINE webhook、一鍵核准連結（簽章、有期限、用過即失效）、打卡機（裝置金鑰）。</p>
+</div></section>
+
+<section id="ux" class="band"><div class="wrap">
+<h2>畫面與通知：一顆鈕，LINE 也能用</h2>
+<ul>
+<li><b>放在哪</b>：員工、主管、人事都是員工帳號，所以假勤畫面放後台 <code>lean-admin</code>，員工會用到的頁面做成手機優先；前台 <code>lean-web</code> 是給客人的，不放。</li>
+<li><b>手機打卡</b>：一顆鈕，系統自己判斷是上班還是下班；中午後還沒上班卡才問一句（參考案例的改法）。檢查綁定的裝置，加上地點半徑或公司 IP。</li>
+<li><b>打卡機</b>（建議，待第 2 點）：平板顯示每 10 秒換一次的 QR，員工用手機掃（NUEiP 的做法，截圖打不了）。不學參考案例那種員工秀 QR、時效會過期的做法。</li>
+<li><b>LINE</b>：綁定後可以在 LINE 打卡、收簽核通知；通知一律走現有的寄件匣。</li>
+<li><b>簽核</b>：手機上直接同意或退回；信或 LINE 裡附一鍵核准連結，先確認再執行，狀態已變就顯示「已處理」。</li>
+<li><b>提醒</b>：遲到、早退、未打卡提醒本人和主管；接近 46 小時上限提醒人事。</li>
+<li><b>請假畫面</b>：選假別時直接顯示餘額（週年制照週年日算，還沒建帳就寫「還沒建」，不寫 0）；當場試算每天幾分鐘、扣哪一年度；應附證明寫在畫面上。</li>
+</ul>
+</div></section>
+
+<section id="migrate" class="band"><div class="wrap">
+<h2>導入與搬資料</h2>
+<ul>
+<li>國定假日照條例清單產生；人事行政總處的行事曆（政府資料開放平臺 14718）只當參考，補班和調移由人事確認。</li>
+<li>匯入舊系統：打卡原始紀錄、特休期初（記成「期初」異動，附來源）；「期初剩餘」和「已休時數」只能擇一匯入，避免重複扣；處理曆年制轉週年制、天和小時的單位差異（參考案例踩過）。匯入後逐人比對舊系統的剩餘。</li>
+<li>匯入卡鐘、門禁的 CSV。</li>
+<li>導入期用「試行」：照算出勤但不產生扣款，人事看完一兩個月再轉正式。</li>
+</ul>
+</div></section>
+
+<section id="tests" class="band"><div class="wrap">
+<h2>驗收情境：法規題加上踩過的坑</h2>
+<div class="cols">
+<div class="card cl"><h3>法規題（對目前生效的實作跑）</h3>
+<ol>
+<li>特休年資的每個邊界：半年、1、2、3、5、10、24 年；2/29 到職；留停期間不算年資</li>
+<li>平日加班 3 小時：2 小時 4/3、1 小時 5/3</li>
+<li>休息日上班 10 小時：三段倍率</li>
+<li>國定假日上班 3 小時：加發一天</li>
+<li>國定假日遇週六：記一筆補假</li>
+<li>本月加班到 46 小時：警告；三個月 138 小時照設定的起算月</li>
+<li>連上 7 天、輪班間隔 9 小時：警告</li>
+<li>婚假 14 天遇週末不扣；新制前結婚的照過渡規定</li>
+<li>喪假分三次、第 101 天被擋；依關係給 8／6／3 天</li>
+<li>病假第 5 天：全勤照比例扣，不得整筆扣</li>
+<li>病假第 31 天：不給薪；每一分鐘只落在一個給薪桶</li>
+<li>家庭照顧假按小時、累計併入事假 14 天；家庭照顧假的剩餘不超過事假的剩餘</li>
+<li>生理假第 4 天起併入病假；病假用完仍准，只是不給薪</li>
+<li>生理假、產檢假、家庭照顧假的申請，客戶換掉請假檢查後也不能被擋</li>
+<li>婚假、喪假、公假、產檢假不扣全勤</li>
+<li>產假遇國定假日照算；第 9 週提前銷假不切斷前 8 週</li>
+<li>補休到期：照加班那天的倍率進待發給薪資</li>
+<li>颱風停班、居住地停班：不扣全勤、不算曠職</li>
+<li>性平法新制填上生效日：產假自動變 14 週</li>
+<li>單日超過 12 小時、連續工作 4 小時沒休息、變形工時排班超過上限：警告</li>
+<li>例假出勤沒標天災：警告；國定假日調移沒有個人同意紀錄：警告</li>
+<li>符合特休條件 30 日內產生告知</li>
+<li>妊娠期間排夜班、未滿 16 歲排夜班：警告</li>
+<li>育嬰留停按日請：不算缺勤</li>
+<li>匯入政府行事曆不改國定假日</li>
+<li>生理假或家庭照顧假的「用完後」設成「擋」：存設定時被比對出來</li>
+</ol></div>
+<div class="card teal"><h3>踩過的坑（參考案例、ERPNext、Odoo）</h3>
+<ol>
+<li>特休換錢記在所屬年度，不會「錢領了、假也休了」</li>
+<li>補登過去年度的假，不會長出全額的舊帳本</li>
+<li>復職不會產生負餘額</li>
+<li>跨週年的請假拆成兩個年度扣</li>
+<li>已結月份撤假：快照不變，差額記到下個月；重開那個月不會算兩次</li>
+<li>已核准的假，事後設停班：餘額退回</li>
+<li>重算兩次結果一樣；改了班別，過去的日子不變</li>
+<li>簽核中的假不算缺工</li>
+<li>試行期不扣款；免打卡班別算全勤</li>
+<li>凌晨 2 點下班的夜班算在上班那天</li>
+<li>到職當天上班時間從班別起算</li>
+<li>08:10:59 不算遲到；不滿 1 分鐘不算缺工</li>
+<li>上午請假，遲到從下午上班算起</li>
+<li>一人部門免代理人</li>
+<li>改了流程，進行中的單該簽的人不變；退回後簽核紀錄還在</li>
+<li>人事替自己建單要走簽核，到人事關交給其他人事或老闆</li>
+<li>帳本撤銷是反向一筆，不是刪掉</li>
+<li>查餘額、開請假頁都不寫帳本</li>
+<li>週年日還沒到的人查餘額正確；沒建帳回「還沒建」</li>
+<li>補登離職：6 個月年資用離職日判斷，不拿新年度的特休折現</li>
+<li>已結轉換錢的年度，撤假後補一筆換錢</li>
+<li>預請下一年度的假，不提前結算去年</li>
+<li>上限型假別不記給假，手動補發不會變兩倍</li>
+<li>匯入舊資料後逐人剩餘和舊系統一致</li>
+<li>打卡機不出現在選人名單</li>
+</ol></div>
+</div>
+</div></section>
+
+<section id="phase" class="band"><div class="wrap">
+<h2>分階段：照依賴關係排，每段都能驗收</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>段</th><th>內容</th><th>對到 intent.md 的事</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>員工加欄位、任職期間、部門、眷屬、角色多選加人事；共用簽核（含代理、一鍵核准連結）；寄件匣通知</td><td>設定簽核流程、簽核、查看待我簽核</td></tr>
+<tr><td>2</td><td>行事曆和國定假日清單、停班、個人停班、班別、班表樣板、排班、勞資同意紀錄；打卡（手機、打卡機）；每日出勤和待重算；補打卡；試行模式</td><td>匯入辦公日曆、調整行事曆、設定停班、設定班別、排班、打卡、計算每日出勤、查看出勤紀錄、申請補打卡</td></tr>
+<tr><td>3</td><td>假別和版本、請假事件、請假單、每日請假、假別帳本、請假給薪、特休發放和年度結算、待發給薪資</td><td>設定假別、發放特休、查看假別餘額、申請請假、撤銷請假</td></tr>
+<tr><td>4</td><td>加班單、加班分段、補假、補休和到期、上限檢查</td><td>申請加班、申請補休</td></tr>
+<tr><td>5</td><td>月統計、月結、更正；法定下限表、比對、法規版本頁；AI 盯修法</td><td>計算月統計、比對法規、更新法定下限表</td></tr>
+<tr><td>6</td><td>LINE 打卡和通知、舊資料匯入工具</td><td>（打卡、通知的延伸）</td></tr>
+</tbody></table></div>
+<p>每一段照專案規矩：先寫那一段的 E2E，再接後端，全綠跑給你看。</p>
+</div></section>
+
+<section id="decide" class="band"><div class="wrap">
+<h2>要你決定的 8 件事</h2>
+<div class="ask"><b>1　主管怎麼找。</b>建議：員工上加「直屬主管」，往上一層層找。另一個選擇是參考案例的組織樹。參考案例改用樹是因為「部門指定主管」表達不了上級，但直屬主管欄位本來就能往上找。</div>
+<div class="ask"><b>2　打卡機。</b>建議：平板顯示每 10 秒換的 QR，員工用手機掃。另一個選擇是參考案例的員工秀 QR、打卡機掃。</div>
+<div class="ask"><b>3　簽核中的假。</b>建議：出勤顯示「簽核中」、先不算缺工。參考案例是照缺工算，員工容易誤會。</div>
+<div class="ask"><b>4　月結。</b>建議：只鎖結果快照，事實照收，差額自動記到下個月。參考案例整月鎖做過又廢掉，因為鎖太硬。</div>
+<div class="ask"><b>5　設定低於法定下限時。</b>建議：可以存，但要填原因，月統計標示出來。另一個選擇是直接擋。公司有時會刻意做和法定不同的決定，直接擋會讓客戶繞路。</div>
+<div class="ask"><b>6　性平法新制。</b>建議：先放進下限表，生效日空著，行政院公告後發版填上。</div>
+<div class="ask"><b>7　LINE。</b>建議：放第 6 段，不擋前面的上線；但競品都有，第一個客戶上線前要做好。</div>
+<div class="ask"><b>8　員工自己撤已核准、還沒到日子的假。</b>建議：開放，撤銷後通知主管。另一個選擇是照參考案例，只有人事能撤。</div>
+</div></section>
+
+<section id="gaps" class="band"><div class="wrap">
+<h2>還沒查證的</h2>
+<ul>
+<li>性平法修正的公布日：法規那一路查到 115-12-02 公布和總統令字號，獨立檢查查不到（全國法規資料庫整編到 115-11-27），所以表上只寫三讀日。</li>
+<li>函釋「勞動條2字第1140149454號」（全勤獎金計入一日工資）：法規那一路引用，獨立檢查查不到原文；表上已改為不引這個字號。</li>
+<li>法規：產假「滿 6 個月」用哪天當基準；出勤紀錄副本的申請期限；雇主事後修改出勤紀錄有沒有專門函釋；天災延長工時算不算 46 小時；全時勞工的生理假能不能按小時；四週變形「總工時 160 小時」的原文；116 年健保平均眷口數（現行 0.56）。</li>
+<li>休息日第 9 到 12 小時的 2又2/3 是勞動部頁面的說明，條文沒寫到這段。</li>
+<li>天災要點第六點、第六點之一的原文只看到摘要；童工、部分工時指導原則的細節沒有逐字核對。</li>
+<li>競品：104 和 Apollo 的跨日班、行事曆匯入、颱風假設定沒有公開頁；PTT、Dcard 原文打不開，只看到摘要。</li>
+<li>Odoo 開發中版本的時間規則只讀了欄位和說明，沒讀完整的求值流程；企業版的簽核和工作紀錄不開源，只看文件。</li>
+<li>參考案例：實際的假別設定值沒查；知識庫中段只抽讀。</li>
+</ul>
+<p class="small">資料來源：frappe/hrms、frappe/frappe、frappe/erpnext 原始碼；odoo/odoo 19.0 和 master、OCA/server-ux 18.0、OCA/hr-attendance、OCA/hr-holidays 原始碼；參考案例的程式和文件；law.moj.gov.tw、laws.mol.gov.tw、mol.gov.tw、bli.gov.tw、mohw.gov.tw、data.gov.tw；七家競品官網和說明頁。2026-12-03 整理，並經過一輪獨立檢查。</p>
+</div></section>
+</body>
+</html>
