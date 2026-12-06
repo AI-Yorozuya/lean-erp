@@ -11,7 +11,7 @@
 ## 這裡有什麼
 
 ```
-intents/            講定的事放這裡：intent.md、function.md、rule.md（你講定的）、frontend.md、backend.md（程式照做出來的系統寫的）
+intents/            講定的事放這裡：intent.md、feature.md、rule.md（你講定的）、frontend.md、backend.md（程式照做出來的系統寫的）
 apps/lean-backend   Django-Ninja 後端：登入（accounts）、員工（staff）、背景任務（progress）、存活檢查（health）
 apps/lean-backend   （續）會員帳號（members）：前台的註冊、登入、我的資料；後台的會員帳號列表、重設密碼
 apps/lean-admin     Vue3 + shadcn-vue 後台（網址 /admin）：登入頁、空的儀表板、員工、會員帳號、背景任務頁

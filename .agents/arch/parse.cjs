@@ -3,13 +3,13 @@
 // 查到不對的，每一條講哪個檔第幾行、怎麼改。
 const fs = require('fs'), path = require('path');
 
-const FILES = ['intent.md', 'function.md', 'rule.md', 'frontend.md', 'backend.md'];
-const TITLE = { 'intent.md': '意圖', 'function.md': '功能', 'rule.md': '規則', 'frontend.md': '前端', 'backend.md': '後端' };
+const FILES = ['intent.md', 'feature.md', 'rule.md', 'frontend.md', 'backend.md'];
+const TITLE = { 'intent.md': '意圖', 'feature.md': '功能', 'rule.md': '規則', 'frontend.md': '前端', 'backend.md': '後端' };
 const FIXED_H2 = { 'rule.md': ['流程', '計算', '權限'], 'frontend.md': ['畫面', '路由'], 'backend.md': ['資料', 'API'] };
 const TODO = '要做的事';
 const EXAMPLE = {
   'intent.md': '- 誰來使用：店員',
-  'function.md': '- 登記出貨：讓店員登記出貨',
+  'feature.md': '- 登記出貨：讓店員登記出貨',
   'rule.md': '- 已收款的訂單才能出貨',
   'frontend.md': '- 訂單列表：apps/lean-admin/src/views/OrderListView.vue',
   'backend.md': '- 訂單：Order',
@@ -74,7 +74,7 @@ function parseFile(file, text) {
       if (!group) { group = orphan(no); return err(no, `這一條上面要先有一行「## 名字」${FIXED_H2[file] ? `（${FIXED_H2[file].map(x => `「## ${x}」`).join('')}其中一個）` : ''}，它才知道自己在哪一組。`); }
       let item;
       if (file === 'rule.md') {
-        if (!sub) { sub = { name: '', line: no, items: [] }; return err(no, `規則要寫在某一條功能底下：在這一行上面加一行「### 功能的名字」（用 function.md 上的名字）。`); }
+        if (!sub) { sub = { name: '', line: no, items: [] }; return err(no, `規則要寫在某一條功能底下：在這一行上面加一行「### 功能的名字」（用 feature.md 上的名字）。`); }
         item = { name: content, desc: '', line: no };
       } else {
         const m = content.match(/^(.*?)(?:：|:\s+)(.*)$/);
@@ -82,7 +82,7 @@ function parseFile(file, text) {
         if (!item.name) return err(no, `「：」前面要有名字：照「${EXAMPLE[file]}」寫。`);
       }
       const list = sub ? sub.items : group.items;
-      if (file === 'function.md') {
+      if (file === 'feature.md') {
         const first = seenFn.get(item.name);
         if (first) return err(no, `功能「${item.name}」第 ${first} 行已經有了。功能的名字整個檔只能出現一次（別的檔靠名字找它）：把這一行刪掉，或改一個名字。`);
         seenFn.set(item.name, no);
@@ -101,14 +101,14 @@ function parseFile(file, text) {
   return doc;
 }
 
-// 檔和檔之間用名字連：rule.md 的「### 名字」要是一條功能（function.md 上的，或 intent.md「要做的事」裡的）或一個模組
+// 檔和檔之間用名字連：rule.md 的「### 名字」要是一條功能（feature.md 上的，或 intent.md「要做的事」裡的）或一個模組
 function checkLinks(docs) {
-  const errors = [], fn = docs['function.md'], intent = docs['intent.md'], rule = docs['rule.md'];
+  const errors = [], fn = docs['feature.md'], intent = docs['intent.md'], rule = docs['rule.md'];
   const clean = d => !d || !d.errors.length;
   if (!rule || !clean(fn) || !clean(intent)) return errors;
   const fns = functionsOf(docs).map(f => f.name), mods = fn ? fn.groups.map(g => g.name) : [];
   if (!fns.length) return errors;
-  const where = fn ? 'function.md' : `intent.md 的「${TODO}」`;
+  const where = fn ? 'feature.md' : `intent.md 的「${TODO}」`;
   rule.groups.forEach(g => g.subs.forEach(s => {
     if (fns.includes(s.name) || mods.includes(s.name)) return;
     const near = nearest(s.name, [...fns, ...mods]);
@@ -117,9 +117,9 @@ function checkLinks(docs) {
   return errors;
 }
 
-// 功能的清單：function.md 的每一條（一個「## 」是一個模組），加上 intent.md「要做的事」裡還沒搬進 function.md 的
+// 功能的清單：feature.md 的每一條（一個「## 」是一個模組），加上 intent.md「要做的事」裡還沒搬進 feature.md 的
 function functionsOf(docs) {
-  const fn = docs['function.md'], intent = docs['intent.md'];
+  const fn = docs['feature.md'], intent = docs['intent.md'];
   const out = fn ? fn.groups.flatMap(g => g.items.map(it => ({ ...it, module: g.name }))) : [];
   if (intent) intent.groups.forEach(g => g.subs.forEach(s => s.items.forEach(it => { if (!out.some(x => x.name === it.name)) out.push({ ...it, module: null }); })));
   return out;

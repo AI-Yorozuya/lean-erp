@@ -18,7 +18,7 @@ const NAV = [
 const RULE_PAGE = { 流程: 'flow', 計算: 'calc', 權限: 'perm' };
 
 function render({ docs, diff }) {
-  const intent = docs['intent.md'], fnDoc = docs['function.md'], rule = docs['rule.md'], fe = docs['frontend.md'], be = docs['backend.md'];
+  const intent = docs['intent.md'], fnDoc = docs['feature.md'], rule = docs['rule.md'], fe = docs['frontend.md'], be = docs['backend.md'];
   const fns = functionsOf(docs), fnNames = new Set(fns.map(f => f.name));
   const mods = fnDoc ? fnDoc.groups : [], modNames = new Set(mods.map(m => m.name));
   const groupOf = (doc, name) => (doc && doc.groups.find(g => g.name === name)) || { items: [], subs: [] };

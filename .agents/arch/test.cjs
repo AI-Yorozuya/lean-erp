@@ -37,13 +37,13 @@ const edit = (dir, file, from, to) => { const p = path.join(dir, file), t = fs.r
   ok('只有 intent.md 畫得出網頁', r.code === 0 && /id="fn-建立訂單"/.test(fs.readFileSync(path.join(d, '知識架構.html'), 'utf8')), r.out);
 }
 
-// 第一圈之後：intent.md「要做的事」多一條還沒搬進 function.md 的，照樣畫得出來，規則也掛得上去
+// 第一圈之後：intent.md「要做的事」多一條還沒搬進 feature.md 的，照樣畫得出來，規則也掛得上去
 {
   const d = shopCopy();
   edit(d, 'intent.md', '- 通知出貨', '- 通知出貨\n- 匯出訂單');
   edit(d, 'rule.md', '## 權限\n', '## 權限\n\n### 匯出訂單\n\n- 店員才能匯出\n');
   const r = run(d);
-  ok('要做的事裡還沒搬進 function.md 的功能照樣畫', r.code === 0 && /id="fn-匯出訂單"/.test(fs.readFileSync(path.join(d, '知識架構.html'), 'utf8')), r.out);
+  ok('要做的事裡還沒搬進 feature.md 的功能照樣畫', r.code === 0 && /id="fn-匯出訂單"/.test(fs.readFileSync(path.join(d, '知識架構.html'), 'utf8')), r.out);
 }
 
 // 骨架自己的功能和規則（範例/骨架）寫法對
@@ -51,20 +51,20 @@ ok('範例/骨架 寫法對', run(path.join(__dirname, '範例', '骨架'), '--c
 
 // 二、故意寫錯：每一種都要擋下來（exit 1、不出網頁），訊息講哪個檔第幾行、怎麼改
 const BAD = [
-  ['rule.md 的名字在 function.md 找不到', d => edit(d, 'rule.md', '### 登記出貨', '### 出貨登記'), /rule\.md 第 9 行：「### 出貨登記」在 function\.md 找不到同名的功能或模組：改成「### 登記出貨」/],
-  ['功能的名字重複', d => edit(d, 'function.md', '- 新增會員：', '- 建立訂單：'), /function\.md 第 12 行：功能「建立訂單」第 5 行已經有了/],
+  ['rule.md 的名字在 feature.md 找不到', d => edit(d, 'rule.md', '### 登記出貨', '### 出貨登記'), /rule\.md 第 9 行：「### 出貨登記」在 feature\.md 找不到同名的功能或模組：改成「### 登記出貨」/],
+  ['功能的名字重複', d => edit(d, 'feature.md', '- 新增會員：', '- 建立訂單：'), /feature\.md 第 12 行：功能「建立訂單」第 5 行已經有了/],
   ['rule.md 用了不是流程、計算、權限的組', d => edit(d, 'rule.md', '## 計算', '## 金額'), /rule\.md 第 18 行：rule\.md 的「## 」只有「## 流程」「## 計算」「## 權限」：把「## 金額」改成其中一個/],
   ['規則沒有寫在功能底下', d => edit(d, 'rule.md', '### 訂單管理\n', ''), /rule\.md 第 6 行：規則要寫在某一條功能底下：在這一行上面加一行「### 功能的名字」/],
-  ['少了第一行標題', d => edit(d, 'function.md', '# 功能\n', ''), /function\.md 第 \d+ 行：檔案第一行要是標題：在最上面加一行「# 功能」/],
-  ['# 後面沒空格', d => edit(d, 'function.md', '## 會員管理', '##會員管理'), /function\.md 第 10 行：「##」後面要空一格：改成「## 會員管理」/],
-  ['用 * 當開頭', d => edit(d, 'function.md', '- 登記收款', '* 登記收款'), /function\.md 第 6 行：一條用「- 」開頭：把「\*」改成「-」/],
-  ['用數字當開頭', d => edit(d, 'function.md', '- 登記收款', '1. 登記收款'), /function\.md 第 6 行：一條用「- 」開頭/],
-  ['function.md 多寫一層', d => edit(d, 'function.md', '- 登記出貨：讓店員登記出貨', '### 登記出貨'), /function\.md 第 7 行：function\.md 只有兩層.*改成「- 登記出貨：說明」/],
+  ['少了第一行標題', d => edit(d, 'feature.md', '# 功能\n', ''), /feature\.md 第 \d+ 行：檔案第一行要是標題：在最上面加一行「# 功能」/],
+  ['# 後面沒空格', d => edit(d, 'feature.md', '## 會員管理', '##會員管理'), /feature\.md 第 10 行：「##」後面要空一格：改成「## 會員管理」/],
+  ['用 * 當開頭', d => edit(d, 'feature.md', '- 登記收款', '* 登記收款'), /feature\.md 第 6 行：一條用「- 」開頭：把「\*」改成「-」/],
+  ['用數字當開頭', d => edit(d, 'feature.md', '- 登記收款', '1. 登記收款'), /feature\.md 第 6 行：一條用「- 」開頭/],
+  ['feature.md 多寫一層', d => edit(d, 'feature.md', '- 登記出貨：讓店員登記出貨', '### 登記出貨'), /feature\.md 第 7 行：feature\.md 只有兩層.*改成「- 登記出貨：說明」/],
   ['意圖底下沒有內容', d => write(d, 'intent.md', '# 意圖\n\n## 訂單不漏寄\n'), /intent\.md 第 3 行：「## 訂單不漏寄」底下還沒有內容：加三行/],
   ['intent.md 的 ### 不是要做的事', d => edit(d, 'intent.md', '### 要做的事', '### 功能'), /intent\.md 第 9 行：intent\.md 的「### 」只有「### 要做的事」/],
-  ['一條寫在任何一組之前', d => edit(d, 'function.md', '## 訂單管理\n', ''), /function\.md 第 4 行：這一條上面要先有一行「## 名字」/],
+  ['一條寫在任何一組之前', d => edit(d, 'feature.md', '## 訂單管理\n', ''), /feature\.md 第 4 行：這一條上面要先有一行「## 名字」/],
   ['frontend.md 的組名不對', d => edit(d, 'frontend.md', '## 畫面', '## 頁面'), /frontend\.md 第 5 行：frontend\.md 的「## 」只有「## 畫面」「## 路由」/],
-  ['同一組寫兩次', d => edit(d, 'function.md', '## 會員管理', '## 訂單管理'), /function\.md 第 10 行：「## 訂單管理」第 3 行已經有了/],
+  ['同一組寫兩次', d => edit(d, 'feature.md', '## 會員管理', '## 訂單管理'), /feature\.md 第 10 行：「## 訂單管理」第 3 行已經有了/],
 ];
 for (const [name, breakIt, expect] of BAD) {
   const d = shopCopy(); breakIt(d);
@@ -102,10 +102,10 @@ for (const [name, breakIt, expect] of BAD) {
   const d = shopCopy(), git = (...a) => spawnSync('git', ['-C', d, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { encoding: 'utf8' });
   ok('還沒定過版本', /還沒有定過的版本/.test(run(d, '--diff').out));
   git('init', '-q'); git('add', '.'); git('commit', '-q', '-m', 'v1'); git('tag', 'v1');
-  edit(d, 'function.md', '- 新增會員：讓店員新增會員', '- 新增會員：讓店員新增會員\n- 修改會員：讓店員修改會員');
-  edit(d, 'function.md', '- 通知出貨：出貨後通知會員', '- 通知出貨：出貨後用 LINE 通知會員');
+  edit(d, 'feature.md', '- 新增會員：讓店員新增會員', '- 新增會員：讓店員新增會員\n- 修改會員：讓店員修改會員');
+  edit(d, 'feature.md', '- 通知出貨：出貨後通知會員', '- 通知出貨：出貨後用 LINE 通知會員');
   const r = run(d, '--diff');
-  ok('--diff 列得出多了、改了', /多了：\n\s+function\.md　會員管理／修改會員/.test(r.out) && /改了：\n\s+function\.md　訂單管理／通知出貨/.test(r.out), r.out);
+  ok('--diff 列得出多了、改了', /多了：\n\s+feature\.md　會員管理／修改會員/.test(r.out) && /改了：\n\s+feature\.md　訂單管理／通知出貨/.test(r.out), r.out);
   run(d);
   ok('版本頁寫跟 v1 比', /跟 v1 比[\s\S]*會員管理／修改會員/.test(fs.readFileSync(path.join(d, '知識架構.html'), 'utf8')));
 }

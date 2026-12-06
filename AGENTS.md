@@ -11,7 +11,7 @@
 | 檔 | 內容 | 誰寫 |
 |---|---|---|
 | `intent.md` | 意圖：誰來使用、想解決的痛點、想要的結果，和這件意圖要做的事 | 人說對，你收 |
-| `function.md` | 功能，照模組分段 | 人說對，你收 |
+| `feature.md` | 功能，照模組分段 | 人說對，你收 |
 | `rule.md` | 流程、計算、權限 | 人說對，你收 |
 | `frontend.md` | 畫面、路由 | 程式照 `apps/` 寫，不手改 |
 | `backend.md` | 資料、API | 程式照 `apps/` 寫，不手改 |
@@ -20,7 +20,7 @@
 
 | 人說 | 你做 |
 |---|---|
-| 「把剛剛講定的收進 intent.md」 | 把他說對的那幾句寫進檔案，用他的字，沒講定的不寫。寫完跑 `node .agents/arch/arch.cjs --check`，它說哪一行要改就照改到過。第一次只有 `intent.md` 一個檔；功能多了他說要拆，才把功能搬到 `function.md`、規則寫進 `rule.md` |
+| 「把剛剛講定的收進 intent.md」 | 把他說對的那幾句寫進檔案，用他的字，沒講定的不寫。寫完跑 `node .agents/arch/arch.cjs --check`，它說哪一行要改就照改到過。第一次只有 `intent.md` 一個檔；功能多了他說要拆，才把功能搬到 `feature.md`、規則寫進 `rule.md` |
 | 「照 intent.md 做『登記出貨』這一條」 | 先讀那一條和 `rule.md` 掛在它底下的規則，只做那一條；檔上沒寫的不自己加，要加先問他 |
 | 「照 intent.md 一條一條跑給我看」 | 照 `.agents/skills/run-through/SKILL.md` 做 |
 
@@ -30,7 +30,7 @@
 
 - 第一行 `# 標題`。一組一行 `## 名字`，一條一行 `- 名字：說明`。
 - `intent.md`：一件意圖一個 `## 名字`；它要做的事列在 `### 要做的事` 底下，一條一個功能的名字。
-- `function.md`：一個模組一個 `## 名字`，底下一條一個功能。功能的名字整個檔只出現一次，別的檔靠名字找它。
+- `feature.md`：一個模組一個 `## 名字`，底下一條一個功能。功能的名字整個檔只出現一次，別的檔靠名字找它。
 - `rule.md`：`## 流程`、`## 計算`、`## 權限` 三組；規則寫在 `### 功能或模組的名字` 底下，一條一句。
 
 ## 專案現況
@@ -40,7 +40,7 @@
 - 後端指令走 `uv run`（例：`uv run python manage.py check`），不要直接戳 `.venv/bin/python`。本機沒有 `.env` 時先 `cp apps/lean-backend/.env.example apps/lean-backend/.env`。
 - 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`，打開 <http://localhost:5173> 是前台、<http://localhost:5173/admin/> 是後台（網址怎麼分見 `infra/DEPLOY.md`「網址怎麼分」）；後端測試：`docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test`；E2E：`cd e2e && npm run e2e`（第一次先 `npm install && npx playwright install chromium`）。E2E 跑在專用的另一套（`infra/docker-compose.e2e.yml`，自己一個資料庫，`npm run e2e` 自己起、跑完留著，`npm run down` 關），每一支開始前只清那一套的資料庫、重灌種子資料（`manage.py e2e_reset`，只在 E2E 那一套跑得動）；你本機開發那一套的資料不動。
 - 往外送的（LINE、寄信）一律呼叫 `apps.outbox.send.send(...)`：本機和測試環境（`OUTBOX_ONLY`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次。
-- 新功能：`apps/<app>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去（app 是後端的程式資料夾，跟 `function.md` 的模組無關）。端點上面寫一行 `# 功能：名字`（`function.md` 上的名字，到下一個 `# 功能：` 為止都算它的）；model 上面寫一行 `# 資料：名字`。
+- 新功能：`apps/<app>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去（app 是後端的程式資料夾，跟 `feature.md` 的模組無關）。端點上面寫一行 `# 功能：名字`（`feature.md` 上的名字，到下一個 `# 功能：` 為止都算它的）；model 上面寫一行 `# 資料：名字`。
 - 前端新頁：後台在 `apps/lean-admin`、前台（客人用的）在 `apps/lean-web`，都是 `src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上選單（後台側欄 `AppShell.vue`、前台上面那條 `WebShell.vue`）。畫面檔的 `<script setup>` 底下第一行寫 `// 畫面：名字`（一個檔有幾個畫面用「、」隔開）。前台的路由 `meta.roles` 寫 `guest`（訪客，不用登入）或 `member`（會員）。設計 token 前後台各一份（各自的 `src/assets/theme.css`），店面換顏色後台不跟著變。
 - lint：`sh lint/run.sh`（第一次先在專案最上層 `npm install`；後端用 `uv`）。改到程式的 commit，pre-commit 只查改到的檔；推上 GitHub 後 `.github/workflows/check.yml` 再跑一次全部，連同後端測試和 E2E。
 - Commit：`type(scope): subject`，scope 用 `backend` / `admin` / `intents` / `infra`。commit 前 `.githooks/pre-commit` 跑 lint（只查改到的檔）；`git config core.hooksPath` 不是 `.githooks` 就先設（`git config core.hooksPath .githooks`），不准用 `--no-verify` 繞過。改到 `apps/` 的 commit，pre-commit 會照程式重寫 `intents/frontend.md`、`intents/backend.md` 一起 commit。
