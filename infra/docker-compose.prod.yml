@@ -1,15 +1,10 @@
-# 正式環境「整套」編排，跑在 terraform 開的那台 EC2 上。
-#   postgres + redis + backend(gunicorn/uvicorn) + celery-worker + celery-beat（排程）+ caddy(服務後台 /admin + 反代 /api，自動 HTTPS)
+# 正式環境「整套」編排，跑在 terraform 開的那台 EC2 上：
+#   postgres + backend（Go）+ caddy（服務後台 /admin + 反代 /api，自動 HTTPS）
 # 前端在 caddy image 裡 build（infra/caddy/Dockerfile），伺服器上不需要 node。
-# DB 密碼只寫在 POSTGRES_PASSWORD 一處；backend / worker 的 DATABASE_URL 由這裡組出來。
-# 與 local compose「同構」：一樣的 redis + worker，一樣不開 eager（dev/prod parity）。
 #
 # 正式環境由 ./ops 操作（見 infra/DEPLOY.md）。本機試跑：
-#   cp infra/.env.prod.example infra/.env.prod   # 填正式值
+#   cp infra/.env.prod.example infra/.env.prod   # POSTGRES_PASSWORD、JWT_SECRET 各填一串隨機的字
 #   docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d --build
-#
-# 注意路徑：build context 都用相對 repo 根目錄的 ../apps/... ，
-# 所以這個 compose 要從 repo 根目錄執行（-f infra/docker-compose.prod.yml）。
 #
 # 資料放哪：伺服器上 docker 的 data-root 設在資料碟 /data/docker（見 terraform user_data），
 # 所以下面的 named volume（DB、Caddy 憑證）都落在資料碟上；機器重建，資料碟掛回來就都在。
@@ -17,7 +12,7 @@
 name: lean-erp-prod
 
 # 容器 log 的上限：每個容器最多 5 份、每份 50MB，舊的自動丟。不設的話 docker 的 json log 會一直長，
-# 跑幾個月把資料碟塞滿，整台停擺（top-erp commit 48ebab9 踩過）。log 裡的密碼由 Django 的 LOGGING 先遮掉。
+# 跑幾個月把資料碟塞滿，整台停擺。log 裡的密碼、token 由後端先遮掉（core/logx）。
 x-logging: &default-logging
   driver: json-file
   options:
@@ -30,7 +25,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?在 .env.prod 設 POSTGRES_PASSWORD}
     volumes:
       - lean-erp-pg-data-prod:/var/lib/postgresql/data
     healthcheck:
@@ -41,63 +36,27 @@ services:
     restart: always
     logging: *default-logging
 
-  redis:
-    image: redis:7-alpine
-    # 內部服務：不對外開 port，也不經 caddy；backend / worker 走內網連 redis。
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-    restart: always
-    logging: *default-logging
-
   backend:
     build:
       context: ../apps/lean-backend
+    # .env.prod 的每一行都會變成後端的環境變數。
     env_file:
       - .env.prod
-    environment: &backend-env
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      # 正式環境直接用 image 裡建好的 venv，不在啟動時重新 sync（否則每次啟動都去 PyPI 裝 dev 套件，PyPI 連不上就起不來）。
-      UV_NO_SYNC: "1"
-    # 不對外開 port：只在 compose 內網讓 caddy 連到 backend:8000。
+    # 這幾個寫死在這裡，會蓋過 .env.prod：
+    environment:
+      # 正式環境一律不是 DEBUG：.env.prod 誤寫 DEBUG=1 也不會生效（DEBUG 會用開發的金鑰、關掉跨站檢查、建種子帳號）。
+      DEBUG: "0"
+      # 密碼只寫在 POSTGRES_PASSWORD 一處，連線網址在這裡組。
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      ADDR: ":8000"
+      # 訪客的 IP 讀 Caddy 加的 X-Forwarded-For。後端不對外開埠，只有 Caddy 連得到，訪客沒辦法自己帶這個標頭進來。
+      CLIENT_IP_HEADER: X-Forwarded-For
     expose:
       - "8000"
+    # 後端收到停止訊號最多等手上的請求 35 秒（core/cli 的 shutdownTimeout），docker 要等得比它久；預設只等 10 秒。
+    stop_grace_period: 40s
     depends_on:
       postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    restart: always
-    logging: *default-logging
-
-  # 背景 worker：重用 backend image，跑 celery worker（與 local 同構）。
-  celery-worker:
-    build:
-      context: ../apps/lean-backend
-    command: uv run celery -A core worker -l info
-    env_file:
-      - .env.prod
-    environment: *backend-env
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    restart: always
-    logging: *default-logging
-
-  # 排程：到點把任務丟進佇列，執行的還是 worker。排程表在 settings 的 CELERY_BEAT_SCHEDULE。只能開一個。
-  celery-beat:
-    build:
-      context: ../apps/lean-backend
-    command: uv run celery -A core beat -l info --schedule /tmp/celerybeat-schedule
-    env_file:
-      - .env.prod
-    environment: *backend-env
-    depends_on:
-      redis:
         condition: service_healthy
     restart: always
     logging: *default-logging

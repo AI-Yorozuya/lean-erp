@@ -28,8 +28,6 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:8000',
-        // 外部限制：Django 的 CSRF 會比對瀏覽器送的 Origin 和後端看到的 Host，proxy 改了 Host，登入後的 POST 都會 403（https://docs.djangoproject.com/en/stable/ref/csrf/）
-        changeOrigin: false,
       },
     },
   },

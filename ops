@@ -257,14 +257,14 @@ release_gate() {
 version_gate() {
   # 關卡跑的是這裡的檔：有沒 commit 的改動，跑過的就不是要定的那一版
   [ -z "$(git -C "$ROOT" status --porcelain -- apps intents)" ] || die "apps/ 或 intents/ 有還沒 commit 的改動：關卡跑的是你這裡的檔，上線的是 GitHub 上的版本。先 commit、push，再跑一次"
-  say "上線關卡：後端測試（約 1 分鐘）"
+  say "上線關卡：後端測試（約 1 分鐘；第一次要下載 Go 的 image，多幾分鐘）"
   need_tools docker
   docker info >/dev/null 2>&1 || die "docker 沒開：打開 Docker Desktop 再跑一次"
   local log
   log="$(mktemp)"
   # 跑在 E2E 專用的那一套（infra/docker-compose.e2e.yml，專案名跟 e2e/stack.js 同一個環境變數）：不碰學員本機開發那一套，它沒起也不用替它起
   local proj="${LEAN_E2E_PROJECT:-lean-erp-e2e}"
-  if ! docker compose -p "$proj" -f "$ROOT/infra/docker-compose.e2e.yml" run --rm -T backend uv run python manage.py test >"$log" 2>&1; then
+  if ! docker compose -p "$proj" -f "$ROOT/infra/docker-compose.e2e.yml" run --build --rm -T backend-test >"$log" 2>&1; then
     tail -40 "$log"; rm -f "$log"
     die "後端測試沒全過（上面是最後幾行）。修好、commit，再跑一次"
   fi
@@ -418,7 +418,7 @@ cmd_launch() {
   echo "$out"
 
   # 4. 機器上產生機密 → 部署 → 每日備份
-  remote env-init "$IP" "$(tf_out backup_bucket_name)" "$(tf_out aws_region)"
+  remote env-init "$(tf_out backup_bucket_name)" "$(tf_out aws_region)"
   need_version
   remote deploy
   mark_online

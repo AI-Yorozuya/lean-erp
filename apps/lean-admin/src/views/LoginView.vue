@@ -27,7 +27,7 @@ async function submit() {
     await session.login(username.value, password.value)
     router.replace(typeof route.query.next === 'string' ? route.query.next : '/')
   } catch (e) {
-    error.value = e.response?.status === 401 ? '帳號或密碼不對' : '連不上後端，稍後再試'
+    error.value = e.response?.data?.detail || '連不上後端，稍後再試'
   } finally {
     busy.value = false
   }

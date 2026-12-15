@@ -52,14 +52,13 @@ s3_ls() { # s3_ls 前綴/ → 一行一個檔名，舊到新
 
 # 健康檢查：綁了網域就走 https（--resolve 打本機，順便驗證憑證已經拿到），沒綁就用 IP。
 health() { # health [次數]
-  local tries="${1:-30}" site host i
+  local tries="${1:-30}" site i
   site="$(envget SITE_ADDRESS)"
-  host="$(envget ALLOWED_HOSTS | cut -d, -f1)"
   for i in $(seq 1 "$tries"); do
     if [ -n "$site" ]; then
-      curl -fsS --max-time 5 --resolve "$site:443:127.0.0.1" "https://$site/api/v1/health" >/dev/null 2>&1 && return 0
+      curl -fsS --max-time 5 --resolve "$site:443:127.0.0.1" "https://$site/api/v1/health/ready" >/dev/null 2>&1 && return 0
     else
-      curl -fsS --max-time 5 -H "Host: $host" http://127.0.0.1/api/v1/health >/dev/null 2>&1 && return 0
+      curl -fsS --max-time 5 http://127.0.0.1/api/v1/health/ready >/dev/null 2>&1 && return 0
     fi
     [ "$i" -lt "$tries" ] && sleep 3
   done
@@ -103,8 +102,8 @@ cmd_clone() { # clone <https 網址> <ssh 網址>
   exit 3
 }
 
-cmd_env_init() { # env-init <ip> <備份 bucket> <region>
-  local ip="$1" bucket="$2" region="$3"
+cmd_env_init() { # env-init <備份 bucket> <region>
+  local bucket="$1" region="$2"
   if [ -f "$ENV_FILE" ]; then
     say ".env.prod 已存在，不覆蓋（機密以伺服器上這份為準）"
   else
@@ -112,10 +111,7 @@ cmd_env_init() { # env-init <ip> <備份 bucket> <region>
     chmod 600 "$ENV_FILE"
     # 機密在這裡產生、只存在這台機器（與每日加密備份）；不經過本機、不經過 AI。
     envset POSTGRES_PASSWORD "$(openssl rand -hex 24)"
-    envset DJANGO_SECRET_KEY "$(openssl rand -hex 32)"
-    envset DEBUG False
-    envset ALLOWED_HOSTS "$ip"
-    envset CORS_ALLOWED_ORIGINS ""
+    envset JWT_SECRET "$(openssl rand -hex 32)"
     envset SITE_ADDRESS ""
     say "已在伺服器上產生 .env.prod（機密是隨機產生的，不會顯示）"
   fi
@@ -138,7 +134,7 @@ cmd_deploy() {
 
   # 先 migrate 再換新容器：migrate 失敗時，正在跑的舊版完全沒被動到。
   say "migrate"
-  if ! compose run --rm -T backend uv run python manage.py migrate --noinput; then
+  if ! compose run --rm -T backend lean-backend migrate; then
     # 程式碼與 image 退回舊版：不退的話，機器一重開就會用壞掉的新版起來。
     git reset -q --hard "$before"
     compose build -q
@@ -186,14 +182,14 @@ cmd_restore() { # restore [時間點]：沒給時間點就列出可還原的備�
   cmd_backup
   user="$(envget POSTGRES_USER)"
   db="$(envget POSTGRES_DB)"
-  say "停掉 backend / worker / 排程，還原 $ts"
-  compose stop backend celery-worker celery-beat
+  say "停掉 backend，還原 $ts"
+  compose stop backend
   if ! compose exec -T postgres pg_restore -U "$user" -d "$db" --clean --if-exists --no-owner < "$f"; then
-    compose start backend celery-worker celery-beat || true
+    compose start backend || true
     die "還原失敗（DB 可能只還原了一部分）。上一步的備份就是還原前的狀態。"
   fi
   rm -f "$f"
-  compose start backend celery-worker celery-beat
+  compose start backend
   health || die "還原完成但健康檢查沒過"
   say "還原完成：$ts"
 }
@@ -230,8 +226,6 @@ UNIT
 cmd_domain_apply() { # domain-apply <網域>
   local d="$1"
   envset SITE_ADDRESS "$d"
-  envset ALLOWED_HOSTS "$d"
-  envset CORS_ALLOWED_ORIGINS "https://$d"
   say "寫入網域設定，重建容器（Caddy 會去申請 HTTPS 憑證）"
   compose up -d
   if ! health 40; then
@@ -256,7 +250,7 @@ cmd_status() {
   fi
   systemctl is-active --quiet lean-backup.timer 2>/dev/null || warn "每日備份排程沒開（重跑 ./ops launch 會補上）"
   local errs
-  errs="$(compose logs --since 1h --no-color backend celery-worker celery-beat 2>/dev/null | grep -E 'ERROR|Traceback|Exception' | tail -10 || true)"
+  errs="$(compose logs --since 1h --no-color backend 2>/dev/null | grep -E 'ERROR|panic' | tail -10 || true)"
   if [ -n "$errs" ]; then say "最近 1 小時的錯誤："; echo "$errs"; else say "最近 1 小時沒有錯誤 log"; fi
 }
 

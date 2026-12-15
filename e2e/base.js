@@ -4,7 +4,7 @@ import { compose, PROJECT } from './stack.js'
 
 export function resetData() {
   try {
-    execFileSync('docker', compose('exec', '-T', 'backend', 'uv', 'run', 'python', 'manage.py', 'e2e_reset'), { stdio: 'pipe' })
+    execFileSync('docker', compose('exec', '-T', 'backend', 'lean-backend', 'e2e-reset'), { stdio: 'pipe' })
   } catch (e) {
     throw new Error(`E2E 開始前重設資料沒成功（compose 專案 ${PROJECT}）：${String(e.stderr || e.message).slice(-300)}`, { cause: e })
   }

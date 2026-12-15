@@ -9,7 +9,7 @@ export default async function globalSetup() {
   }
   const ready = async (path) => { try { return (await fetch(`${URL}${path}`)).ok } catch { return false } }
   for (let i = 0; i < 90; i++) {
-    if ((await ready('/api/v1/health')) && (await ready('/admin/'))) return
+    if ((await ready('/api/v1/health/ready')) && (await ready('/admin/'))) return
     await new Promise((ok) => setTimeout(ok, 2000))
   }
   throw new Error(`等了 3 分鐘，${URL} 還打不到後端或後台：docker ${compose('logs', 'admin', 'backend').join(' ')} 看錯在哪`)

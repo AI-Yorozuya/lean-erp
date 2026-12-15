@@ -1,0 +1,67 @@
+# golangci-lint 的設定。`go run . check` 會跑它；單獨跑是 `golangci-lint run`。
+# 裝法：brew install golangci-lint（要 2.x）。
+# 每條自己加的規則，訊息都寫怎麼修。
+version: "2"
+
+linters:
+  # standard 是 errcheck、govet、ineffassign、staticcheck、unused。
+  default: standard
+  enable:
+    - bodyclose # HTTP 回應的 Body 沒關
+    - depguard # 哪個檔不准 import 什麼
+    - forbidigo # 不准呼叫的函式
+    - gochecknoglobals # 不准有套件層級的變數
+    - rowserrcheck # 讀完查詢結果沒看 rows.Err()
+    - sqlclosecheck # 查詢結果沒關
+  settings:
+    depguard:
+      rules:
+        api:
+          files: ["**/lean-backend/apps/**/api.go"]
+          deny:
+            - pkg: lean-backend/db/gen
+              desc: api.go 不准 import ent 產生的套件：查資料、改資料搬到 service.go，api.go 只呼叫 service
+        service:
+          files: ["**/lean-backend/apps/**/service.go"]
+          deny:
+            - pkg: github.com/danielgtaylor/huma
+              desc: service.go 不准 import huma 和 net/http：service 回 errs 的錯誤和資料就好，HTTP 的事留在 api.go
+            - pkg: net/http
+              desc: service.go 不准 import huma 和 net/http：service 回 errs 的錯誤和資料就好，HTTP 的事留在 api.go
+        apps:
+          files: ["**/lean-backend/apps/**", "!$test"]
+          deny:
+            - pkg: sync
+              desc: apps/ 不准自己拿變數加鎖來記共用的狀態：要放記憶體的（計數、快取）用現成的套件，鎖它自己會處理；重啟後還要在的存資料庫
+        schema:
+          files: ["**/lean-backend/apps/**/schema.go"]
+          deny:
+            - pkg: context
+              desc: schema.go 不准 import context：轉換函式只做欄位對應，要查資料就在 service 先用 WithXxx() 載入
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^huma\.(Error|NewError|WriteErr)
+          pkg: ^github\.com/danielgtaylor/huma/v2$
+          msg: 不准自己組錯誤回應：回 errs.BadRequest、errs.NotFound 這類的錯誤
+        - pattern: \.(Begin|BeginTx)$
+          pkg: ^database/sql$
+          msg: 不准自己開交易：改用 db.WithTx(ctx, func(tx *sql.Tx) error { ... })
+        - pattern: \.(Tx|BeginTx)$
+          pkg: ^lean-backend/db/gen$
+          msg: 不准自己開交易：改用 db.WithTx(ctx, func(tx *sql.Tx) error { ... })
+  exclusions:
+    # 不用接的回傳值：Close、印東西、刪暫存檔這類。
+    presets: [std-error-handling]
+    rules:
+      # 不准呼叫的函式只管 apps/：core 就是實作 WithTx 和錯誤格式的地方。
+      - path-except: ^apps/
+        linters: [forbidigo]
+      # 不准有套件層級的變數也只管 apps/（測試檔不管）：每個請求同時在跑，共用的變數同時改會壞。
+      - path-except: ^apps/
+        linters: [gochecknoglobals]
+      - path: _test\.go$
+        linters: [gochecknoglobals]
+      # 測試裡沒看的回傳值、沒關的查詢結果不用一個一個接。
+      - path: _test\.go$
+        linters: [errcheck, rowserrcheck, sqlclosecheck, bodyclose]

@@ -26,7 +26,7 @@ export function useListQuery({ defaults = {}, fetcher, pageSize = 20 }) {
     try {
       const res = await fetcher({ ...read(), page_size: pageSize })
       if (mine !== seq) return
-      list.value = res.items
+      list.value = res.results
       total.value = res.count
       extra.value = res
     } catch {

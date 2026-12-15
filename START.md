@@ -66,24 +66,23 @@ git config core.hooksPath .githooks
 docker compose -f infra/docker-compose.local.yml up --build -d
 ```
 
-後端、資料庫、背景任務、前端一次全起。第一次會下載一堆東西，慢是正常的。等一兩分鐘：
+後端、資料庫、前端一次全起。第一次會下載一堆東西，慢是正常的。等一兩分鐘：
 
 ```bash
-curl -s localhost:8000/api/v1/health
+curl -s localhost:8000/api/v1/health/ready
 ```
 
-看到 `{"status": "ok"}` 就是成功了。瀏覽器開 <http://localhost:5173/admin/> 是後台，用 `admin / admin1234`（管理員）或 `boss / boss1234`（老闆）登入。這些帳號只在本機開發自動建立，正式環境不會有。
+看到 `"status":"ok"` 就是成功了。瀏覽器開 <http://localhost:5173/admin/> 是後台，用 `admin / admin1234`（管理員）或 `boss / boss1234`（老闆）登入。這些帳號只在本機開發自動建立，正式環境不會有。
 
 ## 過關檢查
 
-六個都打勾就可以開始了：
+五個都打勾就可以開始了：
 
 - [ ] `claude --version` 有版本號
 - [ ] `docker compose version` 有版本號
 - [ ] `node --version` 有版本號
-- [ ] `curl localhost:8000/api/v1/health` 回 `{"status": "ok"}`
+- [ ] `curl localhost:8000/api/v1/health/ready` 看到 `"status":"ok"`
 - [ ] 瀏覽器打得開後台，`admin / admin1234` 登得進去
-- [ ] 側欄「背景任務」按「跑一個示範任務」，進度會從 0 走到 100
 
 ## 卡住怎麼辦
 

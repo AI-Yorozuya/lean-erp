@@ -1,8 +1,7 @@
-# image 裡的 venv 由 Dockerfile 的 uv sync 建；別讓 host 的 .venv（不同 OS）蓋掉它。
-.venv
-__pycache__
-*.py[cod]
+out/
+*.test
+/lean-backend
+*.md
+# 本機的設定和秘密：不能進 image。
 .env
 .env.*
-media
-static

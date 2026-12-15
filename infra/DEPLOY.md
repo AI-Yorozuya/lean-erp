@@ -76,11 +76,18 @@ private repo 會多一步：`./ops launch` 印出一把 deploy key，貼到 GitH
 
 - DB、Caddy 憑證、`.env.prod`、程式碼都在**資料碟** `/data` 上。機器壞了可以砍掉重建，資料碟掛回來就都在。
 - 固定 IP（Elastic IP）重建也不變，DNS 不用改。
-- 機密（`DJANGO_SECRET_KEY`、DB 密碼）由 `./ops launch` **在伺服器上產生**，只存在伺服器的 `/data/app/infra/.env.prod` 與每日備份裡，不經過你的電腦、不經過 AI。
+- 機密（`JWT_SECRET`、DB 密碼）由 `./ops launch` **在伺服器上產生**，只存在伺服器的 `/data/app/infra/.env.prod` 與每日備份裡，不經過你的電腦、不經過 AI。
 
 ## 少見的操作
 
-**改機密**（例如換 SECRET_KEY）：人自己 ssh 進去改，再部署：
+**建正式環境的第一個帳號**（管理員）：人自己 ssh 進去建，帳號和密碼用問的：
+
+```bash
+ssh -i infra/.ops/id_ed25519 ubuntu@<IP>      # IP：terraform -chdir=infra/terraform output -raw public_ip
+cd /data/app && docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod exec backend lean-backend createadmin
+```
+
+**改機密**（例如換 `JWT_SECRET`，換了大家都要重新登入）：人自己 ssh 進去改，再部署：
 
 ```bash
 ssh -i infra/.ops/id_ed25519 ubuntu@<IP>      # IP：terraform -chdir=infra/terraform output -raw public_ip
@@ -97,12 +104,12 @@ exit
 ## 本機試跑正式編排
 
 ```bash
-cp infra/.env.prod.example infra/.env.prod   # 填 DJANGO_SECRET_KEY、POSTGRES_PASSWORD；ALLOWED_HOSTS=localhost
+cp infra/.env.prod.example infra/.env.prod   # 填 POSTGRES_PASSWORD、JWT_SECRET
 docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d --build
-curl -s localhost/api/v1/health              # {"status": "ok"}
+curl -s localhost/api/v1/health/ready        # {"status":"ok"}
 ```
 
-`DJANGO_SECRET_KEY` 還是 `CHANGE-ME` 開頭、或 `ALLOWED_HOSTS` 是空的，backend 會**拒絕啟動**並在 log 講缺什麼——這是刻意的。
+`JWT_SECRET` 沒填、太短、或是本機開發的預設值，backend 會**拒絕啟動**並在 log 講缺什麼——這是刻意的。
 
 ## 機密與 state 紀律
 

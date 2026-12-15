@@ -2,7 +2,7 @@
 // 畫面：員工列表、員工編輯對話框
 import { ref } from 'vue'
 import { Plus, Pencil, UserX, RotateCcw } from '@lucide/vue'
-import { listEmployees, createEmployee, updateEmployee } from '@/api'
+import { listStaff, createStaff, updateStaff, deactivateStaff, activateStaff } from '@/api'
 import { useSession } from '@/session'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,8 +13,8 @@ import { useListQuery } from '@/composables/useListQuery'
 import { toast } from '@/lib/toast'
 
 const ROLES = [
-  { value: 'boss', label: '老闆' },
-  { value: 'sales', label: '業務' },
+  { value: 'BOSS', label: '老闆' },
+  { value: 'SALES', label: '業務' },
 ]
 const STATUS = [
   { value: 'active', label: '在職' },
@@ -24,12 +24,12 @@ const STATUS = [
 const session = useSession()
 
 const { query, list, total, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
-  defaults: { status: 'active', q: '' },
-  fetcher: listEmployees,
+  defaults: { status: 'active', search: '' },
+  fetcher: listStaff,
 })
 
 const columns = [
-  { key: 'name', label: '名字', width: '180px', fixed: 'left' },
+  { key: 'display_name', label: '名字', width: '180px', fixed: 'left' },
   { key: 'username', label: '帳號', width: '180px' },
   { key: 'role_label', label: '角色', width: '140px' },
   { key: 'active', label: '狀態', width: '120px' },
@@ -42,15 +42,15 @@ function openDialog(row = null) {
     open: true,
     loading: false,
     errors: {},
-    form: row ? { id: row.id, name: row.name, role: row.role, username: row.username } : { name: '', role: 'sales', username: '', password: '' },
+    form: row ? { id: row.id, display_name: row.display_name, role: row.role, username: row.username } : { display_name: '', role: 'SALES', username: '', password: '' },
   }
 }
 async function save() {
   const f = dialog.value.form
-  const name = f.name.trim()
+  const displayName = f.display_name.trim()
   const username = (f.username || '').trim()
   const e = {}
-  if (!name) e.name = '名字要填'
+  if (!displayName) e.display_name = '名字要填'
   if (!f.id) {
     if (!username) e.username = '帳號要填'
     if ((f.password || '').length < 8) e.password = '密碼至少 8 個字'
@@ -59,14 +59,14 @@ async function save() {
   if (Object.keys(e).length) return
   dialog.value.loading = true
   try {
-    if (f.id) await updateEmployee(f.id, { name, role: f.role })
-    else await createEmployee({ name, role: f.role, username, password: f.password })
+    if (f.id) await updateStaff(f.id, { display_name: displayName, role: f.role })
+    else await createStaff({ display_name: displayName, role: f.role, username, password: f.password })
     dialog.value.open = false
     toast('已儲存', 'success', 2500)
     refresh()
   } catch (err) {
     const msg = err.response?.data?.detail || '儲存失敗，稍後再試一次'
-    if (/帳號/.test(msg)) dialog.value.errors = { username: msg }
+    if (err.response?.data?.code === 'USERNAME_TAKEN') dialog.value.errors = { username: msg }
     else toast(msg)
   } finally {
     dialog.value.loading = false
@@ -78,9 +78,9 @@ async function setActive() {
   const row = confirm.value.row
   confirm.value.loading = true
   try {
-    await updateEmployee(row.id, { active: !row.active })
+    await (row.active ? deactivateStaff(row.id) : activateStaff(row.id))
     confirm.value.open = false
-    toast(row.active ? `${row.name} 離職了，登不進來了` : `${row.name} 復職了`, 'success', 3000)
+    toast(row.active ? `${row.display_name} 離職了，登不進來了` : `${row.display_name} 復職了`, 'success', 3000)
     refresh()
   } catch (err) {
     toast(err.response?.data?.detail || '改不成功，稍後再試一次')
@@ -99,7 +99,7 @@ const isSelf = (row) => row.username === session.user.value?.username
       <div class="mb-4 flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2">
           <BaseSelect v-model="query.status" :options="STATUS" aria-label="在職狀態" class="w-28 shrink-0" @change="onSearch" />
-          <BaseSearchInput v-model="query.q" placeholder="名字或帳號" class="w-72" @search="onSearch" />
+          <BaseSearchInput v-model="query.search" placeholder="名字或帳號" class="w-72" @search="onSearch" />
         </div>
         <Button class="h-control shrink-0" @click="openDialog()"><Plus class="size-4" />新增員工</Button>
       </div>
@@ -108,11 +108,11 @@ const isSelf = (row) => row.username === session.user.value?.username
         :columns="columns"
         :data="list"
         :loading="loading"
-        :empty-text="failed ? '載入失敗，重新整理再試一次' : query.q ? '找不到符合的員工' : '沒有員工'"
+        :empty-text="failed ? '載入失敗，重新整理再試一次' : query.search ? '找不到符合的員工' : '沒有員工'"
         :row-class-name="({ row }) => (row.active ? '' : 'is-muted')"
         auto-height
       >
-        <template #name="{ value }"><span class="font-medium">{{ value }}</span></template>
+        <template #display_name="{ value }"><span class="font-medium">{{ value }}</span></template>
         <template #username="{ value }"><span class="font-mono text-muted-foreground">{{ value }}</span></template>
         <template #active="{ value }">
           <span :class="value ? 'font-medium' : 'text-muted-foreground'">{{ value ? '在職' : '離職' }}</span>
@@ -146,15 +146,15 @@ const isSelf = (row) => row.username === session.user.value?.username
 
     <BaseFormDialog
       v-model:open="dialog.open"
-      :title="dialog.form.id ? `編輯 ${dialog.form.name}` : '新增員工'"
+      :title="dialog.form.id ? `編輯 ${dialog.form.display_name}` : '新增員工'"
       :loading="dialog.loading"
       confirm-text="儲存"
       width="500px"
       @confirm="save"
     >
       <BaseFormGrid>
-        <BaseFormItem label="名字" required :error="dialog.errors.name">
-          <BaseInput v-model="dialog.form.name" name="name" autocomplete="off" :error="!!dialog.errors.name" />
+        <BaseFormItem label="名字" required :error="dialog.errors.display_name">
+          <BaseInput v-model="dialog.form.display_name" name="name" autocomplete="off" :error="!!dialog.errors.display_name" />
         </BaseFormItem>
         <BaseFormItem label="角色" required>
           <BaseSelect v-model="dialog.form.role" :options="ROLES" aria-label="角色" />
@@ -171,7 +171,7 @@ const isSelf = (row) => row.username === session.user.value?.username
     <BaseConfirmDialog
       v-model:open="confirm.open"
       :title="confirm.row?.active ? '離職' : '復職'"
-      :message="confirm.row?.active ? `${confirm.row?.name} 離職後就登不進來了，名單裡還留著。` : `${confirm.row?.name} 復職後可以再登入。`"
+      :message="confirm.row?.active ? `${confirm.row?.display_name} 離職後就登不進來了，名單裡還留著。` : `${confirm.row?.display_name} 復職後可以再登入。`"
       :confirm-text="confirm.row?.active ? '離職' : '復職'"
       :variant="confirm.row?.active ? 'danger' : 'default'"
       :loading="confirm.loading"

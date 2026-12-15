@@ -18,7 +18,7 @@ if printf '%s\n' "$STAGED" | grep -qE '^apps/'; then
   git add "$ROOT/intents/frontend.md" "$ROOT/intents/backend.md"
 fi
 # 程式的 lint（lint/run.sh）：這次改到前端、後端、e2e 的程式才跑，只查改到的檔；沒過不 commit。只改 intents/ 的 commit 不受影響
-LINTED="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR | grep -E '^(apps/|e2e/|lint/|eslint\.config\.js$)' | grep -E '\.(js|vue|css|py)$')"
+LINTED="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR | grep -E '^(apps/|e2e/|lint/|eslint\.config\.js$)' | grep -E '\.(js|vue|css|go)$|\.golangci\.yml$')"
 if [ -n "$LINTED" ]; then
   sh "$ROOT/lint/run.sh" $LINTED || { echo "✗ lint 沒過，這次不 commit。不准用 --no-verify 跳過。" >&2; exit 1; }
 fi

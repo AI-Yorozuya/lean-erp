@@ -1,0 +1,39 @@
+package model
+
+import (
+	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
+	"entgo.io/ent/schema/edge"
+	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/mixin"
+)
+
+// 資料：員工
+type Staff struct {
+	ent.Schema
+}
+
+func (Staff) Mixin() []ent.Mixin {
+	return []ent.Mixin{mixin.Time{}}
+}
+
+func (Staff) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("username").Unique().NotEmpty().MaxLen(150).Comment("帳號"),
+		field.String("password_hash").Sensitive().Comment("密碼的雜湊"),
+		field.String("display_name").NotEmpty().MaxLen(50).Comment("名字"),
+		field.Enum("role").Values("ADMIN", "BOSS", "SALES").Comment("角色"),
+		field.Bool("active").Default(true).Comment("在職"),
+	}
+}
+
+func (Staff) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("refresh_tokens", RefreshToken.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+	}
+}
+
+func (Staff) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Annotation{Table: "staff"}}
+}

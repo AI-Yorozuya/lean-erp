@@ -1,23 +1,16 @@
-# 本機開發用：一句話起整套 —— postgres + backend + redis + celery worker + celery beat（排程）+ admin 後台。
+# 本機開發用：一句話起整套 —— Postgres、後端（Go）、後台。
 # 跑法（repo 根目錄）：docker compose -f infra/docker-compose.local.yml up --build -d
 # 打開 http://localhost:5173/admin/ 是後台（跟正式環境同一種分法：後台 /admin、後端 /api，打開 / 轉到 /admin/）。
+# 只起 Postgres（在 apps/lean-backend 跑 go run、go test 時用）：docker compose -f infra/docker-compose.local.yml up -d postgres
 # E2E 不跑在這一套：它在 docker-compose.e2e.yml 那一套（自己一個資料庫），這一套你自己建的資料不會被 E2E 清掉。
 #
-# 設計重點：
-# 0. name 固定 lean-erp：專案名預設會取「compose 檔所在目錄名」，這檔在 infra/ 底下，
-#    不釘死的話專案名會變 infra，container/volume 名跟著改，等於孤立掉舊的 DB volume
-#    （lean-erp_lean-erp-pg-data）。釘死 name 讓身份不隨檔案位置漂移。
-# 1. dev/prod parity：本機就跑「真 redis + 真 worker」，不開 celery eager ——
-#    eager 會藏掉只有真 worker 才會炸的 async bug，那正是「demo 會動、上 prod 垮」的牆。
-# 2. 前端也收進 compose：整個 app 的狀態在 Docker Desktop 一眼看完（綠燈=活著），
-#    log 由 AI 直接 `docker compose logs <service>` 讀 —— 新手永遠不用開終端機盯 log。
-# 3. 前端不做 image：node 官方 image 掛 source volume 直接跑 vite dev（node_modules
-#    留在容器的匿名 volume，不污染 host、也不被 host 蓋掉）。
-# 4. build context / bind mount 路徑相對「compose 檔所在目錄」(infra/)，所以是 ../apps/...
-#    （與 docker-compose.prod.yml 同一套相對路徑慣例）。
+# name 釘死：不釘的話專案名會取這個檔所在的資料夾（infra），容器和 volume 的名字跟著變，等於開一個空的新資料庫。
+# 路徑都相對這個檔所在的資料夾（infra/），所以是 ../apps/...
 name: lean-erp
 
 services:
+  # 兩個資料庫：lean_erp（程式用）、lean_erp_dev（makemigrations 和 check 比對用，會被清空；volume 第一次建的時候由 postgres-init.sql 建）。
+  # 後端測試每支自己開一個、跑完丟掉。
   postgres:
     image: postgres:16-alpine
     environment:
@@ -25,99 +18,56 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      # host 預設 5434 → 容器 5432，避開本機可能已佔用的 5432/5433（top-erp 用 5433）。
-      # 同機開第二份 checkout 時覆寫：LEAN_PG_PORT=5435（並配 `docker compose -p <別名>` 免搶 container/volume）。
+      # 同機開第二份 checkout 時覆寫：LEAN_PG_PORT=5439（並配 `docker compose -p <別名>` 免搶 container/volume）。
       - "${LEAN_PG_PORT:-5434}:5432"
     volumes:
       - lean-erp-pg-data:/var/lib/postgresql/data
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/postgres-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d lean_erp"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    # 不對外開 port（backend / worker 走 compose 內網用 service 名 redis 連）。
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-
+  # 後端是編好的執行檔，沒有自動重載：改了後端的程式，重跑最上面那句（帶 --build）。
+  # DEBUG=1：開 API 文件（/api/v1/docs）、啟動時建種子資料、寄件匣只記不送。
   backend:
     build:
       context: ../apps/lean-backend
-    # DATABASE_URL / CELERY_BROKER_URL 用 compose 的 service 名當 host。
     environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_erp
-      CELERY_BROKER_URL: redis://redis:6379/0
-      DJANGO_SECRET_KEY: dev-only-insecure-change-me
-      DEBUG: "True"
-      # 強制 uvicorn reload 用輪詢：bind mount 下「watch 啟動後才新建的目錄」
-      # 檔案事件可能不傳（Docker VirtioFS 怪癖）→ 新增 app 後改 code 不會 reload。
-      # 教學 sandbox 穩定優先，輪詢成本對這個量級可忽略。
-      WATCHFILES_FORCE_POLLING: "true"
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_erp?sslmode=disable
+      DEBUG: "1"
     ports:
-      # host port 可用 env 覆寫（LEAN_BACKEND_PORT），預設 8000；
-      # 開發機同時跑多專案撞 port 時用：LEAN_BACKEND_PORT=8001 docker compose ... up
+      # 8000 被別的專案佔用時：LEAN_BACKEND_PORT=8001 docker compose ... up
       - "${LEAN_BACKEND_PORT:-8000}:8000"
-    # 掛 source → 改 code 即時反映（配 entrypoint 的 uvicorn --reload）。
-    # /app/.venv 用匿名 volume 保住容器內建好的 venv，不被 host 的蓋掉。
-    volumes:
-      - ../apps/lean-backend:/app
-      - /app/.venv
+    # 後端收到停止訊號最多等手上的請求 35 秒（core/cli 的 shutdownTimeout），docker 要等得比它久；預設只等 10 秒。
+    stop_grace_period: 40s
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
 
-  # 背景 worker：重用 backend 的 image，只是換成跑 celery worker。
-  celery-worker:
+  # 後端測試：docker compose -f infra/docker-compose.local.yml run --build --rm backend-test
+  # 掛的是現在的程式。只掛測試讀得到的檔，不掛整個 infra/（裡面可能有 .env.prod）。
+  backend-test:
+    profiles: [test]
     build:
       context: ../apps/lean-backend
-    command: uv run celery -A core worker -l info
-    # 掛 source（celery 無自動 reload；改 worker code 後 docker compose restart celery-worker）。
-    volumes:
-      - ../apps/lean-backend:/app
-      - /app/.venv
+      target: build
+    working_dir: /repo/apps/lean-backend
+    command: go test ./...
     environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_erp
-      CELERY_BROKER_URL: redis://redis:6379/0
-      DJANGO_SECRET_KEY: dev-only-insecure-change-me
-      DEBUG: "True"
+      TEST_DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable
+    volumes:
+      - ../apps/lean-backend:/repo/apps/lean-backend:ro
+      - ./docker-compose.prod.yml:/repo/infra/docker-compose.prod.yml:ro
+      - ./.env.prod.example:/repo/infra/.env.prod.example:ro
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
 
-  # 排程：到點把任務丟進佇列（真正執行的還是上面的 worker）。排程表寫在 settings 的 CELERY_BEAT_SCHEDULE。
-  # 只能開一個，開兩個同一件事會跑兩次。排程進度檔寫到 /tmp，不寫進掛載的 source。
-  celery-beat:
-    build:
-      context: ../apps/lean-backend
-    command: uv run celery -A core beat -l info --schedule /tmp/celerybeat-schedule
-    # 改了排程表要 docker compose restart celery-beat 才生效。
-    volumes:
-      - ../apps/lean-backend:/app
-      - /app/.venv
-    environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lean_erp
-      CELERY_BROKER_URL: redis://redis:6379/0
-      DJANGO_SECRET_KEY: dev-only-insecure-change-me
-      DEBUG: "True"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  # ── admin 後台：node image + source volume，起來就是 vite dev（掛在 /admin，見 apps/lean-admin/vite.config.js 的 base）──
-  # 容器內 proxy 打不到 host 的 localhost:8000，所以用 VITE_API_PROXY_TARGET
-  # 指到 compose 內網的 backend（vite.config.js 會讀，沒設就 fallback localhost）。
-  # 它的 vite 把 /api 轉給 backend：後台和後端同一個網址，登入的 cookie 同一份（跟正式環境的 Caddy 一樣）。
+  # 後台：node 的 image 掛原始碼直接跑 vite dev（掛在 /admin，見 apps/lean-admin/vite.config.js 的 base），改了畫面馬上看得到。
+  # node_modules 留在容器裡，不寫回這台電腦。
+  # 它把 /api 轉給 backend：後台和後端同一個網址，登入的 cookie 同一份（跟正式環境的 Caddy 一樣）。
   admin:
     image: node:22-alpine
     working_dir: /app
@@ -131,7 +81,6 @@ services:
       - /app/node_modules
     depends_on:
       - backend
-
 
 volumes:
   lean-erp-pg-data:

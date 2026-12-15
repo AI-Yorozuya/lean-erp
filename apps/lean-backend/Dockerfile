@@ -1,24 +1,19 @@
-# 用 astral 官方 uv 映像（內建 uv + Python），與 top-erp 慣例一致。
-FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+# 兩段式：第一段編譯（跑後端測試也用這一段，見 infra/docker-compose.local.yml 的 backend-test），
+# 第二段只放編好的執行檔（migration 的 SQL 檔已經編在裡面）。
+FROM golang:1.27-alpine AS build
+WORKDIR /src
 
-ENV PYTHONUNBUFFERED=1 \
-    UV_LINK_MODE=copy
+# 先只複製依賴宣告：依賴沒變就不用重新下載。
+COPY go.mod go.sum ./
+RUN go mod download
 
-WORKDIR /app
-
-# 先只複製依賴宣告，利用 Docker layer cache：依賴沒變就不用重裝。
-COPY pyproject.toml uv.lock ./
-RUN uv sync --no-dev --frozen
-
-# netcat 給 entrypoint.sh 等 DB 用；postgresql-client 方便除錯。
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    postgresql-client \
-    netcat-traditional \
-    && rm -rf /var/lib/apt/lists/*
-
-# 再複製其餘程式碼。
 COPY . .
+RUN CGO_ENABLED=0 go build -o /lean-backend .
 
-RUN chmod +x /app/entrypoint.sh
-
-ENTRYPOINT ["/app/entrypoint.sh"]
+FROM alpine:3.22
+# 不用 root 跑：程式只聽埠、連資料庫，不用寫檔。
+RUN adduser -D -u 10001 lean
+COPY --from=build /lean-backend /usr/local/bin/lean-backend
+USER lean
+# 啟動：先 migrate；本機開發（DEBUG=1）建種子資料，重跑不會重複建；再起伺服器。
+CMD ["sh", "-c", "lean-backend migrate && { [ \"$DEBUG\" != 1 ] || lean-backend seed; } && exec lean-backend serve"]

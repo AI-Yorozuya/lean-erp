@@ -1,6 +1,6 @@
 # lean-erp — 商業系統的基礎骨架
 
-一個商業系統起手就該有、但跟你的業務邏輯無關的東西，先做好放在這裡：**登入、員工、背景任務、部署**。你的資料與頁面從這裡長出來。
+一個商業系統起手就該有、但跟你的業務邏輯無關的東西，先做好放在這裡：**登入、員工、部署**。你的資料與頁面從這裡長出來。
 
 這個 repo 同時是一份教材。平常照你習慣的方式跟 AI 聊、請它做；講定的事收進 `intents/` 的 md 檔，要記的只有三句話：討論完說「把剛剛講定的收進 intent.md」，要做、要改說「照 intent.md 做這一條」，做完說「照 intent.md 一條一條跑給我看」。想看整份打 `/to-arch`，AI 把這些檔畫成網頁。
 
@@ -12,17 +12,17 @@
 
 ```
 intents/            講定的事放這裡：intent.md、feature.md、rule.md（你講定的）、frontend.md、backend.md（程式照做出來的系統寫的）
-apps/lean-backend   Django-Ninja 後端：登入（accounts）、員工（staff）、背景任務（progress）、存活檢查（health）
-apps/lean-admin     Vue3 + shadcn-vue 後台（網址 /admin）：登入頁、空的儀表板、員工、背景任務頁
+apps/lean-backend   Go 後端：登入和員工（staff）、寄件匣（outbox）；框架在 core/，資料表在 db/
+apps/lean-admin     Vue3 + shadcn-vue 後台（網址 /admin）：登入頁、空的儀表板、員工
 e2e/                E2E（Playwright）：跑在自己一個資料庫的另一套，不動你本機的資料
 infra/              本機 docker compose、正式環境 compose + Caddy、Terraform
 ```
 
 **骨架裡有的**
 
-- 登入：session 認證，每個動作都記得到誰在操作；預設帳號 `admin / admin1234`（管理員，只在本機 DEBUG 灌）
-- 員工：老闆維護員工名單和角色（老闆、業務；開新系統時照它的角色改），每個員工接一個登入帳號，走了就離職、不刪；管理員是 superuser，不是員工
-- 背景任務：前端按按鈕 → 後端派工 → worker 背景跑 → 前端輪詢看進度，一張 Job 表就懂；要每天自動跑，在 settings 的排程表（`CELERY_BEAT_SCHEDULE`）加一筆
+- 登入：JWT 放在 HttpOnly cookie，10 分鐘換一張，每個請求都記得到是誰；預設帳號 `admin / admin1234`（管理員，只在本機 DEBUG 灌）
+- 員工：老闆維護員工名單和角色（老闆、業務；開新系統時照它的角色改），每個員工一個登入帳號，走了就離職、不刪，當下就進不來；管理員不在員工名單裡
+- 寄件匣：往外送的信都記一筆；本機和測試環境只記不送
 - 部署：本機一個指令全起；正式環境 Caddy 自動 HTTPS；Terraform 開機器
 
 **骨架裡沒有的**：任何業務的資料與頁面。客戶、商品、報價單這些，是你跟 AI 聊出來、它做出來的。想看做好的樣子，切到分支 `course/final`（課程的跟進報價系統，從這個骨架長出來的）。

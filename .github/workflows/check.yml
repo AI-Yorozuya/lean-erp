@@ -1,4 +1,4 @@
-# 每次推上 GitHub、每個 PR 都跑：lint、.agents/arch 的測試、後端測試、E2E。跟本機的指令一樣（AGENTS.md「本機開發」那段）。
+# 每次推上 GitHub、每個 PR 都跑：lint、.agents/arch 的測試、後端測試和檢查、E2E。
 name: check
 
 on:
@@ -15,16 +15,38 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/lean-backend/go.mod
+          cache-dependency-path: apps/lean-backend/go.sum
+      - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
       - run: npm ci
       - run: sh lint/run.sh
       - run: node .agents/arch/test.cjs
 
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lean_erp_dev
+        ports: ["5434:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 20
+    defaults:
+      run:
+        working-directory: apps/lean-backend
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/lean-backend/go.mod
+          cache-dependency-path: apps/lean-backend/go.sum
+      - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 && go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+      - run: go build ./... && go vet ./...
+      - run: go test -race -coverprofile=out/cover.out ./...
+      - run: DEBUG=1 go run . check --cover out/cover.out
 
   build:
     runs-on: ubuntu-latest

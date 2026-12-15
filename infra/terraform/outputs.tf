@@ -24,7 +24,7 @@ output "backup_bucket_name" {
 }
 
 output "media_bucket_name" {
-  description = "media S3 bucket 名 — 填到 backend 的 AWS_STORAGE_BUCKET_NAME（沒開就是空的）。"
+  description = "media S3 bucket 名（沒開就是空的）。"
   value       = var.enable_media_bucket ? aws_s3_bucket.media[0].bucket : ""
 }
 

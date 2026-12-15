@@ -4,8 +4,7 @@ import { useSession } from '@/session'
 const routes = [
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
   { path: '/', name: 'home', component: () => import('@/views/DashboardView.vue') },
-  { path: '/tasks', name: 'tasks', component: () => import('@/views/BackgroundTaskView.vue') },
-  { path: '/employees', name: 'employees', component: () => import('@/views/EmployeeListView.vue'), meta: { roles: ['boss'] } },
+  { path: '/employees', name: 'employees', component: () => import('@/views/EmployeeListView.vue'), meta: { roles: ['BOSS'] } },
 ]
 
 const router = createRouter({
@@ -18,7 +17,7 @@ router.beforeEach(async (to) => {
   const session = useSession()
   if (!(await session.ensure())) return { name: 'login', query: { next: to.fullPath } }
   const role = session.user.value?.role
-  if (to.meta.roles && role !== 'admin' && !to.meta.roles.includes(role)) return { name: 'home' }
+  if (to.meta.roles && role !== 'ADMIN' && !to.meta.roles.includes(role)) return { name: 'home' }
   return true
 })
 

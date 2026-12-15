@@ -2,7 +2,7 @@
 
 > 這份是所有 AI（Claude Code、Codex…）共讀的正本。`CLAUDE.md` 只是引用這份。
 
-商業系統的基礎骨架：**登入、員工、背景任務、部署**（Django-Ninja + Vue3 後台）。業務的資料與頁面不在這裡，是人跟你聊出來、你做出來的。
+商業系統的基礎骨架：**登入、員工、部署**（Go + Vue3 後台）。業務的資料與頁面不在這裡，是人跟你聊出來、你做出來的。
 
 ## 講定的事收在五個檔
 
@@ -37,15 +37,15 @@
 
 ### 怎麼跑
 
-- 後端指令走 `uv run`（例：`uv run python manage.py check`），不要直接戳 `.venv/bin/python`。本機沒有 `.env` 時先 `cp apps/lean-backend/.env.example apps/lean-backend/.env`。
-- 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`，打開 <http://localhost:5173/admin/> 是後台（網址怎麼分見 `infra/DEPLOY.md`「網址怎麼分」）；後端測試：`docker compose -f infra/docker-compose.local.yml run --rm backend uv run python manage.py test`；E2E：`cd e2e && npm run e2e`（第一次先 `npm install && npx playwright install chromium`）。E2E 跑在專用的另一套（`infra/docker-compose.e2e.yml`，自己一個資料庫，`npm run e2e` 自己起、跑完留著，`npm run down` 關），每一支開始前只清那一套的資料庫、重灌種子資料（`manage.py e2e_reset`，只在 E2E 那一套跑得動）；你本機開發那一套的資料不動。
-- 往外送的（LINE、寄信）一律呼叫 `apps.outbox.send.send(...)`：本機和測試環境（`OUTBOX_ONLY`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次。
-- 新功能：`apps/<app>/apis.py` 建 ninja `Router` → 到 `core/api.py` 加一行掛上去（app 是後端的程式資料夾，跟 `feature.md` 的模組無關）。端點上面寫一行 `# 功能：名字`（`feature.md` 上的名字，到下一個 `# 功能：` 為止都算它的）；model 上面寫一行 `# 資料：名字`。
+- 後端怎麼寫、有哪些指令、改完要跑什麼，看 `apps/lean-backend/AGENTS.md`；動後端之前先讀。本機要裝 go、golangci-lint、govulncheck（`brew install go golangci-lint govulncheck`）。不用 `.env` 也跑得起來；要改預設值才複製 `.env.example`。
+- 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`，打開 <http://localhost:5173/admin/> 是後台（網址怎麼分見 `infra/DEPLOY.md`「網址怎麼分」）。改了後端，同一句再跑一次才會換成新的。後端測試：`docker compose -f infra/docker-compose.local.yml run --build --rm backend-test`；E2E：`cd e2e && npm run e2e`（第一次先 `npm install && npx playwright install chromium`）。E2E 跑在專用的另一套（`infra/docker-compose.e2e.yml`，自己一個資料庫，`npm run e2e` 自己起、跑完留著，`npm run down` 關），每一支開始前只清那一套的資料庫、重灌種子資料（`lean-backend e2e-reset`，只在 E2E 那一套跑得動）；你本機開發那一套的資料不動。
+- 往外送的（LINE、寄信）一律走寄件匣：呼叫 `apps/outbox` 的 `Service.Send(ctx, outbox.SendParams{…})`，真的送出去的那一段寫在 `Deliver`。本機和測試環境（`OUTBOX_ONLY=1`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次。
+- 新功能：照 `apps/lean-backend/AGENTS.md`「新增一個 app」（app 是後端的程式資料夾，跟 `feature.md` 的模組無關）。handler 上面寫一行 `// 功能：名字`（`feature.md` 上的名字）；`db/model` 的 struct 上面寫一行 `// 資料：名字`，欄位的中文名寫在 `.Comment("…")`。
 - 前端新頁：在 `apps/lean-admin` 的 `src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上側欄（`AppShell.vue`）。畫面檔的 `<script setup>` 底下第一行寫 `// 畫面：名字`（一個檔有幾個畫面用「、」隔開）。設計 token 在 `src/assets/theme.css`。
-- lint：`sh lint/run.sh`（第一次先在專案最上層 `npm install`；後端用 `uv`）。改到程式的 commit，pre-commit 只查改到的檔；推上 GitHub 後 `.github/workflows/check.yml` 再跑一次全部，連同後端測試和 E2E。
+- lint：`sh lint/run.sh`（第一次先在專案最上層 `npm install`）。改到程式的 commit，pre-commit 只查改到的檔；推上 GitHub 後 `.github/workflows/check.yml` 再跑一次全部，連同後端測試、後端的 `check` 和 E2E。
 - Commit：`type(scope): subject`，scope 用 `backend` / `admin` / `intents` / `infra`。commit 前 `.githooks/pre-commit` 跑 lint（只查改到的檔）；`git config core.hooksPath` 不是 `.githooks` 就先設（`git config core.hooksPath .githooks`），不准用 `--no-verify` 繞過。改到 `apps/` 的 commit，pre-commit 會照程式重寫 `intents/frontend.md`、`intents/backend.md` 一起 commit。
 - E2E 放在專案最上層的 `e2e/`，檔名 `e2e_<名字>.spec.js`。定版本、上線時每一支都會再跑一次。
-- 程式裡的註解只准三種：`畫面：`、`資料：`、`功能：` 開頭的名字，「外部限制：」開頭並附連結，公開端點旁的「公開：」。lint 會擋其他的。
+- 程式裡的註解只准三種：`畫面：`、`資料：`、`功能：` 開頭的名字，「外部限制：」開頭並附連結，公開端點旁的「公開：」。lint 會擋其他的；後端的框架 `core/` 和產生的程式不查。
 
 ### 目錄
 
@@ -53,8 +53,8 @@
 |---|---|
 | `intents/` | 講定的事：五個 md 檔；網頁 `知識架構.html` 是程式畫的 |
 | `docs/` | 還沒講定的設計和研究（例：`假勤設計.html`），講定的再收進 `intents/`；公開 repo，不放真實公司的資料 |
-| `apps/lean-admin` | Vue3 + shadcn-vue 後台，網址 `/admin`（登入頁、空的儀表板、員工、背景任務頁） |
-| `apps/lean-backend` | Django-Ninja；`core/` 設定與 API 註冊，`apps/` 各功能（accounts、staff、progress、health、outbox 寄件匣）和測試 |
+| `apps/lean-admin` | Vue3 + shadcn-vue 後台，網址 `/admin`（登入頁、空的儀表板、員工） |
+| `apps/lean-backend` | Go；`core/` 框架，`apps/` 各功能（staff 登入和員工、outbox 寄件匣）和測試，`db/` 資料表和 migration |
 | `e2e/` | E2E（Playwright）；跑在 `infra/docker-compose.e2e.yml` 那一套（自己一個資料庫） |
 | `lint/` | lint 的規則和 `run.sh` |
 | `infra/`、`ops` | 部署：terraform、compose、伺服器端 script；`ops` 是維運唯一入口 |
@@ -64,8 +64,8 @@
 ## 紅線
 
 - **零真實資料**。這是公開 repo，資料一律 seed 假資料；`.env` 永不進版控。
-- **門預設是關的**：新的 ninja `Router` 一律在 router 層掛 auth：掛 `auth=django_auth`（員工登入）；不用登入的端點各自用 `auth=None` 明講（見 `apps/accounts/apis.py`）。
-- 骨架（登入、員工、背景任務、部署）的改動要有測試。
+- **門預設是關的**：每支端點都登記在 `web.Group(api, "", staff.Require(…, 角色))` 底下；不用登入的各自用 `web.Public` 明講，上面寫一行 `// 公開：原因`（見 `apps/staff/api.go`）。兩個都沒有，後端拒絕啟動。
+- 骨架（登入、員工、部署）的改動要有測試。
 - **人看過的 E2E 是驗收的標準**：沒講要改的 E2E 不過，是改 A 壞 B：改程式，不改 E2E。
 
 ### 維運：只用 `./ops`
@@ -102,7 +102,7 @@
 | 空碟才格式化（`if ! blkid`） | `infra/terraform/user_data.sh.tftpl` | 機器重建時把舊資料洗掉 |
 | docker 等 `/data` 掛好才起 | `infra/terraform/user_data.sh.tftpl` | 資料碟沒接上時開出空 DB，看起來像資料全不見 |
 | `ssh_cidr` 不准 `0.0.0.0/0` | `infra/terraform/variables.tf` | 全世界都能敲 SSH |
-| 正式環境缺 SECRET_KEY／ALLOWED_HOSTS 就拒絕啟動 | `apps/lean-backend/core/settings.py` | 用公開的預設 key 靜默上線 |
+| 正式環境缺 `JWT_SECRET`、或用本機開發的預設值就拒絕啟動；`DEBUG` 寫死成 0 | `apps/lean-backend/main.go`、`core/app/app.go`、`infra/docker-compose.prod.yml` | 用公開的預設金鑰靜默上線，誰都能自己簽登入 token |
 | 上線關卡：測試全過（後端測試和 E2E 全部跑一次）才定版本、部署 | `ops` 的 `version_gate`、`e2e_gate` | 跑不過的改動直接上正式環境 |
 
 依賴版本漂移、套件改版造成的錯誤，直接修（升降版本、改 code），跑測試過了再 deploy。

@@ -38,9 +38,6 @@
 		redir * /admin/ 302
 	}
 
-	# 媒體檔（上傳）prod 走 S3，由 S3 直接服務，所以這裡不處理 /media。
-	# 若改用本機檔案系統（USE_S3=False），在這裡加一段 handle /media/* 並把 volume 掛進來。
-
 	# 安全標頭（OWASP A05）：
 	# - nosniff：瀏覽器不准猜檔案類型（上傳的檔被當成網頁執行）
 	# - X-Frame-Options DENY：不准別的網站用 iframe 把後台包起來騙人點（clickjacking）
