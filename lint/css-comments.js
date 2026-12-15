@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 
 const RULES = JSON.parse(readFileSync(new URL('./allowed-comments.json', import.meta.url), 'utf8'))
 const ALLOWED = RULES.patterns.map((p) => new RegExp(p))
-const ROOTS = ['apps/lean-admin/src', 'apps/lean-web/src']
+const ROOTS = ['apps/lean-admin/src']
 
 const args = process.argv.slice(2)
 const files = (args.length ? args : execFileSync('git', ['ls-files', ...ROOTS], { encoding: 'utf8' }).split('\n'))

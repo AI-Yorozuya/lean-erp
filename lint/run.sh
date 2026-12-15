@@ -15,7 +15,7 @@ if [ -n "$FE" ] || [ -n "$CSS" ]; then
   [ -x node_modules/.bin/eslint ] || { echo "✗ 還沒裝 lint 的套件：在專案最上層跑 npm install，再 commit。" >&2; exit 1; }
 fi
 if [ -n "$FE" ]; then
-  if [ "$FE" = ALL ]; then node_modules/.bin/eslint apps/lean-admin apps/lean-web e2e eslint.config.js lint || rc=1
+  if [ "$FE" = ALL ]; then node_modules/.bin/eslint apps/lean-admin e2e eslint.config.js lint || rc=1
   else node_modules/.bin/eslint $FE || rc=1; fi
 fi
 if [ -n "$CSS" ]; then

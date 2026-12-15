@@ -62,7 +62,6 @@ INSTALLED_APPS = [
     'apps.progress',
     'apps.staff',
     'apps.outbox',
-    'apps.members',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

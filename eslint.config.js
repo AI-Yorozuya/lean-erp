@@ -13,7 +13,7 @@ export default [
   js.configs.recommended,
   ...vue.configs['flat/essential'],
   {
-    files: ['apps/lean-admin/**/*.{js,vue}', 'apps/lean-web/**/*.{js,vue}'],
+    files: ['apps/lean-admin/**/*.{js,vue}'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.browser } },
   },
   {

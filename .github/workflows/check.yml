@@ -28,16 +28,13 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        app: [lean-admin, lean-web]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci && npm run build
-        working-directory: apps/${{ matrix.app }}
+        working-directory: apps/lean-admin
 
   e2e:
     runs-on: ubuntu-latest

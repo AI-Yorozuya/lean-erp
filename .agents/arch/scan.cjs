@@ -25,8 +25,8 @@ function scan(root) {
   const backs = appDirs.filter(d => fs.existsSync(path.join(d, 'manage.py')));
   const fronts = appDirs.filter(d => fs.existsSync(path.join(d, 'src', 'router')));
 
-  // 角色的中文名：後端 class Role(TextChoices) 的每一行，加前台的訪客、會員
-  const roleName = { guest: '訪客', member: '會員', admin: '管理員' };
+  // 角色的中文名：後端 class Role(TextChoices) 的每一行，加管理員
+  const roleName = { admin: '管理員' };
   const pyFiles = backs.flatMap(d => walk(d, n => n.endsWith('.py')));
   pyFiles.forEach(f => { for (const m of read(f).matchAll(/^\s+[A-Z_]+\s*=\s*'([a-z_]+)',\s*'([^']+)'/gm)) roleName[m[1]] = m[2]; });
 

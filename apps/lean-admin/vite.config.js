@@ -6,7 +6,16 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: '/admin/',
 
-  plugins: [vue(), tailwindcss()],
+  plugins: [vue(), tailwindcss(), {
+    name: 'root-to-admin',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url !== '/') return next()
+        res.writeHead(302, { Location: '/admin/' })
+        res.end()
+      })
+    },
+  }],
 
   resolve: {
     alias: {
@@ -15,7 +24,7 @@ export default defineConfig({
   },
 
   server: {
-    port: 5174,
+    port: 5173,
     proxy: {
       '/api': {
         target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:8000',

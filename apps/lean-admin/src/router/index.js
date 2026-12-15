@@ -6,7 +6,6 @@ const routes = [
   { path: '/', name: 'home', component: () => import('@/views/DashboardView.vue') },
   { path: '/tasks', name: 'tasks', component: () => import('@/views/BackgroundTaskView.vue') },
   { path: '/employees', name: 'employees', component: () => import('@/views/EmployeeListView.vue'), meta: { roles: ['boss'] } },
-  { path: '/members', name: 'members', component: () => import('@/views/MemberListView.vue'), meta: { roles: ['boss'] } },
 ]
 
 const router = createRouter({

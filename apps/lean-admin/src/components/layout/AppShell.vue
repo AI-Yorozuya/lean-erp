@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { LayoutDashboard, ListChecks, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Contact, LogOut } from '@lucide/vue'
+import { LayoutDashboard, ListChecks, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, LogOut } from '@lucide/vue'
 import { getHealth } from '@/api'
 import { useSession } from '@/session'
 import HealthBadge from '@/components/HealthBadge.vue'
@@ -14,7 +14,6 @@ import brandWordmark from '@/assets/brand/wordmark.svg'
 const nav = [
   { to: '/', label: '儀表板', icon: LayoutDashboard },
   { label: '人事', icon: Users, roles: ['boss'], children: [{ to: '/employees', label: '員工' }] },
-  { to: '/members', label: '會員', icon: Contact, roles: ['boss'] },
   { to: '/tasks', label: '背景任務', icon: ListChecks },
 ]
 

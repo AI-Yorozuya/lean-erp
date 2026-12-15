@@ -65,14 +65,4 @@ export function updateEmployee(id, payload) {
   return http.patch(`/employees/${id}`, payload).then((res) => res.data)
 }
 
-// 功能：查詢會員帳號
-export function listMembers(params) {
-  return http.get('/members', { params }).then((res) => res.data)
-}
-
-// 功能：重設會員密碼
-export function resetMemberPassword(id, password) {
-  return http.post(`/members/${id}/password`, { password }).then((res) => res.data)
-}
-
 export default http
