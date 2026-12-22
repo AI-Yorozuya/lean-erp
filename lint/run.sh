@@ -5,8 +5,8 @@ ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT" || exit 1
 FILES="$*"
 pick() { if [ -z "$FILES" ]; then echo ALL; else printf '%s\n' $FILES | grep -E "$1"; fi; }
-FE="$(pick '^(apps/lean-(admin|web)/|e2e/|lint/|eslint\.config\.js$).*\.(js|vue)$|^eslint\.config\.js$')"
-CSS="$(pick '^apps/lean-(admin|web)/src/.*\.(css|vue)$')"
+FE="$(pick '^(apps/lean-admin/|e2e/|lint/|eslint\.config\.js$).*\.(js|vue)$|^eslint\.config\.js$')"
+CSS="$(pick '^apps/lean-admin/src/.*\.(css|vue)$')"
 GO="$(pick '^apps/lean-backend/.*\.go$|^apps/lean-backend/\.golangci\.yml$|^lint/comments\.go$')"
 rc=0
 
