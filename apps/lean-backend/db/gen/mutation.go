@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -30,6 +31,7 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
+	TypeCompanyProfile = "CompanyProfile"
 	TypeCustomer       = "Customer"
 	TypeNumberSequence = "NumberSequence"
 	TypeOutboxMessage  = "OutboxMessage"
@@ -38,6 +40,879 @@ const (
 	TypeRefreshToken   = "RefreshToken"
 	TypeStaff          = "Staff"
 )
+
+// CompanyProfileMutation represents an operation that mutates the CompanyProfile nodes in the graph.
+type CompanyProfileMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int
+	create_time        *time.Time
+	update_time        *time.Time
+	name               *string
+	tax_id             *string
+	phone              *string
+	address            *string
+	terms              *string
+	stamp_image        *[]byte
+	stamp_content_type *string
+	clearedFields      map[string]struct{}
+	quotes             map[int]struct{}
+	removedquotes      map[int]struct{}
+	clearedquotes      bool
+	done               bool
+	oldValue           func(context.Context) (*CompanyProfile, error)
+	predicates         []predicate.CompanyProfile
+}
+
+var _ ent.Mutation = (*CompanyProfileMutation)(nil)
+
+// companyprofileOption allows management of the mutation configuration using functional options.
+type companyprofileOption func(*CompanyProfileMutation)
+
+// newCompanyProfileMutation creates new mutation for the CompanyProfile entity.
+func newCompanyProfileMutation(c config, op Op, opts ...companyprofileOption) *CompanyProfileMutation {
+	m := &CompanyProfileMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCompanyProfile,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCompanyProfileID sets the ID field of the mutation.
+func withCompanyProfileID(id int) companyprofileOption {
+	return func(m *CompanyProfileMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CompanyProfile
+		)
+		m.oldValue = func(ctx context.Context) (*CompanyProfile, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CompanyProfile.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCompanyProfile sets the old CompanyProfile of the mutation.
+func withCompanyProfile(node *CompanyProfile) companyprofileOption {
+	return func(m *CompanyProfileMutation) {
+		m.oldValue = func(context.Context) (*CompanyProfile, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CompanyProfileMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CompanyProfileMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CompanyProfileMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CompanyProfileMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CompanyProfile.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *CompanyProfileMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *CompanyProfileMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *CompanyProfileMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *CompanyProfileMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *CompanyProfileMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *CompanyProfileMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetName sets the "name" field.
+func (m *CompanyProfileMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *CompanyProfileMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *CompanyProfileMutation) ResetName() {
+	m.name = nil
+}
+
+// SetTaxID sets the "tax_id" field.
+func (m *CompanyProfileMutation) SetTaxID(s string) {
+	m.tax_id = &s
+}
+
+// TaxID returns the value of the "tax_id" field in the mutation.
+func (m *CompanyProfileMutation) TaxID() (r string, exists bool) {
+	v := m.tax_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTaxID returns the old "tax_id" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldTaxID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTaxID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTaxID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTaxID: %w", err)
+	}
+	return oldValue.TaxID, nil
+}
+
+// ResetTaxID resets all changes to the "tax_id" field.
+func (m *CompanyProfileMutation) ResetTaxID() {
+	m.tax_id = nil
+}
+
+// SetPhone sets the "phone" field.
+func (m *CompanyProfileMutation) SetPhone(s string) {
+	m.phone = &s
+}
+
+// Phone returns the value of the "phone" field in the mutation.
+func (m *CompanyProfileMutation) Phone() (r string, exists bool) {
+	v := m.phone
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPhone returns the old "phone" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldPhone(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPhone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPhone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPhone: %w", err)
+	}
+	return oldValue.Phone, nil
+}
+
+// ResetPhone resets all changes to the "phone" field.
+func (m *CompanyProfileMutation) ResetPhone() {
+	m.phone = nil
+}
+
+// SetAddress sets the "address" field.
+func (m *CompanyProfileMutation) SetAddress(s string) {
+	m.address = &s
+}
+
+// Address returns the value of the "address" field in the mutation.
+func (m *CompanyProfileMutation) Address() (r string, exists bool) {
+	v := m.address
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAddress returns the old "address" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldAddress(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAddress is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAddress requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAddress: %w", err)
+	}
+	return oldValue.Address, nil
+}
+
+// ResetAddress resets all changes to the "address" field.
+func (m *CompanyProfileMutation) ResetAddress() {
+	m.address = nil
+}
+
+// SetTerms sets the "terms" field.
+func (m *CompanyProfileMutation) SetTerms(s string) {
+	m.terms = &s
+}
+
+// Terms returns the value of the "terms" field in the mutation.
+func (m *CompanyProfileMutation) Terms() (r string, exists bool) {
+	v := m.terms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTerms returns the old "terms" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldTerms(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTerms is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTerms requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTerms: %w", err)
+	}
+	return oldValue.Terms, nil
+}
+
+// ResetTerms resets all changes to the "terms" field.
+func (m *CompanyProfileMutation) ResetTerms() {
+	m.terms = nil
+}
+
+// SetStampImage sets the "stamp_image" field.
+func (m *CompanyProfileMutation) SetStampImage(b []byte) {
+	m.stamp_image = &b
+}
+
+// StampImage returns the value of the "stamp_image" field in the mutation.
+func (m *CompanyProfileMutation) StampImage() (r []byte, exists bool) {
+	v := m.stamp_image
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStampImage returns the old "stamp_image" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldStampImage(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStampImage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStampImage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStampImage: %w", err)
+	}
+	return oldValue.StampImage, nil
+}
+
+// ClearStampImage clears the value of the "stamp_image" field.
+func (m *CompanyProfileMutation) ClearStampImage() {
+	m.stamp_image = nil
+	m.clearedFields[companyprofile.FieldStampImage] = struct{}{}
+}
+
+// StampImageCleared returns if the "stamp_image" field was cleared in this mutation.
+func (m *CompanyProfileMutation) StampImageCleared() bool {
+	_, ok := m.clearedFields[companyprofile.FieldStampImage]
+	return ok
+}
+
+// ResetStampImage resets all changes to the "stamp_image" field.
+func (m *CompanyProfileMutation) ResetStampImage() {
+	m.stamp_image = nil
+	delete(m.clearedFields, companyprofile.FieldStampImage)
+}
+
+// SetStampContentType sets the "stamp_content_type" field.
+func (m *CompanyProfileMutation) SetStampContentType(s string) {
+	m.stamp_content_type = &s
+}
+
+// StampContentType returns the value of the "stamp_content_type" field in the mutation.
+func (m *CompanyProfileMutation) StampContentType() (r string, exists bool) {
+	v := m.stamp_content_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStampContentType returns the old "stamp_content_type" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldStampContentType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStampContentType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStampContentType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStampContentType: %w", err)
+	}
+	return oldValue.StampContentType, nil
+}
+
+// ResetStampContentType resets all changes to the "stamp_content_type" field.
+func (m *CompanyProfileMutation) ResetStampContentType() {
+	m.stamp_content_type = nil
+}
+
+// AddQuoteIDs adds the "quotes" edge to the Quote entity by ids.
+func (m *CompanyProfileMutation) AddQuoteIDs(ids ...int) {
+	if m.quotes == nil {
+		m.quotes = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.quotes[ids[i]] = struct{}{}
+	}
+}
+
+// ClearQuotes clears the "quotes" edge to the Quote entity.
+func (m *CompanyProfileMutation) ClearQuotes() {
+	m.clearedquotes = true
+}
+
+// QuotesCleared reports if the "quotes" edge to the Quote entity was cleared.
+func (m *CompanyProfileMutation) QuotesCleared() bool {
+	return m.clearedquotes
+}
+
+// RemoveQuoteIDs removes the "quotes" edge to the Quote entity by IDs.
+func (m *CompanyProfileMutation) RemoveQuoteIDs(ids ...int) {
+	if m.removedquotes == nil {
+		m.removedquotes = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.quotes, ids[i])
+		m.removedquotes[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedQuotes returns the removed IDs of the "quotes" edge to the Quote entity.
+func (m *CompanyProfileMutation) RemovedQuotesIDs() (ids []int) {
+	for id := range m.removedquotes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// QuotesIDs returns the "quotes" edge IDs in the mutation.
+func (m *CompanyProfileMutation) QuotesIDs() (ids []int) {
+	for id := range m.quotes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetQuotes resets all changes to the "quotes" edge.
+func (m *CompanyProfileMutation) ResetQuotes() {
+	m.quotes = nil
+	m.clearedquotes = false
+	m.removedquotes = nil
+}
+
+// Where appends a list predicates to the CompanyProfileMutation builder.
+func (m *CompanyProfileMutation) Where(ps ...predicate.CompanyProfile) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CompanyProfileMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CompanyProfileMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CompanyProfile, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CompanyProfileMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CompanyProfileMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CompanyProfile).
+func (m *CompanyProfileMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CompanyProfileMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.create_time != nil {
+		fields = append(fields, companyprofile.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, companyprofile.FieldUpdateTime)
+	}
+	if m.name != nil {
+		fields = append(fields, companyprofile.FieldName)
+	}
+	if m.tax_id != nil {
+		fields = append(fields, companyprofile.FieldTaxID)
+	}
+	if m.phone != nil {
+		fields = append(fields, companyprofile.FieldPhone)
+	}
+	if m.address != nil {
+		fields = append(fields, companyprofile.FieldAddress)
+	}
+	if m.terms != nil {
+		fields = append(fields, companyprofile.FieldTerms)
+	}
+	if m.stamp_image != nil {
+		fields = append(fields, companyprofile.FieldStampImage)
+	}
+	if m.stamp_content_type != nil {
+		fields = append(fields, companyprofile.FieldStampContentType)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CompanyProfileMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case companyprofile.FieldCreateTime:
+		return m.CreateTime()
+	case companyprofile.FieldUpdateTime:
+		return m.UpdateTime()
+	case companyprofile.FieldName:
+		return m.Name()
+	case companyprofile.FieldTaxID:
+		return m.TaxID()
+	case companyprofile.FieldPhone:
+		return m.Phone()
+	case companyprofile.FieldAddress:
+		return m.Address()
+	case companyprofile.FieldTerms:
+		return m.Terms()
+	case companyprofile.FieldStampImage:
+		return m.StampImage()
+	case companyprofile.FieldStampContentType:
+		return m.StampContentType()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CompanyProfileMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case companyprofile.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case companyprofile.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case companyprofile.FieldName:
+		return m.OldName(ctx)
+	case companyprofile.FieldTaxID:
+		return m.OldTaxID(ctx)
+	case companyprofile.FieldPhone:
+		return m.OldPhone(ctx)
+	case companyprofile.FieldAddress:
+		return m.OldAddress(ctx)
+	case companyprofile.FieldTerms:
+		return m.OldTerms(ctx)
+	case companyprofile.FieldStampImage:
+		return m.OldStampImage(ctx)
+	case companyprofile.FieldStampContentType:
+		return m.OldStampContentType(ctx)
+	}
+	return nil, fmt.Errorf("unknown CompanyProfile field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CompanyProfileMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case companyprofile.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case companyprofile.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case companyprofile.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case companyprofile.FieldTaxID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTaxID(v)
+		return nil
+	case companyprofile.FieldPhone:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPhone(v)
+		return nil
+	case companyprofile.FieldAddress:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAddress(v)
+		return nil
+	case companyprofile.FieldTerms:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTerms(v)
+		return nil
+	case companyprofile.FieldStampImage:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStampImage(v)
+		return nil
+	case companyprofile.FieldStampContentType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStampContentType(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CompanyProfile field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CompanyProfileMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CompanyProfileMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CompanyProfileMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CompanyProfile numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CompanyProfileMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(companyprofile.FieldStampImage) {
+		fields = append(fields, companyprofile.FieldStampImage)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CompanyProfileMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CompanyProfileMutation) ClearField(name string) error {
+	switch name {
+	case companyprofile.FieldStampImage:
+		m.ClearStampImage()
+		return nil
+	}
+	return fmt.Errorf("unknown CompanyProfile nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CompanyProfileMutation) ResetField(name string) error {
+	switch name {
+	case companyprofile.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case companyprofile.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case companyprofile.FieldName:
+		m.ResetName()
+		return nil
+	case companyprofile.FieldTaxID:
+		m.ResetTaxID()
+		return nil
+	case companyprofile.FieldPhone:
+		m.ResetPhone()
+		return nil
+	case companyprofile.FieldAddress:
+		m.ResetAddress()
+		return nil
+	case companyprofile.FieldTerms:
+		m.ResetTerms()
+		return nil
+	case companyprofile.FieldStampImage:
+		m.ResetStampImage()
+		return nil
+	case companyprofile.FieldStampContentType:
+		m.ResetStampContentType()
+		return nil
+	}
+	return fmt.Errorf("unknown CompanyProfile field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CompanyProfileMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.quotes != nil {
+		edges = append(edges, companyprofile.EdgeQuotes)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CompanyProfileMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case companyprofile.EdgeQuotes:
+		ids := make([]ent.Value, 0, len(m.quotes))
+		for id := range m.quotes {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CompanyProfileMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.removedquotes != nil {
+		edges = append(edges, companyprofile.EdgeQuotes)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CompanyProfileMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case companyprofile.EdgeQuotes:
+		ids := make([]ent.Value, 0, len(m.removedquotes))
+		for id := range m.removedquotes {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CompanyProfileMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedquotes {
+		edges = append(edges, companyprofile.EdgeQuotes)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CompanyProfileMutation) EdgeCleared(name string) bool {
+	switch name {
+	case companyprofile.EdgeQuotes:
+		return m.clearedquotes
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CompanyProfileMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CompanyProfile unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CompanyProfileMutation) ResetEdge(name string) error {
+	switch name {
+	case companyprofile.EdgeQuotes:
+		m.ResetQuotes()
+		return nil
+	}
+	return fmt.Errorf("unknown CompanyProfile edge %s", name)
+}
 
 // CustomerMutation represents an operation that mutates the Customer nodes in the graph.
 type CustomerMutation struct {
@@ -2067,30 +2942,37 @@ func (m *OutboxMessageMutation) ResetEdge(name string) error {
 // QuoteMutation represents an operation that mutates the Quote nodes in the graph.
 type QuoteMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *int
-	create_time     *time.Time
-	update_time     *time.Time
-	number          *string
-	quote_date      *time.Time
-	valid_until     *time.Time
-	delivery        *string
-	payment_terms   *string
-	tax_included    *bool
-	status          *quote.Status
-	cancel_reason   *string
-	clearedFields   map[string]struct{}
-	customer        *int
-	clearedcustomer bool
-	staff           *int
-	clearedstaff    bool
-	items           map[int]struct{}
-	removeditems    map[int]struct{}
-	cleareditems    bool
-	done            bool
-	oldValue        func(context.Context) (*Quote, error)
-	predicates      []predicate.Quote
+	op                     Op
+	typ                    string
+	id                     *int
+	create_time            *time.Time
+	update_time            *time.Time
+	number                 *string
+	quote_date             *time.Time
+	valid_until            *time.Time
+	delivery               *string
+	payment_terms          *string
+	tax_included           *bool
+	status                 *quote.Status
+	cancel_reason          *string
+	print_time             *time.Time
+	customer_name          *string
+	customer_tax_id        *string
+	customer_contact       *string
+	customer_phone         *string
+	clearedFields          map[string]struct{}
+	customer               *int
+	clearedcustomer        bool
+	staff                  *int
+	clearedstaff           bool
+	company_profile        *int
+	clearedcompany_profile bool
+	items                  map[int]struct{}
+	removeditems           map[int]struct{}
+	cleareditems           bool
+	done                   bool
+	oldValue               func(context.Context) (*Quote, error)
+	predicates             []predicate.Quote
 }
 
 var _ ent.Mutation = (*QuoteMutation)(nil)
@@ -2636,6 +3518,248 @@ func (m *QuoteMutation) ResetCancelReason() {
 	m.cancel_reason = nil
 }
 
+// SetPrintTime sets the "print_time" field.
+func (m *QuoteMutation) SetPrintTime(t time.Time) {
+	m.print_time = &t
+}
+
+// PrintTime returns the value of the "print_time" field in the mutation.
+func (m *QuoteMutation) PrintTime() (r time.Time, exists bool) {
+	v := m.print_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrintTime returns the old "print_time" field's value of the Quote entity.
+// If the Quote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteMutation) OldPrintTime(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrintTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrintTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrintTime: %w", err)
+	}
+	return oldValue.PrintTime, nil
+}
+
+// ClearPrintTime clears the value of the "print_time" field.
+func (m *QuoteMutation) ClearPrintTime() {
+	m.print_time = nil
+	m.clearedFields[quote.FieldPrintTime] = struct{}{}
+}
+
+// PrintTimeCleared returns if the "print_time" field was cleared in this mutation.
+func (m *QuoteMutation) PrintTimeCleared() bool {
+	_, ok := m.clearedFields[quote.FieldPrintTime]
+	return ok
+}
+
+// ResetPrintTime resets all changes to the "print_time" field.
+func (m *QuoteMutation) ResetPrintTime() {
+	m.print_time = nil
+	delete(m.clearedFields, quote.FieldPrintTime)
+}
+
+// SetCompanyProfileID sets the "company_profile_id" field.
+func (m *QuoteMutation) SetCompanyProfileID(i int) {
+	m.company_profile = &i
+}
+
+// CompanyProfileID returns the value of the "company_profile_id" field in the mutation.
+func (m *QuoteMutation) CompanyProfileID() (r int, exists bool) {
+	v := m.company_profile
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompanyProfileID returns the old "company_profile_id" field's value of the Quote entity.
+// If the Quote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteMutation) OldCompanyProfileID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompanyProfileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompanyProfileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompanyProfileID: %w", err)
+	}
+	return oldValue.CompanyProfileID, nil
+}
+
+// ClearCompanyProfileID clears the value of the "company_profile_id" field.
+func (m *QuoteMutation) ClearCompanyProfileID() {
+	m.company_profile = nil
+	m.clearedFields[quote.FieldCompanyProfileID] = struct{}{}
+}
+
+// CompanyProfileIDCleared returns if the "company_profile_id" field was cleared in this mutation.
+func (m *QuoteMutation) CompanyProfileIDCleared() bool {
+	_, ok := m.clearedFields[quote.FieldCompanyProfileID]
+	return ok
+}
+
+// ResetCompanyProfileID resets all changes to the "company_profile_id" field.
+func (m *QuoteMutation) ResetCompanyProfileID() {
+	m.company_profile = nil
+	delete(m.clearedFields, quote.FieldCompanyProfileID)
+}
+
+// SetCustomerName sets the "customer_name" field.
+func (m *QuoteMutation) SetCustomerName(s string) {
+	m.customer_name = &s
+}
+
+// CustomerName returns the value of the "customer_name" field in the mutation.
+func (m *QuoteMutation) CustomerName() (r string, exists bool) {
+	v := m.customer_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerName returns the old "customer_name" field's value of the Quote entity.
+// If the Quote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteMutation) OldCustomerName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerName: %w", err)
+	}
+	return oldValue.CustomerName, nil
+}
+
+// ResetCustomerName resets all changes to the "customer_name" field.
+func (m *QuoteMutation) ResetCustomerName() {
+	m.customer_name = nil
+}
+
+// SetCustomerTaxID sets the "customer_tax_id" field.
+func (m *QuoteMutation) SetCustomerTaxID(s string) {
+	m.customer_tax_id = &s
+}
+
+// CustomerTaxID returns the value of the "customer_tax_id" field in the mutation.
+func (m *QuoteMutation) CustomerTaxID() (r string, exists bool) {
+	v := m.customer_tax_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerTaxID returns the old "customer_tax_id" field's value of the Quote entity.
+// If the Quote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteMutation) OldCustomerTaxID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerTaxID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerTaxID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerTaxID: %w", err)
+	}
+	return oldValue.CustomerTaxID, nil
+}
+
+// ResetCustomerTaxID resets all changes to the "customer_tax_id" field.
+func (m *QuoteMutation) ResetCustomerTaxID() {
+	m.customer_tax_id = nil
+}
+
+// SetCustomerContact sets the "customer_contact" field.
+func (m *QuoteMutation) SetCustomerContact(s string) {
+	m.customer_contact = &s
+}
+
+// CustomerContact returns the value of the "customer_contact" field in the mutation.
+func (m *QuoteMutation) CustomerContact() (r string, exists bool) {
+	v := m.customer_contact
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerContact returns the old "customer_contact" field's value of the Quote entity.
+// If the Quote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteMutation) OldCustomerContact(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerContact is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerContact requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerContact: %w", err)
+	}
+	return oldValue.CustomerContact, nil
+}
+
+// ResetCustomerContact resets all changes to the "customer_contact" field.
+func (m *QuoteMutation) ResetCustomerContact() {
+	m.customer_contact = nil
+}
+
+// SetCustomerPhone sets the "customer_phone" field.
+func (m *QuoteMutation) SetCustomerPhone(s string) {
+	m.customer_phone = &s
+}
+
+// CustomerPhone returns the value of the "customer_phone" field in the mutation.
+func (m *QuoteMutation) CustomerPhone() (r string, exists bool) {
+	v := m.customer_phone
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerPhone returns the old "customer_phone" field's value of the Quote entity.
+// If the Quote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteMutation) OldCustomerPhone(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerPhone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerPhone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerPhone: %w", err)
+	}
+	return oldValue.CustomerPhone, nil
+}
+
+// ResetCustomerPhone resets all changes to the "customer_phone" field.
+func (m *QuoteMutation) ResetCustomerPhone() {
+	m.customer_phone = nil
+}
+
 // ClearCustomer clears the "customer" edge to the Customer entity.
 func (m *QuoteMutation) ClearCustomer() {
 	m.clearedcustomer = true
@@ -2688,6 +3812,33 @@ func (m *QuoteMutation) StaffIDs() (ids []int) {
 func (m *QuoteMutation) ResetStaff() {
 	m.staff = nil
 	m.clearedstaff = false
+}
+
+// ClearCompanyProfile clears the "company_profile" edge to the CompanyProfile entity.
+func (m *QuoteMutation) ClearCompanyProfile() {
+	m.clearedcompany_profile = true
+	m.clearedFields[quote.FieldCompanyProfileID] = struct{}{}
+}
+
+// CompanyProfileCleared reports if the "company_profile" edge to the CompanyProfile entity was cleared.
+func (m *QuoteMutation) CompanyProfileCleared() bool {
+	return m.CompanyProfileIDCleared() || m.clearedcompany_profile
+}
+
+// CompanyProfileIDs returns the "company_profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CompanyProfileID instead. It exists only for internal usage by the builders.
+func (m *QuoteMutation) CompanyProfileIDs() (ids []int) {
+	if id := m.company_profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCompanyProfile resets all changes to the "company_profile" edge.
+func (m *QuoteMutation) ResetCompanyProfile() {
+	m.company_profile = nil
+	m.clearedcompany_profile = false
 }
 
 // AddItemIDs adds the "items" edge to the QuoteItem entity by ids.
@@ -2778,7 +3929,7 @@ func (m *QuoteMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *QuoteMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 18)
 	if m.create_time != nil {
 		fields = append(fields, quote.FieldCreateTime)
 	}
@@ -2815,6 +3966,24 @@ func (m *QuoteMutation) Fields() []string {
 	if m.cancel_reason != nil {
 		fields = append(fields, quote.FieldCancelReason)
 	}
+	if m.print_time != nil {
+		fields = append(fields, quote.FieldPrintTime)
+	}
+	if m.company_profile != nil {
+		fields = append(fields, quote.FieldCompanyProfileID)
+	}
+	if m.customer_name != nil {
+		fields = append(fields, quote.FieldCustomerName)
+	}
+	if m.customer_tax_id != nil {
+		fields = append(fields, quote.FieldCustomerTaxID)
+	}
+	if m.customer_contact != nil {
+		fields = append(fields, quote.FieldCustomerContact)
+	}
+	if m.customer_phone != nil {
+		fields = append(fields, quote.FieldCustomerPhone)
+	}
 	return fields
 }
 
@@ -2847,6 +4016,18 @@ func (m *QuoteMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case quote.FieldCancelReason:
 		return m.CancelReason()
+	case quote.FieldPrintTime:
+		return m.PrintTime()
+	case quote.FieldCompanyProfileID:
+		return m.CompanyProfileID()
+	case quote.FieldCustomerName:
+		return m.CustomerName()
+	case quote.FieldCustomerTaxID:
+		return m.CustomerTaxID()
+	case quote.FieldCustomerContact:
+		return m.CustomerContact()
+	case quote.FieldCustomerPhone:
+		return m.CustomerPhone()
 	}
 	return nil, false
 }
@@ -2880,6 +4061,18 @@ func (m *QuoteMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldStatus(ctx)
 	case quote.FieldCancelReason:
 		return m.OldCancelReason(ctx)
+	case quote.FieldPrintTime:
+		return m.OldPrintTime(ctx)
+	case quote.FieldCompanyProfileID:
+		return m.OldCompanyProfileID(ctx)
+	case quote.FieldCustomerName:
+		return m.OldCustomerName(ctx)
+	case quote.FieldCustomerTaxID:
+		return m.OldCustomerTaxID(ctx)
+	case quote.FieldCustomerContact:
+		return m.OldCustomerContact(ctx)
+	case quote.FieldCustomerPhone:
+		return m.OldCustomerPhone(ctx)
 	}
 	return nil, fmt.Errorf("unknown Quote field %s", name)
 }
@@ -2973,6 +4166,48 @@ func (m *QuoteMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCancelReason(v)
 		return nil
+	case quote.FieldPrintTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrintTime(v)
+		return nil
+	case quote.FieldCompanyProfileID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompanyProfileID(v)
+		return nil
+	case quote.FieldCustomerName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerName(v)
+		return nil
+	case quote.FieldCustomerTaxID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerTaxID(v)
+		return nil
+	case quote.FieldCustomerContact:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerContact(v)
+		return nil
+	case quote.FieldCustomerPhone:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerPhone(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Quote field %s", name)
 }
@@ -3009,6 +4244,12 @@ func (m *QuoteMutation) ClearedFields() []string {
 	if m.FieldCleared(quote.FieldValidUntil) {
 		fields = append(fields, quote.FieldValidUntil)
 	}
+	if m.FieldCleared(quote.FieldPrintTime) {
+		fields = append(fields, quote.FieldPrintTime)
+	}
+	if m.FieldCleared(quote.FieldCompanyProfileID) {
+		fields = append(fields, quote.FieldCompanyProfileID)
+	}
 	return fields
 }
 
@@ -3025,6 +4266,12 @@ func (m *QuoteMutation) ClearField(name string) error {
 	switch name {
 	case quote.FieldValidUntil:
 		m.ClearValidUntil()
+		return nil
+	case quote.FieldPrintTime:
+		m.ClearPrintTime()
+		return nil
+	case quote.FieldCompanyProfileID:
+		m.ClearCompanyProfileID()
 		return nil
 	}
 	return fmt.Errorf("unknown Quote nullable field %s", name)
@@ -3070,18 +4317,39 @@ func (m *QuoteMutation) ResetField(name string) error {
 	case quote.FieldCancelReason:
 		m.ResetCancelReason()
 		return nil
+	case quote.FieldPrintTime:
+		m.ResetPrintTime()
+		return nil
+	case quote.FieldCompanyProfileID:
+		m.ResetCompanyProfileID()
+		return nil
+	case quote.FieldCustomerName:
+		m.ResetCustomerName()
+		return nil
+	case quote.FieldCustomerTaxID:
+		m.ResetCustomerTaxID()
+		return nil
+	case quote.FieldCustomerContact:
+		m.ResetCustomerContact()
+		return nil
+	case quote.FieldCustomerPhone:
+		m.ResetCustomerPhone()
+		return nil
 	}
 	return fmt.Errorf("unknown Quote field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *QuoteMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.customer != nil {
 		edges = append(edges, quote.EdgeCustomer)
 	}
 	if m.staff != nil {
 		edges = append(edges, quote.EdgeStaff)
+	}
+	if m.company_profile != nil {
+		edges = append(edges, quote.EdgeCompanyProfile)
 	}
 	if m.items != nil {
 		edges = append(edges, quote.EdgeItems)
@@ -3101,6 +4369,10 @@ func (m *QuoteMutation) AddedIDs(name string) []ent.Value {
 		if id := m.staff; id != nil {
 			return []ent.Value{*id}
 		}
+	case quote.EdgeCompanyProfile:
+		if id := m.company_profile; id != nil {
+			return []ent.Value{*id}
+		}
 	case quote.EdgeItems:
 		ids := make([]ent.Value, 0, len(m.items))
 		for id := range m.items {
@@ -3113,7 +4385,7 @@ func (m *QuoteMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *QuoteMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.removeditems != nil {
 		edges = append(edges, quote.EdgeItems)
 	}
@@ -3136,12 +4408,15 @@ func (m *QuoteMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *QuoteMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.clearedcustomer {
 		edges = append(edges, quote.EdgeCustomer)
 	}
 	if m.clearedstaff {
 		edges = append(edges, quote.EdgeStaff)
+	}
+	if m.clearedcompany_profile {
+		edges = append(edges, quote.EdgeCompanyProfile)
 	}
 	if m.cleareditems {
 		edges = append(edges, quote.EdgeItems)
@@ -3157,6 +4432,8 @@ func (m *QuoteMutation) EdgeCleared(name string) bool {
 		return m.clearedcustomer
 	case quote.EdgeStaff:
 		return m.clearedstaff
+	case quote.EdgeCompanyProfile:
+		return m.clearedcompany_profile
 	case quote.EdgeItems:
 		return m.cleareditems
 	}
@@ -3173,6 +4450,9 @@ func (m *QuoteMutation) ClearEdge(name string) error {
 	case quote.EdgeStaff:
 		m.ClearStaff()
 		return nil
+	case quote.EdgeCompanyProfile:
+		m.ClearCompanyProfile()
+		return nil
 	}
 	return fmt.Errorf("unknown Quote unique edge %s", name)
 }
@@ -3186,6 +4466,9 @@ func (m *QuoteMutation) ResetEdge(name string) error {
 		return nil
 	case quote.EdgeStaff:
 		m.ResetStaff()
+		return nil
+	case quote.EdgeCompanyProfile:
+		m.ResetCompanyProfile()
 		return nil
 	case quote.EdgeItems:
 		m.ResetItems()

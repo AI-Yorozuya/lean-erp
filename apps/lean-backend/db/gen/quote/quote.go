@@ -39,10 +39,24 @@ const (
 	FieldStatus = "status"
 	// FieldCancelReason holds the string denoting the cancel_reason field in the database.
 	FieldCancelReason = "cancel_reason"
+	// FieldPrintTime holds the string denoting the print_time field in the database.
+	FieldPrintTime = "print_time"
+	// FieldCompanyProfileID holds the string denoting the company_profile_id field in the database.
+	FieldCompanyProfileID = "company_profile_id"
+	// FieldCustomerName holds the string denoting the customer_name field in the database.
+	FieldCustomerName = "customer_name"
+	// FieldCustomerTaxID holds the string denoting the customer_tax_id field in the database.
+	FieldCustomerTaxID = "customer_tax_id"
+	// FieldCustomerContact holds the string denoting the customer_contact field in the database.
+	FieldCustomerContact = "customer_contact"
+	// FieldCustomerPhone holds the string denoting the customer_phone field in the database.
+	FieldCustomerPhone = "customer_phone"
 	// EdgeCustomer holds the string denoting the customer edge name in mutations.
 	EdgeCustomer = "customer"
 	// EdgeStaff holds the string denoting the staff edge name in mutations.
 	EdgeStaff = "staff"
+	// EdgeCompanyProfile holds the string denoting the company_profile edge name in mutations.
+	EdgeCompanyProfile = "company_profile"
 	// EdgeItems holds the string denoting the items edge name in mutations.
 	EdgeItems = "items"
 	// Table holds the table name of the quote in the database.
@@ -61,6 +75,13 @@ const (
 	StaffInverseTable = "staff"
 	// StaffColumn is the table column denoting the staff relation/edge.
 	StaffColumn = "staff_id"
+	// CompanyProfileTable is the table that holds the company_profile relation/edge.
+	CompanyProfileTable = "quotes"
+	// CompanyProfileInverseTable is the table name for the CompanyProfile entity.
+	// It exists in this package in order to avoid circular dependency with the "companyprofile" package.
+	CompanyProfileInverseTable = "company_profiles"
+	// CompanyProfileColumn is the table column denoting the company_profile relation/edge.
+	CompanyProfileColumn = "company_profile_id"
 	// ItemsTable is the table that holds the items relation/edge.
 	ItemsTable = "quote_items"
 	// ItemsInverseTable is the table name for the QuoteItem entity.
@@ -85,6 +106,12 @@ var Columns = []string{
 	FieldTaxIncluded,
 	FieldStatus,
 	FieldCancelReason,
+	FieldPrintTime,
+	FieldCompanyProfileID,
+	FieldCustomerName,
+	FieldCustomerTaxID,
+	FieldCustomerContact,
+	FieldCustomerPhone,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -120,6 +147,22 @@ var (
 	DefaultCancelReason string
 	// CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
 	CancelReasonValidator func(string) error
+	// DefaultCustomerName holds the default value on creation for the "customer_name" field.
+	DefaultCustomerName string
+	// CustomerNameValidator is a validator for the "customer_name" field. It is called by the builders before save.
+	CustomerNameValidator func(string) error
+	// DefaultCustomerTaxID holds the default value on creation for the "customer_tax_id" field.
+	DefaultCustomerTaxID string
+	// CustomerTaxIDValidator is a validator for the "customer_tax_id" field. It is called by the builders before save.
+	CustomerTaxIDValidator func(string) error
+	// DefaultCustomerContact holds the default value on creation for the "customer_contact" field.
+	DefaultCustomerContact string
+	// CustomerContactValidator is a validator for the "customer_contact" field. It is called by the builders before save.
+	CustomerContactValidator func(string) error
+	// DefaultCustomerPhone holds the default value on creation for the "customer_phone" field.
+	DefaultCustomerPhone string
+	// CustomerPhoneValidator is a validator for the "customer_phone" field. It is called by the builders before save.
+	CustomerPhoneValidator func(string) error
 )
 
 // Status defines the type for the "status" enum field.
@@ -219,6 +262,36 @@ func ByCancelReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCancelReason, opts...).ToFunc()
 }
 
+// ByPrintTime orders the results by the print_time field.
+func ByPrintTime(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPrintTime, opts...).ToFunc()
+}
+
+// ByCompanyProfileID orders the results by the company_profile_id field.
+func ByCompanyProfileID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCompanyProfileID, opts...).ToFunc()
+}
+
+// ByCustomerName orders the results by the customer_name field.
+func ByCustomerName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCustomerName, opts...).ToFunc()
+}
+
+// ByCustomerTaxID orders the results by the customer_tax_id field.
+func ByCustomerTaxID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCustomerTaxID, opts...).ToFunc()
+}
+
+// ByCustomerContact orders the results by the customer_contact field.
+func ByCustomerContact(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCustomerContact, opts...).ToFunc()
+}
+
+// ByCustomerPhone orders the results by the customer_phone field.
+func ByCustomerPhone(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCustomerPhone, opts...).ToFunc()
+}
+
 // ByCustomerField orders the results by customer field.
 func ByCustomerField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -230,6 +303,13 @@ func ByCustomerField(field string, opts ...sql.OrderTermOption) OrderOption {
 func ByStaffField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newStaffStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByCompanyProfileField orders the results by company_profile field.
+func ByCompanyProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCompanyProfileStep(), sql.OrderByField(field, opts...))
 	}
 }
 
@@ -258,6 +338,13 @@ func newStaffStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(StaffInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, StaffTable, StaffColumn),
+	)
+}
+func newCompanyProfileStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CompanyProfileInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, CompanyProfileTable, CompanyProfileColumn),
 	)
 }
 func newItemsStep() *sqlgraph.Step {

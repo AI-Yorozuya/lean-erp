@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	"lean-backend/apps/company"
 	"lean-backend/apps/customer"
 	"lean-backend/apps/outbox"
 	"lean-backend/apps/quote"
@@ -41,6 +42,7 @@ func main() {
 	}
 
 	people := &staff.Service{DB: db, Ent: client}
+	boss := staff.Require(people, tokens, staff.Boss)
 	sales := staff.Require(people, tokens, staff.Boss, staff.Sales)
 	cli.Execute(cli.Project{
 		Name:           "lean-backend",
@@ -56,9 +58,10 @@ func main() {
 		ProdEnvFiles:   []string{"../../infra/.env.prod.example", "../../infra/docker-compose.prod.yml"},
 		Apps: []app.App{
 			staff.App(people, tokens),
+			company.App(&company.Service{Ent: client}, boss),
 			customer.App(&customer.Service{Ent: client}, sales),
 			quote.App(&quote.Service{DB: db, Ent: client}, sales),
-			outbox.App(&outbox.Service{Ent: client, RecordOnly: outboxOnly}, staff.Require(people, tokens, staff.Boss)),
+			outbox.App(&outbox.Service{Ent: client, RecordOnly: outboxOnly}, boss),
 		},
 	})
 }

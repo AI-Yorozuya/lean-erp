@@ -14,6 +14,7 @@ const (
 	Deleted   Action = "DELETE"
 	Moved     Action = "STATUS"
 	Cancelled Action = "CANCEL"
+	Printed   Action = "PRINT"
 )
 
 func actionLabel(action Action) string {
@@ -28,6 +29,8 @@ func actionLabel(action Action) string {
 		return "改狀態"
 	case Cancelled:
 		return "作廢"
+	case Printed:
+		return "列印"
 	}
 	return string(action)
 }

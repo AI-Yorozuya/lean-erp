@@ -4,6 +4,7 @@ package gen
 
 import (
 	"fmt"
+	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/staff"
@@ -43,6 +44,18 @@ type Quote struct {
 	Status quote.Status `json:"status,omitempty"`
 	// 作廢原因
 	CancelReason string `json:"cancel_reason,omitempty"`
+	// 第一次列印的時間
+	PrintTime *time.Time `json:"print_time,omitempty"`
+	// 送出時的公司資料
+	CompanyProfileID *int `json:"company_profile_id,omitempty"`
+	// 送出時的客戶名稱
+	CustomerName string `json:"customer_name,omitempty"`
+	// 送出時的客戶統編
+	CustomerTaxID string `json:"customer_tax_id,omitempty"`
+	// 送出時的客戶聯絡人
+	CustomerContact string `json:"customer_contact,omitempty"`
+	// 送出時的客戶電話
+	CustomerPhone string `json:"customer_phone,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the QuoteQuery when eager-loading is set.
 	Edges        QuoteEdges `json:"edges"`
@@ -55,11 +68,13 @@ type QuoteEdges struct {
 	Customer *Customer `json:"customer,omitempty"`
 	// Staff holds the value of the staff edge.
 	Staff *Staff `json:"staff,omitempty"`
+	// CompanyProfile holds the value of the company_profile edge.
+	CompanyProfile *CompanyProfile `json:"company_profile,omitempty"`
 	// Items holds the value of the items edge.
 	Items []*QuoteItem `json:"items,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // CustomerOrErr returns the Customer value or an error if the edge
@@ -84,10 +99,21 @@ func (e QuoteEdges) StaffOrErr() (*Staff, error) {
 	return nil, &NotLoadedError{edge: "staff"}
 }
 
+// CompanyProfileOrErr returns the CompanyProfile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e QuoteEdges) CompanyProfileOrErr() (*CompanyProfile, error) {
+	if e.CompanyProfile != nil {
+		return e.CompanyProfile, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: companyprofile.Label}
+	}
+	return nil, &NotLoadedError{edge: "company_profile"}
+}
+
 // ItemsOrErr returns the Items value or an error if the edge
 // was not loaded in eager-loading.
 func (e QuoteEdges) ItemsOrErr() ([]*QuoteItem, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.Items, nil
 	}
 	return nil, &NotLoadedError{edge: "items"}
@@ -100,11 +126,11 @@ func (*Quote) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case quote.FieldTaxIncluded:
 			values[i] = new(sql.NullBool)
-		case quote.FieldID, quote.FieldCustomerID, quote.FieldStaffID:
+		case quote.FieldID, quote.FieldCustomerID, quote.FieldStaffID, quote.FieldCompanyProfileID:
 			values[i] = new(sql.NullInt64)
-		case quote.FieldNumber, quote.FieldDelivery, quote.FieldPaymentTerms, quote.FieldStatus, quote.FieldCancelReason:
+		case quote.FieldNumber, quote.FieldDelivery, quote.FieldPaymentTerms, quote.FieldStatus, quote.FieldCancelReason, quote.FieldCustomerName, quote.FieldCustomerTaxID, quote.FieldCustomerContact, quote.FieldCustomerPhone:
 			values[i] = new(sql.NullString)
-		case quote.FieldCreateTime, quote.FieldUpdateTime, quote.FieldQuoteDate, quote.FieldValidUntil:
+		case quote.FieldCreateTime, quote.FieldUpdateTime, quote.FieldQuoteDate, quote.FieldValidUntil, quote.FieldPrintTime:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -200,6 +226,44 @@ func (_m *Quote) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CancelReason = value.String
 			}
+		case quote.FieldPrintTime:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field print_time", values[i])
+			} else if value.Valid {
+				_m.PrintTime = new(time.Time)
+				*_m.PrintTime = value.Time
+			}
+		case quote.FieldCompanyProfileID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field company_profile_id", values[i])
+			} else if value.Valid {
+				_m.CompanyProfileID = new(int)
+				*_m.CompanyProfileID = int(value.Int64)
+			}
+		case quote.FieldCustomerName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field customer_name", values[i])
+			} else if value.Valid {
+				_m.CustomerName = value.String
+			}
+		case quote.FieldCustomerTaxID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field customer_tax_id", values[i])
+			} else if value.Valid {
+				_m.CustomerTaxID = value.String
+			}
+		case quote.FieldCustomerContact:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field customer_contact", values[i])
+			} else if value.Valid {
+				_m.CustomerContact = value.String
+			}
+		case quote.FieldCustomerPhone:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field customer_phone", values[i])
+			} else if value.Valid {
+				_m.CustomerPhone = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -221,6 +285,11 @@ func (_m *Quote) QueryCustomer() *CustomerQuery {
 // QueryStaff queries the "staff" edge of the Quote entity.
 func (_m *Quote) QueryStaff() *StaffQuery {
 	return NewQuoteClient(_m.config).QueryStaff(_m)
+}
+
+// QueryCompanyProfile queries the "company_profile" edge of the Quote entity.
+func (_m *Quote) QueryCompanyProfile() *CompanyProfileQuery {
+	return NewQuoteClient(_m.config).QueryCompanyProfile(_m)
 }
 
 // QueryItems queries the "items" edge of the Quote entity.
@@ -288,6 +357,28 @@ func (_m *Quote) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("cancel_reason=")
 	builder.WriteString(_m.CancelReason)
+	builder.WriteString(", ")
+	if v := _m.PrintTime; v != nil {
+		builder.WriteString("print_time=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.CompanyProfileID; v != nil {
+		builder.WriteString("company_profile_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("customer_name=")
+	builder.WriteString(_m.CustomerName)
+	builder.WriteString(", ")
+	builder.WriteString("customer_tax_id=")
+	builder.WriteString(_m.CustomerTaxID)
+	builder.WriteString(", ")
+	builder.WriteString("customer_contact=")
+	builder.WriteString(_m.CustomerContact)
+	builder.WriteString(", ")
+	builder.WriteString("customer_phone=")
+	builder.WriteString(_m.CustomerPhone)
 	builder.WriteByte(')')
 	return builder.String()
 }

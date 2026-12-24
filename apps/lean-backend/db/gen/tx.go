@@ -12,6 +12,8 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// CompanyProfile is the client for interacting with the CompanyProfile builders.
+	CompanyProfile *CompanyProfileClient
 	// Customer is the client for interacting with the Customer builders.
 	Customer *CustomerClient
 	// NumberSequence is the client for interacting with the NumberSequence builders.
@@ -157,6 +159,7 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.CompanyProfile = NewCompanyProfileClient(tx.config)
 	tx.Customer = NewCustomerClient(tx.config)
 	tx.NumberSequence = NewNumberSequenceClient(tx.config)
 	tx.OutboxMessage = NewOutboxMessageClient(tx.config)
@@ -173,7 +176,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: Customer.QueryXXX(), the query will be executed
+// applies a query, for example: CompanyProfile.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

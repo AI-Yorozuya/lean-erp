@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"lean-backend/apps/company"
 	"lean-backend/apps/document"
 	"lean-backend/core/dbx"
 	"lean-backend/core/errs"
@@ -164,8 +165,31 @@ func (s *Service) Move(ctx context.Context, p MoveParams) (*QuoteOut, error) {
 		if !canMove(before.Status, p.To) {
 			return errs.Conflict("「"+statusLabel(before.Status)+"」的報價單不能改成「"+statusLabel(p.To)+"」", "STATUS_NOT_ALLOWED")
 		}
-		return client.Quote.UpdateOneID(p.ID).SetStatus(p.To).Exec(ctx)
+		update := client.Quote.UpdateOneID(p.ID).SetStatus(p.To)
+		if p.To == Sent {
+			if err := keepParties(ctx, client, update, before.CustomerID); err != nil {
+				return err
+			}
+		}
+		return update.Exec(ctx)
 	})
+}
+
+func keepParties(ctx context.Context, client *gen.Client, update *gen.QuoteUpdateOne, customerID int) error {
+	profile, err := company.Latest(ctx, client)
+	if gen.IsNotFound(err) {
+		return errs.Conflict("還沒填公司名稱，不能送出；請老闆先到「公司資料」填好", "COMPANY_REQUIRED")
+	}
+	if err != nil {
+		return err
+	}
+	buyer, err := client.Customer.Get(ctx, customerID)
+	if err != nil {
+		return err
+	}
+	update.SetCompanyProfileID(profile.ID).
+		SetCustomerName(buyer.Name).SetCustomerTaxID(buyer.TaxID).SetCustomerContact(buyer.Contact).SetCustomerPhone(buyer.Phone)
+	return nil
 }
 
 func canMove(from, to Status) bool {
@@ -199,6 +223,61 @@ func (s *Service) Cancel(ctx context.Context, p CancelParams) (*QuoteOut, error)
 	})
 }
 
+type PrintParams struct {
+	ID   int
+	ByID int
+}
+
+func (s *Service) Print(ctx context.Context, p PrintParams) (*PrintOut, error) {
+	var out PrintOut
+	printed, err := s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Printed}, func(client *gen.Client, before *gen.Quote) error {
+		if before.Status == Cancelled {
+			return errs.Conflict("作廢的報價單不能印", "PRINT_NOT_ALLOWED")
+		}
+		if before.PrintTime == nil {
+			if err := client.Quote.UpdateOneID(p.ID).SetPrintTime(time.Now()).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		if before.Status == Draft {
+			return currentParties(ctx, client, before, &out)
+		}
+		return keptParties(ctx, client, before, &out)
+	})
+	if err != nil {
+		return nil, err
+	}
+	out.Quote = *printed
+	return &out, nil
+}
+
+func currentParties(ctx context.Context, client *gen.Client, e *gen.Quote, out *PrintOut) error {
+	profile, err := company.Latest(ctx, client)
+	if err != nil && !gen.IsNotFound(err) {
+		return err
+	}
+	if err == nil {
+		out.Company = company.ToProfileOut(profile)
+		out.Company.Stamp = ""
+	}
+	buyer, err := client.Customer.Get(ctx, e.CustomerID)
+	if err != nil {
+		return err
+	}
+	out.Customer = PrintCustomer{Name: buyer.Name, TaxID: buyer.TaxID, Contact: buyer.Contact, Phone: buyer.Phone}
+	return nil
+}
+
+func keptParties(ctx context.Context, client *gen.Client, e *gen.Quote, out *PrintOut) error {
+	profile, err := client.CompanyProfile.Get(ctx, *e.CompanyProfileID)
+	if err != nil {
+		return err
+	}
+	out.Company = company.ToProfileOut(profile)
+	out.Customer = PrintCustomer{Name: e.CustomerName, TaxID: e.CustomerTaxID, Contact: e.CustomerContact, Phone: e.CustomerPhone}
+	return nil
+}
+
 type DeleteParams struct {
 	ID   int
 	ByID int
@@ -213,6 +292,9 @@ func (s *Service) Delete(ctx context.Context, p DeleteParams) error {
 		}
 		if locked.Status != Draft {
 			return errs.Conflict("只有草稿可以刪，送出過的只能作廢", "DELETE_NOT_ALLOWED")
+		}
+		if locked.PrintTime != nil {
+			return errs.Conflict("印過的草稿不能刪，只能作廢", "DELETE_NOT_ALLOWED")
 		}
 		before, err := load(ctx, client, p.ID)
 		if err != nil {

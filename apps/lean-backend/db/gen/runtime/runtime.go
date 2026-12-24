@@ -3,6 +3,7 @@
 package runtime
 
 import (
+	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -18,6 +19,71 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	companyprofileMixin := model.CompanyProfile{}.Mixin()
+	companyprofileHooks := model.CompanyProfile{}.Hooks()
+	companyprofile.Hooks[0] = companyprofileHooks[0]
+	companyprofileMixinFields0 := companyprofileMixin[0].Fields()
+	_ = companyprofileMixinFields0
+	companyprofileFields := model.CompanyProfile{}.Fields()
+	_ = companyprofileFields
+	// companyprofileDescCreateTime is the schema descriptor for create_time field.
+	companyprofileDescCreateTime := companyprofileMixinFields0[0].Descriptor()
+	// companyprofile.DefaultCreateTime holds the default value on creation for the create_time field.
+	companyprofile.DefaultCreateTime = companyprofileDescCreateTime.Default.(func() time.Time)
+	// companyprofileDescUpdateTime is the schema descriptor for update_time field.
+	companyprofileDescUpdateTime := companyprofileMixinFields0[1].Descriptor()
+	// companyprofile.DefaultUpdateTime holds the default value on creation for the update_time field.
+	companyprofile.DefaultUpdateTime = companyprofileDescUpdateTime.Default.(func() time.Time)
+	// companyprofile.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	companyprofile.UpdateDefaultUpdateTime = companyprofileDescUpdateTime.UpdateDefault.(func() time.Time)
+	// companyprofileDescName is the schema descriptor for name field.
+	companyprofileDescName := companyprofileFields[0].Descriptor()
+	// companyprofile.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	companyprofile.NameValidator = func() func(string) error {
+		validators := companyprofileDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// companyprofileDescTaxID is the schema descriptor for tax_id field.
+	companyprofileDescTaxID := companyprofileFields[1].Descriptor()
+	// companyprofile.DefaultTaxID holds the default value on creation for the tax_id field.
+	companyprofile.DefaultTaxID = companyprofileDescTaxID.Default.(string)
+	// companyprofile.TaxIDValidator is a validator for the "tax_id" field. It is called by the builders before save.
+	companyprofile.TaxIDValidator = companyprofileDescTaxID.Validators[0].(func(string) error)
+	// companyprofileDescPhone is the schema descriptor for phone field.
+	companyprofileDescPhone := companyprofileFields[2].Descriptor()
+	// companyprofile.DefaultPhone holds the default value on creation for the phone field.
+	companyprofile.DefaultPhone = companyprofileDescPhone.Default.(string)
+	// companyprofile.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
+	companyprofile.PhoneValidator = companyprofileDescPhone.Validators[0].(func(string) error)
+	// companyprofileDescAddress is the schema descriptor for address field.
+	companyprofileDescAddress := companyprofileFields[3].Descriptor()
+	// companyprofile.DefaultAddress holds the default value on creation for the address field.
+	companyprofile.DefaultAddress = companyprofileDescAddress.Default.(string)
+	// companyprofile.AddressValidator is a validator for the "address" field. It is called by the builders before save.
+	companyprofile.AddressValidator = companyprofileDescAddress.Validators[0].(func(string) error)
+	// companyprofileDescTerms is the schema descriptor for terms field.
+	companyprofileDescTerms := companyprofileFields[4].Descriptor()
+	// companyprofile.DefaultTerms holds the default value on creation for the terms field.
+	companyprofile.DefaultTerms = companyprofileDescTerms.Default.(string)
+	// companyprofile.TermsValidator is a validator for the "terms" field. It is called by the builders before save.
+	companyprofile.TermsValidator = companyprofileDescTerms.Validators[0].(func(string) error)
+	// companyprofileDescStampContentType is the schema descriptor for stamp_content_type field.
+	companyprofileDescStampContentType := companyprofileFields[6].Descriptor()
+	// companyprofile.DefaultStampContentType holds the default value on creation for the stamp_content_type field.
+	companyprofile.DefaultStampContentType = companyprofileDescStampContentType.Default.(string)
+	// companyprofile.StampContentTypeValidator is a validator for the "stamp_content_type" field. It is called by the builders before save.
+	companyprofile.StampContentTypeValidator = companyprofileDescStampContentType.Validators[0].(func(string) error)
 	customerMixin := model.Customer{}.Mixin()
 	customerHooks := model.Customer{}.Hooks()
 	customer.Hooks[0] = customerHooks[0]
@@ -238,6 +304,30 @@ func init() {
 	quote.DefaultCancelReason = quoteDescCancelReason.Default.(string)
 	// quote.CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
 	quote.CancelReasonValidator = quoteDescCancelReason.Validators[0].(func(string) error)
+	// quoteDescCustomerName is the schema descriptor for customer_name field.
+	quoteDescCustomerName := quoteFields[12].Descriptor()
+	// quote.DefaultCustomerName holds the default value on creation for the customer_name field.
+	quote.DefaultCustomerName = quoteDescCustomerName.Default.(string)
+	// quote.CustomerNameValidator is a validator for the "customer_name" field. It is called by the builders before save.
+	quote.CustomerNameValidator = quoteDescCustomerName.Validators[0].(func(string) error)
+	// quoteDescCustomerTaxID is the schema descriptor for customer_tax_id field.
+	quoteDescCustomerTaxID := quoteFields[13].Descriptor()
+	// quote.DefaultCustomerTaxID holds the default value on creation for the customer_tax_id field.
+	quote.DefaultCustomerTaxID = quoteDescCustomerTaxID.Default.(string)
+	// quote.CustomerTaxIDValidator is a validator for the "customer_tax_id" field. It is called by the builders before save.
+	quote.CustomerTaxIDValidator = quoteDescCustomerTaxID.Validators[0].(func(string) error)
+	// quoteDescCustomerContact is the schema descriptor for customer_contact field.
+	quoteDescCustomerContact := quoteFields[14].Descriptor()
+	// quote.DefaultCustomerContact holds the default value on creation for the customer_contact field.
+	quote.DefaultCustomerContact = quoteDescCustomerContact.Default.(string)
+	// quote.CustomerContactValidator is a validator for the "customer_contact" field. It is called by the builders before save.
+	quote.CustomerContactValidator = quoteDescCustomerContact.Validators[0].(func(string) error)
+	// quoteDescCustomerPhone is the schema descriptor for customer_phone field.
+	quoteDescCustomerPhone := quoteFields[15].Descriptor()
+	// quote.DefaultCustomerPhone holds the default value on creation for the customer_phone field.
+	quote.DefaultCustomerPhone = quoteDescCustomerPhone.Default.(string)
+	// quote.CustomerPhoneValidator is a validator for the "customer_phone" field. It is called by the builders before save.
+	quote.CustomerPhoneValidator = quoteDescCustomerPhone.Validators[0].(func(string) error)
 	quoteitemMixin := model.QuoteItem{}.Mixin()
 	quoteitemMixinFields0 := quoteitemMixin[0].Fields()
 	_ = quoteitemMixinFields0

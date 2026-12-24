@@ -32,6 +32,12 @@ func (Quote) Fields() []ent.Field {
 		field.Bool("tax_included").Default(false).Comment("單價含稅"),
 		field.Enum("status").Values("DRAFT", "SENT", "WON", "LOST", "CANCELLED").Default("DRAFT").Comment("狀態"),
 		field.String("cancel_reason").Default("").MaxLen(200).Comment("作廢原因"),
+		field.Time("print_time").Optional().Nillable().Comment("第一次列印的時間"),
+		field.Int("company_profile_id").Optional().Nillable().Comment("送出時的公司資料"),
+		field.String("customer_name").Default("").MaxRuneLen(100).Comment("送出時的客戶名稱"),
+		field.String("customer_tax_id").Default("").MaxRuneLen(8).Comment("送出時的客戶統編"),
+		field.String("customer_contact").Default("").MaxRuneLen(50).Comment("送出時的客戶聯絡人"),
+		field.String("customer_phone").Default("").MaxRuneLen(50).Comment("送出時的客戶電話"),
 	}
 }
 
@@ -39,6 +45,7 @@ func (Quote) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("customer", Customer.Type).Ref("quotes").Field("customer_id").Unique().Required(),
 		edge.From("staff", Staff.Type).Ref("quotes").Field("staff_id").Unique().Required().Immutable(),
+		edge.From("company_profile", CompanyProfile.Type).Ref("quotes").Field("company_profile_id").Unique(),
 		edge.To("items", QuoteItem.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
@@ -49,11 +56,13 @@ func (Quote) Indexes() []ent.Index {
 		index.Fields("quote_date"),
 		index.Fields("customer_id"),
 		index.Fields("staff_id"),
+		index.Fields("company_profile_id"),
 	}
 }
 
 func (Quote) Annotations() []schema.Annotation {
 	return []schema.Annotation{entsql.Annotation{Checks: map[string]string{
 		"quotes_cancel_needs_reason": "status <> 'CANCELLED' OR cancel_reason <> ''",
+		"quotes_sent_keeps_parties":  "status IN ('DRAFT', 'CANCELLED') OR (company_profile_id IS NOT NULL AND customer_name <> '')",
 	}}}
 }

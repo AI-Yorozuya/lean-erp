@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"lean-backend/apps/company"
 	"lean-backend/apps/document"
 	"lean-backend/core/page"
 	"lean-backend/db/gen"
@@ -63,6 +64,7 @@ type QuoteOut struct {
 	Status       Status    `json:"status"`
 	StatusLabel  string    `json:"status_label"`
 	CancelReason string    `json:"cancel_reason"`
+	Printed      bool      `json:"printed" doc:"印過的草稿不能刪，只能作廢"`
 	Items        []ItemOut `json:"items"`
 	Subtotal     int       `json:"subtotal" doc:"各項金額加總，單位是元"`
 	Tax          int       `json:"tax" doc:"營業稅，單位是元；單價含稅時是 0"`
@@ -73,7 +75,7 @@ func toQuoteOut(e *gen.Quote, t totals) QuoteOut {
 	out := QuoteOut{
 		ID: e.ID, Number: e.Number, CustomerID: e.CustomerID, CustomerName: e.Edges.Customer.Name, StaffName: e.Edges.Staff.DisplayName,
 		QuoteDate: e.QuoteDate.Format(dateFormat), ValidUntil: dateText(e.ValidUntil), Delivery: e.Delivery, PaymentTerms: e.PaymentTerms,
-		TaxIncluded: e.TaxIncluded, Status: e.Status, StatusLabel: statusLabel(e.Status), CancelReason: e.CancelReason,
+		TaxIncluded: e.TaxIncluded, Status: e.Status, StatusLabel: statusLabel(e.Status), CancelReason: e.CancelReason, Printed: e.PrintTime != nil,
 		Items: make([]ItemOut, len(e.Edges.Items)), Subtotal: t.subtotal, Tax: t.tax, Total: t.subtotal + t.tax,
 	}
 	for i, item := range e.Edges.Items {
@@ -83,6 +85,19 @@ func toQuoteOut(e *gen.Quote, t totals) QuoteOut {
 		}
 	}
 	return out
+}
+
+type PrintCustomer struct {
+	Name    string `json:"name"`
+	TaxID   string `json:"tax_id"`
+	Contact string `json:"contact"`
+	Phone   string `json:"phone"`
+}
+
+type PrintOut struct {
+	Quote    QuoteOut           `json:"quote"`
+	Company  company.ProfileOut `json:"company" doc:"草稿是現在的公司資料，沒有章；送出過的是送出時的"`
+	Customer PrintCustomer      `json:"customer" doc:"草稿是現在的客戶資料；送出過的是送出時的"`
 }
 
 func dateText(value *time.Time) string {
@@ -189,6 +204,10 @@ type CancelInput struct {
 
 type QuoteOutput struct {
 	Body QuoteOut
+}
+
+type PrintOutput struct {
+	Body PrintOut
 }
 
 type HistoryOutput struct {

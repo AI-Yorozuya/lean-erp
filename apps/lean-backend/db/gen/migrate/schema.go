@@ -9,6 +9,25 @@ import (
 )
 
 var (
+	// CompanyProfilesColumns holds the columns for the "company_profiles" table.
+	CompanyProfilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "tax_id", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "phone", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "address", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "terms", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "stamp_image", Type: field.TypeBytes, Nullable: true},
+		{Name: "stamp_content_type", Type: field.TypeString, Size: 50, Default: ""},
+	}
+	// CompanyProfilesTable holds the schema information for the "company_profiles" table.
+	CompanyProfilesTable = &schema.Table{
+		Name:       "company_profiles",
+		Columns:    CompanyProfilesColumns,
+		PrimaryKey: []*schema.Column{CompanyProfilesColumns[0]},
+	}
 	// CustomersColumns holds the columns for the "customers" table.
 	CustomersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -79,6 +98,12 @@ var (
 		{Name: "tax_included", Type: field.TypeBool, Default: false},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"DRAFT", "SENT", "WON", "LOST", "CANCELLED"}, Default: "DRAFT"},
 		{Name: "cancel_reason", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "print_time", Type: field.TypeTime, Nullable: true},
+		{Name: "customer_name", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "customer_tax_id", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "customer_contact", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "customer_phone", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "company_profile_id", Type: field.TypeInt, Nullable: true},
 		{Name: "customer_id", Type: field.TypeInt},
 		{Name: "staff_id", Type: field.TypeInt},
 	}
@@ -89,14 +114,20 @@ var (
 		PrimaryKey: []*schema.Column{QuotesColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
+				Symbol:     "quotes_company_profiles_quotes",
+				Columns:    []*schema.Column{QuotesColumns[16]},
+				RefColumns: []*schema.Column{CompanyProfilesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
 				Symbol:     "quotes_customers_quotes",
-				Columns:    []*schema.Column{QuotesColumns[11]},
+				Columns:    []*schema.Column{QuotesColumns[17]},
 				RefColumns: []*schema.Column{CustomersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "quotes_staff_quotes",
-				Columns:    []*schema.Column{QuotesColumns[12]},
+				Columns:    []*schema.Column{QuotesColumns[18]},
 				RefColumns: []*schema.Column{StaffColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -115,12 +146,17 @@ var (
 			{
 				Name:    "quote_customer_id",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[11]},
+				Columns: []*schema.Column{QuotesColumns[17]},
 			},
 			{
 				Name:    "quote_staff_id",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[12]},
+				Columns: []*schema.Column{QuotesColumns[18]},
+			},
+			{
+				Name:    "quote_company_profile_id",
+				Unique:  false,
+				Columns: []*schema.Column{QuotesColumns[16]},
 			},
 		},
 	}
@@ -221,6 +257,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		CompanyProfilesTable,
 		CustomersTable,
 		NumberSequencesTable,
 		OutboxMessagesTable,
@@ -232,11 +269,17 @@ var (
 )
 
 func init() {
-	QuotesTable.ForeignKeys[0].RefTable = CustomersTable
-	QuotesTable.ForeignKeys[1].RefTable = StaffTable
+	CompanyProfilesTable.Annotation = &entsql.Annotation{}
+	CompanyProfilesTable.Annotation.Checks = map[string]string{
+		"company_profiles_stamp_has_type": "(stamp_image IS NULL) = (stamp_content_type = '')",
+	}
+	QuotesTable.ForeignKeys[0].RefTable = CompanyProfilesTable
+	QuotesTable.ForeignKeys[1].RefTable = CustomersTable
+	QuotesTable.ForeignKeys[2].RefTable = StaffTable
 	QuotesTable.Annotation = &entsql.Annotation{}
 	QuotesTable.Annotation.Checks = map[string]string{
 		"quotes_cancel_needs_reason": "status <> 'CANCELLED' OR cancel_reason <> ''",
+		"quotes_sent_keeps_parties":  "status IN ('DRAFT', 'CANCELLED') OR (company_profile_id IS NOT NULL AND customer_name <> '')",
 	}
 	QuoteItemsTable.ForeignKeys[0].RefTable = QuotesTable
 	RefreshTokensTable.ForeignKeys[0].RefTable = StaffTable

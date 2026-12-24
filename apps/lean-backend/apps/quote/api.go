@@ -33,6 +33,7 @@ func (h *handlers) routes(api huma.API) {
 	huma.Post(sales, "/quotes/{id}/win", h.win)
 	huma.Post(sales, "/quotes/{id}/lose", h.lose)
 	huma.Post(sales, "/quotes/{id}/cancel", h.cancel)
+	huma.Post(sales, "/quotes/{id}/print", h.print)
 }
 
 // 功能：建立報價單
@@ -91,6 +92,15 @@ func (h *handlers) cancel(ctx context.Context, in *CancelInput) (*QuoteOutput, e
 // 功能：作廢報價單
 func (h *handlers) delete(ctx context.Context, in *IDInput) (*struct{}, error) {
 	return nil, h.svc.Delete(ctx, DeleteParams{ID: in.ID, ByID: auth.ID(ctx, staff.Kind)})
+}
+
+// 功能：列印報價單
+func (h *handlers) print(ctx context.Context, in *IDInput) (*PrintOutput, error) {
+	printed, err := h.svc.Print(ctx, PrintParams{ID: in.ID, ByID: auth.ID(ctx, staff.Kind)})
+	if err != nil {
+		return nil, err
+	}
+	return &PrintOutput{Body: *printed}, nil
 }
 
 func output(found *QuoteOut, err error) (*QuoteOutput, error) {

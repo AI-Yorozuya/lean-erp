@@ -110,6 +110,36 @@ func CancelReason(v string) predicate.Quote {
 	return predicate.Quote(sql.FieldEQ(FieldCancelReason, v))
 }
 
+// PrintTime applies equality check predicate on the "print_time" field. It's identical to PrintTimeEQ.
+func PrintTime(v time.Time) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldPrintTime, v))
+}
+
+// CompanyProfileID applies equality check predicate on the "company_profile_id" field. It's identical to CompanyProfileIDEQ.
+func CompanyProfileID(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCompanyProfileID, v))
+}
+
+// CustomerName applies equality check predicate on the "customer_name" field. It's identical to CustomerNameEQ.
+func CustomerName(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCustomerName, v))
+}
+
+// CustomerTaxID applies equality check predicate on the "customer_tax_id" field. It's identical to CustomerTaxIDEQ.
+func CustomerTaxID(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCustomerTaxID, v))
+}
+
+// CustomerContact applies equality check predicate on the "customer_contact" field. It's identical to CustomerContactEQ.
+func CustomerContact(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCustomerContact, v))
+}
+
+// CustomerPhone applies equality check predicate on the "customer_phone" field. It's identical to CustomerPhoneEQ.
+func CustomerPhone(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCustomerPhone, v))
+}
+
 // CreateTimeEQ applies the EQ predicate on the "create_time" field.
 func CreateTimeEQ(v time.Time) predicate.Quote {
 	return predicate.Quote(sql.FieldEQ(FieldCreateTime, v))
@@ -610,6 +640,346 @@ func CancelReasonContainsFold(v string) predicate.Quote {
 	return predicate.Quote(sql.FieldContainsFold(FieldCancelReason, v))
 }
 
+// PrintTimeEQ applies the EQ predicate on the "print_time" field.
+func PrintTimeEQ(v time.Time) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldPrintTime, v))
+}
+
+// PrintTimeNEQ applies the NEQ predicate on the "print_time" field.
+func PrintTimeNEQ(v time.Time) predicate.Quote {
+	return predicate.Quote(sql.FieldNEQ(FieldPrintTime, v))
+}
+
+// PrintTimeIn applies the In predicate on the "print_time" field.
+func PrintTimeIn(vs ...time.Time) predicate.Quote {
+	return predicate.Quote(sql.FieldIn(FieldPrintTime, vs...))
+}
+
+// PrintTimeNotIn applies the NotIn predicate on the "print_time" field.
+func PrintTimeNotIn(vs ...time.Time) predicate.Quote {
+	return predicate.Quote(sql.FieldNotIn(FieldPrintTime, vs...))
+}
+
+// PrintTimeGT applies the GT predicate on the "print_time" field.
+func PrintTimeGT(v time.Time) predicate.Quote {
+	return predicate.Quote(sql.FieldGT(FieldPrintTime, v))
+}
+
+// PrintTimeGTE applies the GTE predicate on the "print_time" field.
+func PrintTimeGTE(v time.Time) predicate.Quote {
+	return predicate.Quote(sql.FieldGTE(FieldPrintTime, v))
+}
+
+// PrintTimeLT applies the LT predicate on the "print_time" field.
+func PrintTimeLT(v time.Time) predicate.Quote {
+	return predicate.Quote(sql.FieldLT(FieldPrintTime, v))
+}
+
+// PrintTimeLTE applies the LTE predicate on the "print_time" field.
+func PrintTimeLTE(v time.Time) predicate.Quote {
+	return predicate.Quote(sql.FieldLTE(FieldPrintTime, v))
+}
+
+// PrintTimeIsNil applies the IsNil predicate on the "print_time" field.
+func PrintTimeIsNil() predicate.Quote {
+	return predicate.Quote(sql.FieldIsNull(FieldPrintTime))
+}
+
+// PrintTimeNotNil applies the NotNil predicate on the "print_time" field.
+func PrintTimeNotNil() predicate.Quote {
+	return predicate.Quote(sql.FieldNotNull(FieldPrintTime))
+}
+
+// CompanyProfileIDEQ applies the EQ predicate on the "company_profile_id" field.
+func CompanyProfileIDEQ(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCompanyProfileID, v))
+}
+
+// CompanyProfileIDNEQ applies the NEQ predicate on the "company_profile_id" field.
+func CompanyProfileIDNEQ(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldNEQ(FieldCompanyProfileID, v))
+}
+
+// CompanyProfileIDIn applies the In predicate on the "company_profile_id" field.
+func CompanyProfileIDIn(vs ...int) predicate.Quote {
+	return predicate.Quote(sql.FieldIn(FieldCompanyProfileID, vs...))
+}
+
+// CompanyProfileIDNotIn applies the NotIn predicate on the "company_profile_id" field.
+func CompanyProfileIDNotIn(vs ...int) predicate.Quote {
+	return predicate.Quote(sql.FieldNotIn(FieldCompanyProfileID, vs...))
+}
+
+// CompanyProfileIDIsNil applies the IsNil predicate on the "company_profile_id" field.
+func CompanyProfileIDIsNil() predicate.Quote {
+	return predicate.Quote(sql.FieldIsNull(FieldCompanyProfileID))
+}
+
+// CompanyProfileIDNotNil applies the NotNil predicate on the "company_profile_id" field.
+func CompanyProfileIDNotNil() predicate.Quote {
+	return predicate.Quote(sql.FieldNotNull(FieldCompanyProfileID))
+}
+
+// CustomerNameEQ applies the EQ predicate on the "customer_name" field.
+func CustomerNameEQ(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCustomerName, v))
+}
+
+// CustomerNameNEQ applies the NEQ predicate on the "customer_name" field.
+func CustomerNameNEQ(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldNEQ(FieldCustomerName, v))
+}
+
+// CustomerNameIn applies the In predicate on the "customer_name" field.
+func CustomerNameIn(vs ...string) predicate.Quote {
+	return predicate.Quote(sql.FieldIn(FieldCustomerName, vs...))
+}
+
+// CustomerNameNotIn applies the NotIn predicate on the "customer_name" field.
+func CustomerNameNotIn(vs ...string) predicate.Quote {
+	return predicate.Quote(sql.FieldNotIn(FieldCustomerName, vs...))
+}
+
+// CustomerNameGT applies the GT predicate on the "customer_name" field.
+func CustomerNameGT(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldGT(FieldCustomerName, v))
+}
+
+// CustomerNameGTE applies the GTE predicate on the "customer_name" field.
+func CustomerNameGTE(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldGTE(FieldCustomerName, v))
+}
+
+// CustomerNameLT applies the LT predicate on the "customer_name" field.
+func CustomerNameLT(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldLT(FieldCustomerName, v))
+}
+
+// CustomerNameLTE applies the LTE predicate on the "customer_name" field.
+func CustomerNameLTE(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldLTE(FieldCustomerName, v))
+}
+
+// CustomerNameContains applies the Contains predicate on the "customer_name" field.
+func CustomerNameContains(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldContains(FieldCustomerName, v))
+}
+
+// CustomerNameHasPrefix applies the HasPrefix predicate on the "customer_name" field.
+func CustomerNameHasPrefix(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldHasPrefix(FieldCustomerName, v))
+}
+
+// CustomerNameHasSuffix applies the HasSuffix predicate on the "customer_name" field.
+func CustomerNameHasSuffix(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldHasSuffix(FieldCustomerName, v))
+}
+
+// CustomerNameEqualFold applies the EqualFold predicate on the "customer_name" field.
+func CustomerNameEqualFold(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEqualFold(FieldCustomerName, v))
+}
+
+// CustomerNameContainsFold applies the ContainsFold predicate on the "customer_name" field.
+func CustomerNameContainsFold(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldContainsFold(FieldCustomerName, v))
+}
+
+// CustomerTaxIDEQ applies the EQ predicate on the "customer_tax_id" field.
+func CustomerTaxIDEQ(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDNEQ applies the NEQ predicate on the "customer_tax_id" field.
+func CustomerTaxIDNEQ(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldNEQ(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDIn applies the In predicate on the "customer_tax_id" field.
+func CustomerTaxIDIn(vs ...string) predicate.Quote {
+	return predicate.Quote(sql.FieldIn(FieldCustomerTaxID, vs...))
+}
+
+// CustomerTaxIDNotIn applies the NotIn predicate on the "customer_tax_id" field.
+func CustomerTaxIDNotIn(vs ...string) predicate.Quote {
+	return predicate.Quote(sql.FieldNotIn(FieldCustomerTaxID, vs...))
+}
+
+// CustomerTaxIDGT applies the GT predicate on the "customer_tax_id" field.
+func CustomerTaxIDGT(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldGT(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDGTE applies the GTE predicate on the "customer_tax_id" field.
+func CustomerTaxIDGTE(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldGTE(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDLT applies the LT predicate on the "customer_tax_id" field.
+func CustomerTaxIDLT(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldLT(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDLTE applies the LTE predicate on the "customer_tax_id" field.
+func CustomerTaxIDLTE(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldLTE(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDContains applies the Contains predicate on the "customer_tax_id" field.
+func CustomerTaxIDContains(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldContains(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDHasPrefix applies the HasPrefix predicate on the "customer_tax_id" field.
+func CustomerTaxIDHasPrefix(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldHasPrefix(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDHasSuffix applies the HasSuffix predicate on the "customer_tax_id" field.
+func CustomerTaxIDHasSuffix(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldHasSuffix(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDEqualFold applies the EqualFold predicate on the "customer_tax_id" field.
+func CustomerTaxIDEqualFold(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEqualFold(FieldCustomerTaxID, v))
+}
+
+// CustomerTaxIDContainsFold applies the ContainsFold predicate on the "customer_tax_id" field.
+func CustomerTaxIDContainsFold(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldContainsFold(FieldCustomerTaxID, v))
+}
+
+// CustomerContactEQ applies the EQ predicate on the "customer_contact" field.
+func CustomerContactEQ(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCustomerContact, v))
+}
+
+// CustomerContactNEQ applies the NEQ predicate on the "customer_contact" field.
+func CustomerContactNEQ(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldNEQ(FieldCustomerContact, v))
+}
+
+// CustomerContactIn applies the In predicate on the "customer_contact" field.
+func CustomerContactIn(vs ...string) predicate.Quote {
+	return predicate.Quote(sql.FieldIn(FieldCustomerContact, vs...))
+}
+
+// CustomerContactNotIn applies the NotIn predicate on the "customer_contact" field.
+func CustomerContactNotIn(vs ...string) predicate.Quote {
+	return predicate.Quote(sql.FieldNotIn(FieldCustomerContact, vs...))
+}
+
+// CustomerContactGT applies the GT predicate on the "customer_contact" field.
+func CustomerContactGT(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldGT(FieldCustomerContact, v))
+}
+
+// CustomerContactGTE applies the GTE predicate on the "customer_contact" field.
+func CustomerContactGTE(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldGTE(FieldCustomerContact, v))
+}
+
+// CustomerContactLT applies the LT predicate on the "customer_contact" field.
+func CustomerContactLT(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldLT(FieldCustomerContact, v))
+}
+
+// CustomerContactLTE applies the LTE predicate on the "customer_contact" field.
+func CustomerContactLTE(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldLTE(FieldCustomerContact, v))
+}
+
+// CustomerContactContains applies the Contains predicate on the "customer_contact" field.
+func CustomerContactContains(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldContains(FieldCustomerContact, v))
+}
+
+// CustomerContactHasPrefix applies the HasPrefix predicate on the "customer_contact" field.
+func CustomerContactHasPrefix(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldHasPrefix(FieldCustomerContact, v))
+}
+
+// CustomerContactHasSuffix applies the HasSuffix predicate on the "customer_contact" field.
+func CustomerContactHasSuffix(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldHasSuffix(FieldCustomerContact, v))
+}
+
+// CustomerContactEqualFold applies the EqualFold predicate on the "customer_contact" field.
+func CustomerContactEqualFold(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEqualFold(FieldCustomerContact, v))
+}
+
+// CustomerContactContainsFold applies the ContainsFold predicate on the "customer_contact" field.
+func CustomerContactContainsFold(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldContainsFold(FieldCustomerContact, v))
+}
+
+// CustomerPhoneEQ applies the EQ predicate on the "customer_phone" field.
+func CustomerPhoneEQ(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneNEQ applies the NEQ predicate on the "customer_phone" field.
+func CustomerPhoneNEQ(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldNEQ(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneIn applies the In predicate on the "customer_phone" field.
+func CustomerPhoneIn(vs ...string) predicate.Quote {
+	return predicate.Quote(sql.FieldIn(FieldCustomerPhone, vs...))
+}
+
+// CustomerPhoneNotIn applies the NotIn predicate on the "customer_phone" field.
+func CustomerPhoneNotIn(vs ...string) predicate.Quote {
+	return predicate.Quote(sql.FieldNotIn(FieldCustomerPhone, vs...))
+}
+
+// CustomerPhoneGT applies the GT predicate on the "customer_phone" field.
+func CustomerPhoneGT(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldGT(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneGTE applies the GTE predicate on the "customer_phone" field.
+func CustomerPhoneGTE(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldGTE(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneLT applies the LT predicate on the "customer_phone" field.
+func CustomerPhoneLT(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldLT(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneLTE applies the LTE predicate on the "customer_phone" field.
+func CustomerPhoneLTE(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldLTE(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneContains applies the Contains predicate on the "customer_phone" field.
+func CustomerPhoneContains(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldContains(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneHasPrefix applies the HasPrefix predicate on the "customer_phone" field.
+func CustomerPhoneHasPrefix(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldHasPrefix(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneHasSuffix applies the HasSuffix predicate on the "customer_phone" field.
+func CustomerPhoneHasSuffix(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldHasSuffix(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneEqualFold applies the EqualFold predicate on the "customer_phone" field.
+func CustomerPhoneEqualFold(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldEqualFold(FieldCustomerPhone, v))
+}
+
+// CustomerPhoneContainsFold applies the ContainsFold predicate on the "customer_phone" field.
+func CustomerPhoneContainsFold(v string) predicate.Quote {
+	return predicate.Quote(sql.FieldContainsFold(FieldCustomerPhone, v))
+}
+
 // HasCustomer applies the HasEdge predicate on the "customer" edge.
 func HasCustomer() predicate.Quote {
 	return predicate.Quote(func(s *sql.Selector) {
@@ -648,6 +1018,29 @@ func HasStaff() predicate.Quote {
 func HasStaffWith(preds ...predicate.Staff) predicate.Quote {
 	return predicate.Quote(func(s *sql.Selector) {
 		step := newStaffStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCompanyProfile applies the HasEdge predicate on the "company_profile" edge.
+func HasCompanyProfile() predicate.Quote {
+	return predicate.Quote(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, CompanyProfileTable, CompanyProfileColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCompanyProfileWith applies the HasEdge predicate on the "company_profile" edge with a given conditions (other predicates).
+func HasCompanyProfileWith(preds ...predicate.CompanyProfile) predicate.Quote {
+	return predicate.Quote(func(s *sql.Selector) {
+		step := newCompanyProfileStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

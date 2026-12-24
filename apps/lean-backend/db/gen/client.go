@@ -11,6 +11,7 @@ import (
 
 	"lean-backend/db/gen/migrate"
 
+	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -30,6 +31,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// CompanyProfile is the client for interacting with the CompanyProfile builders.
+	CompanyProfile *CompanyProfileClient
 	// Customer is the client for interacting with the Customer builders.
 	Customer *CustomerClient
 	// NumberSequence is the client for interacting with the NumberSequence builders.
@@ -55,6 +58,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.CompanyProfile = NewCompanyProfileClient(c.config)
 	c.Customer = NewCustomerClient(c.config)
 	c.NumberSequence = NewNumberSequenceClient(c.config)
 	c.OutboxMessage = NewOutboxMessageClient(c.config)
@@ -154,6 +158,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	return &Tx{
 		ctx:            ctx,
 		config:         cfg,
+		CompanyProfile: NewCompanyProfileClient(cfg),
 		Customer:       NewCustomerClient(cfg),
 		NumberSequence: NewNumberSequenceClient(cfg),
 		OutboxMessage:  NewOutboxMessageClient(cfg),
@@ -180,6 +185,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	return &Tx{
 		ctx:            ctx,
 		config:         cfg,
+		CompanyProfile: NewCompanyProfileClient(cfg),
 		Customer:       NewCustomerClient(cfg),
 		NumberSequence: NewNumberSequenceClient(cfg),
 		OutboxMessage:  NewOutboxMessageClient(cfg),
@@ -193,7 +199,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		Customer.
+//		CompanyProfile.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -216,8 +222,8 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.Customer, c.NumberSequence, c.OutboxMessage, c.Quote, c.QuoteItem,
-		c.RefreshToken, c.Staff,
+		c.CompanyProfile, c.Customer, c.NumberSequence, c.OutboxMessage, c.Quote,
+		c.QuoteItem, c.RefreshToken, c.Staff,
 	} {
 		n.Use(hooks...)
 	}
@@ -227,8 +233,8 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.Customer, c.NumberSequence, c.OutboxMessage, c.Quote, c.QuoteItem,
-		c.RefreshToken, c.Staff,
+		c.CompanyProfile, c.Customer, c.NumberSequence, c.OutboxMessage, c.Quote,
+		c.QuoteItem, c.RefreshToken, c.Staff,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -237,6 +243,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *CompanyProfileMutation:
+		return c.CompanyProfile.mutate(ctx, m)
 	case *CustomerMutation:
 		return c.Customer.mutate(ctx, m)
 	case *NumberSequenceMutation:
@@ -253,6 +261,156 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Staff.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("gen: unknown mutation type %T", m)
+	}
+}
+
+// CompanyProfileClient is a client for the CompanyProfile schema.
+type CompanyProfileClient struct {
+	config
+}
+
+// NewCompanyProfileClient returns a client for the CompanyProfile from the given config.
+func NewCompanyProfileClient(c config) *CompanyProfileClient {
+	return &CompanyProfileClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `companyprofile.Hooks(f(g(h())))`.
+func (c *CompanyProfileClient) Use(hooks ...Hook) {
+	c.hooks.CompanyProfile = append(c.hooks.CompanyProfile, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `companyprofile.Intercept(f(g(h())))`.
+func (c *CompanyProfileClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CompanyProfile = append(c.inters.CompanyProfile, interceptors...)
+}
+
+// Create returns a builder for creating a CompanyProfile entity.
+func (c *CompanyProfileClient) Create() *CompanyProfileCreate {
+	mutation := newCompanyProfileMutation(c.config, OpCreate)
+	return &CompanyProfileCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CompanyProfile entities.
+func (c *CompanyProfileClient) CreateBulk(builders ...*CompanyProfileCreate) *CompanyProfileCreateBulk {
+	return &CompanyProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CompanyProfileClient) MapCreateBulk(slice any, setFunc func(*CompanyProfileCreate, int)) *CompanyProfileCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CompanyProfileCreateBulk{err: fmt.Errorf("calling to CompanyProfileClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CompanyProfileCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CompanyProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CompanyProfile.
+func (c *CompanyProfileClient) Update() *CompanyProfileUpdate {
+	mutation := newCompanyProfileMutation(c.config, OpUpdate)
+	return &CompanyProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CompanyProfileClient) UpdateOne(_m *CompanyProfile) *CompanyProfileUpdateOne {
+	mutation := newCompanyProfileMutation(c.config, OpUpdateOne, withCompanyProfile(_m))
+	return &CompanyProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CompanyProfileClient) UpdateOneID(id int) *CompanyProfileUpdateOne {
+	mutation := newCompanyProfileMutation(c.config, OpUpdateOne, withCompanyProfileID(id))
+	return &CompanyProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CompanyProfile.
+func (c *CompanyProfileClient) Delete() *CompanyProfileDelete {
+	mutation := newCompanyProfileMutation(c.config, OpDelete)
+	return &CompanyProfileDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CompanyProfileClient) DeleteOne(_m *CompanyProfile) *CompanyProfileDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CompanyProfileClient) DeleteOneID(id int) *CompanyProfileDeleteOne {
+	builder := c.Delete().Where(companyprofile.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CompanyProfileDeleteOne{builder}
+}
+
+// Query returns a query builder for CompanyProfile.
+func (c *CompanyProfileClient) Query() *CompanyProfileQuery {
+	return &CompanyProfileQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCompanyProfile},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CompanyProfile entity by its id.
+func (c *CompanyProfileClient) Get(ctx context.Context, id int) (*CompanyProfile, error) {
+	return c.Query().Where(companyprofile.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CompanyProfileClient) GetX(ctx context.Context, id int) *CompanyProfile {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryQuotes queries the quotes edge of a CompanyProfile.
+func (c *CompanyProfileClient) QueryQuotes(_m *CompanyProfile) *QuoteQuery {
+	query := (&QuoteClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(companyprofile.Table, companyprofile.FieldID, id),
+			sqlgraph.To(quote.Table, quote.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, companyprofile.QuotesTable, companyprofile.QuotesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CompanyProfileClient) Hooks() []Hook {
+	hooks := c.hooks.CompanyProfile
+	return append(hooks[:len(hooks):len(hooks)], companyprofile.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *CompanyProfileClient) Interceptors() []Interceptor {
+	return c.inters.CompanyProfile
+}
+
+func (c *CompanyProfileClient) mutate(ctx context.Context, m *CompanyProfileMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CompanyProfileCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CompanyProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CompanyProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CompanyProfileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown CompanyProfile mutation op: %q", m.Op())
 	}
 }
 
@@ -812,6 +970,22 @@ func (c *QuoteClient) QueryStaff(_m *Quote) *StaffQuery {
 	return query
 }
 
+// QueryCompanyProfile queries the company_profile edge of a Quote.
+func (c *QuoteClient) QueryCompanyProfile(_m *Quote) *CompanyProfileQuery {
+	query := (&CompanyProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(quote.Table, quote.FieldID, id),
+			sqlgraph.To(companyprofile.Table, companyprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, quote.CompanyProfileTable, quote.CompanyProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryItems queries the items edge of a Quote.
 func (c *QuoteClient) QueryItems(_m *Quote) *QuoteItemQuery {
 	query := (&QuoteItemClient{config: c.config}).Query()
@@ -1320,11 +1494,11 @@ func (c *StaffClient) mutate(ctx context.Context, m *StaffMutation) (Value, erro
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Customer, NumberSequence, OutboxMessage, Quote, QuoteItem, RefreshToken,
-		Staff []ent.Hook
+		CompanyProfile, Customer, NumberSequence, OutboxMessage, Quote, QuoteItem,
+		RefreshToken, Staff []ent.Hook
 	}
 	inters struct {
-		Customer, NumberSequence, OutboxMessage, Quote, QuoteItem, RefreshToken,
-		Staff []ent.Interceptor
+		CompanyProfile, Customer, NumberSequence, OutboxMessage, Quote, QuoteItem,
+		RefreshToken, Staff []ent.Interceptor
 	}
 )

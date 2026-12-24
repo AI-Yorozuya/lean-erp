@@ -4,16 +4,19 @@
 
 ## 資料
 
+- 公司資料：CompanyProfile｜公司名稱、統編、電話、地址、固定說明、公司章、公司章的圖檔格式｜apps/lean-backend/db/model/companyprofile.go
 - 客戶：Customer｜名稱、統編、聯絡人、電話、來源｜apps/lean-backend/db/model/customer.go
 - 發號：NumberSequence｜哪種單、期間、發到第幾號｜apps/lean-backend/db/model/numbersequence.go
 - 寄件匣：OutboxMessage｜外部系統、送給誰、標題、內容、真的送出去了、沒送成的原因｜apps/lean-backend/db/model/outboxmessage.go
-- 報價單：Quote｜單號、客戶、業務、報價日、有效期、交期、付款條件、單價含稅、狀態、作廢原因｜apps/lean-backend/db/model/quote.go
+- 報價單：Quote｜單號、客戶、業務、報價日、有效期、交期、付款條件、單價含稅、狀態、作廢原因、第一次列印的時間、送出時的公司資料、送出時的客戶名稱、送出時的客戶統編、送出時的客戶聯絡人、送出時的客戶電話｜apps/lean-backend/db/model/quote.go
 - 報價單品項：QuoteItem｜報價單、第幾項、品名、圖號、圖的版次、材質尺寸、數量、單價（分）｜apps/lean-backend/db/model/quoteitem.go
 - 登入中的裝置：RefreshToken｜員工、token 的雜湊、同一次登入的編號、登入時間、過期時間、用過的時間｜apps/lean-backend/db/model/refreshtoken.go
 - 員工：Staff｜帳號、密碼的雜湊、名字、角色、在職｜apps/lean-backend/db/model/staff.go
 
 ## API
 
+- GET /api/v1/company-profile：設定公司資料｜get｜apps/lean-backend/apps/company/api.go
+- PUT /api/v1/company-profile：設定公司資料｜save｜apps/lean-backend/apps/company/api.go
 - GET /api/v1/customers：管理客戶｜list｜apps/lean-backend/apps/customer/api.go
 - POST /api/v1/customers：管理客戶｜create｜apps/lean-backend/apps/customer/api.go
 - PUT /api/v1/customers/{id}：管理客戶｜update｜apps/lean-backend/apps/customer/api.go
@@ -28,6 +31,7 @@
 - POST /api/v1/quotes/{id}/win：建立報價單｜win｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/quotes/{id}/lose：建立報價單｜lose｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/quotes/{id}/cancel：作廢報價單｜cancel｜apps/lean-backend/apps/quote/api.go
+- POST /api/v1/quotes/{id}/print：列印報價單｜print｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/staff/auth/login：｜login｜apps/lean-backend/apps/staff/api.go
 - POST /api/v1/staff/auth/refresh：｜refresh｜apps/lean-backend/apps/staff/api.go
 - POST /api/v1/staff/auth/logout：｜logout｜apps/lean-backend/apps/staff/api.go

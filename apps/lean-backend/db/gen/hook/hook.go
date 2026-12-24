@@ -8,6 +8,18 @@ import (
 	"lean-backend/db/gen"
 )
 
+// The CompanyProfileFunc type is an adapter to allow the use of ordinary
+// function as CompanyProfile mutator.
+type CompanyProfileFunc func(context.Context, *gen.CompanyProfileMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CompanyProfileFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.CompanyProfileMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.CompanyProfileMutation", m)
+}
+
 // The CustomerFunc type is an adapter to allow the use of ordinary
 // function as Customer mutator.
 type CustomerFunc func(context.Context, *gen.CustomerMutation) (gen.Value, error)

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"lean-backend/apps/company"
 	"lean-backend/apps/customer"
 	"lean-backend/apps/document"
 	"lean-backend/apps/staff"
@@ -52,6 +53,9 @@ func setup(t *testing.T) *fixture {
 	}
 	api.SetCookie(cookie)
 	if err := (&customer.Service{Ent: client}).Seed(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := (&company.Service{Ent: client}).Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
 	return &fixture{t: t, svc: svc, api: api}
@@ -218,6 +222,117 @@ func TestQuoteStatus(t *testing.T) {
 		t.Errorf("作廢過的不能再作廢：%s", code)
 	}
 	f.do("POST", "/1/win", nil, 409)
+}
+
+const onePixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+func (f *fixture) print(id, want int) (PrintOut, string) {
+	f.t.Helper()
+	status, raw := f.api.Do("POST", fmt.Sprintf("/api/v1/quotes/%d/print", id), nil, nil)
+	if status != want {
+		f.t.Fatalf("印第 %d 張要回 %d：%d %s", id, want, status, raw)
+	}
+	var out PrintOut
+	var failure struct{ Code string }
+	if status == 200 {
+		f.decode(raw, &out)
+	} else {
+		f.decode(raw, &failure)
+	}
+	return out, failure.Code
+}
+
+func (f *fixture) saveCompany(name string) {
+	f.t.Helper()
+	if _, err := (&company.Service{Ent: f.svc.Ent}).Save(ctx, company.SaveParams{Name: name, Terms: "匯款帳號", Stamp: onePixel}); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *fixture) saveCustomer(name, phone string) {
+	f.t.Helper()
+	if err := f.svc.Ent.Customer.UpdateOneID(1).SetName(name).SetTaxID("12345678").SetContact("王小姐").SetPhone(phone).Exec(ctx); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func TestPrintDraft(t *testing.T) {
+	f := setup(t)
+	f.saveCompany("甲公司")
+	f.saveCustomer("乙客戶", "02-1111")
+	if created, _ := f.do("POST", "", body(), 200); created.Printed {
+		t.Errorf("還沒印過：%+v", created)
+	}
+	draft, _ := f.print(1, 200)
+	if draft.Company.Name != "甲公司" || draft.Company.Terms != "匯款帳號" || draft.Company.Stamp != "" {
+		t.Errorf("草稿有抬頭、沒有章：%+v", draft.Company)
+	}
+	if want := (PrintCustomer{Name: "乙客戶", TaxID: "12345678", Contact: "王小姐", Phone: "02-1111"}); draft.Customer != want {
+		t.Errorf("要印客戶資料：%+v", draft.Customer)
+	}
+	if !draft.Quote.Printed || draft.Quote.Status != Draft || draft.Quote.Total != 3540 || len(draft.Quote.Items) != 2 {
+		t.Errorf("印的就是這張：%+v", draft.Quote)
+	}
+	f.saveCompany("甲公司新名")
+	if again, _ := f.print(1, 200); again.Company.Name != "甲公司新名" {
+		t.Errorf("草稿每次都印現在的公司資料：%+v", again.Company)
+	}
+
+	if _, code := f.do("DELETE", "/1", nil, 409); code != "DELETE_NOT_ALLOWED" {
+		t.Errorf("印過的草稿不能刪：%s", code)
+	}
+	f.do("PUT", "/1", body(), 200)
+	f.do("POST", "/1/cancel", map[string]string{"reason": "不做了"}, 200)
+	if _, code := f.print(1, 409); code != "PRINT_NOT_ALLOWED" {
+		t.Errorf("作廢的不能印：%s", code)
+	}
+	f.print(9, 404)
+
+	logs, err := f.svc.History(ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	labels := make([]string, len(logs))
+	for i, log := range logs {
+		labels[i] = log.ActionLabel
+	}
+	if got := strings.Join(labels, " "); got != "作廢 列印 列印 新增" || logs[1].StaffName != "小美" {
+		t.Errorf("每次列印都要記、記得是誰印的：%s %+v", got, logs)
+	}
+}
+
+func TestSentQuotePrintsWhatWasSent(t *testing.T) {
+	f := setup(t)
+	f.saveCompany("甲公司")
+	f.saveCustomer("乙客戶", "02-1111")
+	f.do("POST", "", body(), 200)
+	f.do("POST", "/1/send", nil, 200)
+	f.saveCompany("甲公司新名")
+	f.saveCustomer("乙客戶新名", "02-2222")
+	for _, step := range []string{"/1/win", "/1/lose"} {
+		sent, _ := f.print(1, 200)
+		if sent.Company.Name != "甲公司" || sent.Company.Stamp != onePixel {
+			t.Errorf("要印送出時的抬頭和章：%+v", sent.Company)
+		}
+		if want := (PrintCustomer{Name: "乙客戶", TaxID: "12345678", Contact: "王小姐", Phone: "02-1111"}); sent.Customer != want {
+			t.Errorf("要印送出時的客戶資料：%+v", sent.Customer)
+		}
+		f.do("POST", step, nil, 200)
+	}
+}
+
+func TestSendingNeedsCompanyName(t *testing.T) {
+	f := setup(t)
+	if _, err := f.svc.Ent.CompanyProfile.Delete().Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	f.do("POST", "", body(), 200)
+	if _, code := f.do("POST", "/1/send", nil, 409); code != "COMPANY_REQUIRED" {
+		t.Errorf("沒填公司名稱不能送出：%s", code)
+	}
+	if draft, _ := f.print(1, 200); draft.Company != (company.ProfileOut{}) || draft.Quote.Status != Draft {
+		t.Errorf("草稿照印，抬頭空著：%+v", draft)
+	}
 }
 
 func TestListQuotes(t *testing.T) {

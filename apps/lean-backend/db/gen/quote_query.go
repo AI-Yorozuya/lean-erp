@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql/driver"
 	"fmt"
+	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/quote"
@@ -23,14 +24,15 @@ import (
 // QuoteQuery is the builder for querying Quote entities.
 type QuoteQuery struct {
 	config
-	ctx          *QueryContext
-	order        []quote.OrderOption
-	inters       []Interceptor
-	predicates   []predicate.Quote
-	withCustomer *CustomerQuery
-	withStaff    *StaffQuery
-	withItems    *QuoteItemQuery
-	modifiers    []func(*sql.Selector)
+	ctx                *QueryContext
+	order              []quote.OrderOption
+	inters             []Interceptor
+	predicates         []predicate.Quote
+	withCustomer       *CustomerQuery
+	withStaff          *StaffQuery
+	withCompanyProfile *CompanyProfileQuery
+	withItems          *QuoteItemQuery
+	modifiers          []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -104,6 +106,28 @@ func (_q *QuoteQuery) QueryStaff() *StaffQuery {
 			sqlgraph.From(quote.Table, quote.FieldID, selector),
 			sqlgraph.To(staff.Table, staff.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, quote.StaffTable, quote.StaffColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCompanyProfile chains the current query on the "company_profile" edge.
+func (_q *QuoteQuery) QueryCompanyProfile() *CompanyProfileQuery {
+	query := (&CompanyProfileClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(quote.Table, quote.FieldID, selector),
+			sqlgraph.To(companyprofile.Table, companyprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, quote.CompanyProfileTable, quote.CompanyProfileColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -320,14 +344,15 @@ func (_q *QuoteQuery) Clone() *QuoteQuery {
 		return nil
 	}
 	return &QuoteQuery{
-		config:       _q.config,
-		ctx:          _q.ctx.Clone(),
-		order:        append([]quote.OrderOption{}, _q.order...),
-		inters:       append([]Interceptor{}, _q.inters...),
-		predicates:   append([]predicate.Quote{}, _q.predicates...),
-		withCustomer: _q.withCustomer.Clone(),
-		withStaff:    _q.withStaff.Clone(),
-		withItems:    _q.withItems.Clone(),
+		config:             _q.config,
+		ctx:                _q.ctx.Clone(),
+		order:              append([]quote.OrderOption{}, _q.order...),
+		inters:             append([]Interceptor{}, _q.inters...),
+		predicates:         append([]predicate.Quote{}, _q.predicates...),
+		withCustomer:       _q.withCustomer.Clone(),
+		withStaff:          _q.withStaff.Clone(),
+		withCompanyProfile: _q.withCompanyProfile.Clone(),
+		withItems:          _q.withItems.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -353,6 +378,17 @@ func (_q *QuoteQuery) WithStaff(opts ...func(*StaffQuery)) *QuoteQuery {
 		opt(query)
 	}
 	_q.withStaff = query
+	return _q
+}
+
+// WithCompanyProfile tells the query-builder to eager-load the nodes that are connected to
+// the "company_profile" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *QuoteQuery) WithCompanyProfile(opts ...func(*CompanyProfileQuery)) *QuoteQuery {
+	query := (&CompanyProfileClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCompanyProfile = query
 	return _q
 }
 
@@ -445,9 +481,10 @@ func (_q *QuoteQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Quote,
 	var (
 		nodes       = []*Quote{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withCustomer != nil,
 			_q.withStaff != nil,
+			_q.withCompanyProfile != nil,
 			_q.withItems != nil,
 		}
 	)
@@ -481,6 +518,12 @@ func (_q *QuoteQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Quote,
 	if query := _q.withStaff; query != nil {
 		if err := _q.loadStaff(ctx, query, nodes, nil,
 			func(n *Quote, e *Staff) { n.Edges.Staff = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCompanyProfile; query != nil {
+		if err := _q.loadCompanyProfile(ctx, query, nodes, nil,
+			func(n *Quote, e *CompanyProfile) { n.Edges.CompanyProfile = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -552,6 +595,38 @@ func (_q *QuoteQuery) loadStaff(ctx context.Context, query *StaffQuery, nodes []
 	}
 	return nil
 }
+func (_q *QuoteQuery) loadCompanyProfile(ctx context.Context, query *CompanyProfileQuery, nodes []*Quote, init func(*Quote), assign func(*Quote, *CompanyProfile)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*Quote)
+	for i := range nodes {
+		if nodes[i].CompanyProfileID == nil {
+			continue
+		}
+		fk := *nodes[i].CompanyProfileID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(companyprofile.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "company_profile_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *QuoteQuery) loadItems(ctx context.Context, query *QuoteItemQuery, nodes []*Quote, init func(*Quote), assign func(*Quote, *QuoteItem)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int]*Quote)
@@ -616,6 +691,9 @@ func (_q *QuoteQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withStaff != nil {
 			_spec.Node.AddColumnOnce(quote.FieldStaffID)
+		}
+		if _q.withCompanyProfile != nil {
+			_spec.Node.AddColumnOnce(quote.FieldCompanyProfileID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
@@ -159,6 +160,90 @@ func (_c *QuoteCreate) SetNillableCancelReason(v *string) *QuoteCreate {
 	return _c
 }
 
+// SetPrintTime sets the "print_time" field.
+func (_c *QuoteCreate) SetPrintTime(v time.Time) *QuoteCreate {
+	_c.mutation.SetPrintTime(v)
+	return _c
+}
+
+// SetNillablePrintTime sets the "print_time" field if the given value is not nil.
+func (_c *QuoteCreate) SetNillablePrintTime(v *time.Time) *QuoteCreate {
+	if v != nil {
+		_c.SetPrintTime(*v)
+	}
+	return _c
+}
+
+// SetCompanyProfileID sets the "company_profile_id" field.
+func (_c *QuoteCreate) SetCompanyProfileID(v int) *QuoteCreate {
+	_c.mutation.SetCompanyProfileID(v)
+	return _c
+}
+
+// SetNillableCompanyProfileID sets the "company_profile_id" field if the given value is not nil.
+func (_c *QuoteCreate) SetNillableCompanyProfileID(v *int) *QuoteCreate {
+	if v != nil {
+		_c.SetCompanyProfileID(*v)
+	}
+	return _c
+}
+
+// SetCustomerName sets the "customer_name" field.
+func (_c *QuoteCreate) SetCustomerName(v string) *QuoteCreate {
+	_c.mutation.SetCustomerName(v)
+	return _c
+}
+
+// SetNillableCustomerName sets the "customer_name" field if the given value is not nil.
+func (_c *QuoteCreate) SetNillableCustomerName(v *string) *QuoteCreate {
+	if v != nil {
+		_c.SetCustomerName(*v)
+	}
+	return _c
+}
+
+// SetCustomerTaxID sets the "customer_tax_id" field.
+func (_c *QuoteCreate) SetCustomerTaxID(v string) *QuoteCreate {
+	_c.mutation.SetCustomerTaxID(v)
+	return _c
+}
+
+// SetNillableCustomerTaxID sets the "customer_tax_id" field if the given value is not nil.
+func (_c *QuoteCreate) SetNillableCustomerTaxID(v *string) *QuoteCreate {
+	if v != nil {
+		_c.SetCustomerTaxID(*v)
+	}
+	return _c
+}
+
+// SetCustomerContact sets the "customer_contact" field.
+func (_c *QuoteCreate) SetCustomerContact(v string) *QuoteCreate {
+	_c.mutation.SetCustomerContact(v)
+	return _c
+}
+
+// SetNillableCustomerContact sets the "customer_contact" field if the given value is not nil.
+func (_c *QuoteCreate) SetNillableCustomerContact(v *string) *QuoteCreate {
+	if v != nil {
+		_c.SetCustomerContact(*v)
+	}
+	return _c
+}
+
+// SetCustomerPhone sets the "customer_phone" field.
+func (_c *QuoteCreate) SetCustomerPhone(v string) *QuoteCreate {
+	_c.mutation.SetCustomerPhone(v)
+	return _c
+}
+
+// SetNillableCustomerPhone sets the "customer_phone" field if the given value is not nil.
+func (_c *QuoteCreate) SetNillableCustomerPhone(v *string) *QuoteCreate {
+	if v != nil {
+		_c.SetCustomerPhone(*v)
+	}
+	return _c
+}
+
 // SetCustomer sets the "customer" edge to the Customer entity.
 func (_c *QuoteCreate) SetCustomer(v *Customer) *QuoteCreate {
 	return _c.SetCustomerID(v.ID)
@@ -167,6 +252,11 @@ func (_c *QuoteCreate) SetCustomer(v *Customer) *QuoteCreate {
 // SetStaff sets the "staff" edge to the Staff entity.
 func (_c *QuoteCreate) SetStaff(v *Staff) *QuoteCreate {
 	return _c.SetStaffID(v.ID)
+}
+
+// SetCompanyProfile sets the "company_profile" edge to the CompanyProfile entity.
+func (_c *QuoteCreate) SetCompanyProfile(v *CompanyProfile) *QuoteCreate {
+	return _c.SetCompanyProfileID(v.ID)
 }
 
 // AddItemIDs adds the "items" edge to the QuoteItem entity by IDs.
@@ -247,6 +337,22 @@ func (_c *QuoteCreate) defaults() {
 		v := quote.DefaultCancelReason
 		_c.mutation.SetCancelReason(v)
 	}
+	if _, ok := _c.mutation.CustomerName(); !ok {
+		v := quote.DefaultCustomerName
+		_c.mutation.SetCustomerName(v)
+	}
+	if _, ok := _c.mutation.CustomerTaxID(); !ok {
+		v := quote.DefaultCustomerTaxID
+		_c.mutation.SetCustomerTaxID(v)
+	}
+	if _, ok := _c.mutation.CustomerContact(); !ok {
+		v := quote.DefaultCustomerContact
+		_c.mutation.SetCustomerContact(v)
+	}
+	if _, ok := _c.mutation.CustomerPhone(); !ok {
+		v := quote.DefaultCustomerPhone
+		_c.mutation.SetCustomerPhone(v)
+	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -307,6 +413,38 @@ func (_c *QuoteCreate) check() error {
 	if v, ok := _c.mutation.CancelReason(); ok {
 		if err := quote.CancelReasonValidator(v); err != nil {
 			return &ValidationError{Name: "cancel_reason", err: fmt.Errorf(`gen: validator failed for field "Quote.cancel_reason": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CustomerName(); !ok {
+		return &ValidationError{Name: "customer_name", err: errors.New(`gen: missing required field "Quote.customer_name"`)}
+	}
+	if v, ok := _c.mutation.CustomerName(); ok {
+		if err := quote.CustomerNameValidator(v); err != nil {
+			return &ValidationError{Name: "customer_name", err: fmt.Errorf(`gen: validator failed for field "Quote.customer_name": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CustomerTaxID(); !ok {
+		return &ValidationError{Name: "customer_tax_id", err: errors.New(`gen: missing required field "Quote.customer_tax_id"`)}
+	}
+	if v, ok := _c.mutation.CustomerTaxID(); ok {
+		if err := quote.CustomerTaxIDValidator(v); err != nil {
+			return &ValidationError{Name: "customer_tax_id", err: fmt.Errorf(`gen: validator failed for field "Quote.customer_tax_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CustomerContact(); !ok {
+		return &ValidationError{Name: "customer_contact", err: errors.New(`gen: missing required field "Quote.customer_contact"`)}
+	}
+	if v, ok := _c.mutation.CustomerContact(); ok {
+		if err := quote.CustomerContactValidator(v); err != nil {
+			return &ValidationError{Name: "customer_contact", err: fmt.Errorf(`gen: validator failed for field "Quote.customer_contact": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CustomerPhone(); !ok {
+		return &ValidationError{Name: "customer_phone", err: errors.New(`gen: missing required field "Quote.customer_phone"`)}
+	}
+	if v, ok := _c.mutation.CustomerPhone(); ok {
+		if err := quote.CustomerPhoneValidator(v); err != nil {
+			return &ValidationError{Name: "customer_phone", err: fmt.Errorf(`gen: validator failed for field "Quote.customer_phone": %w`, err)}
 		}
 	}
 	if len(_c.mutation.CustomerIDs()) == 0 {
@@ -381,6 +519,26 @@ func (_c *QuoteCreate) createSpec() (*Quote, *sqlgraph.CreateSpec) {
 		_spec.SetField(quote.FieldCancelReason, field.TypeString, value)
 		_node.CancelReason = value
 	}
+	if value, ok := _c.mutation.PrintTime(); ok {
+		_spec.SetField(quote.FieldPrintTime, field.TypeTime, value)
+		_node.PrintTime = &value
+	}
+	if value, ok := _c.mutation.CustomerName(); ok {
+		_spec.SetField(quote.FieldCustomerName, field.TypeString, value)
+		_node.CustomerName = value
+	}
+	if value, ok := _c.mutation.CustomerTaxID(); ok {
+		_spec.SetField(quote.FieldCustomerTaxID, field.TypeString, value)
+		_node.CustomerTaxID = value
+	}
+	if value, ok := _c.mutation.CustomerContact(); ok {
+		_spec.SetField(quote.FieldCustomerContact, field.TypeString, value)
+		_node.CustomerContact = value
+	}
+	if value, ok := _c.mutation.CustomerPhone(); ok {
+		_spec.SetField(quote.FieldCustomerPhone, field.TypeString, value)
+		_node.CustomerPhone = value
+	}
 	if nodes := _c.mutation.CustomerIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -413,6 +571,23 @@ func (_c *QuoteCreate) createSpec() (*Quote, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.StaffID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CompanyProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   quote.CompanyProfileTable,
+			Columns: []string{quote.CompanyProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(companyprofile.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CompanyProfileID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ItemsIDs(); len(nodes) > 0 {
