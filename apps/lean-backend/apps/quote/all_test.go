@@ -335,6 +335,20 @@ func TestSendingNeedsCompanyName(t *testing.T) {
 	}
 }
 
+func TestQuoteLimitsCountCharacters(t *testing.T) {
+	f := setup(t)
+	text := func(n int) string { return strings.Repeat("長", n) }
+	in := body()
+	in.Delivery, in.PaymentTerms = text(100), text(100)
+	in.Items[0] = ItemBody{Name: text(100), DrawingNo: text(50), DrawingRev: text(20), Material: text(100), Quantity: 1}
+	if created, _ := f.do("POST", "", in, 200); created.Delivery != in.Delivery || created.Items[0].Name != in.Items[0].Name {
+		t.Errorf("中文也要填得到上限：%+v", created)
+	}
+	f.do("POST", "/1/cancel", map[string]string{"reason": text(200)}, 200)
+	in.Items[0].Name = text(101)
+	f.do("POST", "", in, 400)
+}
+
 func TestListQuotes(t *testing.T) {
 	f := setup(t)
 	first, _ := f.do("POST", "", body(), 200)

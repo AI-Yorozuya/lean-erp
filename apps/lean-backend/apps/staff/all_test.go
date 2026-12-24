@@ -367,6 +367,14 @@ func TestChangingTheSecretKeepsPeopleLoggedIn(t *testing.T) {
 	}
 }
 
+func TestDisplayNameLimitCountsCharacters(t *testing.T) {
+	f, _ := setup(t)
+	name := strings.Repeat("長", 50)
+	if created, err := f.svc.Create(ctx, CreateParams{Username: "long", Password: "pass-1234", DisplayName: name, Role: Sales}); err != nil || created.DisplayName != name {
+		t.Errorf("中文名字也要填得到 50 個字：%v", err)
+	}
+}
+
 func TestCreateTrimsUsernameAndDisplayName(t *testing.T) {
 	f, _ := setup(t)
 	svc := f.svc

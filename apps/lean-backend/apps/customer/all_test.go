@@ -2,6 +2,7 @@ package customer
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"lean-backend/apps/staff"
@@ -82,6 +83,20 @@ func TestCustomerFieldsAreChecked(t *testing.T) {
 		if status, _ := api.Do("POST", "/api/v1/customers", body, &failure); status != 400 || failure.Code != c.code {
 			t.Errorf("名稱 %q、統編 %q 要回 %s：%d %s", c.name, c.taxID, c.code, status, failure.Code)
 		}
+	}
+}
+
+func TestCustomerLimitsCountCharacters(t *testing.T) {
+	_, api, loginAs := setup(t)
+	loginAs(staff.Sales)
+	text := func(n int) string { return strings.Repeat("長", n) }
+	body := map[string]string{"name": text(100), "tax_id": "", "contact": text(50), "phone": text(50), "source": text(50)}
+	if status, raw := api.Do("POST", "/api/v1/customers", body, nil); status != 200 {
+		t.Errorf("中文也要填得到上限：%d %s", status, raw)
+	}
+	body["name"] = text(101)
+	if status, _ := api.Do("POST", "/api/v1/customers", body, nil); status != 400 {
+		t.Errorf("超過上限要擋：%d", status)
 	}
 }
 

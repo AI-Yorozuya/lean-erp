@@ -232,7 +232,7 @@ func (s *Service) SalesReport(ctx context.Context, p SalesReportParams) ([]Categ
 | Django | ent |
 |---|---|
 | `null=True` | `.Optional().Nillable()` |
-| `max_length=200` | `.MaxLen(200)` |
+| `max_length=200` | `.MaxRuneLen(200)` |
 | `unique=True` | `.Unique()` |
 | `default=...` | `.Default(...)` |
 | `choices`（TextChoices） | `field.Enum("status").Values("ON_SALE", "OFF_SALE")`，值全大寫 |

@@ -21,10 +21,10 @@ func (QuoteItem) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int("quote_id").Comment("報價單"),
 		field.Int("position").Positive().Comment("第幾項"),
-		field.String("name").NotEmpty().MaxLen(100).Comment("品名"),
-		field.String("drawing_no").Default("").MaxLen(50).Comment("圖號"),
-		field.String("drawing_rev").Default("").MaxLen(20).Comment("圖的版次"),
-		field.String("material").Default("").MaxLen(100).Comment("材質尺寸"),
+		field.String("name").NotEmpty().MaxRuneLen(100).Comment("品名"),
+		field.String("drawing_no").Default("").MaxRuneLen(50).Comment("圖號"),
+		field.String("drawing_rev").Default("").MaxRuneLen(20).Comment("圖的版次"),
+		field.String("material").Default("").MaxRuneLen(100).Comment("材質尺寸"),
 		field.Int("quantity").Positive().Comment("數量"),
 		field.Int("unit_price_cents").NonNegative().Comment("單價（分）"),
 	}

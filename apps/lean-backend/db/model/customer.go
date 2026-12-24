@@ -19,11 +19,11 @@ func (Customer) Mixin() []ent.Mixin {
 
 func (Customer) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("name").NotEmpty().MaxLen(100).Comment("名稱"),
-		field.String("tax_id").Default("").MaxLen(8).Comment("統編"),
-		field.String("contact").Default("").MaxLen(50).Comment("聯絡人"),
-		field.String("phone").Default("").MaxLen(50).Comment("電話"),
-		field.String("source").Default("").MaxLen(50).Comment("來源"),
+		field.String("name").NotEmpty().MaxRuneLen(100).Comment("名稱"),
+		field.String("tax_id").Default("").MaxRuneLen(8).Comment("統編"),
+		field.String("contact").Default("").MaxRuneLen(50).Comment("聯絡人"),
+		field.String("phone").Default("").MaxRuneLen(50).Comment("電話"),
+		field.String("source").Default("").MaxRuneLen(50).Comment("來源"),
 	}
 }
 

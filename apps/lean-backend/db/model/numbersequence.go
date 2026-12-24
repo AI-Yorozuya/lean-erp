@@ -18,8 +18,8 @@ func (NumberSequence) Mixin() []ent.Mixin {
 
 func (NumberSequence) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("doc_type").NotEmpty().MaxLen(30).Comment("哪種單"),
-		field.String("period").MaxLen(10).Comment("期間"),
+		field.String("doc_type").NotEmpty().MaxRuneLen(30).Comment("哪種單"),
+		field.String("period").MaxRuneLen(10).Comment("期間"),
 		field.Int("last_no").Positive().Comment("發到第幾號"),
 	}
 }

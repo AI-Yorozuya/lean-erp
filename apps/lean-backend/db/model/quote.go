@@ -22,16 +22,16 @@ func (Quote) Mixin() []ent.Mixin {
 
 func (Quote) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("number").Unique().Immutable().NotEmpty().MaxLen(30).Comment("單號"),
+		field.String("number").Unique().Immutable().NotEmpty().MaxRuneLen(30).Comment("單號"),
 		field.Int("customer_id").Comment("客戶"),
 		field.Int("staff_id").Immutable().Comment("業務"),
 		field.Time("quote_date").SchemaType(map[string]string{dialect.Postgres: "date"}).Comment("報價日"),
 		field.Time("valid_until").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "date"}).Comment("有效期"),
-		field.String("delivery").Default("").MaxLen(100).Comment("交期"),
-		field.String("payment_terms").Default("").MaxLen(100).Comment("付款條件"),
+		field.String("delivery").Default("").MaxRuneLen(100).Comment("交期"),
+		field.String("payment_terms").Default("").MaxRuneLen(100).Comment("付款條件"),
 		field.Bool("tax_included").Default(false).Comment("單價含稅"),
 		field.Enum("status").Values("DRAFT", "SENT", "WON", "LOST", "CANCELLED").Default("DRAFT").Comment("狀態"),
-		field.String("cancel_reason").Default("").MaxLen(200).Comment("作廢原因"),
+		field.String("cancel_reason").Default("").MaxRuneLen(200).Comment("作廢原因"),
 		field.Time("print_time").Optional().Nillable().Comment("第一次列印的時間"),
 		field.Int("company_profile_id").Optional().Nillable().Comment("送出時的公司資料"),
 		field.String("customer_name").Default("").MaxRuneLen(100).Comment("送出時的客戶名稱"),
