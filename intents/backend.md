@@ -4,13 +4,30 @@
 
 ## 資料
 
+- 客戶：Customer｜名稱、統編、聯絡人、電話、來源｜apps/lean-backend/db/model/customer.go
+- 發號：NumberSequence｜哪種單、期間、發到第幾號｜apps/lean-backend/db/model/numbersequence.go
 - 寄件匣：OutboxMessage｜外部系統、送給誰、標題、內容、真的送出去了、沒送成的原因｜apps/lean-backend/db/model/outboxmessage.go
+- 報價單：Quote｜單號、客戶、業務、報價日、有效期、交期、付款條件、單價含稅、狀態、作廢原因｜apps/lean-backend/db/model/quote.go
+- 報價單品項：QuoteItem｜報價單、第幾項、品名、圖號、圖的版次、材質尺寸、數量、單價（分）｜apps/lean-backend/db/model/quoteitem.go
 - 登入中的裝置：RefreshToken｜員工、token 的雜湊、同一次登入的編號、登入時間、過期時間、用過的時間｜apps/lean-backend/db/model/refreshtoken.go
 - 員工：Staff｜帳號、密碼的雜湊、名字、角色、在職｜apps/lean-backend/db/model/staff.go
 
 ## API
 
+- GET /api/v1/customers：管理客戶｜list｜apps/lean-backend/apps/customer/api.go
+- POST /api/v1/customers：管理客戶｜create｜apps/lean-backend/apps/customer/api.go
+- PUT /api/v1/customers/{id}：管理客戶｜update｜apps/lean-backend/apps/customer/api.go
 - GET /api/v1/outbox：｜list｜apps/lean-backend/apps/outbox/api.go
+- GET /api/v1/quotes：建立報價單｜list｜apps/lean-backend/apps/quote/api.go
+- POST /api/v1/quotes：建立報價單｜create｜apps/lean-backend/apps/quote/api.go
+- GET /api/v1/quotes/{id}：建立報價單｜get｜apps/lean-backend/apps/quote/api.go
+- PUT /api/v1/quotes/{id}：建立報價單｜update｜apps/lean-backend/apps/quote/api.go
+- DELETE /api/v1/quotes/{id}：作廢報價單｜delete｜apps/lean-backend/apps/quote/api.go
+- GET /api/v1/quotes/{id}/history：建立報價單｜history｜apps/lean-backend/apps/quote/api.go
+- POST /api/v1/quotes/{id}/send：建立報價單｜send｜apps/lean-backend/apps/quote/api.go
+- POST /api/v1/quotes/{id}/win：建立報價單｜win｜apps/lean-backend/apps/quote/api.go
+- POST /api/v1/quotes/{id}/lose：建立報價單｜lose｜apps/lean-backend/apps/quote/api.go
+- POST /api/v1/quotes/{id}/cancel：作廢報價單｜cancel｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/staff/auth/login：｜login｜apps/lean-backend/apps/staff/api.go
 - POST /api/v1/staff/auth/refresh：｜refresh｜apps/lean-backend/apps/staff/api.go
 - POST /api/v1/staff/auth/logout：｜logout｜apps/lean-backend/apps/staff/api.go

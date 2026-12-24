@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/staff"
 	"time"
@@ -100,6 +101,21 @@ func (_c *StaffCreate) AddRefreshTokens(v ...*RefreshToken) *StaffCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddRefreshTokenIDs(ids...)
+}
+
+// AddQuoteIDs adds the "quotes" edge to the Quote entity by IDs.
+func (_c *StaffCreate) AddQuoteIDs(ids ...int) *StaffCreate {
+	_c.mutation.AddQuoteIDs(ids...)
+	return _c
+}
+
+// AddQuotes adds the "quotes" edges to the Quote entity.
+func (_c *StaffCreate) AddQuotes(v ...*Quote) *StaffCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddQuoteIDs(ids...)
 }
 
 // Mutation returns the StaffMutation object of the builder.
@@ -261,6 +277,22 @@ func (_c *StaffCreate) createSpec() (*Staff, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(refreshtoken.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.QuotesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.QuotesTable,
+			Columns: []string{staff.QuotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(quote.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

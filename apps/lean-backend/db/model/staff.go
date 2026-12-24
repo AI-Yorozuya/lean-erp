@@ -31,6 +31,7 @@ func (Staff) Fields() []ent.Field {
 func (Staff) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("refresh_tokens", RefreshToken.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("quotes", Quote.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
 	}
 }
 

@@ -12,8 +12,16 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// Customer is the client for interacting with the Customer builders.
+	Customer *CustomerClient
+	// NumberSequence is the client for interacting with the NumberSequence builders.
+	NumberSequence *NumberSequenceClient
 	// OutboxMessage is the client for interacting with the OutboxMessage builders.
 	OutboxMessage *OutboxMessageClient
+	// Quote is the client for interacting with the Quote builders.
+	Quote *QuoteClient
+	// QuoteItem is the client for interacting with the QuoteItem builders.
+	QuoteItem *QuoteItemClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
 	RefreshToken *RefreshTokenClient
 	// Staff is the client for interacting with the Staff builders.
@@ -149,7 +157,11 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.Customer = NewCustomerClient(tx.config)
+	tx.NumberSequence = NewNumberSequenceClient(tx.config)
 	tx.OutboxMessage = NewOutboxMessageClient(tx.config)
+	tx.Quote = NewQuoteClient(tx.config)
+	tx.QuoteItem = NewQuoteItemClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
 	tx.Staff = NewStaffClient(tx.config)
 }
@@ -161,7 +173,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: OutboxMessage.QueryXXX(), the query will be executed
+// applies a query, for example: Customer.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

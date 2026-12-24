@@ -8,6 +8,30 @@ import (
 	"lean-backend/db/gen"
 )
 
+// The CustomerFunc type is an adapter to allow the use of ordinary
+// function as Customer mutator.
+type CustomerFunc func(context.Context, *gen.CustomerMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CustomerFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.CustomerMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.CustomerMutation", m)
+}
+
+// The NumberSequenceFunc type is an adapter to allow the use of ordinary
+// function as NumberSequence mutator.
+type NumberSequenceFunc func(context.Context, *gen.NumberSequenceMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f NumberSequenceFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.NumberSequenceMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.NumberSequenceMutation", m)
+}
+
 // The OutboxMessageFunc type is an adapter to allow the use of ordinary
 // function as OutboxMessage mutator.
 type OutboxMessageFunc func(context.Context, *gen.OutboxMessageMutation) (gen.Value, error)
@@ -18,6 +42,30 @@ func (f OutboxMessageFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Valu
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.OutboxMessageMutation", m)
+}
+
+// The QuoteFunc type is an adapter to allow the use of ordinary
+// function as Quote mutator.
+type QuoteFunc func(context.Context, *gen.QuoteMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f QuoteFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.QuoteMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.QuoteMutation", m)
+}
+
+// The QuoteItemFunc type is an adapter to allow the use of ordinary
+// function as QuoteItem mutator.
+type QuoteItemFunc func(context.Context, *gen.QuoteItemMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f QuoteItemFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.QuoteItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.QuoteItemMutation", m)
 }
 
 // The RefreshTokenFunc type is an adapter to allow the use of ordinary

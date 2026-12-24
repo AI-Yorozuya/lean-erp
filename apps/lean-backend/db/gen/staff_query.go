@@ -7,6 +7,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"lean-backend/db/gen/predicate"
+	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/staff"
 	"math"
@@ -26,6 +27,7 @@ type StaffQuery struct {
 	inters            []Interceptor
 	predicates        []predicate.Staff
 	withRefreshTokens *RefreshTokenQuery
+	withQuotes        *QuoteQuery
 	modifiers         []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -78,6 +80,28 @@ func (_q *StaffQuery) QueryRefreshTokens() *RefreshTokenQuery {
 			sqlgraph.From(staff.Table, staff.FieldID, selector),
 			sqlgraph.To(refreshtoken.Table, refreshtoken.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, staff.RefreshTokensTable, staff.RefreshTokensColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryQuotes chains the current query on the "quotes" edge.
+func (_q *StaffQuery) QueryQuotes() *QuoteQuery {
+	query := (&QuoteClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(staff.Table, staff.FieldID, selector),
+			sqlgraph.To(quote.Table, quote.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, staff.QuotesTable, staff.QuotesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -278,6 +302,7 @@ func (_q *StaffQuery) Clone() *StaffQuery {
 		inters:            append([]Interceptor{}, _q.inters...),
 		predicates:        append([]predicate.Staff{}, _q.predicates...),
 		withRefreshTokens: _q.withRefreshTokens.Clone(),
+		withQuotes:        _q.withQuotes.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -292,6 +317,17 @@ func (_q *StaffQuery) WithRefreshTokens(opts ...func(*RefreshTokenQuery)) *Staff
 		opt(query)
 	}
 	_q.withRefreshTokens = query
+	return _q
+}
+
+// WithQuotes tells the query-builder to eager-load the nodes that are connected to
+// the "quotes" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *StaffQuery) WithQuotes(opts ...func(*QuoteQuery)) *StaffQuery {
+	query := (&QuoteClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withQuotes = query
 	return _q
 }
 
@@ -373,8 +409,9 @@ func (_q *StaffQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Staff,
 	var (
 		nodes       = []*Staff{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withRefreshTokens != nil,
+			_q.withQuotes != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -405,6 +442,13 @@ func (_q *StaffQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Staff,
 			return nil, err
 		}
 	}
+	if query := _q.withQuotes; query != nil {
+		if err := _q.loadQuotes(ctx, query, nodes,
+			func(n *Staff) { n.Edges.Quotes = []*Quote{} },
+			func(n *Staff, e *Quote) { n.Edges.Quotes = append(n.Edges.Quotes, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
@@ -423,6 +467,36 @@ func (_q *StaffQuery) loadRefreshTokens(ctx context.Context, query *RefreshToken
 	}
 	query.Where(predicate.RefreshToken(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(staff.RefreshTokensColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.StaffID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "staff_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *StaffQuery) loadQuotes(ctx context.Context, query *QuoteQuery, nodes []*Staff, init func(*Staff), assign func(*Staff, *Quote)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Staff)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(quote.FieldStaffID)
+	}
+	query.Where(predicate.Quote(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(staff.QuotesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

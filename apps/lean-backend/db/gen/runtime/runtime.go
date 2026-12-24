@@ -3,7 +3,11 @@
 package runtime
 
 import (
+	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
+	"lean-backend/db/gen/quote"
+	"lean-backend/db/gen/quoteitem"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/staff"
 	"lean-backend/db/model"
@@ -14,6 +18,106 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	customerMixin := model.Customer{}.Mixin()
+	customerHooks := model.Customer{}.Hooks()
+	customer.Hooks[0] = customerHooks[0]
+	customerMixinFields0 := customerMixin[0].Fields()
+	_ = customerMixinFields0
+	customerFields := model.Customer{}.Fields()
+	_ = customerFields
+	// customerDescCreateTime is the schema descriptor for create_time field.
+	customerDescCreateTime := customerMixinFields0[0].Descriptor()
+	// customer.DefaultCreateTime holds the default value on creation for the create_time field.
+	customer.DefaultCreateTime = customerDescCreateTime.Default.(func() time.Time)
+	// customerDescUpdateTime is the schema descriptor for update_time field.
+	customerDescUpdateTime := customerMixinFields0[1].Descriptor()
+	// customer.DefaultUpdateTime holds the default value on creation for the update_time field.
+	customer.DefaultUpdateTime = customerDescUpdateTime.Default.(func() time.Time)
+	// customer.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	customer.UpdateDefaultUpdateTime = customerDescUpdateTime.UpdateDefault.(func() time.Time)
+	// customerDescName is the schema descriptor for name field.
+	customerDescName := customerFields[0].Descriptor()
+	// customer.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	customer.NameValidator = func() func(string) error {
+		validators := customerDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// customerDescTaxID is the schema descriptor for tax_id field.
+	customerDescTaxID := customerFields[1].Descriptor()
+	// customer.DefaultTaxID holds the default value on creation for the tax_id field.
+	customer.DefaultTaxID = customerDescTaxID.Default.(string)
+	// customer.TaxIDValidator is a validator for the "tax_id" field. It is called by the builders before save.
+	customer.TaxIDValidator = customerDescTaxID.Validators[0].(func(string) error)
+	// customerDescContact is the schema descriptor for contact field.
+	customerDescContact := customerFields[2].Descriptor()
+	// customer.DefaultContact holds the default value on creation for the contact field.
+	customer.DefaultContact = customerDescContact.Default.(string)
+	// customer.ContactValidator is a validator for the "contact" field. It is called by the builders before save.
+	customer.ContactValidator = customerDescContact.Validators[0].(func(string) error)
+	// customerDescPhone is the schema descriptor for phone field.
+	customerDescPhone := customerFields[3].Descriptor()
+	// customer.DefaultPhone holds the default value on creation for the phone field.
+	customer.DefaultPhone = customerDescPhone.Default.(string)
+	// customer.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
+	customer.PhoneValidator = customerDescPhone.Validators[0].(func(string) error)
+	// customerDescSource is the schema descriptor for source field.
+	customerDescSource := customerFields[4].Descriptor()
+	// customer.DefaultSource holds the default value on creation for the source field.
+	customer.DefaultSource = customerDescSource.Default.(string)
+	// customer.SourceValidator is a validator for the "source" field. It is called by the builders before save.
+	customer.SourceValidator = customerDescSource.Validators[0].(func(string) error)
+	numbersequenceMixin := model.NumberSequence{}.Mixin()
+	numbersequenceMixinFields0 := numbersequenceMixin[0].Fields()
+	_ = numbersequenceMixinFields0
+	numbersequenceFields := model.NumberSequence{}.Fields()
+	_ = numbersequenceFields
+	// numbersequenceDescCreateTime is the schema descriptor for create_time field.
+	numbersequenceDescCreateTime := numbersequenceMixinFields0[0].Descriptor()
+	// numbersequence.DefaultCreateTime holds the default value on creation for the create_time field.
+	numbersequence.DefaultCreateTime = numbersequenceDescCreateTime.Default.(func() time.Time)
+	// numbersequenceDescUpdateTime is the schema descriptor for update_time field.
+	numbersequenceDescUpdateTime := numbersequenceMixinFields0[1].Descriptor()
+	// numbersequence.DefaultUpdateTime holds the default value on creation for the update_time field.
+	numbersequence.DefaultUpdateTime = numbersequenceDescUpdateTime.Default.(func() time.Time)
+	// numbersequence.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	numbersequence.UpdateDefaultUpdateTime = numbersequenceDescUpdateTime.UpdateDefault.(func() time.Time)
+	// numbersequenceDescDocType is the schema descriptor for doc_type field.
+	numbersequenceDescDocType := numbersequenceFields[0].Descriptor()
+	// numbersequence.DocTypeValidator is a validator for the "doc_type" field. It is called by the builders before save.
+	numbersequence.DocTypeValidator = func() func(string) error {
+		validators := numbersequenceDescDocType.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(doc_type string) error {
+			for _, fn := range fns {
+				if err := fn(doc_type); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// numbersequenceDescPeriod is the schema descriptor for period field.
+	numbersequenceDescPeriod := numbersequenceFields[1].Descriptor()
+	// numbersequence.PeriodValidator is a validator for the "period" field. It is called by the builders before save.
+	numbersequence.PeriodValidator = numbersequenceDescPeriod.Validators[0].(func(string) error)
+	// numbersequenceDescLastNo is the schema descriptor for last_no field.
+	numbersequenceDescLastNo := numbersequenceFields[2].Descriptor()
+	// numbersequence.LastNoValidator is a validator for the "last_no" field. It is called by the builders before save.
+	numbersequence.LastNoValidator = numbersequenceDescLastNo.Validators[0].(func(int) error)
 	outboxmessageMixin := model.OutboxMessage{}.Mixin()
 	outboxmessageMixinFields0 := outboxmessageMixin[0].Fields()
 	_ = outboxmessageMixinFields0
@@ -79,6 +183,124 @@ func init() {
 	outboxmessageDescError := outboxmessageFields[5].Descriptor()
 	// outboxmessage.DefaultError holds the default value on creation for the error field.
 	outboxmessage.DefaultError = outboxmessageDescError.Default.(string)
+	quoteMixin := model.Quote{}.Mixin()
+	quoteMixinFields0 := quoteMixin[0].Fields()
+	_ = quoteMixinFields0
+	quoteFields := model.Quote{}.Fields()
+	_ = quoteFields
+	// quoteDescCreateTime is the schema descriptor for create_time field.
+	quoteDescCreateTime := quoteMixinFields0[0].Descriptor()
+	// quote.DefaultCreateTime holds the default value on creation for the create_time field.
+	quote.DefaultCreateTime = quoteDescCreateTime.Default.(func() time.Time)
+	// quoteDescUpdateTime is the schema descriptor for update_time field.
+	quoteDescUpdateTime := quoteMixinFields0[1].Descriptor()
+	// quote.DefaultUpdateTime holds the default value on creation for the update_time field.
+	quote.DefaultUpdateTime = quoteDescUpdateTime.Default.(func() time.Time)
+	// quote.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	quote.UpdateDefaultUpdateTime = quoteDescUpdateTime.UpdateDefault.(func() time.Time)
+	// quoteDescNumber is the schema descriptor for number field.
+	quoteDescNumber := quoteFields[0].Descriptor()
+	// quote.NumberValidator is a validator for the "number" field. It is called by the builders before save.
+	quote.NumberValidator = func() func(string) error {
+		validators := quoteDescNumber.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(number string) error {
+			for _, fn := range fns {
+				if err := fn(number); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// quoteDescDelivery is the schema descriptor for delivery field.
+	quoteDescDelivery := quoteFields[5].Descriptor()
+	// quote.DefaultDelivery holds the default value on creation for the delivery field.
+	quote.DefaultDelivery = quoteDescDelivery.Default.(string)
+	// quote.DeliveryValidator is a validator for the "delivery" field. It is called by the builders before save.
+	quote.DeliveryValidator = quoteDescDelivery.Validators[0].(func(string) error)
+	// quoteDescPaymentTerms is the schema descriptor for payment_terms field.
+	quoteDescPaymentTerms := quoteFields[6].Descriptor()
+	// quote.DefaultPaymentTerms holds the default value on creation for the payment_terms field.
+	quote.DefaultPaymentTerms = quoteDescPaymentTerms.Default.(string)
+	// quote.PaymentTermsValidator is a validator for the "payment_terms" field. It is called by the builders before save.
+	quote.PaymentTermsValidator = quoteDescPaymentTerms.Validators[0].(func(string) error)
+	// quoteDescTaxIncluded is the schema descriptor for tax_included field.
+	quoteDescTaxIncluded := quoteFields[7].Descriptor()
+	// quote.DefaultTaxIncluded holds the default value on creation for the tax_included field.
+	quote.DefaultTaxIncluded = quoteDescTaxIncluded.Default.(bool)
+	// quoteDescCancelReason is the schema descriptor for cancel_reason field.
+	quoteDescCancelReason := quoteFields[9].Descriptor()
+	// quote.DefaultCancelReason holds the default value on creation for the cancel_reason field.
+	quote.DefaultCancelReason = quoteDescCancelReason.Default.(string)
+	// quote.CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
+	quote.CancelReasonValidator = quoteDescCancelReason.Validators[0].(func(string) error)
+	quoteitemMixin := model.QuoteItem{}.Mixin()
+	quoteitemMixinFields0 := quoteitemMixin[0].Fields()
+	_ = quoteitemMixinFields0
+	quoteitemFields := model.QuoteItem{}.Fields()
+	_ = quoteitemFields
+	// quoteitemDescCreateTime is the schema descriptor for create_time field.
+	quoteitemDescCreateTime := quoteitemMixinFields0[0].Descriptor()
+	// quoteitem.DefaultCreateTime holds the default value on creation for the create_time field.
+	quoteitem.DefaultCreateTime = quoteitemDescCreateTime.Default.(func() time.Time)
+	// quoteitemDescUpdateTime is the schema descriptor for update_time field.
+	quoteitemDescUpdateTime := quoteitemMixinFields0[1].Descriptor()
+	// quoteitem.DefaultUpdateTime holds the default value on creation for the update_time field.
+	quoteitem.DefaultUpdateTime = quoteitemDescUpdateTime.Default.(func() time.Time)
+	// quoteitem.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	quoteitem.UpdateDefaultUpdateTime = quoteitemDescUpdateTime.UpdateDefault.(func() time.Time)
+	// quoteitemDescPosition is the schema descriptor for position field.
+	quoteitemDescPosition := quoteitemFields[1].Descriptor()
+	// quoteitem.PositionValidator is a validator for the "position" field. It is called by the builders before save.
+	quoteitem.PositionValidator = quoteitemDescPosition.Validators[0].(func(int) error)
+	// quoteitemDescName is the schema descriptor for name field.
+	quoteitemDescName := quoteitemFields[2].Descriptor()
+	// quoteitem.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	quoteitem.NameValidator = func() func(string) error {
+		validators := quoteitemDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// quoteitemDescDrawingNo is the schema descriptor for drawing_no field.
+	quoteitemDescDrawingNo := quoteitemFields[3].Descriptor()
+	// quoteitem.DefaultDrawingNo holds the default value on creation for the drawing_no field.
+	quoteitem.DefaultDrawingNo = quoteitemDescDrawingNo.Default.(string)
+	// quoteitem.DrawingNoValidator is a validator for the "drawing_no" field. It is called by the builders before save.
+	quoteitem.DrawingNoValidator = quoteitemDescDrawingNo.Validators[0].(func(string) error)
+	// quoteitemDescDrawingRev is the schema descriptor for drawing_rev field.
+	quoteitemDescDrawingRev := quoteitemFields[4].Descriptor()
+	// quoteitem.DefaultDrawingRev holds the default value on creation for the drawing_rev field.
+	quoteitem.DefaultDrawingRev = quoteitemDescDrawingRev.Default.(string)
+	// quoteitem.DrawingRevValidator is a validator for the "drawing_rev" field. It is called by the builders before save.
+	quoteitem.DrawingRevValidator = quoteitemDescDrawingRev.Validators[0].(func(string) error)
+	// quoteitemDescMaterial is the schema descriptor for material field.
+	quoteitemDescMaterial := quoteitemFields[5].Descriptor()
+	// quoteitem.DefaultMaterial holds the default value on creation for the material field.
+	quoteitem.DefaultMaterial = quoteitemDescMaterial.Default.(string)
+	// quoteitem.MaterialValidator is a validator for the "material" field. It is called by the builders before save.
+	quoteitem.MaterialValidator = quoteitemDescMaterial.Validators[0].(func(string) error)
+	// quoteitemDescQuantity is the schema descriptor for quantity field.
+	quoteitemDescQuantity := quoteitemFields[6].Descriptor()
+	// quoteitem.QuantityValidator is a validator for the "quantity" field. It is called by the builders before save.
+	quoteitem.QuantityValidator = quoteitemDescQuantity.Validators[0].(func(int) error)
+	// quoteitemDescUnitPriceCents is the schema descriptor for unit_price_cents field.
+	quoteitemDescUnitPriceCents := quoteitemFields[7].Descriptor()
+	// quoteitem.UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
+	quoteitem.UnitPriceCentsValidator = quoteitemDescUnitPriceCents.Validators[0].(func(int) error)
 	refreshtokenMixin := model.RefreshToken{}.Mixin()
 	refreshtokenMixinFields0 := refreshtokenMixin[0].Fields()
 	_ = refreshtokenMixinFields0

@@ -6,8 +6,20 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// Customer is the predicate function for customer builders.
+type Customer func(*sql.Selector)
+
+// NumberSequence is the predicate function for numbersequence builders.
+type NumberSequence func(*sql.Selector)
+
 // OutboxMessage is the predicate function for outboxmessage builders.
 type OutboxMessage func(*sql.Selector)
+
+// Quote is the predicate function for quote builders.
+type Quote func(*sql.Selector)
+
+// QuoteItem is the predicate function for quoteitem builders.
+type QuoteItem func(*sql.Selector)
 
 // RefreshToken is the predicate function for refreshtoken builders.
 type RefreshToken func(*sql.Selector)

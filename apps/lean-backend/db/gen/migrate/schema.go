@@ -9,6 +9,45 @@ import (
 )
 
 var (
+	// CustomersColumns holds the columns for the "customers" table.
+	CustomersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "tax_id", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "contact", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "phone", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "source", Type: field.TypeString, Size: 50, Default: ""},
+	}
+	// CustomersTable holds the schema information for the "customers" table.
+	CustomersTable = &schema.Table{
+		Name:       "customers",
+		Columns:    CustomersColumns,
+		PrimaryKey: []*schema.Column{CustomersColumns[0]},
+	}
+	// NumberSequencesColumns holds the columns for the "number_sequences" table.
+	NumberSequencesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "doc_type", Type: field.TypeString, Size: 30},
+		{Name: "period", Type: field.TypeString, Size: 10},
+		{Name: "last_no", Type: field.TypeInt},
+	}
+	// NumberSequencesTable holds the schema information for the "number_sequences" table.
+	NumberSequencesTable = &schema.Table{
+		Name:       "number_sequences",
+		Columns:    NumberSequencesColumns,
+		PrimaryKey: []*schema.Column{NumberSequencesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "numbersequence_doc_type_period",
+				Unique:  true,
+				Columns: []*schema.Column{NumberSequencesColumns[3], NumberSequencesColumns[4]},
+			},
+		},
+	}
 	// OutboxMessagesColumns holds the columns for the "outbox_messages" table.
 	OutboxMessagesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -26,6 +65,99 @@ var (
 		Name:       "outbox_messages",
 		Columns:    OutboxMessagesColumns,
 		PrimaryKey: []*schema.Column{OutboxMessagesColumns[0]},
+	}
+	// QuotesColumns holds the columns for the "quotes" table.
+	QuotesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "number", Type: field.TypeString, Unique: true, Size: 30},
+		{Name: "quote_date", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "valid_until", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "delivery", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "payment_terms", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "tax_included", Type: field.TypeBool, Default: false},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"DRAFT", "SENT", "WON", "LOST", "CANCELLED"}, Default: "DRAFT"},
+		{Name: "cancel_reason", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "customer_id", Type: field.TypeInt},
+		{Name: "staff_id", Type: field.TypeInt},
+	}
+	// QuotesTable holds the schema information for the "quotes" table.
+	QuotesTable = &schema.Table{
+		Name:       "quotes",
+		Columns:    QuotesColumns,
+		PrimaryKey: []*schema.Column{QuotesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "quotes_customers_quotes",
+				Columns:    []*schema.Column{QuotesColumns[11]},
+				RefColumns: []*schema.Column{CustomersColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "quotes_staff_quotes",
+				Columns:    []*schema.Column{QuotesColumns[12]},
+				RefColumns: []*schema.Column{StaffColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "quote_status_quote_date",
+				Unique:  false,
+				Columns: []*schema.Column{QuotesColumns[9], QuotesColumns[4]},
+			},
+			{
+				Name:    "quote_quote_date",
+				Unique:  false,
+				Columns: []*schema.Column{QuotesColumns[4]},
+			},
+			{
+				Name:    "quote_customer_id",
+				Unique:  false,
+				Columns: []*schema.Column{QuotesColumns[11]},
+			},
+			{
+				Name:    "quote_staff_id",
+				Unique:  false,
+				Columns: []*schema.Column{QuotesColumns[12]},
+			},
+		},
+	}
+	// QuoteItemsColumns holds the columns for the "quote_items" table.
+	QuoteItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "position", Type: field.TypeInt},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "drawing_no", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "drawing_rev", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "material", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "quantity", Type: field.TypeInt},
+		{Name: "unit_price_cents", Type: field.TypeInt},
+		{Name: "quote_id", Type: field.TypeInt},
+	}
+	// QuoteItemsTable holds the schema information for the "quote_items" table.
+	QuoteItemsTable = &schema.Table{
+		Name:       "quote_items",
+		Columns:    QuoteItemsColumns,
+		PrimaryKey: []*schema.Column{QuoteItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "quote_items_quotes_items",
+				Columns:    []*schema.Column{QuoteItemsColumns[10]},
+				RefColumns: []*schema.Column{QuotesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "quoteitem_quote_id_position",
+				Unique:  true,
+				Columns: []*schema.Column{QuoteItemsColumns[10], QuoteItemsColumns[3]},
+			},
+		},
 	}
 	// RefreshTokensColumns holds the columns for the "refresh_tokens" table.
 	RefreshTokensColumns = []*schema.Column{
@@ -89,13 +221,24 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		CustomersTable,
+		NumberSequencesTable,
 		OutboxMessagesTable,
+		QuotesTable,
+		QuoteItemsTable,
 		RefreshTokensTable,
 		StaffTable,
 	}
 )
 
 func init() {
+	QuotesTable.ForeignKeys[0].RefTable = CustomersTable
+	QuotesTable.ForeignKeys[1].RefTable = StaffTable
+	QuotesTable.Annotation = &entsql.Annotation{}
+	QuotesTable.Annotation.Checks = map[string]string{
+		"quotes_cancel_needs_reason": "status <> 'CANCELLED' OR cancel_reason <> ''",
+	}
+	QuoteItemsTable.ForeignKeys[0].RefTable = QuotesTable
 	RefreshTokensTable.ForeignKeys[0].RefTable = StaffTable
 	StaffTable.Annotation = &entsql.Annotation{
 		Table: "staff",
