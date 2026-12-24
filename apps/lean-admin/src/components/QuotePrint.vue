@@ -41,12 +41,12 @@ const info = computed(() => [
       </table>
       <table class="pd-items">
         <thead>
-          <tr><th class="pd-no">項次</th><th>品名</th><th>圖號</th><th>版次</th><th>材質尺寸</th><th class="r">數量</th><th class="r">單價</th><th class="r">金額</th></tr>
+          <tr><th class="pd-no">項次</th><th>品名</th><th>圖號</th><th>版次</th><th>材質尺寸</th><th class="r">數量</th><th>單位</th><th class="r">單價</th><th class="r">金額</th></tr>
         </thead>
         <tbody>
           <tr v-for="(item, i) in quote.items" :key="i">
             <td class="pd-no">{{ i + 1 }}</td><td>{{ item.name }}</td><td>{{ item.drawing_no }}</td><td>{{ item.drawing_rev }}</td><td>{{ item.material }}</td>
-            <td class="r">{{ num(item.quantity) }}</td><td class="r">{{ price(item.unit_price_cents) }}</td><td class="r">{{ num(item.amount) }}</td>
+            <td class="r">{{ num(item.quantity) }}</td><td>{{ item.unit }}</td><td class="r">{{ price(item.unit_price_cents) }}</td><td class="r">{{ num(item.amount) }}</td>
           </tr>
         </tbody>
       </table>

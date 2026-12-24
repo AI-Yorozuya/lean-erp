@@ -13,7 +13,7 @@ import brandWordmark from '@/assets/brand/wordmark.svg'
 
 const nav = [
   { to: '/', label: '儀表板', icon: LayoutDashboard },
-  { label: '銷售', icon: Handshake, roles: ['BOSS', 'SALES'], children: [{ to: '/quotes', label: '報價單' }, { to: '/customers', label: '客戶' }] },
+  { label: '銷售', icon: Handshake, roles: ['BOSS', 'SALES'], children: [{ to: '/quotes', label: '報價單' }, { to: '/customers', label: '客戶' }, { to: '/items', label: '品項' }] },
   { label: '人事', icon: Users, roles: ['BOSS'], children: [{ to: '/employees', label: '員工' }] },
   { to: '/company', label: '公司資料', icon: Building2, roles: ['BOSS'] },
 ]

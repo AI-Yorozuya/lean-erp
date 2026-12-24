@@ -75,6 +75,25 @@ export function updateCustomer(id, payload) {
   return http.put(`/customers/${id}`, payload).then((res) => res.data)
 }
 
+export function listItems(params) {
+  return http.get('/items', { params }).then((res) => res.data)
+}
+export function createItem(payload) {
+  return http.post('/items', payload).then((res) => res.data)
+}
+export function updateItem(id, payload) {
+  return http.put(`/items/${id}`, payload).then((res) => res.data)
+}
+export function deactivateItem(id) {
+  return http.post(`/items/${id}/deactivate`).then((res) => res.data)
+}
+export function activateItem(id) {
+  return http.post(`/items/${id}/activate`).then((res) => res.data)
+}
+
+export function listLastPrices(params) {
+  return http.get('/quotes/last-prices', { params }).then((res) => res.data)
+}
 export function listQuotes(params) {
   return http.get('/quotes', { params }).then((res) => res.data)
 }

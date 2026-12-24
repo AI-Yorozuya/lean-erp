@@ -5,6 +5,7 @@ const routes = [
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
   { path: '/', name: 'home', component: () => import('@/views/DashboardView.vue') },
   { path: '/customers', name: 'customers', component: () => import('@/views/CustomerListView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
+  { path: '/items', name: 'items', component: () => import('@/views/ItemListView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/quotes', name: 'quotes', component: () => import('@/views/QuoteListView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/quotes/new', name: 'quote-new', component: () => import('@/views/QuoteEditView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/quotes/:id(\\d+)', name: 'quote', component: () => import('@/views/QuoteEditView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
