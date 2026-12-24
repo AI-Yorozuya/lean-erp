@@ -42,7 +42,7 @@ function sortValue(row, col) {
 const displayData = computed(() => {
   const { key, order } = sortState.value
   if (!key || !order) return props.data
-  const col = props.columns.find(c => c.key === key)
+  const col = props.columns.find((c) => c.key === key)
   if (!col) return props.data
   const dir = order === 'asc' ? 1 : -1
   return [...props.data].sort((a, b) => {
@@ -58,8 +58,8 @@ const displayData = computed(() => {
   })
 })
 
-const cellPadding = computed(() => props.size === 'sm' ? '12px 12px' : '16px 16px')
-const headerPadding = computed(() => props.size === 'sm' ? '8px 12px' : '10px 16px')
+const cellPadding = computed(() => (props.size === 'sm' ? '12px 12px' : '16px 16px'))
+const headerPadding = computed(() => (props.size === 'sm' ? '8px 12px' : '10px 16px'))
 
 const rootRef = ref(null)
 const autoHeightPx = ref(null)
@@ -108,7 +108,7 @@ function fitHeight() {
   if (!scroller) return
   const elRect = el.getBoundingClientRect()
   const scRect = scroller.getBoundingClientRect()
-  const above = (elRect.top - scRect.top) + scroller.scrollTop - scroller.clientTop
+  const above = elRect.top - scRect.top + scroller.scrollTop - scroller.clientTop
   const below = reserveBelow(el, scroller)
   const target = scroller.clientHeight - above - below - AUTOFIT_SAFETY
   const px = Math.max(Math.round(target), AUTOFIT_MIN) + 'px'
@@ -133,12 +133,48 @@ function checkOverflow() {
   if (!el) return
   hasOverflow.value = el.scrollWidth > el.clientWidth + 1
   verticalScrollbarWidth.value = el.offsetWidth - el.clientWidth
+  updateThumb()
+}
+
+const thumb = ref({ size: 0, offset: 0 })
+const dragging = ref(false)
+const THUMB_MIN = 24
+function updateThumb() {
+  const el = scrollRef.value
+  if (!el) return
+  const { clientHeight: view, scrollHeight: full, scrollTop: top } = el
+  if (full <= view + 1) {
+    thumb.value = { size: 0, offset: 0 }
+    return
+  }
+  const size = Math.max(THUMB_MIN, (view * view) / full)
+  thumb.value = { size, offset: (top / (full - view)) * (view - size) }
+}
+function startThumbDrag(e) {
+  const el = scrollRef.value
+  if (!el) return
+  e.preventDefault()
+  const startY = e.clientY
+  const startTop = el.scrollTop
+  const ratio = (el.scrollHeight - el.clientHeight) / (el.clientHeight - thumb.value.size)
+  dragging.value = true
+  const move = (ev) => (el.scrollTop = startTop + (ev.clientY - startY) * ratio)
+  const up = () => {
+    dragging.value = false
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
 }
 
 let mainResizeObs = null
 
 onMounted(() => {
-  nextTick(() => { fitHeight(); checkOverflow() })
+  nextTick(() => {
+    fitHeight()
+    checkOverflow()
+  })
   requestAnimationFrame(() => nextTick(fitHeight))
   if (typeof ResizeObserver !== 'undefined' && scrollRef.value) {
     resizeObs = new ResizeObserver(checkOverflow)
@@ -166,7 +202,15 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', fitHeight)
 })
 
-watch(() => [props.columns, props.data], () => nextTick(() => { fitHeight(); checkOverflow() }), { deep: true })
+watch(
+  () => [props.columns, props.data],
+  () =>
+    nextTick(() => {
+      fitHeight()
+      checkOverflow()
+    }),
+  { deep: true }
+)
 
 const tableMinWidth = computed(() => {
   let total = 0
@@ -285,114 +329,93 @@ function onHeaderScroll(e) {
 </script>
 
 <template>
-  <div
-    ref="rootRef"
-    class="base-table"
-    :class="[{ 'has-border': border, 'has-overflow': hasOverflow }]"
-    :style="containerStyle"
-  >
+  <div ref="rootRef" class="base-table" :class="[{ 'has-border': border, 'has-overflow': hasOverflow }]" :style="containerStyle">
     <div class="table-header-wrap">
-      <div
-        ref="headerWrapRef"
-        class="table-header-scroll"
-        @scroll="onHeaderScroll"
-      >
-      <table :style="{ minWidth: tableMinWidth }">
-        <colgroup>
-          <col
-            v-for="col in columns"
-            :key="`hcol-${col.key}`"
-            :style="getColStyle(col)"
-          />
-        </colgroup>
-        <thead>
-          <tr>
-            <th
-              v-for="col in columns"
-              :key="`th-${col.key}`"
-              :style="getHeaderCellStyle(col)"
-              :class="['table-header-cell', getFixedClass(col), col.className, { 'is-sortable': col.sortable }]"
-              @click="toggleSort(col)"
-            >
-              <span class="th-inner">
-                <slot :name="`header-${col.key}`" :column="col">
-                  {{ col.label }}
-                </slot>
-                <span v-if="col.sortable" class="sort-ind" aria-hidden="true">
-                  <ChevronUp v-if="sortState.key === col.key && sortState.order === 'asc'" class="sort-icon on" />
-                  <ChevronDown v-else-if="sortState.key === col.key && sortState.order === 'desc'" class="sort-icon on" />
-                  <ChevronsUpDown v-else class="sort-icon" />
+      <div ref="headerWrapRef" class="table-header-scroll" @scroll="onHeaderScroll">
+        <table :style="{ minWidth: tableMinWidth }">
+          <colgroup>
+            <col v-for="col in columns" :key="`hcol-${col.key}`" :style="getColStyle(col)" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th
+                v-for="col in columns"
+                :key="`th-${col.key}`"
+                :style="getHeaderCellStyle(col)"
+                :class="['table-header-cell', getFixedClass(col), col.className, { 'is-sortable': col.sortable }]"
+                @click="toggleSort(col)"
+              >
+                <span class="th-inner">
+                  <slot :name="`header-${col.key}`" :column="col">
+                    {{ col.label }}
+                  </slot>
+                  <span v-if="col.sortable" class="sort-ind" aria-hidden="true">
+                    <ChevronUp v-if="sortState.key === col.key && sortState.order === 'asc'" class="sort-icon on" />
+                    <ChevronDown v-else-if="sortState.key === col.key && sortState.order === 'desc'" class="sort-icon on" />
+                    <ChevronsUpDown v-else class="sort-icon" />
+                  </span>
                 </span>
-              </span>
-            </th>
-          </tr>
-        </thead>
-      </table>
+              </th>
+            </tr>
+          </thead>
+        </table>
       </div>
       <!-- 外部限制：Chrome 不保留橫向捲動容器尾端的 padding，右側擋片要用另一個元素，用 padding-right 會讓左欄的內容透到固定在右的欄旁邊。 -->
-      <div
-        v-if="verticalScrollbarWidth"
-        class="table-header-gutter"
-        :style="{ width: verticalScrollbarWidth + 'px' }"
-      ></div>
+      <div v-if="verticalScrollbarWidth" class="table-header-gutter" :style="{ width: verticalScrollbarWidth + 'px' }"></div>
     </div>
 
-    <div ref="scrollRef" class="table-scroll" @scroll="onBodyScroll">
-      <table :style="{ minWidth: tableMinWidth }">
-        <colgroup>
-          <col
-            v-for="col in columns"
-            :key="`bcol-${col.key}`"
-            :style="getColStyle(col)"
-          />
-        </colgroup>
-        <tbody>
-          <tr v-if="loading" class="table-row">
-            <td
-              :colspan="columns.length"
-              class="table-cell-empty"
-              style="padding: 48px 16px; text-align: center;"
-            >
-              <slot name="loading">{{ loadingText }}</slot>
-            </td>
-          </tr>
-          <tr v-else-if="displayData.length === 0" class="table-row">
-            <td
-              :colspan="columns.length"
-              class="table-cell-empty"
-              style="padding: 32px 16px; text-align: center;"
-            >
-              <slot name="empty">{{ emptyText }}</slot>
-            </td>
-          </tr>
-          <template v-else>
-            <tr
-              v-for="(row, rowIndex) in displayData"
-              :key="row.id || rowIndex"
-              :class="getRowClass(row, rowIndex)"
-              :tabindex="rowClick ? 0 : undefined"
-              @click="handleRowClick(row, rowIndex)"
-              @keydown.enter.self="handleRowClick(row, rowIndex)"
-            >
-              <td
-                v-for="col in columns"
-                :key="`td-${col.key}-${rowIndex}`"
-                :style="getBodyCellStyle(col)"
-                :class="['table-body-cell', getFixedClass(col), col.className]"
-              >
-                <slot
-                  :name="col.key"
-                  :row="row"
-                  :value="row[col.key]"
-                  :index="rowIndex"
-                >
-                  {{ formatValue(row[col.key]) }}
-                </slot>
+    <div class="table-body">
+      <div ref="scrollRef" class="table-scroll" @scroll="onBodyScroll">
+        <table :style="{ minWidth: tableMinWidth }">
+          <colgroup>
+            <col v-for="col in columns" :key="`bcol-${col.key}`" :style="getColStyle(col)" />
+          </colgroup>
+          <tbody>
+            <tr v-if="loading" class="table-row">
+              <td :colspan="columns.length" class="table-cell-empty" style="padding: 48px 16px; text-align: center">
+                <slot name="loading">{{ loadingText }}</slot>
               </td>
             </tr>
-          </template>
-        </tbody>
-      </table>
+            <tr v-else-if="displayData.length === 0" class="table-row">
+              <td :colspan="columns.length" class="table-cell-empty" style="padding: 32px 16px; text-align: center">
+                <slot name="empty">{{ emptyText }}</slot>
+              </td>
+            </tr>
+            <template v-else>
+              <tr
+                v-for="(row, rowIndex) in displayData"
+                :key="row.id || rowIndex"
+                :class="getRowClass(row, rowIndex)"
+                :tabindex="rowClick ? 0 : undefined"
+                @click="handleRowClick(row, rowIndex)"
+                @keydown.enter.self="handleRowClick(row, rowIndex)"
+              >
+                <td
+                  v-for="col in columns"
+                  :key="`td-${col.key}-${rowIndex}`"
+                  :style="getBodyCellStyle(col)"
+                  :class="['table-body-cell', getFixedClass(col), col.className]"
+                >
+                  <slot :name="col.key" :row="row" :value="row[col.key]" :index="rowIndex">
+                    {{ formatValue(row[col.key]) }}
+                  </slot>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <div
+        v-if="thumb.size"
+        class="table-thumb"
+        :class="{ dragging }"
+        :style="{
+          height: thumb.size + 'px',
+          transform: `translateY(${thumb.offset}px)`
+        }"
+        aria-hidden="true"
+        @pointerdown="startThumbDrag"
+      ></div>
     </div>
   </div>
 </template>
@@ -438,6 +461,43 @@ function onHeaderScroll(e) {
   table-layout: fixed;
 }
 
+.table-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.table-scroll::-webkit-scrollbar:vertical {
+  width: 0;
+}
+.table-thumb {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  z-index: 5;
+  width: 6px;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--foreground) 20%, transparent);
+  opacity: 0;
+  cursor: default;
+  transition:
+    opacity 0.2s,
+    width 0.15s,
+    background-color 0.15s;
+}
+.table-body:hover .table-thumb,
+.table-thumb.dragging {
+  opacity: 1;
+}
+.table-thumb:hover,
+.table-thumb.dragging {
+  width: 8px;
+  background-color: color-mix(in srgb, var(--foreground) 40%, transparent);
+}
+.table-thumb.dragging {
+  background-color: color-mix(in srgb, var(--foreground) 55%, transparent);
+}
 .table-scroll {
   flex: 1;
   overflow: auto;
@@ -464,9 +524,6 @@ function onHeaderScroll(e) {
 .table-header-cell.is-sortable {
   cursor: pointer;
   user-select: none;
-}
-.table-header-cell.is-sortable:hover {
-  background: color-mix(in srgb, var(--table-head) 80%, var(--foreground) 8%);
 }
 .th-inner {
   display: inline-flex;
@@ -506,8 +563,10 @@ function onHeaderScroll(e) {
   border-bottom: 1px solid #edf0f4;
 }
 
-.table-row:hover .table-body-cell {
-  background-color: var(--background);
+@media (hover: hover) and (pointer: fine) {
+  .table-row:hover .table-body-cell {
+    background-color: color-mix(in srgb, var(--foreground) calc(var(--hover-opacity) * 100%), var(--card));
+  }
 }
 
 .table-cell-empty {
@@ -526,25 +585,10 @@ function onHeaderScroll(e) {
   cursor: pointer;
 }
 .table-row:focus-visible .table-body-cell {
-  background-color: var(--background);
+  background-color: color-mix(in srgb, var(--foreground) calc(var(--focus-opacity) * 100%), var(--card));
 }
 .table-row:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
-}
-
-.table-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.table-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.table-scroll::-webkit-scrollbar-thumb {
-  background: rgb(23 25 31 / 0.25);
-  border-radius: 3px;
-}
-.table-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgb(23 25 31 / 0.45);
 }
 </style>

@@ -11,7 +11,7 @@ defineProps({
   confirmText: { type: String, default: '確定' },
   cancelText: { type: String, default: '取消' },
   variant: { type: String, default: 'default' },
-  loading: Boolean,
+  loading: Boolean
 })
 const emit = defineEmits(['update:open', 'confirm', 'cancel'])
 

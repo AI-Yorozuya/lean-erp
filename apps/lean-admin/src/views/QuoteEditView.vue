@@ -194,7 +194,7 @@ async function cancel() {
       <Badge v-if="quote" :variant="STATUS_VARIANT[status]">{{ quote.status_label }}</Badge>
       <span v-if="quote && dirty" class="text-sm text-muted-foreground">有改動還沒儲存</span>
       <div v-if="!loading && !failed" class="ml-auto flex flex-wrap items-center gap-2">
-        <Button v-if="status === 'DRAFT'" variant="ghost" class="h-control text-destructive hover:text-destructive" :disabled="busy" @click="confirm = 'delete'">刪除</Button>
+        <Button v-if="status === 'DRAFT'" variant="ghost" class="h-control text-destructive" :disabled="busy" @click="confirm = 'delete'">刪除</Button>
         <Button
           v-if="quote && status !== 'CANCELLED'"
           variant="outline"
@@ -216,7 +216,7 @@ async function cancel() {
       <BaseTitleCard v-if="status === 'CANCELLED'" title="作廢原因"><p class="text-sm">{{ quote.cancel_reason }}</p></BaseTitleCard>
 
       <BaseTitleCard title="基本資料">
-        <BaseFormGrid :cols="3">
+        <BaseFormGrid label-position="top" class="grid gap-x-6 sm:grid-cols-3">
           <BaseFormItem label="客戶" required :error="errors.customer">
             <CustomerSelect
               :model-value="form.customer_id"
@@ -310,9 +310,12 @@ async function cancel() {
       @confirm="remove"
     />
     <BaseFormDialog v-model:open="cancelDialog.open" title="作廢報價單" confirm-text="作廢" confirm-variant="danger" :loading="busy" width="460px" @confirm="cancel">
-      <BaseFormItem label="作廢原因" required hint="作廢後不能復原，紀錄會留著" :error="cancelDialog.error">
-        <BaseInput v-model="cancelDialog.reason" maxlength="200" autocomplete="off" :error="!!cancelDialog.error" />
-      </BaseFormItem>
+      <p class="mb-4 text-sm text-muted-foreground">作廢後不能復原，紀錄會留著。</p>
+      <BaseFormGrid>
+        <BaseFormItem label="作廢原因" required :error="cancelDialog.error">
+          <BaseInput v-model="cancelDialog.reason" maxlength="200" autocomplete="off" :error="!!cancelDialog.error" />
+        </BaseFormItem>
+      </BaseFormGrid>
     </BaseFormDialog>
   </div>
 </template>

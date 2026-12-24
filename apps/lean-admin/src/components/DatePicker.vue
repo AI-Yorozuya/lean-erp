@@ -9,14 +9,14 @@ const props = defineProps({
   disabled: Boolean,
   min: { type: String, default: '' },
   max: { type: String, default: '' },
-  bare: Boolean,
+  bare: Boolean
 })
 const emit = defineEmits(['update:modelValue'])
 
 const triggerClass = computed(() =>
   props.bare
     ? 'hover:bg-muted/30 focus:bg-muted/30 inline-flex h-9 w-full cursor-pointer items-center gap-2 px-3 text-sm transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
-    : 'border-input bg-card hover:bg-muted/50 focus:border-ring focus:ring-ring/50 data-[state=open]:border-ring inline-flex h-9 w-full cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors focus:outline-none focus:ring-[3px] disabled:cursor-not-allowed disabled:opacity-60',
+    : 'border-input bg-card hover:bg-muted/50 focus:border-ring focus:ring-ring/50 data-[state=open]:border-ring inline-flex h-9 w-full cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors focus:outline-none focus:ring-[3px] disabled:cursor-not-allowed disabled:opacity-60'
 )
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -35,29 +35,49 @@ const open = ref(false)
 const today = new Date()
 const initParsed = parse(props.modelValue)
 const viewYear = ref(initParsed?.year ?? today.getFullYear())
-const viewMonth = ref(initParsed?.month ?? (today.getMonth() + 1))
+const viewMonth = ref(initParsed?.month ?? today.getMonth() + 1)
 const viewMode = ref('day')
 
-watch(open, (o) => { if (o) viewMode.value = 'day' })
-watch(() => props.modelValue, (v) => {
-  const p = parse(v)
-  if (p) { viewYear.value = p.year; viewMonth.value = p.month }
+watch(open, (o) => {
+  if (o) viewMode.value = 'day'
 })
+watch(
+  () => props.modelValue,
+  (v) => {
+    const p = parse(v)
+    if (p) {
+      viewYear.value = p.year
+      viewMonth.value = p.month
+    }
+  }
+)
 
 const yearGridStart = computed(() => Math.floor((viewYear.value - 1) / 12) * 12 + 1)
 const yearGrid = computed(() => Array.from({ length: 12 }, (_, i) => yearGridStart.value + i))
 const yearGridLabel = computed(() => `${yearGridStart.value} ~ ${yearGridStart.value + 11}`)
 const MONTH_NAMES = Array.from({ length: 12 }, (_, i) => `${i + 1} 月`)
 
-function pickYear(y) { viewYear.value = y; viewMode.value = 'day' }
-function pickMonth(m) { viewMonth.value = m; viewMode.value = 'day' }
-function prevYearGrid() { viewYear.value -= 12 }
-function nextYearGrid() { viewYear.value += 12 }
+function pickYear(y) {
+  viewYear.value = y
+  viewMode.value = 'day'
+}
+function pickMonth(m) {
+  viewMonth.value = m
+  viewMode.value = 'day'
+}
+function prevYearGrid() {
+  viewYear.value -= 12
+}
+function nextYearGrid() {
+  viewYear.value += 12
+}
 
 const selected = computed(() => parse(props.modelValue))
 const displayText = computed(() => props.modelValue || props.placeholder)
 
-function daysInMonth(y, m) { return new Date(y, m, 0).getDate() }
+function daysInMonth(y, m) {
+  return new Date(y, m, 0).getDate()
+}
 const minDate = computed(() => parse(props.min))
 const maxDate = computed(() => parse(props.max))
 function compareYMD(a, b) {
@@ -83,19 +103,34 @@ const calendarCells = computed(() => {
   for (let i = 0; i < firstDayWeekday; i++) cells.push({ key: `empty-${i}`, empty: true })
   for (let d = 1; d <= total; d++) {
     cells.push({
-      key: `day-${d}`, day: d,
+      key: `day-${d}`,
+      day: d,
       isSelected: sel && sel.year === y && sel.month === m && sel.day === d,
       isToday: isCurMonth && today.getDate() === d,
-      disabled: isOutOfRange(y, m, d),
+      disabled: isOutOfRange(y, m, d)
     })
   }
   return cells
 })
 
-function prevMonth() { if (viewMonth.value === 1) { viewMonth.value = 12; viewYear.value -= 1 } else viewMonth.value -= 1 }
-function nextMonth() { if (viewMonth.value === 12) { viewMonth.value = 1; viewYear.value += 1 } else viewMonth.value += 1 }
-function prevYear() { viewYear.value -= 1 }
-function nextYear() { viewYear.value += 1 }
+function prevMonth() {
+  if (viewMonth.value === 1) {
+    viewMonth.value = 12
+    viewYear.value -= 1
+  } else viewMonth.value -= 1
+}
+function nextMonth() {
+  if (viewMonth.value === 12) {
+    viewMonth.value = 1
+    viewYear.value += 1
+  } else viewMonth.value += 1
+}
+function prevYear() {
+  viewYear.value -= 1
+}
+function nextYear() {
+  viewYear.value += 1
+}
 
 function pickDay(d) {
   if (!d || isOutOfRange(viewYear.value, viewMonth.value, d)) return
@@ -106,20 +141,20 @@ function pickToday() {
   const t = new Date()
   if (isOutOfRange(t.getFullYear(), t.getMonth() + 1, t.getDate())) return
   emit('update:modelValue', fmt(t.getFullYear(), t.getMonth() + 1, t.getDate()))
-  viewYear.value = t.getFullYear(); viewMonth.value = t.getMonth() + 1
+  viewYear.value = t.getFullYear()
+  viewMonth.value = t.getMonth() + 1
   open.value = false
 }
-function clearValue() { emit('update:modelValue', ''); open.value = false }
+function clearValue() {
+  emit('update:modelValue', '')
+  open.value = false
+}
 </script>
 
 <template>
   <PopoverRoot v-model:open="open">
     <PopoverTrigger as-child>
-      <button
-        type="button"
-        :disabled="disabled"
-        :class="triggerClass"
-      >
+      <button type="button" :disabled="disabled" :class="triggerClass">
         <CalendarIcon class="text-muted-foreground size-4 shrink-0" />
         <span class="flex-1 text-left" :class="!modelValue && 'text-muted-foreground'">{{ displayText }}</span>
       </button>
@@ -132,88 +167,195 @@ function clearValue() { emit('update:modelValue', ''); open.value = false }
       >
         <template v-if="viewMode === 'day'">
           <div class="mb-2 flex items-center justify-between">
-            <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded" @click="prevMonth"><ChevronLeft class="size-4" /></button>
+            <button
+              v-ripple
+              type="button"
+              class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
+              @click="prevMonth"
+            >
+              <ChevronLeft class="size-4" />
+            </button>
             <div class="flex items-center gap-1">
-              <button type="button" class="hover:bg-muted hover:text-primary cursor-pointer rounded px-2 py-1 text-sm font-semibold" @click="viewMode = 'year'">{{ viewYear }} 年</button>
-              <button type="button" class="hover:bg-muted hover:text-primary cursor-pointer rounded px-2 py-1 text-sm font-semibold" @click="viewMode = 'month'">{{ viewMonth }} 月</button>
+              <button
+                v-ripple
+                type="button"
+                class="state-layer relative cursor-pointer rounded px-2 py-1 text-sm font-semibold"
+                @click="viewMode = 'year'"
+              >
+                {{ viewYear }} 年
+              </button>
+              <button
+                v-ripple
+                type="button"
+                class="state-layer relative cursor-pointer rounded px-2 py-1 text-sm font-semibold"
+                @click="viewMode = 'month'"
+              >
+                {{ viewMonth }} 月
+              </button>
             </div>
-            <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded" @click="nextMonth"><ChevronRight class="size-4" /></button>
+            <button
+              v-ripple
+              type="button"
+              class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
+              @click="nextMonth"
+            >
+              <ChevronRight class="size-4" />
+            </button>
           </div>
           <div class="mb-1 grid grid-cols-7 gap-0.5">
-            <span v-for="w in WEEKDAYS" :key="w" class="text-muted-foreground flex h-6 items-center justify-center text-[11px] font-semibold">{{ w }}</span>
+            <span
+              v-for="w in WEEKDAYS"
+              :key="w"
+              class="text-muted-foreground flex h-6 items-center justify-center text-[11px] font-semibold"
+              >{{ w }}</span
+            >
           </div>
           <div class="grid grid-cols-7 gap-0.5">
             <button
               v-for="cell in calendarCells"
               :key="cell.key"
+              v-ripple
               type="button"
               :disabled="cell.empty || cell.disabled"
               :class="[
-                'flex h-8 w-full cursor-pointer items-center justify-center rounded text-xs transition-colors',
+                'state-layer relative flex h-8 w-full cursor-pointer items-center justify-center rounded text-xs',
                 cell.empty && 'invisible cursor-default',
                 !cell.empty && cell.disabled && 'text-muted-foreground/40 cursor-not-allowed',
-                !cell.empty && !cell.disabled && !cell.isSelected && 'hover:bg-accent hover:text-accent-foreground',
+                !cell.empty && !cell.disabled && !cell.isSelected && '',
                 cell.isToday && !cell.isSelected && 'bg-muted font-semibold',
-                cell.isSelected && 'bg-primary text-primary-foreground hover:bg-primary font-semibold',
+                cell.isSelected && 'bg-primary text-primary-foreground font-semibold'
               ]"
               @click="pickDay(cell.day)"
-            >{{ cell.day || '' }}</button>
+            >
+              {{ cell.day || '' }}
+            </button>
           </div>
         </template>
 
         <template v-else-if="viewMode === 'month'">
           <div class="mb-3 flex items-center justify-between">
-            <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded" @click="prevYear"><ChevronLeft class="size-4" /></button>
-            <button type="button" class="hover:bg-muted hover:text-primary cursor-pointer rounded px-2 py-1 text-sm font-semibold" @click="viewMode = 'year'">{{ viewYear }} 年</button>
-            <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded" @click="nextYear"><ChevronRight class="size-4" /></button>
+            <button
+              v-ripple
+              type="button"
+              class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
+              @click="prevYear"
+            >
+              <ChevronLeft class="size-4" />
+            </button>
+            <button
+              v-ripple
+              type="button"
+              class="state-layer relative cursor-pointer rounded px-2 py-1 text-sm font-semibold"
+              @click="viewMode = 'year'"
+            >
+              {{ viewYear }} 年
+            </button>
+            <button
+              v-ripple
+              type="button"
+              class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
+              @click="nextYear"
+            >
+              <ChevronRight class="size-4" />
+            </button>
           </div>
           <div class="grid grid-cols-3 gap-1">
             <button
               v-for="(label, i) in MONTH_NAMES"
               :key="label"
+              v-ripple
               type="button"
               :class="[
-                'flex h-10 cursor-pointer items-center justify-center rounded text-sm transition-colors',
-                selected && selected.year === viewYear && selected.month === (i + 1)
-                  ? 'bg-primary text-primary-foreground hover:bg-primary font-semibold'
-                  : 'hover:bg-accent hover:text-accent-foreground',
+                'state-layer relative flex h-10 cursor-pointer items-center justify-center rounded text-sm',
+                selected && selected.year === viewYear && selected.month === i + 1
+                  ? 'bg-primary text-primary-foreground font-semibold'
+                  : ''
               ]"
               @click="pickMonth(i + 1)"
-            >{{ label }}</button>
+            >
+              {{ label }}
+            </button>
           </div>
         </template>
 
         <template v-else-if="viewMode === 'year'">
           <div class="mb-3 flex items-center justify-between">
-            <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded" @click="prevYearGrid"><ChevronLeft class="size-4" /></button>
+            <button
+              v-ripple
+              type="button"
+              class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
+              @click="prevYearGrid"
+            >
+              <ChevronLeft class="size-4" />
+            </button>
             <span class="text-sm font-semibold">{{ yearGridLabel }}</span>
-            <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded" @click="nextYearGrid"><ChevronRight class="size-4" /></button>
+            <button
+              v-ripple
+              type="button"
+              class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
+              @click="nextYearGrid"
+            >
+              <ChevronRight class="size-4" />
+            </button>
           </div>
           <div class="grid grid-cols-3 gap-1">
             <button
               v-for="y in yearGrid"
               :key="y"
+              v-ripple
               type="button"
               :class="[
-                'flex h-10 cursor-pointer items-center justify-center rounded text-sm transition-colors',
+                'state-layer relative flex h-10 cursor-pointer items-center justify-center rounded text-sm',
                 selected && selected.year === y
-                  ? 'bg-primary text-primary-foreground hover:bg-primary font-semibold'
-                  : 'hover:bg-accent hover:text-accent-foreground',
+                  ? 'bg-primary text-primary-foreground font-semibold'
+                  : ''
               ]"
               @click="pickYear(y)"
-            >{{ y }}</button>
+            >
+              {{ y }}
+            </button>
           </div>
         </template>
 
         <div class="mt-2 flex justify-between gap-2 border-t pt-2">
           <template v-if="viewMode === 'day'">
-            <button type="button" class="text-muted-foreground hover:bg-muted hover:text-primary cursor-pointer rounded px-2 py-1 text-xs" @click="pickToday">今天</button>
+            <button
+              v-ripple
+              type="button"
+              class="state-layer relative text-muted-foreground cursor-pointer rounded px-2 py-1 text-xs"
+              @click="pickToday"
+            >
+              今天
+            </button>
             <div class="flex gap-1">
-              <button v-if="modelValue" type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded px-2 py-1 text-xs" @click="clearValue">清除</button>
-              <button type="button" class="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded px-2 py-1 text-xs" @click="open = false">關閉</button>
+              <button
+                v-if="modelValue"
+                v-ripple
+                type="button"
+                class="state-layer relative text-muted-foreground cursor-pointer rounded px-2 py-1 text-xs"
+                @click="clearValue"
+              >
+                清除
+              </button>
+              <button
+                v-ripple
+                type="button"
+                class="state-layer relative text-muted-foreground cursor-pointer rounded px-2 py-1 text-xs"
+                @click="open = false"
+              >
+                關閉
+              </button>
             </div>
           </template>
-          <button v-else type="button" class="hover:bg-muted flex w-full cursor-pointer items-center justify-center rounded-md border px-3 py-1.5 text-xs" @click="open = false">關閉</button>
+          <button
+            v-else
+            v-ripple
+            type="button"
+            class="state-layer relative flex w-full cursor-pointer items-center justify-center rounded-md border px-3 py-1.5 text-xs"
+            @click="open = false"
+          >
+            關閉
+          </button>
         </div>
       </PopoverContent>
     </PopoverPortal>

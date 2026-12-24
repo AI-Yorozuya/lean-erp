@@ -12,7 +12,7 @@ const props = defineProps({
   disabled: Boolean,
   error: Boolean,
   size: { type: String, default: 'default' },
-  class: String,
+  class: String
 })
 const emit = defineEmits(['update:modelValue', 'change'])
 const item = inject('formItem', null)
@@ -31,20 +31,31 @@ function onInput(e) {
   e.target.value = n
   set(n)
 }
-const btn = 'flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
+const btn =
+  'state-layer relative flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground disabled:cursor-not-allowed disabled:opacity-40'
 </script>
 
 <template>
   <div
-    :class="cn(
-      'flex items-stretch overflow-hidden rounded-md border bg-card focus-within:ring-2 focus-within:ring-ring',
-      size === 'sm' ? 'h-control-sm' : 'h-control',
-      error ? 'border-destructive' : 'border-input',
-      disabled && 'bg-muted',
-      props.class,
-    )"
+    :class="
+      cn(
+        'flex items-stretch overflow-hidden rounded-md border bg-card focus-within:ring-2 focus-within:ring-ring',
+        size === 'sm' ? 'h-control-xs' : 'h-control',
+        error ? 'border-destructive' : 'border-input',
+        disabled && 'bg-muted',
+        props.class
+      )
+    "
   >
-    <button type="button" tabindex="-1" aria-label="減少" :class="[btn, size === 'sm' ? 'w-7' : 'w-9', 'border-r border-input']" :disabled="!canDecrease" @click="set(clamp((modelValue ?? 0) - step))">
+    <button
+      v-ripple
+      type="button"
+      tabindex="-1"
+      aria-label="減少"
+      :class="[btn, size === 'sm' ? 'w-7' : 'w-9', 'border-r border-input']"
+      :disabled="!canDecrease"
+      @click="set(clamp((modelValue ?? 0) - step))"
+    >
       <Minus class="size-3.5" />
     </button>
     <input
@@ -58,7 +69,15 @@ const btn = 'flex shrink-0 cursor-pointer items-center justify-center text-muted
       class="w-full min-w-0 bg-transparent px-2 text-center text-base tabular-nums outline-none disabled:cursor-not-allowed sm:text-sm"
       @input="onInput"
     />
-    <button type="button" tabindex="-1" aria-label="增加" :class="[btn, size === 'sm' ? 'w-7' : 'w-9', 'border-l border-input']" :disabled="!canIncrease" @click="set(clamp((modelValue ?? 0) + step))">
+    <button
+      v-ripple
+      type="button"
+      tabindex="-1"
+      aria-label="增加"
+      :class="[btn, size === 'sm' ? 'w-7' : 'w-9', 'border-l border-input']"
+      :disabled="!canIncrease"
+      @click="set(clamp((modelValue ?? 0) + step))"
+    >
       <Plus class="size-3.5" />
     </button>
   </div>

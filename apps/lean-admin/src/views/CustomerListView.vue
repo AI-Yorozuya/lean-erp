@@ -94,8 +94,8 @@ async function save() {
         <BaseFormItem label="名稱" required :error="dialog.errors.name">
           <BaseInput v-model="dialog.form.name" name="customer-name" autocomplete="off" maxlength="100" :error="!!dialog.errors.name" />
         </BaseFormItem>
-        <BaseFormItem label="統編" hint="8 個數字，可以空著" :error="dialog.errors.tax_id">
-          <BaseInput v-model="dialog.form.tax_id" name="tax-id" inputmode="numeric" autocomplete="off" maxlength="8" :error="!!dialog.errors.tax_id" />
+        <BaseFormItem label="統編" :error="dialog.errors.tax_id">
+          <BaseInput v-model="dialog.form.tax_id" name="tax-id" placeholder="8 個數字，可以空著" inputmode="numeric" autocomplete="off" maxlength="8" :error="!!dialog.errors.tax_id" />
         </BaseFormItem>
         <BaseFormItem label="聯絡人">
           <BaseInput v-model="dialog.form.contact" name="contact" autocomplete="off" maxlength="50" />
@@ -103,8 +103,8 @@ async function save() {
         <BaseFormItem label="電話">
           <BaseInput v-model="dialog.form.phone" name="phone" autocomplete="off" maxlength="50" />
         </BaseFormItem>
-        <BaseFormItem label="來源" hint="從哪裡認識的，例：展覽、客戶介紹">
-          <BaseInput v-model="dialog.form.source" name="source" autocomplete="off" maxlength="50" />
+        <BaseFormItem label="來源">
+          <BaseInput v-model="dialog.form.source" name="source" placeholder="例：展覽、客戶介紹" autocomplete="off" maxlength="50" />
         </BaseFormItem>
       </BaseFormGrid>
     </BaseFormDialog>

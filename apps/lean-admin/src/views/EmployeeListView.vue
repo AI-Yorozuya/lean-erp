@@ -126,7 +126,7 @@ const isSelf = (row) => row.username === session.user.value?.username
               v-if="row.active"
               variant="ghost"
               size="icon"
-              class="hit-44 size-8 text-destructive hover:text-destructive"
+              class="hit-44 size-8 text-destructive"
               :disabled="isSelf(row)"
               :title="isSelf(row) ? '不能把自己離職' : '離職'"
               aria-label="離職"
@@ -159,11 +159,11 @@ const isSelf = (row) => row.username === session.user.value?.username
         <BaseFormItem label="角色" required>
           <BaseSelect v-model="dialog.form.role" :options="ROLES" aria-label="角色" />
         </BaseFormItem>
-        <BaseFormItem label="帳號" :required="!dialog.form.id" :hint="dialog.form.id ? '帳號開了就不改' : '登入用，英數字'" :error="dialog.errors.username">
-          <BaseInput v-model="dialog.form.username" name="username" autocomplete="off" autocapitalize="off" :disabled="!!dialog.form.id" :error="!!dialog.errors.username" />
+        <BaseFormItem label="帳號" :required="!dialog.form.id" :error="dialog.errors.username">
+          <BaseInput v-model="dialog.form.username" name="username" placeholder="登入用，英數字" autocomplete="off" autocapitalize="off" :disabled="!!dialog.form.id" :error="!!dialog.errors.username" />
         </BaseFormItem>
-        <BaseFormItem v-if="!dialog.form.id" label="初始密碼" required hint="至少 8 個字" :error="dialog.errors.password">
-          <BaseInput v-model="dialog.form.password" type="password" name="new-password" autocomplete="new-password" :error="!!dialog.errors.password" />
+        <BaseFormItem v-if="!dialog.form.id" label="初始密碼" required :error="dialog.errors.password">
+          <BaseInput v-model="dialog.form.password" type="password" name="new-password" placeholder="至少 8 個字" autocomplete="new-password" :error="!!dialog.errors.password" />
         </BaseFormItem>
       </BaseFormGrid>
     </BaseFormDialog>

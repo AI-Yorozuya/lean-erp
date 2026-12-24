@@ -2,8 +2,8 @@
 defineProps({
   status: {
     type: String,
-    default: 'checking',
-  },
+    default: 'checking'
+  }
 })
 </script>
 
@@ -12,7 +12,7 @@ defineProps({
     <span
       :class="[
         'inline-block size-2 rounded-full',
-        status === 'ok' ? 'bg-success' : status === 'error' ? 'bg-destructive' : 'bg-muted-foreground animate-pulse',
+        status === 'ok' ? 'bg-success' : status === 'error' ? 'bg-destructive' : 'bg-muted-foreground animate-pulse'
       ]"
     />
     <span class="text-muted-foreground">

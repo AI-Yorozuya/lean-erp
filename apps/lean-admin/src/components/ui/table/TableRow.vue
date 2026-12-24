@@ -15,7 +15,7 @@ const props = defineProps({
     data-slot="table-row"
     :class="
       cn(
-        'hover:bg-muted/50 data-[state=selected]:bg-muted transition-colors',
+        'hover:bg-foreground/4 data-[state=selected]:bg-foreground/12 transition-colors',
         props.class,
       )
     "

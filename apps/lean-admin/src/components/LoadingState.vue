@@ -2,7 +2,7 @@
 import brandMark from '@/assets/brand/mark.svg'
 
 defineProps({
-  text: { type: String, default: '載入中…' },
+  text: { type: String, default: '載入中…' }
 })
 </script>
 

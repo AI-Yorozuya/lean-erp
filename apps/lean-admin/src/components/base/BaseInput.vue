@@ -11,7 +11,7 @@ const props = defineProps({
   disabled: Boolean,
   error: Boolean,
   clearable: Boolean,
-  class: String,
+  class: String
 })
 const emit = defineEmits(['update:modelValue'])
 const slots = useSlots()
@@ -24,8 +24,8 @@ const inputClasses = computed(() =>
     'disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground',
     props.error ? 'border-destructive focus:ring-destructive/30' : 'border-input',
     props.clearable && 'pr-9',
-    slots.append ? 'rounded-l-md' : 'rounded-md',
-  ),
+    slots.append ? 'rounded-l-md' : 'rounded-md'
+  )
 )
 const showClear = computed(() => props.clearable && !props.disabled && props.modelValue !== '' && props.modelValue != null)
 </script>
@@ -47,16 +47,20 @@ const showClear = computed(() => props.clearable && !props.disabled && props.mod
       />
       <button
         v-if="showClear"
+        v-ripple
         type="button"
         tabindex="-1"
         aria-label="清除"
-        class="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+        class="state-layer absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-muted-foreground"
         @mousedown.prevent="emit('update:modelValue', '')"
       >
         <X class="size-3.5" />
       </button>
     </div>
-    <div v-if="slots.append" class="flex items-center rounded-r-md border border-l-0 border-input bg-muted px-3 text-sm text-muted-foreground">
+    <div
+      v-if="slots.append"
+      class="flex items-center rounded-r-md border border-l-0 border-input bg-muted px-3 text-sm text-muted-foreground"
+    >
       <slot name="append" />
     </div>
   </div>

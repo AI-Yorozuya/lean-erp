@@ -12,25 +12,26 @@ const props = defineProps({
   disabled: Boolean,
   error: Boolean,
   ariaLabel: String,
-  class: String,
+  class: String
 })
 const emit = defineEmits(['update:modelValue', 'change'])
 const item = inject('formItem', null)
 
 const toKey = (v) => (v === null || v === undefined || v === '' ? NONE : String(v))
 const inner = computed({
-  get: () => (props.modelValue === null || props.modelValue === undefined || props.modelValue === '' ? undefined : toKey(props.modelValue)),
+  get: () =>
+    props.modelValue === null || props.modelValue === undefined || props.modelValue === '' ? undefined : toKey(props.modelValue),
   set: (k) => {
     const opt = props.options.find((o) => toKey(o.value) === k)
     const v = opt ? opt.value : null
     emit('update:modelValue', v)
     emit('change', v)
-  },
+  }
 })
 const hasNullOption = computed(() => props.options.some((o) => toKey(o.value) === NONE))
 const value = computed({
   get: () => inner.value ?? (hasNullOption.value ? NONE : undefined),
-  set: (k) => (inner.value = k),
+  set: (k) => (inner.value = k)
 })
 </script>
 
@@ -46,7 +47,9 @@ const value = computed({
       <SelectValue :placeholder="placeholder" />
     </SelectTrigger>
     <SelectContent>
-      <SelectItem v-for="o in options" :key="toKey(o.value)" :value="toKey(o.value)" :disabled="o.disabled">{{ o.label }}</SelectItem>
+      <SelectItem v-for="o in options" :key="toKey(o.value)" :value="toKey(o.value)" :disabled="o.disabled">{{
+        o.label
+      }}</SelectItem>
     </SelectContent>
   </Select>
 </template>

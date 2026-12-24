@@ -14,7 +14,7 @@ defineProps({
   hideFooter: Boolean,
   hideConfirm: Boolean,
   bodyClass: String,
-  minHeight: { type: String, default: 'auto' },
+  minHeight: { type: String, default: 'auto' }
 })
 const emit = defineEmits(['update:open', 'confirm', 'cancel'])
 
@@ -37,17 +37,19 @@ function handleCancel() {
 
       <form
         :id="`dlg-${title}`"
-        :class="['scroll-thin flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-8 py-6', bodyClass]"
+        :class="['scroll-hidden flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-8 py-6', bodyClass]"
         @submit.prevent="!loading && emit('confirm')"
       >
         <slot />
         <button type="submit" class="hidden" tabindex="-1" />
       </form>
 
-      <DialogFooter v-if="!hideFooter" class="flex shrink-0 justify-end gap-xs border-t border-border/60 px-8 py-5">
+      <DialogFooter v-if="!hideFooter" class="flex shrink-0 justify-end gap-xs border-t border-border/60 px-8 py-3">
         <slot name="footer">
           <BaseCancelButton :disabled="loading" @click="handleCancel">{{ cancelText }}</BaseCancelButton>
-          <BaseConfirmButton v-if="!hideConfirm" :variant="confirmVariant" :loading="loading" @click="emit('confirm')">{{ confirmText }}</BaseConfirmButton>
+          <BaseConfirmButton v-if="!hideConfirm" :variant="confirmVariant" :loading="loading" @click="emit('confirm')">{{
+            confirmText
+          }}</BaseConfirmButton>
         </slot>
       </DialogFooter>
     </DialogContent>

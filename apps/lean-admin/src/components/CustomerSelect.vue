@@ -53,8 +53,8 @@ function pick(customer) {
         variant="outline"
         :disabled="disabled"
         :aria-describedby="item?.describedBy.value"
-        class="h-control w-full justify-between bg-card px-3 font-normal"
-        :class="{ 'border-destructive': error, 'text-muted-foreground': !name }"
+        class="w-full justify-between px-3 font-normal"
+        :class="[error ? 'border-destructive' : 'border-input', !name && 'text-muted-foreground']"
       >
         <span class="truncate">{{ name || '選客戶' }}</span>
         <ChevronDown class="size-4 shrink-0 opacity-50" />
@@ -63,7 +63,7 @@ function pick(customer) {
     <PopoverPortal>
       <PopoverContent align="start" :side-offset="4" class="z-50 w-80 rounded-md border bg-popover p-2 text-popover-foreground shadow-md">
         <BaseInput v-model="search" placeholder="搜尋客戶" aria-label="搜尋客戶" autocomplete="off" />
-        <div class="scroll-thin mt-2 max-h-64 overflow-y-auto">
+        <div class="mt-2 max-h-64 overflow-y-auto">
           <Button
             v-for="customer in list"
             :key="customer.id"

@@ -5,7 +5,7 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from '@lucide/vue
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
-  disabled: Boolean,
+  disabled: Boolean
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -21,10 +21,13 @@ const fmt = (y, m) => `${y}-${String(m).padStart(2, '0')}`
 const selected = computed(() => parse(props.modelValue))
 const viewYear = ref(selected.value?.year ?? today.getFullYear())
 
-watch(() => props.modelValue, (v) => {
-  const p = parse(v)
-  if (p) viewYear.value = p.year
-})
+watch(
+  () => props.modelValue,
+  (v) => {
+    const p = parse(v)
+    if (p) viewYear.value = p.year
+  }
+)
 
 const label = computed(() => {
   const s = selected.value
@@ -47,9 +50,10 @@ function pickThisMonth() {
   <PopoverRoot v-model:open="open">
     <PopoverTrigger as-child>
       <button
+        v-ripple
         type="button"
         :disabled="disabled"
-        class="hover:bg-accent data-[state=open]:bg-accent inline-flex h-9 cursor-pointer items-center gap-2 px-3 text-sm transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        class="state-layer relative inline-flex h-9 cursor-pointer items-center gap-2 px-3 text-sm focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
       >
         <CalendarIcon class="text-muted-foreground size-4 shrink-0" />
         <span class="whitespace-nowrap tabular-nums">{{ label }}</span>
@@ -63,43 +67,53 @@ function pickThisMonth() {
       >
         <div class="mb-2 flex items-center justify-between">
           <button
+            v-ripple
             type="button"
-            class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded"
+            class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
             title="前一年"
             @click="viewYear -= 1"
-          ><ChevronLeft class="size-4" /></button>
+          >
+            <ChevronLeft class="size-4" />
+          </button>
           <span class="text-sm font-semibold tabular-nums">{{ viewYear }} 年</span>
           <button
+            v-ripple
             type="button"
-            class="text-muted-foreground hover:bg-muted hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded"
+            class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
             title="後一年"
             @click="viewYear += 1"
-          ><ChevronRight class="size-4" /></button>
+          >
+            <ChevronRight class="size-4" />
+          </button>
         </div>
 
         <div class="grid grid-cols-3 gap-1">
           <button
             v-for="m in 12"
             :key="m"
+            v-ripple
             type="button"
             :class="[
-              'flex h-9 cursor-pointer items-center justify-center rounded text-xs transition-colors',
+              'state-layer relative flex h-9 cursor-pointer items-center justify-center rounded text-xs',
               selected && selected.year === viewYear && selected.month === m
-                ? 'bg-primary text-primary-foreground hover:bg-primary font-semibold'
-                : isCurrentMonth(viewYear, m)
-                  ? 'bg-muted font-semibold'
-                  : 'hover:bg-accent hover:text-accent-foreground',
+                ? 'bg-primary text-primary-foreground font-semibold'
+                : isCurrentMonth(viewYear, m) && 'bg-muted font-semibold'
             ]"
             @click="pick(m)"
-          >{{ m }} 月</button>
+          >
+            {{ m }} 月
+          </button>
         </div>
 
         <div class="mt-2 border-t pt-2">
           <button
+            v-ripple
             type="button"
-            class="text-muted-foreground hover:text-foreground w-full cursor-pointer rounded py-1 text-xs transition-colors"
+            class="state-layer relative text-muted-foreground w-full cursor-pointer rounded py-1 text-xs"
             @click="pickThisMonth"
-          >本月</button>
+          >
+            本月
+          </button>
         </div>
       </PopoverContent>
     </PopoverPortal>

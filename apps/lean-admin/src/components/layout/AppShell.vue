@@ -133,28 +133,28 @@ onBeforeUnmount(() => {
       :class="expanded ? 'w-44' : 'w-16'"
     >
       <RouterLink
+        v-ripple
         to="/"
-        title="UNCAPPABLE"
-        aria-label="UNCAPPABLE 首頁"
-        class="flex h-14 shrink-0 cursor-pointer items-center gap-3 overflow-hidden border-b border-border text-left transition-opacity hover:opacity-70"
+        title="Uncapped Labs"
+        aria-label="Uncapped Labs 首頁"
+        class="state-layer relative flex h-14 shrink-0 cursor-pointer items-center overflow-hidden border-b border-border text-left"
         :class="expanded ? 'justify-start px-5' : 'justify-center'"
       >
-        <img :src="brandIcon" alt="" class="size-7 shrink-0" />
-        <img v-show="expanded" :src="brandWordmark" alt="UNCAPPABLE" class="h-[13px] w-auto" />
+        <img v-if="expanded" :src="brandWordmark" alt="Uncapped Labs" class="h-3.5 w-auto" />
+        <img v-else :src="brandIcon" alt="Uncapped Labs" class="size-7 shrink-0" />
       </RouterLink>
 
       <nav class="flex flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto p-2">
         <template v-for="item in visibleNav" :key="item.label">
           <RouterLink
             v-if="item.to"
+            v-ripple
             :to="item.to"
             :title="item.label"
             :class="[
-              'flex w-full items-center rounded-md text-sm transition-colors',
+              'state-layer relative flex w-full items-center rounded-md text-sm',
               expanded ? 'gap-3 px-3 py-2' : 'justify-center px-0 py-2.5',
-              isItemActive(item.to)
-                ? 'nav-on font-semibold'
-                : 'text-muted-foreground hover:bg-nav-hover hover:text-foreground',
+              isItemActive(item.to) ? 'nav-on font-semibold' : 'text-muted-foreground',
             ]"
           >
             <component :is="item.icon" class="size-[18px] shrink-0" />
@@ -163,13 +163,15 @@ onBeforeUnmount(() => {
 
           <template v-else>
             <button
+              v-ripple
+              type="button"
               :title="item.label"
               :class="[
-                'flex w-full items-center rounded-md text-sm transition-colors',
+                'state-layer relative flex w-full items-center rounded-md text-sm',
                 expanded ? 'gap-3 px-3 py-2' : 'justify-center px-0 py-2.5',
                 isGroupActive(item)
-                  ? ['font-semibold text-foreground hover:bg-nav-hover', !expanded && 'nav-on']
-                  : 'text-muted-foreground hover:bg-nav-hover hover:text-foreground',
+                  ? ['font-semibold text-foreground', !expanded && 'nav-on']
+                  : 'text-muted-foreground',
               ]"
               @click="toggleGroup(item)"
             >
@@ -184,12 +186,11 @@ onBeforeUnmount(() => {
               <RouterLink
                 v-for="child in item.children"
                 :key="child.to"
+                v-ripple
                 :to="child.to"
                 :class="[
-                  'flex w-full items-center rounded-md py-2 pl-11 pr-3 text-left text-sm transition-colors',
-                  isItemActive(child.to)
-                    ? 'nav-on nav-on-child font-semibold'
-                    : 'text-muted-foreground hover:bg-nav-hover hover:text-foreground',
+                  'state-layer relative flex w-full items-center rounded-md py-2 pl-11 pr-3 text-left text-sm',
+                  isItemActive(child.to) ? 'nav-on nav-on-child font-semibold' : 'text-muted-foreground',
                 ]"
               >
                 <span class="whitespace-nowrap">{{ child.label }}</span>
@@ -198,18 +199,17 @@ onBeforeUnmount(() => {
           </template>
         </template>
       </nav>
-
-      <div v-show="expanded" class="overflow-hidden p-4 font-mono text-[11px] tracking-wide whitespace-nowrap text-muted-foreground">BUILD. OWN. UNCAPPED.</div>
     </aside>
 
     <div class="flex flex-1 flex-col overflow-hidden">
       <header class="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-6">
         <button
+          v-ripple
           type="button"
           :title="expanded ? '收合側邊欄' : '展開側邊欄'"
           :aria-label="expanded ? '收合側邊欄' : '展開側邊欄'"
           :aria-expanded="expanded"
-          class="-ml-2 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-95"
+          class="state-layer press relative -ml-2 inline-flex size-9 items-center justify-center rounded-full text-muted-foreground"
           @click="toggle"
         >
           <ChevronsLeft v-if="expanded" class="size-5" />
@@ -220,11 +220,12 @@ onBeforeUnmount(() => {
           <HealthBadge :status="status" />
           <div ref="userMenuRef" class="relative">
             <button
+              v-ripple
               type="button"
               :title="session.user.value?.display_name ?? '訪客'"
               :aria-label="'使用者選單：' + (session.user.value?.display_name ?? '訪客')"
               :aria-expanded="userMenuOpen"
-              class="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm transition-all hover:bg-muted hover:text-foreground active:scale-95"
+              class="state-layer press relative inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm"
               :class="userMenuOpen ? 'ring-2 ring-ring ring-offset-2' : ''"
               @click="userMenuOpen = !userMenuOpen"
             >
@@ -240,7 +241,7 @@ onBeforeUnmount(() => {
               <div v-if="userMenuOpen" class="absolute top-full right-0 z-50 mt-2 min-w-44 origin-top-right rounded-md border border-border bg-card py-1 shadow-lg">
                 <div class="border-b border-border px-4 py-2 text-sm font-medium text-foreground">{{ session.user.value?.display_name ?? '訪客' }}</div>
                 <div class="px-4 pb-1 pt-1 text-xs text-muted-foreground">{{ session.user.value?.username }}</div>
-                <button type="button" class="flex w-full items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted" @click="doLogout">
+                <button v-ripple type="button" class="state-layer relative flex w-full items-center gap-2 px-4 py-2 text-sm text-foreground" @click="doLogout">
                   <LogOut class="size-4" /> 登出
                 </button>
               </div>
@@ -262,22 +263,6 @@ onBeforeUnmount(() => {
 .main-content {
   background-color: var(--background);
 }
-.main-content::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-.main-content::-webkit-scrollbar-thumb {
-  background-color: rgb(15 23 42 / 0.6);
-  border-radius: 9999px;
-  border: 0.5px solid transparent;
-  background-clip: padding-box;
-}
-.main-content::-webkit-scrollbar-thumb:hover {
-  background-color: rgb(15 23 42 / 0.8);
-}
-nav::-webkit-scrollbar {
-  width: 4px;
-}
 .nav-on {
   position: relative;
   background: var(--nav-active);
@@ -297,9 +282,5 @@ nav::-webkit-scrollbar {
 .nav-on-child::before {
   left: 2rem;
   height: 14px;
-}
-nav::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12);
-  border-radius: 2px;
 }
 </style>

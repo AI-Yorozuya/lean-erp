@@ -1,9 +1,20 @@
 <script setup>
-defineProps({ cols: { type: Number, default: 1 } })
+import { computed, provide } from 'vue'
+
+const props = defineProps({
+  labelPosition: { type: String, default: 'right' },
+  labelWidth: { type: String, default: 'auto' }
+})
+provide('formLayout', props)
+
+const side = computed(() => props.labelPosition !== 'top')
 </script>
 
 <template>
-  <div class="grid gap-x-6 gap-y-5" :class="{ 'grid-cols-1': cols === 1, 'sm:grid-cols-2': cols === 2, 'sm:grid-cols-3': cols === 3 }">
+  <div
+    :class="side && 'grid grid-cols-[var(--form-label-w)_minmax(0,1fr)]'"
+    :style="side ? { '--form-label-w': labelWidth === 'auto' ? 'max-content' : labelWidth } : undefined"
+  >
     <slot />
   </div>
 </template>

@@ -9,20 +9,28 @@ import brandIcon from '@/assets/brand/app-icon.svg'
 const props = defineProps({
   nav: { type: Array, required: true },
   status: { type: String, default: 'checking' },
-  user: { type: Object, default: null },
+  user: { type: Object, default: null }
 })
-defineEmits(['logout'])
+const emit = defineEmits(['logout'])
 
 const route = useRoute()
 
 const pages = computed(() =>
-  props.nav.flatMap((i) => (i.children ? i.children.map((c) => ({ to: c.to, label: c.label, icon: i.icon })) : [{ to: i.to, label: i.label, icon: i.icon }])),
+  props.nav.flatMap((i) =>
+    i.children
+      ? i.children.map((c) => ({ to: c.to, label: c.label, icon: i.icon }))
+      : [{ to: i.to, label: i.label, icon: i.icon }]
+  )
 )
 const tabs = computed(() => pages.value.slice(0, 4))
 const isActive = (to) => (to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(to + '/'))
 const title = computed(() => pages.value.find((p) => isActive(p.to))?.label ?? '')
 
 const menuOpen = ref(false)
+function logout() {
+  menuOpen.value = false
+  emit('logout')
+}
 const reload = () => window.location.reload()
 
 const mainRef = ref(null)
@@ -32,8 +40,11 @@ defineExpose({ main: mainRef })
 
 <template>
   <div class="mobile-shell flex h-dvh w-screen flex-col overflow-hidden bg-background">
-    <header class="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4" style="height: calc(56px + var(--safe-top)); padding-top: var(--safe-top)">
-      <RouterLink to="/" aria-label="首頁" class="inline-flex size-11 -ml-2 items-center justify-center">
+    <header
+      class="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4"
+      style="height: calc(56px + var(--safe-top)); padding-top: var(--safe-top)"
+    >
+      <RouterLink v-ripple to="/" aria-label="首頁" class="state-layer relative inline-flex size-11 -ml-2 items-center justify-center">
         <img :src="brandIcon" alt="" class="size-7" />
       </RouterLink>
       <h1 class="min-w-0 flex-1 truncate text-base font-semibold">{{ title }}</h1>
@@ -45,10 +56,10 @@ defineExpose({ main: mainRef })
     </main>
 
     <nav class="bottom-nav flex shrink-0 border-t border-border bg-card" aria-label="主選單">
-      <button type="button" class="tab" :class="menuOpen && 'tab-on'" @click="menuOpen = true">
+      <button v-ripple type="button" class="tab state-layer" :class="menuOpen && 'tab-on'" @click="menuOpen = true">
         <Menu class="size-5" /><span>選單</span>
       </button>
-      <RouterLink v-for="t in tabs" :key="t.to" :to="t.to" class="tab" :class="isActive(t.to) && 'tab-on'">
+      <RouterLink v-for="t in tabs" :key="t.to" v-ripple :to="t.to" class="tab state-layer" :class="isActive(t.to) && 'tab-on'">
         <component :is="t.icon" class="size-5" /><span>{{ t.label }}</span>
       </RouterLink>
     </nav>
@@ -58,15 +69,22 @@ defineExpose({ main: mainRef })
         <div class="text-sm font-medium">{{ user?.display_name ?? '訪客' }}</div>
         <div class="text-xs text-muted-foreground">{{ user?.username }}</div>
       </div>
-      <RouterLink v-for="p in pages" :key="p.to" :to="p.to" class="flex h-12 items-center gap-3 border-b border-border text-sm" @click="menuOpen = false">
+      <RouterLink
+        v-for="p in pages"
+        :key="p.to"
+        v-ripple
+        :to="p.to"
+        class="state-layer relative flex h-12 items-center gap-3 border-b border-border text-sm"
+        @click="menuOpen = false"
+      >
         <component :is="p.icon" class="size-5 text-muted-foreground" />
         <span class="flex-1" :class="isActive(p.to) && 'font-semibold'">{{ p.label }}</span>
         <ChevronRight class="size-4 text-muted-foreground" />
       </RouterLink>
-      <button type="button" class="flex h-12 w-full items-center gap-3 border-b border-border text-sm" @click="reload">
+      <button v-ripple type="button" class="state-layer relative flex h-12 w-full items-center gap-3 border-b border-border text-sm" @click="reload">
         <RotateCw class="size-5 text-muted-foreground" /> 重新整理
       </button>
-      <button type="button" class="flex h-12 w-full items-center gap-3 text-sm" @click="menuOpen = false; $emit('logout')">
+      <button v-ripple type="button" class="state-layer relative flex h-12 w-full items-center gap-3 text-sm" @click="logout">
         <LogOut class="size-5 text-muted-foreground" /> 登出
       </button>
     </BaseBottomSheet>
@@ -80,6 +98,7 @@ defineExpose({ main: mainRef })
   padding-right: env(safe-area-inset-right);
 }
 .tab {
+  position: relative;
   display: flex;
   flex: 1;
   height: 48px;
@@ -104,11 +123,6 @@ defineExpose({ main: mainRef })
 .tab-on {
   color: var(--nav-active-foreground);
   font-weight: 600;
-}
-@media (hover: hover) and (pointer: fine) {
-  .tab:hover {
-    color: var(--foreground);
-  }
 }
 
 @media (display-mode: standalone) {

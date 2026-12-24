@@ -6,7 +6,7 @@ const props = defineProps({
   title: { type: String, default: '' },
   // 外部限制：iOS 的 100vh 把網址列算進去，底部會被切，所以用 dvh。
   maxHeight: { type: String, default: '85dvh' },
-  closeText: { type: String, default: '關閉' },
+  closeText: { type: String, default: '關閉' }
 })
 const open = defineModel('open', { type: Boolean, default: false })
 
@@ -21,15 +21,24 @@ function lockBackground(on) {
 }
 watch(open, (v) => lockBackground(v), { immediate: true })
 onBeforeUnmount(() => lockBackground(false))
-
 </script>
 
 <template>
   <Teleport to="body">
-    <transition enter-active-class="transition-opacity duration-200" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-150" leave-to-class="opacity-0">
+    <transition
+      enter-active-class="transition-opacity duration-200"
+      enter-from-class="opacity-0"
+      leave-active-class="transition-opacity duration-150"
+      leave-to-class="opacity-0"
+    >
       <div v-if="open" class="fixed inset-0 z-50 bg-[var(--scrim)]" @click="open = false" />
     </transition>
-    <transition enter-active-class="transition-transform duration-200 ease-out" enter-from-class="translate-y-full" leave-active-class="transition-transform duration-150 ease-in" leave-to-class="translate-y-full">
+    <transition
+      enter-active-class="transition-transform duration-200 ease-out"
+      enter-from-class="translate-y-full"
+      leave-active-class="transition-transform duration-150 ease-in"
+      leave-to-class="translate-y-full"
+    >
       <div
         v-if="open"
         role="dialog"
@@ -40,7 +49,13 @@ onBeforeUnmount(() => lockBackground(false))
       >
         <div class="flex shrink-0 items-center justify-between pt-1 pl-5">
           <h2 class="text-base font-semibold">{{ title }}</h2>
-          <button type="button" aria-label="關閉" class="inline-flex size-11 items-center justify-center text-muted-foreground" @click="open = false">
+          <button
+            v-ripple
+            type="button"
+            aria-label="關閉"
+            class="state-layer relative inline-flex size-11 items-center justify-center text-muted-foreground"
+            @click="open = false"
+          >
             <X class="size-5" />
           </button>
         </div>
@@ -49,9 +64,24 @@ onBeforeUnmount(() => lockBackground(false))
           <slot />
         </div>
 
-        <div class="flex shrink-0 flex-col gap-2 border-t border-border pt-3" style="padding-bottom: calc(12px + env(safe-area-inset-bottom)); padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right))">
+        <div
+          class="flex shrink-0 flex-col gap-2 border-t border-border pt-3"
+          style="
+            padding-bottom: calc(12px + env(safe-area-inset-bottom));
+            padding-left: max(20px, env(safe-area-inset-left));
+            padding-right: max(20px, env(safe-area-inset-right));
+          "
+        >
           <slot name="footer" />
-          <button v-if="closeText" type="button" class="h-11 w-full rounded-md border border-border text-sm font-medium" @click="open = false">{{ closeText }}</button>
+          <button
+            v-if="closeText"
+            v-ripple
+            type="button"
+            class="state-layer relative h-11 w-full rounded-md border border-border text-sm font-medium"
+            @click="open = false"
+          >
+            {{ closeText }}
+          </button>
         </div>
       </div>
     </transition>

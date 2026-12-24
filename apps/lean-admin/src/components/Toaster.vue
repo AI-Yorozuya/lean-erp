@@ -19,11 +19,11 @@ import { toasts, dismiss } from '@/lib/toast'
           'pointer-events-auto flex items-start gap-2 rounded-md border px-3 py-2.5 text-sm shadow-lg',
           t.kind === 'error'
             ? 'border-destructive/30 bg-destructive text-destructive-foreground'
-            : 'border-border bg-foreground text-background',
+            : 'border-border bg-foreground text-background'
         ]"
       >
         <span class="min-w-0 flex-1">{{ t.message }}</span>
-        <button type="button" class="shrink-0 cursor-pointer opacity-70 hover:opacity-100" title="關閉" @click="dismiss(t.id)">
+        <button v-ripple type="button" class="state-layer relative -m-1 shrink-0 cursor-pointer rounded-full p-1 opacity-70" title="關閉" @click="dismiss(t.id)">
           <X class="size-4" />
         </button>
       </div>
