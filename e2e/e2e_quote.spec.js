@@ -1,0 +1,100 @@
+import { test, expect } from './base.js'
+
+const SALES = { username: 'xiaomei', password: 'xiaomei1234' }
+
+test('流程｜報價單', async ({ page }) => {
+  const total = page.getByTestId('total')
+  let number = ''
+
+  await test.step('業務登入，從側欄按「報價單」 → 看到報價單列表，還沒有報價單', async () => {
+    await page.goto('/admin/login')
+    await page.getByLabel('帳號').fill(SALES.username)
+    await page.getByLabel('密碼').fill(SALES.password)
+    await page.getByRole('button', { name: '登入' }).click()
+    await page.getByRole('link', { name: '報價單' }).click()
+    await expect(page.getByRole('heading', { name: '報價單列表' })).toBeVisible()
+    await expect(page.getByText('還沒有報價單')).toBeVisible()
+  })
+
+  await test.step('按「新增報價單」，什麼都不填就按「儲存」 → 看到要選客戶、品名要填、單價要是數字', async () => {
+    await page.getByRole('button', { name: '新增報價單' }).click()
+    await page.getByRole('button', { name: '儲存' }).click()
+    await expect(page.getByText('要選客戶')).toBeVisible()
+    await expect(page.getByText('第 1 項的品名要填')).toBeVisible()
+    await expect(page.getByText('第 1 項的單價要是數字，最多兩位小數')).toBeVisible()
+  })
+
+  await test.step('選「範例機械有限公司」，填兩個品項：支架 3 個、單價 12.5；底板 100 個、單價 33.33 → 總計 $3,540（小計 3,371 加稅 169）', async () => {
+    await page.getByLabel('客戶', { exact: false }).click()
+    await page.getByLabel('搜尋客戶').fill('範例')
+    await page.getByRole('button', { name: '範例機械有限公司' }).click()
+    await page.getByLabel('第 1 項品名').fill('支架')
+    await page.getByLabel('第 1 項數量').fill('3')
+    await page.getByLabel('第 1 項單價').fill('12.5')
+    await page.getByRole('button', { name: '加品項' }).click()
+    await page.getByLabel('第 2 項品名').fill('底板')
+    await page.getByLabel('第 2 項數量').fill('100')
+    await page.getByLabel('第 2 項單價').fill('33.33')
+    await expect(total).toHaveText('$3,540')
+  })
+
+  await test.step('按「儲存」 → 看到「已儲存」，標題有單號，狀態是草稿', async () => {
+    await page.getByRole('button', { name: '儲存' }).click()
+    await expect(page.getByText('已儲存')).toBeVisible()
+    const title = page.getByRole('heading', { name: /報價單 Q\d{6}-0001/ })
+    await expect(title).toBeVisible()
+    number = (await title.textContent()).replace('報價單', '').trim()
+    await expect(page.getByText('草稿', { exact: true })).toBeVisible()
+  })
+
+  await test.step('把支架的單價改成 20，直接按「送出」、再按一次「送出」 → 狀態變已送出，總計 $3,563，單價不能再改', async () => {
+    await page.getByLabel('第 1 項單價').fill('20')
+    await page.getByRole('button', { name: '送出' }).click()
+    await page.getByRole('dialog', { name: '送出報價單' }).getByRole('button', { name: '送出' }).click()
+    await expect(page.getByLabel('第 1 項單價')).toBeDisabled()
+    await expect(total).toHaveText('$3,563')
+    await expect(page.getByRole('button', { name: '儲存' })).toHaveCount(0)
+  })
+
+  await test.step('看異動紀錄 → 有誰、改前和改後的單價、狀態從草稿變已送出', async () => {
+    await expect(page.getByText('第 1 項 單價：12.50 → 20.00')).toBeVisible()
+    await expect(page.getByText('狀態：草稿 → 已送出')).toBeVisible()
+  })
+
+  await test.step('按「成交」 → 狀態變成交', async () => {
+    await page.getByRole('button', { name: '成交', exact: true }).click()
+    await expect(page.getByText('狀態：已送出 → 成交')).toBeVisible()
+  })
+
+  await test.step('按「作廢」，不填原因 → 看到「作廢要填原因」；填「客戶改圖」再按 → 看得到作廢原因', async () => {
+    await page.getByRole('button', { name: '作廢' }).click()
+    const dlg = page.getByRole('dialog', { name: '作廢報價單' })
+    await dlg.getByRole('button', { name: '作廢' }).click()
+    await expect(dlg.getByText('作廢要填原因')).toBeVisible()
+    await dlg.getByLabel('作廢原因').fill('客戶改圖')
+    await dlg.getByRole('button', { name: '作廢' }).click()
+    await expect(page.getByText('作廢原因：空白 → 客戶改圖')).toBeVisible()
+  })
+
+  await test.step('回列表 → 看不到作廢的；搜尋完整單號 → 找得到，狀態是作廢', async () => {
+    await page.getByRole('link', { name: '報價單' }).click()
+    await expect(page.getByText('還沒有報價單')).toBeVisible()
+    await page.getByPlaceholder('單號、客戶、品名、圖號').fill(number)
+    await page.getByPlaceholder('單號、客戶、品名、圖號').press('Enter')
+    await expect(page.getByRole('row').filter({ hasText: number })).toContainText('作廢')
+  })
+
+  await test.step('再開一張草稿，按「刪除」確認 → 回到列表，清單裡沒有它', async () => {
+    await page.getByRole('button', { name: '新增報價單' }).click()
+    await page.getByLabel('客戶', { exact: false }).click()
+    await page.getByRole('button', { name: '假想設備行' }).click()
+    await page.getByLabel('第 1 項品名').fill('打錯的')
+    await page.getByLabel('第 1 項單價').fill('1')
+    await page.getByRole('button', { name: '儲存' }).click()
+    await expect(page.getByRole('heading', { name: /-0002/ })).toBeVisible()
+    await page.getByRole('button', { name: '刪除' }).click()
+    await page.getByRole('dialog', { name: '刪除草稿' }).getByRole('button', { name: '刪除' }).click()
+    await expect(page.getByRole('heading', { name: '報價單列表' })).toBeVisible()
+    await expect(page.getByText('還沒有報價單')).toBeVisible()
+  })
+})

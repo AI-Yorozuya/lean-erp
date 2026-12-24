@@ -65,4 +65,39 @@ export function activateStaff(id) {
   return http.post(`/staff/${id}/activate`).then((res) => res.data)
 }
 
+export function listCustomers(params) {
+  return http.get('/customers', { params }).then((res) => res.data)
+}
+export function createCustomer(payload) {
+  return http.post('/customers', payload).then((res) => res.data)
+}
+export function updateCustomer(id, payload) {
+  return http.put(`/customers/${id}`, payload).then((res) => res.data)
+}
+
+export function listQuotes(params) {
+  return http.get('/quotes', { params }).then((res) => res.data)
+}
+export function getQuote(id) {
+  return http.get(`/quotes/${id}`).then((res) => res.data)
+}
+export function createQuote(payload) {
+  return http.post('/quotes', payload).then((res) => res.data)
+}
+export function updateQuote(id, payload) {
+  return http.put(`/quotes/${id}`, payload).then((res) => res.data)
+}
+export function deleteQuote(id) {
+  return http.delete(`/quotes/${id}`)
+}
+export function moveQuote(id, action) {
+  return http.post(`/quotes/${id}/${action}`).then((res) => res.data)
+}
+export function cancelQuote(id, reason) {
+  return http.post(`/quotes/${id}/cancel`, { reason }).then((res) => res.data)
+}
+export function listQuoteHistory(id) {
+  return http.get(`/quotes/${id}/history`).then((res) => res.data)
+}
+
 export default http
