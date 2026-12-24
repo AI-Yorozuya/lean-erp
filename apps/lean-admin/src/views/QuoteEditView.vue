@@ -1,9 +1,9 @@
 <script setup>
-// 畫面：報價單編輯、報價單異動紀錄、報價單作廢對話框
-import { computed, ref, watch } from 'vue'
+// 畫面：報價單編輯、報價單異動紀錄、報價單作廢對話框、印出來的報價單
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Plus, Trash2 } from '@lucide/vue'
-import { getQuote, createQuote, updateQuote, deleteQuote, moveQuote, cancelQuote, listQuoteHistory } from '@/api'
+import { getQuote, createQuote, updateQuote, deleteQuote, moveQuote, cancelQuote, printQuote, listQuoteHistory } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -11,8 +11,10 @@ import {
 } from '@/components/base'
 import CustomerSelect from '@/components/CustomerSelect.vue'
 import DatePicker from '@/components/DatePicker.vue'
+import QuotePrint from '@/components/QuotePrint.vue'
 import { localTime, money, today } from '@/lib/format'
 import { STATUS_VARIANT, amountOf, fromCents, toCents, toQuantity, totalsOf } from '@/lib/quote'
+import { openPrint } from '@/lib/print'
 import { toast } from '@/lib/toast'
 
 const TAX = [
@@ -156,6 +158,21 @@ const move = (action, message) =>
     loadHistory(quote.value.id)
   }, message)
 
+const paper = ref(null)
+async function print() {
+  if (dirty.value && !check()) return
+  const ok = await run(async () => {
+    if (dirty.value) await persist()
+    const printed = await printQuote(quote.value.id)
+    show(printed.quote)
+    loadHistory(printed.quote.id)
+    paper.value = printed
+  })
+  if (!ok) return
+  await nextTick()
+  await openPrint(`報價單 ${quote.value.number}`, () => { paper.value = null })
+}
+
 const confirm = ref('')
 function askSend() {
   if (check()) confirm.value = 'send'
@@ -194,7 +211,7 @@ async function cancel() {
       <Badge v-if="quote" :variant="STATUS_VARIANT[status]">{{ quote.status_label }}</Badge>
       <span v-if="quote && dirty" class="text-sm text-muted-foreground">有改動還沒儲存</span>
       <div v-if="!loading && !failed" class="ml-auto flex flex-wrap items-center gap-2">
-        <Button v-if="status === 'DRAFT'" variant="ghost" class="h-control text-destructive" :disabled="busy" @click="confirm = 'delete'">刪除</Button>
+        <Button v-if="status === 'DRAFT' && !quote.printed" variant="ghost" class="h-control text-destructive" :disabled="busy" @click="confirm = 'delete'">刪除</Button>
         <Button
           v-if="quote && status !== 'CANCELLED'"
           variant="outline"
@@ -204,6 +221,7 @@ async function cancel() {
         >
           作廢
         </Button>
+        <Button v-if="quote && status !== 'CANCELLED'" variant="outline" class="h-control" :disabled="busy" @click="print">列印</Button>
         <Button v-if="status === 'SENT' || status === 'WON'" variant="outline" class="h-control" :disabled="busy" @click="move('lose', '改成沒成交了')">沒成交</Button>
         <Button v-if="status === 'SENT' || status === 'LOST'" class="h-control" :disabled="busy" @click="move('win', '改成成交了')">成交</Button>
         <Button v-if="status === 'DRAFT'" variant="outline" class="h-control" :disabled="busy" @click="askSend">送出</Button>
@@ -317,6 +335,7 @@ async function cancel() {
         </BaseFormItem>
       </BaseFormGrid>
     </BaseFormDialog>
+    <QuotePrint v-if="paper" :paper="paper" />
   </div>
 </template>
 

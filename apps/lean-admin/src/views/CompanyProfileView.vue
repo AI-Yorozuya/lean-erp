@@ -1,0 +1,110 @@
+<script setup>
+// 畫面：公司資料
+import { computed, onMounted, ref } from 'vue'
+import { getCompanyProfile, saveCompanyProfile } from '@/api'
+import { Button } from '@/components/ui/button'
+import { BasePageTitle, BasePageCard, BaseFormGrid, BaseFormItem, BaseInput, BaseTextarea, BaseImageUpload } from '@/components/base'
+import { toast } from '@/lib/toast'
+
+const STAMP_TYPES = ['image/png', 'image/jpeg']
+const STAMP_MAX_BYTES = 500 * 1024
+
+const form = ref(null)
+const saved = ref('')
+const errors = ref({})
+const failed = ref('')
+const saving = ref(false)
+const dirty = computed(() => JSON.stringify(form.value) !== saved.value)
+
+function show(profile) {
+  form.value = { name: profile.name, tax_id: profile.tax_id, phone: profile.phone, address: profile.address, terms: profile.terms, stamp: profile.stamp }
+  saved.value = JSON.stringify(form.value)
+}
+onMounted(async () => {
+  try {
+    show(await getCompanyProfile())
+  } catch (err) {
+    failed.value = err.response?.data?.detail || '載入失敗，重新整理再試一次'
+  }
+})
+
+function pickStamp(file) {
+  if (!file) return
+  errors.value.stamp = ''
+  if (!STAMP_TYPES.includes(file.type)) errors.value.stamp = '公司章要是 PNG 或 JPG 圖檔'
+  else if (file.size > STAMP_MAX_BYTES) errors.value.stamp = '公司章的圖檔太大，最大 500 KB'
+  if (errors.value.stamp) return
+  const reader = new FileReader()
+  reader.onload = () => { form.value.stamp = reader.result }
+  reader.onerror = () => { errors.value.stamp = '這個圖檔讀不出來，換一張再試' }
+  reader.readAsDataURL(file)
+}
+function removeStamp() {
+  form.value.stamp = ''
+  errors.value.stamp = ''
+}
+
+async function save() {
+  const f = form.value
+  const payload = { name: f.name.trim(), tax_id: f.tax_id.trim(), phone: f.phone.trim(), address: f.address.trim(), terms: f.terms.trim(), stamp: f.stamp }
+  const e = {}
+  if (!payload.name) e.name = '公司名稱要填'
+  if (payload.tax_id && !/^\d{8}$/.test(payload.tax_id)) e.tax_id = '統編是 8 個數字'
+  errors.value = e
+  if (Object.keys(e).length) return
+  saving.value = true
+  try {
+    show(await saveCompanyProfile(payload))
+    toast('已儲存', 'success', 2500)
+  } catch (err) {
+    toast(err.response?.data?.detail || '儲存失敗，稍後再試一次')
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <div>
+    <BasePageTitle title="公司資料" />
+
+    <p v-if="!form" class="py-12 text-center text-sm text-muted-foreground">{{ failed || '載入中...' }}</p>
+    <BasePageCard v-else class="max-w-2xl">
+      <form novalidate @submit.prevent="save">
+        <BaseFormGrid>
+          <BaseFormItem label="公司名稱" required :error="errors.name">
+            <BaseInput v-model="form.name" name="company-name" autocomplete="off" maxlength="100" :error="!!errors.name" />
+          </BaseFormItem>
+          <BaseFormItem label="統編" :error="errors.tax_id">
+            <BaseInput v-model="form.tax_id" name="tax-id" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8 個數字" :error="!!errors.tax_id" />
+          </BaseFormItem>
+          <BaseFormItem label="電話">
+            <BaseInput v-model="form.phone" name="phone" autocomplete="off" maxlength="50" />
+          </BaseFormItem>
+          <BaseFormItem label="地址">
+            <BaseInput v-model="form.address" name="address" autocomplete="off" maxlength="200" />
+          </BaseFormItem>
+          <BaseFormItem label="固定說明">
+            <BaseTextarea v-model="form.terms" name="terms" :rows="4" maxlength="500" placeholder="印在報價單最下面，例：匯款帳號" />
+          </BaseFormItem>
+          <BaseFormItem label="公司章" :error="errors.stamp">
+            <BaseImageUpload
+              :current-url="form.stamp"
+              accept="image/png,image/jpeg"
+              hint="PNG、JPG，500 KB 內"
+              :error="!!errors.stamp"
+              @update:model-value="pickStamp"
+            >
+              <template #actions>
+                <Button v-if="form.stamp" type="button" variant="ghost" class="px-2 text-destructive" @click="removeStamp">拿掉</Button>
+              </template>
+            </BaseImageUpload>
+          </BaseFormItem>
+        </BaseFormGrid>
+        <div class="flex justify-end">
+          <Button type="submit" :disabled="!dirty" :loading="saving">儲存</Button>
+        </div>
+      </form>
+    </BasePageCard>
+  </div>
+</template>

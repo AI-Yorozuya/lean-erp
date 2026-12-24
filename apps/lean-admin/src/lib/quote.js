@@ -8,6 +8,7 @@ export function fromCents(cents) {
   const text = (cents / 100).toFixed(2)
   return text.endsWith('.00') ? text.slice(0, -3) : text
 }
+export const price = (cents) => (cents / 100).toLocaleString('zh-TW', { minimumFractionDigits: cents % 100 ? 2 : 0 })
 export function toQuantity(text) {
   const t = String(text).trim()
   return /^\d{1,7}$/.test(t) && Number(t) > 0 ? Number(t) : null

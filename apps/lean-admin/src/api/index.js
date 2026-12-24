@@ -96,8 +96,18 @@ export function moveQuote(id, action) {
 export function cancelQuote(id, reason) {
   return http.post(`/quotes/${id}/cancel`, { reason }).then((res) => res.data)
 }
+export function printQuote(id) {
+  return http.post(`/quotes/${id}/print`).then((res) => res.data)
+}
 export function listQuoteHistory(id) {
   return http.get(`/quotes/${id}/history`).then((res) => res.data)
+}
+
+export function getCompanyProfile() {
+  return http.get('/company-profile').then((res) => res.data)
+}
+export function saveCompanyProfile(payload) {
+  return http.put('/company-profile', payload).then((res) => res.data)
 }
 
 export default http

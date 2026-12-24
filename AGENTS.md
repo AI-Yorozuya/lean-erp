@@ -53,8 +53,8 @@
 |---|---|
 | `intents/` | 講定的事：五個 md 檔；網頁 `知識架構.html` 是程式畫的 |
 | `docs/` | 還沒講定的設計和研究（例：`假勤設計.html`），講定的再收進 `intents/`；公開 repo，不放真實公司的資料 |
-| `apps/lean-admin` | Vue3 + shadcn-vue 後台，網址 `/admin`（登入頁、空的儀表板、員工、客戶、報價單） |
-| `apps/lean-backend` | Go；`core/` 框架，`apps/` 各功能（staff 登入和員工、outbox 寄件匣、customer 客戶、quote 報價單、document 單據共用的發號和異動紀錄）和測試，`db/` 資料表和 migration |
+| `apps/lean-admin` | Vue3 + shadcn-vue 後台，網址 `/admin`（登入頁、空的儀表板、員工、公司資料、客戶、報價單和列印） |
+| `apps/lean-backend` | Go；`core/` 框架，`apps/` 各功能（staff 登入和員工、outbox 寄件匣、company 公司資料、customer 客戶、quote 報價單、document 單據共用的發號和異動紀錄）和測試，`db/` 資料表和 migration |
 | `e2e/` | E2E（Playwright）；跑在 `infra/docker-compose.e2e.yml` 那一套（自己一個資料庫） |
 | `lint/` | lint 的規則和 `run.sh` |
 | `infra/`、`ops` | 部署：terraform、compose、伺服器端 script；`ops` 是維運唯一入口 |

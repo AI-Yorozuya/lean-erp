@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { LayoutDashboard, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Handshake, LogOut } from '@lucide/vue'
+import { LayoutDashboard, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Handshake, Building2, LogOut } from '@lucide/vue'
 import { getHealth } from '@/api'
 import { useSession } from '@/session'
 import HealthBadge from '@/components/HealthBadge.vue'
@@ -15,6 +15,7 @@ const nav = [
   { to: '/', label: '儀表板', icon: LayoutDashboard },
   { label: '銷售', icon: Handshake, roles: ['BOSS', 'SALES'], children: [{ to: '/quotes', label: '報價單' }, { to: '/customers', label: '客戶' }] },
   { label: '人事', icon: Users, roles: ['BOSS'], children: [{ to: '/employees', label: '員工' }] },
+  { to: '/company', label: '公司資料', icon: Building2, roles: ['BOSS'] },
 ]
 
 const route = useRoute()
