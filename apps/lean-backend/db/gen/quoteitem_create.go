@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"time"
@@ -109,6 +110,20 @@ func (_c *QuoteItemCreate) SetNillableMaterial(v *string) *QuoteItemCreate {
 	return _c
 }
 
+// SetUnit sets the "unit" field.
+func (_c *QuoteItemCreate) SetUnit(v string) *QuoteItemCreate {
+	_c.mutation.SetUnit(v)
+	return _c
+}
+
+// SetNillableUnit sets the "unit" field if the given value is not nil.
+func (_c *QuoteItemCreate) SetNillableUnit(v *string) *QuoteItemCreate {
+	if v != nil {
+		_c.SetUnit(*v)
+	}
+	return _c
+}
+
 // SetQuantity sets the "quantity" field.
 func (_c *QuoteItemCreate) SetQuantity(v int) *QuoteItemCreate {
 	_c.mutation.SetQuantity(v)
@@ -121,9 +136,28 @@ func (_c *QuoteItemCreate) SetUnitPriceCents(v int) *QuoteItemCreate {
 	return _c
 }
 
+// SetItemID sets the "item_id" field.
+func (_c *QuoteItemCreate) SetItemID(v int) *QuoteItemCreate {
+	_c.mutation.SetItemID(v)
+	return _c
+}
+
+// SetNillableItemID sets the "item_id" field if the given value is not nil.
+func (_c *QuoteItemCreate) SetNillableItemID(v *int) *QuoteItemCreate {
+	if v != nil {
+		_c.SetItemID(*v)
+	}
+	return _c
+}
+
 // SetQuote sets the "quote" edge to the Quote entity.
 func (_c *QuoteItemCreate) SetQuote(v *Quote) *QuoteItemCreate {
 	return _c.SetQuoteID(v.ID)
+}
+
+// SetItem sets the "item" edge to the Item entity.
+func (_c *QuoteItemCreate) SetItem(v *Item) *QuoteItemCreate {
+	return _c.SetItemID(v.ID)
 }
 
 // Mutation returns the QuoteItemMutation object of the builder.
@@ -181,6 +215,10 @@ func (_c *QuoteItemCreate) defaults() {
 		v := quoteitem.DefaultMaterial
 		_c.mutation.SetMaterial(v)
 	}
+	if _, ok := _c.mutation.Unit(); !ok {
+		v := quoteitem.DefaultUnit
+		_c.mutation.SetUnit(v)
+	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -232,6 +270,14 @@ func (_c *QuoteItemCreate) check() error {
 	if v, ok := _c.mutation.Material(); ok {
 		if err := quoteitem.MaterialValidator(v); err != nil {
 			return &ValidationError{Name: "material", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.material": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Unit(); !ok {
+		return &ValidationError{Name: "unit", err: errors.New(`gen: missing required field "QuoteItem.unit"`)}
+	}
+	if v, ok := _c.mutation.Unit(); ok {
+		if err := quoteitem.UnitValidator(v); err != nil {
+			return &ValidationError{Name: "unit", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.unit": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Quantity(); !ok {
@@ -307,6 +353,10 @@ func (_c *QuoteItemCreate) createSpec() (*QuoteItem, *sqlgraph.CreateSpec) {
 		_spec.SetField(quoteitem.FieldMaterial, field.TypeString, value)
 		_node.Material = value
 	}
+	if value, ok := _c.mutation.Unit(); ok {
+		_spec.SetField(quoteitem.FieldUnit, field.TypeString, value)
+		_node.Unit = value
+	}
 	if value, ok := _c.mutation.Quantity(); ok {
 		_spec.SetField(quoteitem.FieldQuantity, field.TypeInt, value)
 		_node.Quantity = value
@@ -330,6 +380,23 @@ func (_c *QuoteItemCreate) createSpec() (*QuoteItem, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.QuoteID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ItemIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   quoteitem.ItemTable,
+			Columns: []string{quoteitem.ItemColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(item.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ItemID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

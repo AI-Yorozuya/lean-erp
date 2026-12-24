@@ -10,6 +10,7 @@ import (
 	"lean-backend/apps/company"
 	"lean-backend/apps/customer"
 	"lean-backend/apps/document"
+	"lean-backend/apps/item"
 	"lean-backend/apps/staff"
 	"lean-backend/core/app"
 	"lean-backend/core/auth"
@@ -64,7 +65,7 @@ func setup(t *testing.T) *fixture {
 func body() QuoteBody {
 	return QuoteBody{
 		CustomerID: 1, QuoteDate: "2026-12-24", ValidUntil: "2027-01-23", Delivery: "30 天", PaymentTerms: "月結 30 天",
-		Items: []ItemBody{
+		Items: []QuoteItemBody{
 			{Name: "支架", DrawingNo: "A-001", DrawingRev: "B", Material: "SUS304", Quantity: 3, UnitPriceCents: 1250},
 			{Name: "底板", Quantity: 100, UnitPriceCents: 3333},
 		},
@@ -128,7 +129,7 @@ func TestQuoteFieldsAreChecked(t *testing.T) {
 	for code, change := range map[string]func(*QuoteBody){
 		"CUSTOMER_REQUIRED":   func(b *QuoteBody) { b.CustomerID = 0 },
 		"CUSTOMER_NOT_FOUND":  func(b *QuoteBody) { b.CustomerID = 999 },
-		"ITEMS_REQUIRED":      func(b *QuoteBody) { b.Items = []ItemBody{} },
+		"ITEMS_REQUIRED":      func(b *QuoteBody) { b.Items = []QuoteItemBody{} },
 		"ITEM_NAME_REQUIRED":  func(b *QuoteBody) { b.Items[1].Name = " " },
 		"QUOTE_DATE_INVALID":  func(b *QuoteBody) { b.QuoteDate = "2026-02-30" },
 		"VALID_UNTIL_INVALID": func(b *QuoteBody) { b.ValidUntil = "2026-12-23" },
@@ -340,13 +341,84 @@ func TestQuoteLimitsCountCharacters(t *testing.T) {
 	text := func(n int) string { return strings.Repeat("長", n) }
 	in := body()
 	in.Delivery, in.PaymentTerms = text(100), text(100)
-	in.Items[0] = ItemBody{Name: text(100), DrawingNo: text(50), DrawingRev: text(20), Material: text(100), Quantity: 1}
+	in.Items[0] = QuoteItemBody{Name: text(100), DrawingNo: text(50), DrawingRev: text(20), Material: text(100), Unit: text(10), Quantity: 1}
 	if created, _ := f.do("POST", "", in, 200); created.Delivery != in.Delivery || created.Items[0].Name != in.Items[0].Name {
 		t.Errorf("中文也要填得到上限：%+v", created)
 	}
 	f.do("POST", "/1/cancel", map[string]string{"reason": text(200)}, 200)
 	in.Items[0].Name = text(101)
 	f.do("POST", "", in, 400)
+}
+
+func (f *fixture) lastPrices(query string) []LastPriceOut {
+	f.t.Helper()
+	var out []LastPriceOut
+	if status, raw := f.api.Do("GET", "/api/v1/quotes/last-prices?"+query, nil, &out); status != 200 {
+		f.t.Fatalf("上次報的價要查得到：%d %s", status, raw)
+	}
+	return out
+}
+
+func TestQuoteKeepsItsOwnCopyOfItem(t *testing.T) {
+	f := setup(t)
+	items := &item.Service{Ent: f.svc.Ent}
+	bracket, err := items.Create(ctx, item.SaveParams{Name: "支架", DrawingNo: "A-001", Unit: "個"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := body()
+	in.Items[0].ItemID, in.Items[0].Unit = bracket.ID, " 個 "
+	created, _ := f.do("POST", "", in, 200)
+	if created.Items[0].ItemID != bracket.ID || created.Items[0].Unit != "個" || created.Items[1].ItemID != 0 || created.Items[1].Unit != "" {
+		t.Errorf("選的要記得是哪個品項，直接打的是 0：%+v", created.Items)
+	}
+	if _, err := items.Update(ctx, item.SaveParams{ID: bracket.ID, Name: "改名的支架", Unit: "組"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := items.SetActive(ctx, item.SetActiveParams{ID: bracket.ID, Active: false}); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := f.do("PUT", "/1", in, 200); again.Items[0].Name != "支架" || again.Items[0].Unit != "個" || again.Items[0].ItemID != bracket.ID {
+		t.Errorf("品項改了、停用了，報價單不變也還能存：%+v", again.Items[0])
+	}
+	in.Items[0].ItemID = 999
+	f.do("POST", "", in, 400)
+}
+
+func TestLastPrices(t *testing.T) {
+	f := setup(t)
+	items := &item.Service{Ent: f.svc.Ent}
+	for _, name := range []string{"支架", "底板"} {
+		if _, err := items.Create(ctx, item.SaveParams{Name: name}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	quote := func(customerID int, day string, cents int, moves ...string) {
+		in := body()
+		in.CustomerID, in.QuoteDate, in.ValidUntil, in.TaxIncluded = customerID, day, "", true
+		in.Items = []QuoteItemBody{{Name: "支架", Unit: "個", Quantity: 10, UnitPriceCents: cents, ItemID: 1}}
+		out, _ := f.do("POST", "", in, 200)
+		for _, move := range moves {
+			f.do("POST", fmt.Sprintf("/%d/%s", out.ID, move), map[string]string{"reason": "測試"}, 200)
+		}
+	}
+	quote(1, "2026-12-01", 100, "send")
+	quote(1, "2026-12-10", 200, "send", "lose")
+	quote(1, "2026-12-05", 300, "send", "win")
+	quote(1, "2026-12-20", 400)
+	quote(1, "2026-12-21", 500, "send", "cancel")
+	quote(2, "2026-12-22", 600, "send")
+
+	want := LastPriceOut{ItemID: 1, UnitPriceCents: 200, TaxIncluded: true, Quantity: 10, Unit: "個", QuoteDate: "2026-12-10"}
+	if got := f.lastPrices("customer_id=1&item_ids=1,2"); len(got) != 1 || got[0] != want {
+		t.Errorf("要報價日最新的那張，草稿、作廢、別的客戶都不算：%+v", got)
+	}
+	if got := f.lastPrices("customer_id=2&item_ids=1"); len(got) != 1 || got[0].UnitPriceCents != 600 {
+		t.Errorf("每個客戶各看各的：%+v", got)
+	}
+	if got := f.lastPrices("customer_id=3&item_ids=1"); len(got) != 0 {
+		t.Errorf("沒報過就是空的：%+v", got)
+	}
 }
 
 func TestListQuotes(t *testing.T) {

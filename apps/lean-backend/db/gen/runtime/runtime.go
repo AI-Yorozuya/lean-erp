@@ -5,6 +5,7 @@ package runtime
 import (
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
 	"lean-backend/db/gen/quote"
@@ -143,6 +144,75 @@ func init() {
 	customer.DefaultSource = customerDescSource.Default.(string)
 	// customer.SourceValidator is a validator for the "source" field. It is called by the builders before save.
 	customer.SourceValidator = customerDescSource.Validators[0].(func(string) error)
+	itemMixin := model.Item{}.Mixin()
+	itemHooks := model.Item{}.Hooks()
+	item.Hooks[0] = itemHooks[0]
+	itemMixinFields0 := itemMixin[0].Fields()
+	_ = itemMixinFields0
+	itemFields := model.Item{}.Fields()
+	_ = itemFields
+	// itemDescCreateTime is the schema descriptor for create_time field.
+	itemDescCreateTime := itemMixinFields0[0].Descriptor()
+	// item.DefaultCreateTime holds the default value on creation for the create_time field.
+	item.DefaultCreateTime = itemDescCreateTime.Default.(func() time.Time)
+	// itemDescUpdateTime is the schema descriptor for update_time field.
+	itemDescUpdateTime := itemMixinFields0[1].Descriptor()
+	// item.DefaultUpdateTime holds the default value on creation for the update_time field.
+	item.DefaultUpdateTime = itemDescUpdateTime.Default.(func() time.Time)
+	// item.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	item.UpdateDefaultUpdateTime = itemDescUpdateTime.UpdateDefault.(func() time.Time)
+	// itemDescCode is the schema descriptor for code field.
+	itemDescCode := itemFields[0].Descriptor()
+	// item.DefaultCode holds the default value on creation for the code field.
+	item.DefaultCode = itemDescCode.Default.(string)
+	// item.CodeValidator is a validator for the "code" field. It is called by the builders before save.
+	item.CodeValidator = itemDescCode.Validators[0].(func(string) error)
+	// itemDescName is the schema descriptor for name field.
+	itemDescName := itemFields[1].Descriptor()
+	// item.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	item.NameValidator = func() func(string) error {
+		validators := itemDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// itemDescDrawingNo is the schema descriptor for drawing_no field.
+	itemDescDrawingNo := itemFields[2].Descriptor()
+	// item.DefaultDrawingNo holds the default value on creation for the drawing_no field.
+	item.DefaultDrawingNo = itemDescDrawingNo.Default.(string)
+	// item.DrawingNoValidator is a validator for the "drawing_no" field. It is called by the builders before save.
+	item.DrawingNoValidator = itemDescDrawingNo.Validators[0].(func(string) error)
+	// itemDescDrawingRev is the schema descriptor for drawing_rev field.
+	itemDescDrawingRev := itemFields[3].Descriptor()
+	// item.DefaultDrawingRev holds the default value on creation for the drawing_rev field.
+	item.DefaultDrawingRev = itemDescDrawingRev.Default.(string)
+	// item.DrawingRevValidator is a validator for the "drawing_rev" field. It is called by the builders before save.
+	item.DrawingRevValidator = itemDescDrawingRev.Validators[0].(func(string) error)
+	// itemDescMaterial is the schema descriptor for material field.
+	itemDescMaterial := itemFields[4].Descriptor()
+	// item.DefaultMaterial holds the default value on creation for the material field.
+	item.DefaultMaterial = itemDescMaterial.Default.(string)
+	// item.MaterialValidator is a validator for the "material" field. It is called by the builders before save.
+	item.MaterialValidator = itemDescMaterial.Validators[0].(func(string) error)
+	// itemDescUnit is the schema descriptor for unit field.
+	itemDescUnit := itemFields[5].Descriptor()
+	// item.DefaultUnit holds the default value on creation for the unit field.
+	item.DefaultUnit = itemDescUnit.Default.(string)
+	// item.UnitValidator is a validator for the "unit" field. It is called by the builders before save.
+	item.UnitValidator = itemDescUnit.Validators[0].(func(string) error)
+	// itemDescActive is the schema descriptor for active field.
+	itemDescActive := itemFields[6].Descriptor()
+	// item.DefaultActive holds the default value on creation for the active field.
+	item.DefaultActive = itemDescActive.Default.(bool)
 	numbersequenceMixin := model.NumberSequence{}.Mixin()
 	numbersequenceMixinFields0 := numbersequenceMixin[0].Fields()
 	_ = numbersequenceMixinFields0
@@ -383,12 +453,18 @@ func init() {
 	quoteitem.DefaultMaterial = quoteitemDescMaterial.Default.(string)
 	// quoteitem.MaterialValidator is a validator for the "material" field. It is called by the builders before save.
 	quoteitem.MaterialValidator = quoteitemDescMaterial.Validators[0].(func(string) error)
+	// quoteitemDescUnit is the schema descriptor for unit field.
+	quoteitemDescUnit := quoteitemFields[6].Descriptor()
+	// quoteitem.DefaultUnit holds the default value on creation for the unit field.
+	quoteitem.DefaultUnit = quoteitemDescUnit.Default.(string)
+	// quoteitem.UnitValidator is a validator for the "unit" field. It is called by the builders before save.
+	quoteitem.UnitValidator = quoteitemDescUnit.Validators[0].(func(string) error)
 	// quoteitemDescQuantity is the schema descriptor for quantity field.
-	quoteitemDescQuantity := quoteitemFields[6].Descriptor()
+	quoteitemDescQuantity := quoteitemFields[7].Descriptor()
 	// quoteitem.QuantityValidator is a validator for the "quantity" field. It is called by the builders before save.
 	quoteitem.QuantityValidator = quoteitemDescQuantity.Validators[0].(func(int) error)
 	// quoteitemDescUnitPriceCents is the schema descriptor for unit_price_cents field.
-	quoteitemDescUnitPriceCents := quoteitemFields[7].Descriptor()
+	quoteitemDescUnitPriceCents := quoteitemFields[8].Descriptor()
 	// quoteitem.UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
 	quoteitem.UnitPriceCentsValidator = quoteitemDescUnitPriceCents.Validators[0].(func(int) error)
 	refreshtokenMixin := model.RefreshToken{}.Mixin()

@@ -4,6 +4,7 @@ package gen
 
 import (
 	"fmt"
+	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"strings"
@@ -34,10 +35,14 @@ type QuoteItem struct {
 	DrawingRev string `json:"drawing_rev,omitempty"`
 	// 材質尺寸
 	Material string `json:"material,omitempty"`
+	// 單位
+	Unit string `json:"unit,omitempty"`
 	// 數量
 	Quantity int `json:"quantity,omitempty"`
 	// 單價（分）
 	UnitPriceCents int `json:"unit_price_cents,omitempty"`
+	// 對到的品項
+	ItemID *int `json:"item_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the QuoteItemQuery when eager-loading is set.
 	Edges        QuoteItemEdges `json:"edges"`
@@ -48,9 +53,11 @@ type QuoteItem struct {
 type QuoteItemEdges struct {
 	// Quote holds the value of the quote edge.
 	Quote *Quote `json:"quote,omitempty"`
+	// Item holds the value of the item edge.
+	Item *Item `json:"item,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // QuoteOrErr returns the Quote value or an error if the edge
@@ -64,14 +71,25 @@ func (e QuoteItemEdges) QuoteOrErr() (*Quote, error) {
 	return nil, &NotLoadedError{edge: "quote"}
 }
 
+// ItemOrErr returns the Item value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e QuoteItemEdges) ItemOrErr() (*Item, error) {
+	if e.Item != nil {
+		return e.Item, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: item.Label}
+	}
+	return nil, &NotLoadedError{edge: "item"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*QuoteItem) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case quoteitem.FieldID, quoteitem.FieldQuoteID, quoteitem.FieldPosition, quoteitem.FieldQuantity, quoteitem.FieldUnitPriceCents:
+		case quoteitem.FieldID, quoteitem.FieldQuoteID, quoteitem.FieldPosition, quoteitem.FieldQuantity, quoteitem.FieldUnitPriceCents, quoteitem.FieldItemID:
 			values[i] = new(sql.NullInt64)
-		case quoteitem.FieldName, quoteitem.FieldDrawingNo, quoteitem.FieldDrawingRev, quoteitem.FieldMaterial:
+		case quoteitem.FieldName, quoteitem.FieldDrawingNo, quoteitem.FieldDrawingRev, quoteitem.FieldMaterial, quoteitem.FieldUnit:
 			values[i] = new(sql.NullString)
 		case quoteitem.FieldCreateTime, quoteitem.FieldUpdateTime:
 			values[i] = new(sql.NullTime)
@@ -144,6 +162,12 @@ func (_m *QuoteItem) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Material = value.String
 			}
+		case quoteitem.FieldUnit:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field unit", values[i])
+			} else if value.Valid {
+				_m.Unit = value.String
+			}
 		case quoteitem.FieldQuantity:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field quantity", values[i])
@@ -155,6 +179,13 @@ func (_m *QuoteItem) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field unit_price_cents", values[i])
 			} else if value.Valid {
 				_m.UnitPriceCents = int(value.Int64)
+			}
+		case quoteitem.FieldItemID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field item_id", values[i])
+			} else if value.Valid {
+				_m.ItemID = new(int)
+				*_m.ItemID = int(value.Int64)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -172,6 +203,11 @@ func (_m *QuoteItem) Value(name string) (ent.Value, error) {
 // QueryQuote queries the "quote" edge of the QuoteItem entity.
 func (_m *QuoteItem) QueryQuote() *QuoteQuery {
 	return NewQuoteItemClient(_m.config).QueryQuote(_m)
+}
+
+// QueryItem queries the "item" edge of the QuoteItem entity.
+func (_m *QuoteItem) QueryItem() *ItemQuery {
+	return NewQuoteItemClient(_m.config).QueryItem(_m)
 }
 
 // Update returns a builder for updating this QuoteItem.
@@ -221,11 +257,19 @@ func (_m *QuoteItem) String() string {
 	builder.WriteString("material=")
 	builder.WriteString(_m.Material)
 	builder.WriteString(", ")
+	builder.WriteString("unit=")
+	builder.WriteString(_m.Unit)
+	builder.WriteString(", ")
 	builder.WriteString("quantity=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Quantity))
 	builder.WriteString(", ")
 	builder.WriteString("unit_price_cents=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UnitPriceCents))
+	builder.WriteString(", ")
+	if v := _m.ItemID; v != nil {
+		builder.WriteString("item_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

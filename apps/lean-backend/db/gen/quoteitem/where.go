@@ -95,6 +95,11 @@ func Material(v string) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldEQ(FieldMaterial, v))
 }
 
+// Unit applies equality check predicate on the "unit" field. It's identical to UnitEQ.
+func Unit(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldUnit, v))
+}
+
 // Quantity applies equality check predicate on the "quantity" field. It's identical to QuantityEQ.
 func Quantity(v int) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldEQ(FieldQuantity, v))
@@ -103,6 +108,11 @@ func Quantity(v int) predicate.QuoteItem {
 // UnitPriceCents applies equality check predicate on the "unit_price_cents" field. It's identical to UnitPriceCentsEQ.
 func UnitPriceCents(v int) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldEQ(FieldUnitPriceCents, v))
+}
+
+// ItemID applies equality check predicate on the "item_id" field. It's identical to ItemIDEQ.
+func ItemID(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldItemID, v))
 }
 
 // CreateTimeEQ applies the EQ predicate on the "create_time" field.
@@ -505,6 +515,71 @@ func MaterialContainsFold(v string) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldContainsFold(FieldMaterial, v))
 }
 
+// UnitEQ applies the EQ predicate on the "unit" field.
+func UnitEQ(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldUnit, v))
+}
+
+// UnitNEQ applies the NEQ predicate on the "unit" field.
+func UnitNEQ(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldUnit, v))
+}
+
+// UnitIn applies the In predicate on the "unit" field.
+func UnitIn(vs ...string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldUnit, vs...))
+}
+
+// UnitNotIn applies the NotIn predicate on the "unit" field.
+func UnitNotIn(vs ...string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldUnit, vs...))
+}
+
+// UnitGT applies the GT predicate on the "unit" field.
+func UnitGT(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGT(FieldUnit, v))
+}
+
+// UnitGTE applies the GTE predicate on the "unit" field.
+func UnitGTE(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGTE(FieldUnit, v))
+}
+
+// UnitLT applies the LT predicate on the "unit" field.
+func UnitLT(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLT(FieldUnit, v))
+}
+
+// UnitLTE applies the LTE predicate on the "unit" field.
+func UnitLTE(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLTE(FieldUnit, v))
+}
+
+// UnitContains applies the Contains predicate on the "unit" field.
+func UnitContains(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldContains(FieldUnit, v))
+}
+
+// UnitHasPrefix applies the HasPrefix predicate on the "unit" field.
+func UnitHasPrefix(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldHasPrefix(FieldUnit, v))
+}
+
+// UnitHasSuffix applies the HasSuffix predicate on the "unit" field.
+func UnitHasSuffix(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldHasSuffix(FieldUnit, v))
+}
+
+// UnitEqualFold applies the EqualFold predicate on the "unit" field.
+func UnitEqualFold(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEqualFold(FieldUnit, v))
+}
+
+// UnitContainsFold applies the ContainsFold predicate on the "unit" field.
+func UnitContainsFold(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldContainsFold(FieldUnit, v))
+}
+
 // QuantityEQ applies the EQ predicate on the "quantity" field.
 func QuantityEQ(v int) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldEQ(FieldQuantity, v))
@@ -585,6 +660,36 @@ func UnitPriceCentsLTE(v int) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldLTE(FieldUnitPriceCents, v))
 }
 
+// ItemIDEQ applies the EQ predicate on the "item_id" field.
+func ItemIDEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldItemID, v))
+}
+
+// ItemIDNEQ applies the NEQ predicate on the "item_id" field.
+func ItemIDNEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldItemID, v))
+}
+
+// ItemIDIn applies the In predicate on the "item_id" field.
+func ItemIDIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldItemID, vs...))
+}
+
+// ItemIDNotIn applies the NotIn predicate on the "item_id" field.
+func ItemIDNotIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldItemID, vs...))
+}
+
+// ItemIDIsNil applies the IsNil predicate on the "item_id" field.
+func ItemIDIsNil() predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIsNull(FieldItemID))
+}
+
+// ItemIDNotNil applies the NotNil predicate on the "item_id" field.
+func ItemIDNotNil() predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotNull(FieldItemID))
+}
+
 // HasQuote applies the HasEdge predicate on the "quote" edge.
 func HasQuote() predicate.QuoteItem {
 	return predicate.QuoteItem(func(s *sql.Selector) {
@@ -600,6 +705,29 @@ func HasQuote() predicate.QuoteItem {
 func HasQuoteWith(preds ...predicate.Quote) predicate.QuoteItem {
 	return predicate.QuoteItem(func(s *sql.Selector) {
 		step := newQuoteStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasItem applies the HasEdge predicate on the "item" edge.
+func HasItem() predicate.QuoteItem {
+	return predicate.QuoteItem(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, ItemTable, ItemColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasItemWith applies the HasEdge predicate on the "item" edge with a given conditions (other predicates).
+func HasItemWith(preds ...predicate.Item) predicate.QuoteItem {
+	return predicate.QuoteItem(func(s *sql.Selector) {
+		step := newItemStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

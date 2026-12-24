@@ -25,6 +25,7 @@ func (h *handlers) routes(api huma.API) {
 	sales := web.Group(api, "", h.login)
 	huma.Get(sales, "/quotes", h.list)
 	huma.Post(sales, "/quotes", h.create)
+	huma.Get(sales, "/quotes/last-prices", h.lastPrices)
 	huma.Get(sales, "/quotes/{id}", h.get)
 	huma.Put(sales, "/quotes/{id}", h.update)
 	huma.Delete(sales, "/quotes/{id}", h.delete)
@@ -43,6 +44,15 @@ func (h *handlers) list(ctx context.Context, in *ListInput) (*ListOutput, error)
 		return nil, err
 	}
 	return &ListOutput{Body: result}, nil
+}
+
+// 功能：建立報價單
+func (h *handlers) lastPrices(ctx context.Context, in *LastPriceInput) (*LastPriceOutput, error) {
+	found, err := h.svc.LastPrices(ctx, LastPriceParams{CustomerID: in.CustomerID, ItemIDs: in.ItemIDs})
+	if err != nil {
+		return nil, err
+	}
+	return &LastPriceOutput{Body: found}, nil
 }
 
 // 功能：建立報價單
@@ -113,10 +123,10 @@ func output(found *QuoteOut, err error) (*QuoteOutput, error) {
 func saveParams(ctx context.Context, id int, b QuoteBody) SaveParams {
 	out := SaveParams{
 		ID: id, ByID: auth.ID(ctx, staff.Kind), CustomerID: b.CustomerID, QuoteDate: b.QuoteDate, ValidUntil: b.ValidUntil,
-		Delivery: b.Delivery, PaymentTerms: b.PaymentTerms, TaxIncluded: b.TaxIncluded, Items: make([]ItemParams, len(b.Items)),
+		Delivery: b.Delivery, PaymentTerms: b.PaymentTerms, TaxIncluded: b.TaxIncluded, Items: make([]QuoteItemParams, len(b.Items)),
 	}
 	for i, item := range b.Items {
-		out.Items[i] = ItemParams(item)
+		out.Items[i] = QuoteItemParams(item)
 	}
 	return out
 }

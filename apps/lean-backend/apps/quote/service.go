@@ -29,13 +29,15 @@ type Service struct {
 	Ent *gen.Client
 }
 
-type ItemParams struct {
+type QuoteItemParams struct {
 	Name           string
 	DrawingNo      string
 	DrawingRev     string
 	Material       string
+	Unit           string
 	Quantity       int
 	UnitPriceCents int
+	ItemID         int
 }
 
 type SaveParams struct {
@@ -47,7 +49,7 @@ type SaveParams struct {
 	Delivery     string
 	PaymentTerms string
 	TaxIncluded  bool
-	Items        []ItemParams
+	Items        []QuoteItemParams
 }
 
 type dates struct {
@@ -400,6 +402,23 @@ func (s *Service) History(ctx context.Context, id int) ([]document.LogOut, error
 	return document.History(ctx, s.DB.Q(), document.Quote, id)
 }
 
+type LastPriceParams struct {
+	CustomerID int
+	ItemIDs    []int
+}
+
+func (s *Service) LastPrices(ctx context.Context, p LastPriceParams) ([]LastPriceOut, error) {
+	rows, err := selectLastPrices(ctx, s.DB.Q(), p)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]LastPriceOut, len(rows))
+	for i, row := range rows {
+		out[i] = toLastPriceOut(row)
+	}
+	return out, nil
+}
+
 type ListParams struct {
 	page.Params
 	Status string
@@ -443,14 +462,17 @@ func checkCustomer(ctx context.Context, client *gen.Client, id int) error {
 	return err
 }
 
-func insertItems(ctx context.Context, client *gen.Client, quoteID int, items []ItemParams) error {
+func insertItems(ctx context.Context, client *gen.Client, quoteID int, items []QuoteItemParams) error {
 	builders := make([]*gen.QuoteItemCreate, len(items))
 	for i, item := range items {
 		builders[i] = client.QuoteItem.Create().
 			SetQuoteID(quoteID).SetPosition(i + 1).
 			SetName(strings.TrimSpace(item.Name)).SetDrawingNo(strings.TrimSpace(item.DrawingNo)).
 			SetDrawingRev(strings.TrimSpace(item.DrawingRev)).SetMaterial(strings.TrimSpace(item.Material)).
-			SetQuantity(item.Quantity).SetUnitPriceCents(item.UnitPriceCents)
+			SetUnit(strings.TrimSpace(item.Unit)).SetQuantity(item.Quantity).SetUnitPriceCents(item.UnitPriceCents)
+		if item.ItemID != 0 {
+			builders[i].SetItemID(item.ItemID)
+		}
 	}
 	return client.QuoteItem.CreateBulk(builders...).Exec(ctx)
 }

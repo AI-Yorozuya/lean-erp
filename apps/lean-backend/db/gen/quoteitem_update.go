@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
@@ -126,6 +127,20 @@ func (_u *QuoteItemUpdate) SetNillableMaterial(v *string) *QuoteItemUpdate {
 	return _u
 }
 
+// SetUnit sets the "unit" field.
+func (_u *QuoteItemUpdate) SetUnit(v string) *QuoteItemUpdate {
+	_u.mutation.SetUnit(v)
+	return _u
+}
+
+// SetNillableUnit sets the "unit" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillableUnit(v *string) *QuoteItemUpdate {
+	if v != nil {
+		_u.SetUnit(*v)
+	}
+	return _u
+}
+
 // SetQuantity sets the "quantity" field.
 func (_u *QuoteItemUpdate) SetQuantity(v int) *QuoteItemUpdate {
 	_u.mutation.ResetQuantity()
@@ -168,9 +183,34 @@ func (_u *QuoteItemUpdate) AddUnitPriceCents(v int) *QuoteItemUpdate {
 	return _u
 }
 
+// SetItemID sets the "item_id" field.
+func (_u *QuoteItemUpdate) SetItemID(v int) *QuoteItemUpdate {
+	_u.mutation.SetItemID(v)
+	return _u
+}
+
+// SetNillableItemID sets the "item_id" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillableItemID(v *int) *QuoteItemUpdate {
+	if v != nil {
+		_u.SetItemID(*v)
+	}
+	return _u
+}
+
+// ClearItemID clears the value of the "item_id" field.
+func (_u *QuoteItemUpdate) ClearItemID() *QuoteItemUpdate {
+	_u.mutation.ClearItemID()
+	return _u
+}
+
 // SetQuote sets the "quote" edge to the Quote entity.
 func (_u *QuoteItemUpdate) SetQuote(v *Quote) *QuoteItemUpdate {
 	return _u.SetQuoteID(v.ID)
+}
+
+// SetItem sets the "item" edge to the Item entity.
+func (_u *QuoteItemUpdate) SetItem(v *Item) *QuoteItemUpdate {
+	return _u.SetItemID(v.ID)
 }
 
 // Mutation returns the QuoteItemMutation object of the builder.
@@ -181,6 +221,12 @@ func (_u *QuoteItemUpdate) Mutation() *QuoteItemMutation {
 // ClearQuote clears the "quote" edge to the Quote entity.
 func (_u *QuoteItemUpdate) ClearQuote() *QuoteItemUpdate {
 	_u.mutation.ClearQuote()
+	return _u
+}
+
+// ClearItem clears the "item" edge to the Item entity.
+func (_u *QuoteItemUpdate) ClearItem() *QuoteItemUpdate {
+	_u.mutation.ClearItem()
 	return _u
 }
 
@@ -247,6 +293,11 @@ func (_u *QuoteItemUpdate) check() error {
 			return &ValidationError{Name: "material", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.material": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Unit(); ok {
+		if err := quoteitem.UnitValidator(v); err != nil {
+			return &ValidationError{Name: "unit", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.unit": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Quantity(); ok {
 		if err := quoteitem.QuantityValidator(v); err != nil {
 			return &ValidationError{Name: "quantity", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.quantity": %w`, err)}
@@ -296,6 +347,9 @@ func (_u *QuoteItemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Material(); ok {
 		_spec.SetField(quoteitem.FieldMaterial, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Unit(); ok {
+		_spec.SetField(quoteitem.FieldUnit, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Quantity(); ok {
 		_spec.SetField(quoteitem.FieldQuantity, field.TypeInt, value)
 	}
@@ -330,6 +384,35 @@ func (_u *QuoteItemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(quote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ItemCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   quoteitem.ItemTable,
+			Columns: []string{quoteitem.ItemColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(item.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ItemIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   quoteitem.ItemTable,
+			Columns: []string{quoteitem.ItemColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(item.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -454,6 +537,20 @@ func (_u *QuoteItemUpdateOne) SetNillableMaterial(v *string) *QuoteItemUpdateOne
 	return _u
 }
 
+// SetUnit sets the "unit" field.
+func (_u *QuoteItemUpdateOne) SetUnit(v string) *QuoteItemUpdateOne {
+	_u.mutation.SetUnit(v)
+	return _u
+}
+
+// SetNillableUnit sets the "unit" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillableUnit(v *string) *QuoteItemUpdateOne {
+	if v != nil {
+		_u.SetUnit(*v)
+	}
+	return _u
+}
+
 // SetQuantity sets the "quantity" field.
 func (_u *QuoteItemUpdateOne) SetQuantity(v int) *QuoteItemUpdateOne {
 	_u.mutation.ResetQuantity()
@@ -496,9 +593,34 @@ func (_u *QuoteItemUpdateOne) AddUnitPriceCents(v int) *QuoteItemUpdateOne {
 	return _u
 }
 
+// SetItemID sets the "item_id" field.
+func (_u *QuoteItemUpdateOne) SetItemID(v int) *QuoteItemUpdateOne {
+	_u.mutation.SetItemID(v)
+	return _u
+}
+
+// SetNillableItemID sets the "item_id" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillableItemID(v *int) *QuoteItemUpdateOne {
+	if v != nil {
+		_u.SetItemID(*v)
+	}
+	return _u
+}
+
+// ClearItemID clears the value of the "item_id" field.
+func (_u *QuoteItemUpdateOne) ClearItemID() *QuoteItemUpdateOne {
+	_u.mutation.ClearItemID()
+	return _u
+}
+
 // SetQuote sets the "quote" edge to the Quote entity.
 func (_u *QuoteItemUpdateOne) SetQuote(v *Quote) *QuoteItemUpdateOne {
 	return _u.SetQuoteID(v.ID)
+}
+
+// SetItem sets the "item" edge to the Item entity.
+func (_u *QuoteItemUpdateOne) SetItem(v *Item) *QuoteItemUpdateOne {
+	return _u.SetItemID(v.ID)
 }
 
 // Mutation returns the QuoteItemMutation object of the builder.
@@ -509,6 +631,12 @@ func (_u *QuoteItemUpdateOne) Mutation() *QuoteItemMutation {
 // ClearQuote clears the "quote" edge to the Quote entity.
 func (_u *QuoteItemUpdateOne) ClearQuote() *QuoteItemUpdateOne {
 	_u.mutation.ClearQuote()
+	return _u
+}
+
+// ClearItem clears the "item" edge to the Item entity.
+func (_u *QuoteItemUpdateOne) ClearItem() *QuoteItemUpdateOne {
+	_u.mutation.ClearItem()
 	return _u
 }
 
@@ -588,6 +716,11 @@ func (_u *QuoteItemUpdateOne) check() error {
 			return &ValidationError{Name: "material", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.material": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Unit(); ok {
+		if err := quoteitem.UnitValidator(v); err != nil {
+			return &ValidationError{Name: "unit", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.unit": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Quantity(); ok {
 		if err := quoteitem.QuantityValidator(v); err != nil {
 			return &ValidationError{Name: "quantity", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.quantity": %w`, err)}
@@ -654,6 +787,9 @@ func (_u *QuoteItemUpdateOne) sqlSave(ctx context.Context) (_node *QuoteItem, er
 	if value, ok := _u.mutation.Material(); ok {
 		_spec.SetField(quoteitem.FieldMaterial, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Unit(); ok {
+		_spec.SetField(quoteitem.FieldUnit, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Quantity(); ok {
 		_spec.SetField(quoteitem.FieldQuantity, field.TypeInt, value)
 	}
@@ -688,6 +824,35 @@ func (_u *QuoteItemUpdateOne) sqlSave(ctx context.Context) (_node *QuoteItem, er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(quote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ItemCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   quoteitem.ItemTable,
+			Columns: []string{quoteitem.ItemColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(item.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ItemIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   quoteitem.ItemTable,
+			Columns: []string{quoteitem.ItemColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(item.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

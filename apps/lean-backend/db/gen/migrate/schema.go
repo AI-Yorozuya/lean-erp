@@ -45,6 +45,35 @@ var (
 		Columns:    CustomersColumns,
 		PrimaryKey: []*schema.Column{CustomersColumns[0]},
 	}
+	// ItemsColumns holds the columns for the "items" table.
+	ItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "code", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "drawing_no", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "drawing_rev", Type: field.TypeString, Size: 20, Default: ""},
+		{Name: "material", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "unit", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "active", Type: field.TypeBool, Default: true},
+	}
+	// ItemsTable holds the schema information for the "items" table.
+	ItemsTable = &schema.Table{
+		Name:       "items",
+		Columns:    ItemsColumns,
+		PrimaryKey: []*schema.Column{ItemsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "item_code",
+				Unique:  true,
+				Columns: []*schema.Column{ItemsColumns[3]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "code <> ''",
+				},
+			},
+		},
+	}
 	// NumberSequencesColumns holds the columns for the "number_sequences" table.
 	NumberSequencesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -170,8 +199,10 @@ var (
 		{Name: "drawing_no", Type: field.TypeString, Size: 50, Default: ""},
 		{Name: "drawing_rev", Type: field.TypeString, Size: 20, Default: ""},
 		{Name: "material", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "unit", Type: field.TypeString, Size: 10, Default: ""},
 		{Name: "quantity", Type: field.TypeInt},
 		{Name: "unit_price_cents", Type: field.TypeInt},
+		{Name: "item_id", Type: field.TypeInt, Nullable: true},
 		{Name: "quote_id", Type: field.TypeInt},
 	}
 	// QuoteItemsTable holds the schema information for the "quote_items" table.
@@ -181,8 +212,14 @@ var (
 		PrimaryKey: []*schema.Column{QuoteItemsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
+				Symbol:     "quote_items_items_quote_items",
+				Columns:    []*schema.Column{QuoteItemsColumns[11]},
+				RefColumns: []*schema.Column{ItemsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
 				Symbol:     "quote_items_quotes_items",
-				Columns:    []*schema.Column{QuoteItemsColumns[10]},
+				Columns:    []*schema.Column{QuoteItemsColumns[12]},
 				RefColumns: []*schema.Column{QuotesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -191,7 +228,12 @@ var (
 			{
 				Name:    "quoteitem_quote_id_position",
 				Unique:  true,
-				Columns: []*schema.Column{QuoteItemsColumns[10], QuoteItemsColumns[3]},
+				Columns: []*schema.Column{QuoteItemsColumns[12], QuoteItemsColumns[3]},
+			},
+			{
+				Name:    "quoteitem_item_id",
+				Unique:  false,
+				Columns: []*schema.Column{QuoteItemsColumns[11]},
 			},
 		},
 	}
@@ -259,6 +301,7 @@ var (
 	Tables = []*schema.Table{
 		CompanyProfilesTable,
 		CustomersTable,
+		ItemsTable,
 		NumberSequencesTable,
 		OutboxMessagesTable,
 		QuotesTable,
@@ -281,7 +324,8 @@ func init() {
 		"quotes_cancel_needs_reason": "status <> 'CANCELLED' OR cancel_reason <> ''",
 		"quotes_sent_keeps_parties":  "status IN ('DRAFT', 'CANCELLED') OR (company_profile_id IS NOT NULL AND customer_name <> '')",
 	}
-	QuoteItemsTable.ForeignKeys[0].RefTable = QuotesTable
+	QuoteItemsTable.ForeignKeys[0].RefTable = ItemsTable
+	QuoteItemsTable.ForeignKeys[1].RefTable = QuotesTable
 	RefreshTokensTable.ForeignKeys[0].RefTable = StaffTable
 	StaffTable.Annotation = &entsql.Annotation{
 		Table: "staff",

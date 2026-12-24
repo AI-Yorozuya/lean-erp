@@ -16,6 +16,8 @@ type Tx struct {
 	CompanyProfile *CompanyProfileClient
 	// Customer is the client for interacting with the Customer builders.
 	Customer *CustomerClient
+	// Item is the client for interacting with the Item builders.
+	Item *ItemClient
 	// NumberSequence is the client for interacting with the NumberSequence builders.
 	NumberSequence *NumberSequenceClient
 	// OutboxMessage is the client for interacting with the OutboxMessage builders.
@@ -161,6 +163,7 @@ func (tx *Tx) Client() *Client {
 func (tx *Tx) init() {
 	tx.CompanyProfile = NewCompanyProfileClient(tx.config)
 	tx.Customer = NewCustomerClient(tx.config)
+	tx.Item = NewItemClient(tx.config)
 	tx.NumberSequence = NewNumberSequenceClient(tx.config)
 	tx.OutboxMessage = NewOutboxMessageClient(tx.config)
 	tx.Quote = NewQuoteClient(tx.config)

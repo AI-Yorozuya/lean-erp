@@ -30,12 +30,18 @@ const (
 	FieldDrawingRev = "drawing_rev"
 	// FieldMaterial holds the string denoting the material field in the database.
 	FieldMaterial = "material"
+	// FieldUnit holds the string denoting the unit field in the database.
+	FieldUnit = "unit"
 	// FieldQuantity holds the string denoting the quantity field in the database.
 	FieldQuantity = "quantity"
 	// FieldUnitPriceCents holds the string denoting the unit_price_cents field in the database.
 	FieldUnitPriceCents = "unit_price_cents"
+	// FieldItemID holds the string denoting the item_id field in the database.
+	FieldItemID = "item_id"
 	// EdgeQuote holds the string denoting the quote edge name in mutations.
 	EdgeQuote = "quote"
+	// EdgeItem holds the string denoting the item edge name in mutations.
+	EdgeItem = "item"
 	// Table holds the table name of the quoteitem in the database.
 	Table = "quote_items"
 	// QuoteTable is the table that holds the quote relation/edge.
@@ -45,6 +51,13 @@ const (
 	QuoteInverseTable = "quotes"
 	// QuoteColumn is the table column denoting the quote relation/edge.
 	QuoteColumn = "quote_id"
+	// ItemTable is the table that holds the item relation/edge.
+	ItemTable = "quote_items"
+	// ItemInverseTable is the table name for the Item entity.
+	// It exists in this package in order to avoid circular dependency with the "item" package.
+	ItemInverseTable = "items"
+	// ItemColumn is the table column denoting the item relation/edge.
+	ItemColumn = "item_id"
 )
 
 // Columns holds all SQL columns for quoteitem fields.
@@ -58,8 +71,10 @@ var Columns = []string{
 	FieldDrawingNo,
 	FieldDrawingRev,
 	FieldMaterial,
+	FieldUnit,
 	FieldQuantity,
 	FieldUnitPriceCents,
+	FieldItemID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -95,6 +110,10 @@ var (
 	DefaultMaterial string
 	// MaterialValidator is a validator for the "material" field. It is called by the builders before save.
 	MaterialValidator func(string) error
+	// DefaultUnit holds the default value on creation for the "unit" field.
+	DefaultUnit string
+	// UnitValidator is a validator for the "unit" field. It is called by the builders before save.
+	UnitValidator func(string) error
 	// QuantityValidator is a validator for the "quantity" field. It is called by the builders before save.
 	QuantityValidator func(int) error
 	// UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
@@ -149,6 +168,11 @@ func ByMaterial(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMaterial, opts...).ToFunc()
 }
 
+// ByUnit orders the results by the unit field.
+func ByUnit(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUnit, opts...).ToFunc()
+}
+
 // ByQuantity orders the results by the quantity field.
 func ByQuantity(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldQuantity, opts...).ToFunc()
@@ -159,10 +183,22 @@ func ByUnitPriceCents(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUnitPriceCents, opts...).ToFunc()
 }
 
+// ByItemID orders the results by the item_id field.
+func ByItemID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldItemID, opts...).ToFunc()
+}
+
 // ByQuoteField orders the results by quote field.
 func ByQuoteField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newQuoteStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByItemField orders the results by item field.
+func ByItemField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newItemStep(), sql.OrderByField(field, opts...))
 	}
 }
 func newQuoteStep() *sqlgraph.Step {
@@ -170,5 +206,12 @@ func newQuoteStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(QuoteInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, QuoteTable, QuoteColumn),
+	)
+}
+func newItemStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ItemInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, ItemTable, ItemColumn),
 	)
 }

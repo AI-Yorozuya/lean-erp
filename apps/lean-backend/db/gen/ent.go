@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
 	"lean-backend/db/gen/quote"
@@ -82,6 +83,7 @@ func checkColumn(t, c string) error {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			companyprofile.Table: companyprofile.ValidColumn,
 			customer.Table:       customer.ValidColumn,
+			item.Table:           item.ValidColumn,
 			numbersequence.Table: numbersequence.ValidColumn,
 			outboxmessage.Table:  outboxmessage.ValidColumn,
 			quote.Table:          quote.ValidColumn,

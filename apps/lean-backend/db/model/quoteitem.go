@@ -25,17 +25,20 @@ func (QuoteItem) Fields() []ent.Field {
 		field.String("drawing_no").Default("").MaxRuneLen(50).Comment("圖號"),
 		field.String("drawing_rev").Default("").MaxRuneLen(20).Comment("圖的版次"),
 		field.String("material").Default("").MaxRuneLen(100).Comment("材質尺寸"),
+		field.String("unit").Default("").MaxRuneLen(10).Comment("單位"),
 		field.Int("quantity").Positive().Comment("數量"),
 		field.Int("unit_price_cents").NonNegative().Comment("單價（分）"),
+		field.Int("item_id").Optional().Nillable().Comment("對到的品項"),
 	}
 }
 
 func (QuoteItem) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("quote", Quote.Type).Ref("items").Field("quote_id").Unique().Required(),
+		edge.From("item", Item.Type).Ref("quote_items").Field("item_id").Unique(),
 	}
 }
 
 func (QuoteItem) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("quote_id", "position").Unique()}
+	return []ent.Index{index.Fields("quote_id", "position").Unique(), index.Fields("item_id")}
 }

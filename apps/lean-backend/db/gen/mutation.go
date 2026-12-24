@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
 	"lean-backend/db/gen/predicate"
@@ -33,6 +34,7 @@ const (
 	// Node types.
 	TypeCompanyProfile = "CompanyProfile"
 	TypeCustomer       = "Customer"
+	TypeItem           = "Item"
 	TypeNumberSequence = "NumberSequence"
 	TypeOutboxMessage  = "OutboxMessage"
 	TypeQuote          = "Quote"
@@ -1655,6 +1657,857 @@ func (m *CustomerMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Customer edge %s", name)
+}
+
+// ItemMutation represents an operation that mutates the Item nodes in the graph.
+type ItemMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int
+	create_time        *time.Time
+	update_time        *time.Time
+	code               *string
+	name               *string
+	drawing_no         *string
+	drawing_rev        *string
+	material           *string
+	unit               *string
+	active             *bool
+	clearedFields      map[string]struct{}
+	quote_items        map[int]struct{}
+	removedquote_items map[int]struct{}
+	clearedquote_items bool
+	done               bool
+	oldValue           func(context.Context) (*Item, error)
+	predicates         []predicate.Item
+}
+
+var _ ent.Mutation = (*ItemMutation)(nil)
+
+// itemOption allows management of the mutation configuration using functional options.
+type itemOption func(*ItemMutation)
+
+// newItemMutation creates new mutation for the Item entity.
+func newItemMutation(c config, op Op, opts ...itemOption) *ItemMutation {
+	m := &ItemMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeItem,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withItemID sets the ID field of the mutation.
+func withItemID(id int) itemOption {
+	return func(m *ItemMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Item
+		)
+		m.oldValue = func(ctx context.Context) (*Item, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Item.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withItem sets the old Item of the mutation.
+func withItem(node *Item) itemOption {
+	return func(m *ItemMutation) {
+		m.oldValue = func(context.Context) (*Item, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ItemMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ItemMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ItemMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ItemMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Item.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *ItemMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *ItemMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *ItemMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *ItemMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *ItemMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *ItemMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetCode sets the "code" field.
+func (m *ItemMutation) SetCode(s string) {
+	m.code = &s
+}
+
+// Code returns the value of the "code" field in the mutation.
+func (m *ItemMutation) Code() (r string, exists bool) {
+	v := m.code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCode returns the old "code" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCode: %w", err)
+	}
+	return oldValue.Code, nil
+}
+
+// ResetCode resets all changes to the "code" field.
+func (m *ItemMutation) ResetCode() {
+	m.code = nil
+}
+
+// SetName sets the "name" field.
+func (m *ItemMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *ItemMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *ItemMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDrawingNo sets the "drawing_no" field.
+func (m *ItemMutation) SetDrawingNo(s string) {
+	m.drawing_no = &s
+}
+
+// DrawingNo returns the value of the "drawing_no" field in the mutation.
+func (m *ItemMutation) DrawingNo() (r string, exists bool) {
+	v := m.drawing_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDrawingNo returns the old "drawing_no" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldDrawingNo(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDrawingNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDrawingNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDrawingNo: %w", err)
+	}
+	return oldValue.DrawingNo, nil
+}
+
+// ResetDrawingNo resets all changes to the "drawing_no" field.
+func (m *ItemMutation) ResetDrawingNo() {
+	m.drawing_no = nil
+}
+
+// SetDrawingRev sets the "drawing_rev" field.
+func (m *ItemMutation) SetDrawingRev(s string) {
+	m.drawing_rev = &s
+}
+
+// DrawingRev returns the value of the "drawing_rev" field in the mutation.
+func (m *ItemMutation) DrawingRev() (r string, exists bool) {
+	v := m.drawing_rev
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDrawingRev returns the old "drawing_rev" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldDrawingRev(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDrawingRev is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDrawingRev requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDrawingRev: %w", err)
+	}
+	return oldValue.DrawingRev, nil
+}
+
+// ResetDrawingRev resets all changes to the "drawing_rev" field.
+func (m *ItemMutation) ResetDrawingRev() {
+	m.drawing_rev = nil
+}
+
+// SetMaterial sets the "material" field.
+func (m *ItemMutation) SetMaterial(s string) {
+	m.material = &s
+}
+
+// Material returns the value of the "material" field in the mutation.
+func (m *ItemMutation) Material() (r string, exists bool) {
+	v := m.material
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMaterial returns the old "material" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldMaterial(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMaterial is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMaterial requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMaterial: %w", err)
+	}
+	return oldValue.Material, nil
+}
+
+// ResetMaterial resets all changes to the "material" field.
+func (m *ItemMutation) ResetMaterial() {
+	m.material = nil
+}
+
+// SetUnit sets the "unit" field.
+func (m *ItemMutation) SetUnit(s string) {
+	m.unit = &s
+}
+
+// Unit returns the value of the "unit" field in the mutation.
+func (m *ItemMutation) Unit() (r string, exists bool) {
+	v := m.unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnit returns the old "unit" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnit: %w", err)
+	}
+	return oldValue.Unit, nil
+}
+
+// ResetUnit resets all changes to the "unit" field.
+func (m *ItemMutation) ResetUnit() {
+	m.unit = nil
+}
+
+// SetActive sets the "active" field.
+func (m *ItemMutation) SetActive(b bool) {
+	m.active = &b
+}
+
+// Active returns the value of the "active" field in the mutation.
+func (m *ItemMutation) Active() (r bool, exists bool) {
+	v := m.active
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActive returns the old "active" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldActive(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActive is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActive requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActive: %w", err)
+	}
+	return oldValue.Active, nil
+}
+
+// ResetActive resets all changes to the "active" field.
+func (m *ItemMutation) ResetActive() {
+	m.active = nil
+}
+
+// AddQuoteItemIDs adds the "quote_items" edge to the QuoteItem entity by ids.
+func (m *ItemMutation) AddQuoteItemIDs(ids ...int) {
+	if m.quote_items == nil {
+		m.quote_items = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.quote_items[ids[i]] = struct{}{}
+	}
+}
+
+// ClearQuoteItems clears the "quote_items" edge to the QuoteItem entity.
+func (m *ItemMutation) ClearQuoteItems() {
+	m.clearedquote_items = true
+}
+
+// QuoteItemsCleared reports if the "quote_items" edge to the QuoteItem entity was cleared.
+func (m *ItemMutation) QuoteItemsCleared() bool {
+	return m.clearedquote_items
+}
+
+// RemoveQuoteItemIDs removes the "quote_items" edge to the QuoteItem entity by IDs.
+func (m *ItemMutation) RemoveQuoteItemIDs(ids ...int) {
+	if m.removedquote_items == nil {
+		m.removedquote_items = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.quote_items, ids[i])
+		m.removedquote_items[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedQuoteItems returns the removed IDs of the "quote_items" edge to the QuoteItem entity.
+func (m *ItemMutation) RemovedQuoteItemsIDs() (ids []int) {
+	for id := range m.removedquote_items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// QuoteItemsIDs returns the "quote_items" edge IDs in the mutation.
+func (m *ItemMutation) QuoteItemsIDs() (ids []int) {
+	for id := range m.quote_items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetQuoteItems resets all changes to the "quote_items" edge.
+func (m *ItemMutation) ResetQuoteItems() {
+	m.quote_items = nil
+	m.clearedquote_items = false
+	m.removedquote_items = nil
+}
+
+// Where appends a list predicates to the ItemMutation builder.
+func (m *ItemMutation) Where(ps ...predicate.Item) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ItemMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ItemMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Item, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ItemMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ItemMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Item).
+func (m *ItemMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ItemMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.create_time != nil {
+		fields = append(fields, item.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, item.FieldUpdateTime)
+	}
+	if m.code != nil {
+		fields = append(fields, item.FieldCode)
+	}
+	if m.name != nil {
+		fields = append(fields, item.FieldName)
+	}
+	if m.drawing_no != nil {
+		fields = append(fields, item.FieldDrawingNo)
+	}
+	if m.drawing_rev != nil {
+		fields = append(fields, item.FieldDrawingRev)
+	}
+	if m.material != nil {
+		fields = append(fields, item.FieldMaterial)
+	}
+	if m.unit != nil {
+		fields = append(fields, item.FieldUnit)
+	}
+	if m.active != nil {
+		fields = append(fields, item.FieldActive)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ItemMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case item.FieldCreateTime:
+		return m.CreateTime()
+	case item.FieldUpdateTime:
+		return m.UpdateTime()
+	case item.FieldCode:
+		return m.Code()
+	case item.FieldName:
+		return m.Name()
+	case item.FieldDrawingNo:
+		return m.DrawingNo()
+	case item.FieldDrawingRev:
+		return m.DrawingRev()
+	case item.FieldMaterial:
+		return m.Material()
+	case item.FieldUnit:
+		return m.Unit()
+	case item.FieldActive:
+		return m.Active()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ItemMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case item.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case item.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case item.FieldCode:
+		return m.OldCode(ctx)
+	case item.FieldName:
+		return m.OldName(ctx)
+	case item.FieldDrawingNo:
+		return m.OldDrawingNo(ctx)
+	case item.FieldDrawingRev:
+		return m.OldDrawingRev(ctx)
+	case item.FieldMaterial:
+		return m.OldMaterial(ctx)
+	case item.FieldUnit:
+		return m.OldUnit(ctx)
+	case item.FieldActive:
+		return m.OldActive(ctx)
+	}
+	return nil, fmt.Errorf("unknown Item field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ItemMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case item.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case item.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case item.FieldCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCode(v)
+		return nil
+	case item.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case item.FieldDrawingNo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDrawingNo(v)
+		return nil
+	case item.FieldDrawingRev:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDrawingRev(v)
+		return nil
+	case item.FieldMaterial:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMaterial(v)
+		return nil
+	case item.FieldUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnit(v)
+		return nil
+	case item.FieldActive:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActive(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Item field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ItemMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ItemMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ItemMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Item numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ItemMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ItemMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ItemMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown Item nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ItemMutation) ResetField(name string) error {
+	switch name {
+	case item.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case item.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case item.FieldCode:
+		m.ResetCode()
+		return nil
+	case item.FieldName:
+		m.ResetName()
+		return nil
+	case item.FieldDrawingNo:
+		m.ResetDrawingNo()
+		return nil
+	case item.FieldDrawingRev:
+		m.ResetDrawingRev()
+		return nil
+	case item.FieldMaterial:
+		m.ResetMaterial()
+		return nil
+	case item.FieldUnit:
+		m.ResetUnit()
+		return nil
+	case item.FieldActive:
+		m.ResetActive()
+		return nil
+	}
+	return fmt.Errorf("unknown Item field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ItemMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.quote_items != nil {
+		edges = append(edges, item.EdgeQuoteItems)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ItemMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case item.EdgeQuoteItems:
+		ids := make([]ent.Value, 0, len(m.quote_items))
+		for id := range m.quote_items {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ItemMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.removedquote_items != nil {
+		edges = append(edges, item.EdgeQuoteItems)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ItemMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case item.EdgeQuoteItems:
+		ids := make([]ent.Value, 0, len(m.removedquote_items))
+		for id := range m.removedquote_items {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ItemMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedquote_items {
+		edges = append(edges, item.EdgeQuoteItems)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ItemMutation) EdgeCleared(name string) bool {
+	switch name {
+	case item.EdgeQuoteItems:
+		return m.clearedquote_items
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ItemMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Item unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ItemMutation) ResetEdge(name string) error {
+	switch name {
+	case item.EdgeQuoteItems:
+		m.ResetQuoteItems()
+		return nil
+	}
+	return fmt.Errorf("unknown Item edge %s", name)
 }
 
 // NumberSequenceMutation represents an operation that mutates the NumberSequence nodes in the graph.
@@ -4491,6 +5344,7 @@ type QuoteItemMutation struct {
 	drawing_no          *string
 	drawing_rev         *string
 	material            *string
+	unit                *string
 	quantity            *int
 	addquantity         *int
 	unit_price_cents    *int
@@ -4498,6 +5352,8 @@ type QuoteItemMutation struct {
 	clearedFields       map[string]struct{}
 	quote               *int
 	clearedquote        bool
+	item                *int
+	cleareditem         bool
 	done                bool
 	oldValue            func(context.Context) (*QuoteItem, error)
 	predicates          []predicate.QuoteItem
@@ -4909,6 +5765,42 @@ func (m *QuoteItemMutation) ResetMaterial() {
 	m.material = nil
 }
 
+// SetUnit sets the "unit" field.
+func (m *QuoteItemMutation) SetUnit(s string) {
+	m.unit = &s
+}
+
+// Unit returns the value of the "unit" field in the mutation.
+func (m *QuoteItemMutation) Unit() (r string, exists bool) {
+	v := m.unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnit returns the old "unit" field's value of the QuoteItem entity.
+// If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteItemMutation) OldUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnit: %w", err)
+	}
+	return oldValue.Unit, nil
+}
+
+// ResetUnit resets all changes to the "unit" field.
+func (m *QuoteItemMutation) ResetUnit() {
+	m.unit = nil
+}
+
 // SetQuantity sets the "quantity" field.
 func (m *QuoteItemMutation) SetQuantity(i int) {
 	m.quantity = &i
@@ -5021,6 +5913,55 @@ func (m *QuoteItemMutation) ResetUnitPriceCents() {
 	m.addunit_price_cents = nil
 }
 
+// SetItemID sets the "item_id" field.
+func (m *QuoteItemMutation) SetItemID(i int) {
+	m.item = &i
+}
+
+// ItemID returns the value of the "item_id" field in the mutation.
+func (m *QuoteItemMutation) ItemID() (r int, exists bool) {
+	v := m.item
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldItemID returns the old "item_id" field's value of the QuoteItem entity.
+// If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteItemMutation) OldItemID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldItemID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldItemID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldItemID: %w", err)
+	}
+	return oldValue.ItemID, nil
+}
+
+// ClearItemID clears the value of the "item_id" field.
+func (m *QuoteItemMutation) ClearItemID() {
+	m.item = nil
+	m.clearedFields[quoteitem.FieldItemID] = struct{}{}
+}
+
+// ItemIDCleared returns if the "item_id" field was cleared in this mutation.
+func (m *QuoteItemMutation) ItemIDCleared() bool {
+	_, ok := m.clearedFields[quoteitem.FieldItemID]
+	return ok
+}
+
+// ResetItemID resets all changes to the "item_id" field.
+func (m *QuoteItemMutation) ResetItemID() {
+	m.item = nil
+	delete(m.clearedFields, quoteitem.FieldItemID)
+}
+
 // ClearQuote clears the "quote" edge to the Quote entity.
 func (m *QuoteItemMutation) ClearQuote() {
 	m.clearedquote = true
@@ -5046,6 +5987,33 @@ func (m *QuoteItemMutation) QuoteIDs() (ids []int) {
 func (m *QuoteItemMutation) ResetQuote() {
 	m.quote = nil
 	m.clearedquote = false
+}
+
+// ClearItem clears the "item" edge to the Item entity.
+func (m *QuoteItemMutation) ClearItem() {
+	m.cleareditem = true
+	m.clearedFields[quoteitem.FieldItemID] = struct{}{}
+}
+
+// ItemCleared reports if the "item" edge to the Item entity was cleared.
+func (m *QuoteItemMutation) ItemCleared() bool {
+	return m.ItemIDCleared() || m.cleareditem
+}
+
+// ItemIDs returns the "item" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ItemID instead. It exists only for internal usage by the builders.
+func (m *QuoteItemMutation) ItemIDs() (ids []int) {
+	if id := m.item; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetItem resets all changes to the "item" edge.
+func (m *QuoteItemMutation) ResetItem() {
+	m.item = nil
+	m.cleareditem = false
 }
 
 // Where appends a list predicates to the QuoteItemMutation builder.
@@ -5082,7 +6050,7 @@ func (m *QuoteItemMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *QuoteItemMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 12)
 	if m.create_time != nil {
 		fields = append(fields, quoteitem.FieldCreateTime)
 	}
@@ -5107,11 +6075,17 @@ func (m *QuoteItemMutation) Fields() []string {
 	if m.material != nil {
 		fields = append(fields, quoteitem.FieldMaterial)
 	}
+	if m.unit != nil {
+		fields = append(fields, quoteitem.FieldUnit)
+	}
 	if m.quantity != nil {
 		fields = append(fields, quoteitem.FieldQuantity)
 	}
 	if m.unit_price_cents != nil {
 		fields = append(fields, quoteitem.FieldUnitPriceCents)
+	}
+	if m.item != nil {
+		fields = append(fields, quoteitem.FieldItemID)
 	}
 	return fields
 }
@@ -5137,10 +6111,14 @@ func (m *QuoteItemMutation) Field(name string) (ent.Value, bool) {
 		return m.DrawingRev()
 	case quoteitem.FieldMaterial:
 		return m.Material()
+	case quoteitem.FieldUnit:
+		return m.Unit()
 	case quoteitem.FieldQuantity:
 		return m.Quantity()
 	case quoteitem.FieldUnitPriceCents:
 		return m.UnitPriceCents()
+	case quoteitem.FieldItemID:
+		return m.ItemID()
 	}
 	return nil, false
 }
@@ -5166,10 +6144,14 @@ func (m *QuoteItemMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldDrawingRev(ctx)
 	case quoteitem.FieldMaterial:
 		return m.OldMaterial(ctx)
+	case quoteitem.FieldUnit:
+		return m.OldUnit(ctx)
 	case quoteitem.FieldQuantity:
 		return m.OldQuantity(ctx)
 	case quoteitem.FieldUnitPriceCents:
 		return m.OldUnitPriceCents(ctx)
+	case quoteitem.FieldItemID:
+		return m.OldItemID(ctx)
 	}
 	return nil, fmt.Errorf("unknown QuoteItem field %s", name)
 }
@@ -5235,6 +6217,13 @@ func (m *QuoteItemMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetMaterial(v)
 		return nil
+	case quoteitem.FieldUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnit(v)
+		return nil
 	case quoteitem.FieldQuantity:
 		v, ok := value.(int)
 		if !ok {
@@ -5248,6 +6237,13 @@ func (m *QuoteItemMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUnitPriceCents(v)
+		return nil
+	case quoteitem.FieldItemID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetItemID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown QuoteItem field %s", name)
@@ -5317,7 +6313,11 @@ func (m *QuoteItemMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *QuoteItemMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(quoteitem.FieldItemID) {
+		fields = append(fields, quoteitem.FieldItemID)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -5330,6 +6330,11 @@ func (m *QuoteItemMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *QuoteItemMutation) ClearField(name string) error {
+	switch name {
+	case quoteitem.FieldItemID:
+		m.ClearItemID()
+		return nil
+	}
 	return fmt.Errorf("unknown QuoteItem nullable field %s", name)
 }
 
@@ -5361,11 +6366,17 @@ func (m *QuoteItemMutation) ResetField(name string) error {
 	case quoteitem.FieldMaterial:
 		m.ResetMaterial()
 		return nil
+	case quoteitem.FieldUnit:
+		m.ResetUnit()
+		return nil
 	case quoteitem.FieldQuantity:
 		m.ResetQuantity()
 		return nil
 	case quoteitem.FieldUnitPriceCents:
 		m.ResetUnitPriceCents()
+		return nil
+	case quoteitem.FieldItemID:
+		m.ResetItemID()
 		return nil
 	}
 	return fmt.Errorf("unknown QuoteItem field %s", name)
@@ -5373,9 +6384,12 @@ func (m *QuoteItemMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *QuoteItemMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.quote != nil {
 		edges = append(edges, quoteitem.EdgeQuote)
+	}
+	if m.item != nil {
+		edges = append(edges, quoteitem.EdgeItem)
 	}
 	return edges
 }
@@ -5388,13 +6402,17 @@ func (m *QuoteItemMutation) AddedIDs(name string) []ent.Value {
 		if id := m.quote; id != nil {
 			return []ent.Value{*id}
 		}
+	case quoteitem.EdgeItem:
+		if id := m.item; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *QuoteItemMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -5406,9 +6424,12 @@ func (m *QuoteItemMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *QuoteItemMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.clearedquote {
 		edges = append(edges, quoteitem.EdgeQuote)
+	}
+	if m.cleareditem {
+		edges = append(edges, quoteitem.EdgeItem)
 	}
 	return edges
 }
@@ -5419,6 +6440,8 @@ func (m *QuoteItemMutation) EdgeCleared(name string) bool {
 	switch name {
 	case quoteitem.EdgeQuote:
 		return m.clearedquote
+	case quoteitem.EdgeItem:
+		return m.cleareditem
 	}
 	return false
 }
@@ -5430,6 +6453,9 @@ func (m *QuoteItemMutation) ClearEdge(name string) error {
 	case quoteitem.EdgeQuote:
 		m.ClearQuote()
 		return nil
+	case quoteitem.EdgeItem:
+		m.ClearItem()
+		return nil
 	}
 	return fmt.Errorf("unknown QuoteItem unique edge %s", name)
 }
@@ -5440,6 +6466,9 @@ func (m *QuoteItemMutation) ResetEdge(name string) error {
 	switch name {
 	case quoteitem.EdgeQuote:
 		m.ResetQuote()
+		return nil
+	case quoteitem.EdgeItem:
+		m.ResetItem()
 		return nil
 	}
 	return fmt.Errorf("unknown QuoteItem edge %s", name)

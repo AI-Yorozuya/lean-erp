@@ -32,6 +32,18 @@ func (f CustomerFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.CustomerMutation", m)
 }
 
+// The ItemFunc type is an adapter to allow the use of ordinary
+// function as Item mutator.
+type ItemFunc func(context.Context, *gen.ItemMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ItemFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.ItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.ItemMutation", m)
+}
+
 // The NumberSequenceFunc type is an adapter to allow the use of ordinary
 // function as NumberSequence mutator.
 type NumberSequenceFunc func(context.Context, *gen.NumberSequenceMutation) (gen.Value, error)

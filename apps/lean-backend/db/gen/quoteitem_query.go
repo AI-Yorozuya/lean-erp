@@ -5,6 +5,7 @@ package gen
 import (
 	"context"
 	"fmt"
+	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
@@ -25,6 +26,7 @@ type QuoteItemQuery struct {
 	inters     []Interceptor
 	predicates []predicate.QuoteItem
 	withQuote  *QuoteQuery
+	withItem   *ItemQuery
 	modifiers  []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -77,6 +79,28 @@ func (_q *QuoteItemQuery) QueryQuote() *QuoteQuery {
 			sqlgraph.From(quoteitem.Table, quoteitem.FieldID, selector),
 			sqlgraph.To(quote.Table, quote.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, quoteitem.QuoteTable, quoteitem.QuoteColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryItem chains the current query on the "item" edge.
+func (_q *QuoteItemQuery) QueryItem() *ItemQuery {
+	query := (&ItemClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(quoteitem.Table, quoteitem.FieldID, selector),
+			sqlgraph.To(item.Table, item.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, quoteitem.ItemTable, quoteitem.ItemColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -277,6 +301,7 @@ func (_q *QuoteItemQuery) Clone() *QuoteItemQuery {
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.QuoteItem{}, _q.predicates...),
 		withQuote:  _q.withQuote.Clone(),
+		withItem:   _q.withItem.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -291,6 +316,17 @@ func (_q *QuoteItemQuery) WithQuote(opts ...func(*QuoteQuery)) *QuoteItemQuery {
 		opt(query)
 	}
 	_q.withQuote = query
+	return _q
+}
+
+// WithItem tells the query-builder to eager-load the nodes that are connected to
+// the "item" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *QuoteItemQuery) WithItem(opts ...func(*ItemQuery)) *QuoteItemQuery {
+	query := (&ItemClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withItem = query
 	return _q
 }
 
@@ -372,8 +408,9 @@ func (_q *QuoteItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Qu
 	var (
 		nodes       = []*QuoteItem{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withQuote != nil,
+			_q.withItem != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -403,6 +440,12 @@ func (_q *QuoteItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Qu
 			return nil, err
 		}
 	}
+	if query := _q.withItem; query != nil {
+		if err := _q.loadItem(ctx, query, nodes, nil,
+			func(n *QuoteItem, e *Item) { n.Edges.Item = e }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
@@ -428,6 +471,38 @@ func (_q *QuoteItemQuery) loadQuote(ctx context.Context, query *QuoteQuery, node
 		nodes, ok := nodeids[n.ID]
 		if !ok {
 			return fmt.Errorf(`unexpected foreign-key "quote_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *QuoteItemQuery) loadItem(ctx context.Context, query *ItemQuery, nodes []*QuoteItem, init func(*QuoteItem), assign func(*QuoteItem, *Item)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*QuoteItem)
+	for i := range nodes {
+		if nodes[i].ItemID == nil {
+			continue
+		}
+		fk := *nodes[i].ItemID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(item.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "item_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -466,6 +541,9 @@ func (_q *QuoteItemQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withQuote != nil {
 			_spec.Node.AddColumnOnce(quoteitem.FieldQuoteID)
+		}
+		if _q.withItem != nil {
+			_spec.Node.AddColumnOnce(quoteitem.FieldItemID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
