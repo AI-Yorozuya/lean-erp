@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 
@@ -306,6 +307,9 @@ func TestPrintDraft(t *testing.T) {
 	if _, code := f.do("DELETE", "/1", nil, 409); code != "DELETE_NOT_ALLOWED" {
 		t.Errorf("印過的草稿不能刪：%s", code)
 	}
+	if rows := f.list(""); len(rows) != 1 || !rows[0].Printed {
+		t.Errorf("列表要看得出印過：%+v", rows)
+	}
 	f.do("PUT", "/1", body(), 200)
 	f.do("POST", "/1/cancel", map[string]string{"reason": "不做了"}, 200)
 	if _, code := f.print(1, 409); code != "PRINT_NOT_ALLOWED" {
@@ -460,6 +464,17 @@ func TestListQuotes(t *testing.T) {
 	} {
 		if got := len(f.list(query)); got != want {
 			t.Errorf("%q 要有 %d 筆：%d", query, want, got)
+		}
+	}
+	for query, want := range map[string]map[string]int{
+		"":                        {"ACTIVE": 1, "DRAFT": 1, "CANCELLED": 1},
+		"?status=SENT":            {"ACTIVE": 1, "DRAFT": 1, "CANCELLED": 1},
+		"?search=A-001":           {"ACTIVE": 0, "CANCELLED": 1},
+		"?search=" + first.Number: {"ACTIVE": 0, "CANCELLED": 1},
+	} {
+		var out struct{ Counts map[string]int }
+		if status, raw := f.api.Do("GET", "/api/v1/quotes"+query, nil, &out); status != 200 || !maps.Equal(out.Counts, want) {
+			t.Errorf("%q 每個狀態的張數要是 %v：%d %s", query, want, status, raw)
 		}
 	}
 	if row := f.list("?search=" + first.Number)[0]; row.ItemsText != "支架 等 2 項" || row.Total != 3540 || row.StatusLabel != "作廢" {

@@ -202,6 +202,7 @@ type QuoteRow struct {
 	Status       Status `json:"status"`
 	StatusLabel  string `json:"status_label"`
 	ItemsText    string `json:"items_text"`
+	Printed      bool   `json:"printed" doc:"印過的草稿不能刪，只能作廢"`
 	Total        int    `json:"total"`
 }
 
@@ -212,7 +213,7 @@ func toQuoteRow(q QuoteOut) QuoteRow {
 	}
 	return QuoteRow{
 		ID: q.ID, Number: q.Number, CustomerName: q.CustomerName, StaffName: q.StaffName, QuoteDate: q.QuoteDate,
-		Status: q.Status, StatusLabel: q.StatusLabel, ItemsText: text, Total: q.Total,
+		Status: q.Status, StatusLabel: q.StatusLabel, ItemsText: text, Printed: q.Printed, Total: q.Total,
 	}
 }
 
@@ -294,8 +295,13 @@ type ListInput struct {
 	Status string `query:"status" enum:"ACTIVE,DRAFT,SENT,WON,LOST,CANCELLED" default:"ACTIVE" doc:"ACTIVE 是作廢以外的全部"`
 }
 
+type QuoteList struct {
+	*page.Result[QuoteRow]
+	Counts map[string]int `json:"counts" doc:"符合搜尋的，每個狀態各有幾張；ACTIVE 是作廢以外的合計"`
+}
+
 type ListOutput struct {
-	Body *page.Result[QuoteRow]
+	Body *QuoteList
 }
 
 type CreateInput struct {

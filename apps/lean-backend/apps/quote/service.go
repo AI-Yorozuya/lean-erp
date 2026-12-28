@@ -15,6 +15,7 @@ import (
 	"lean-backend/core/page"
 	"lean-backend/db/gen"
 	entcustomer "lean-backend/db/gen/customer"
+	"lean-backend/db/gen/predicate"
 	entquote "lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"lean-backend/db/store"
@@ -516,30 +517,66 @@ type ListParams struct {
 	Status string
 }
 
-func (s *Service) List(ctx context.Context, p ListParams) (*page.Result[QuoteRow], error) {
+func (s *Service) List(ctx context.Context, p ListParams) (*QuoteList, error) {
 	query := withDetails(s.Ent.Quote.Query()).Order(gen.Desc(entquote.FieldQuoteDate), gen.Desc(entquote.FieldID))
-	search := strings.TrimSpace(p.Search)
-	if search != "" {
-		exact := entquote.NumberEqualFold(search)
-		found, err := s.Ent.Quote.Query().Where(exact).Exist(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if found {
-			return page.Paginate(ctx, query.Where(exact), p.Params, rowOf)
-		}
-		query = query.Where(entquote.Or(
-			entquote.NumberContainsFold(search),
-			entquote.HasCustomerWith(entcustomer.NameContainsFold(search)),
-			entquote.HasItemsWith(quoteitem.Or(quoteitem.NameContainsFold(search), quoteitem.SpecContainsFold(search))),
-		))
+	found, exact, err := s.matching(ctx, strings.TrimSpace(p.Search))
+	if err != nil {
+		return nil, err
 	}
-	if p.Status == "" || p.Status == "ACTIVE" {
+	counts, err := s.countByStatus(ctx, found)
+	if err != nil {
+		return nil, err
+	}
+	query = query.Where(found...)
+	switch {
+	case exact:
+	case p.Status == "" || p.Status == "ACTIVE":
 		query = query.Where(entquote.StatusNEQ(Cancelled))
-	} else {
+	default:
 		query = query.Where(entquote.StatusEQ(Status(p.Status)))
 	}
-	return page.Paginate(ctx, query, p.Params, rowOf)
+	result, err := page.Paginate(ctx, query, p.Params, rowOf)
+	if err != nil {
+		return nil, err
+	}
+	return &QuoteList{Result: result, Counts: counts}, nil
+}
+
+func (s *Service) matching(ctx context.Context, search string) (found []predicate.Quote, exact bool, err error) {
+	if search == "" {
+		return nil, false, nil
+	}
+	number := entquote.NumberEqualFold(search)
+	exact, err = s.Ent.Quote.Query().Where(number).Exist(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	if exact {
+		return []predicate.Quote{number}, true, nil
+	}
+	return []predicate.Quote{entquote.Or(
+		entquote.NumberContainsFold(search),
+		entquote.HasCustomerWith(entcustomer.NameContainsFold(search)),
+		entquote.HasItemsWith(quoteitem.Or(quoteitem.NameContainsFold(search), quoteitem.SpecContainsFold(search))),
+	)}, false, nil
+}
+
+func (s *Service) countByStatus(ctx context.Context, found []predicate.Quote) (map[string]int, error) {
+	var rows []struct {
+		Status Status
+		Count  int
+	}
+	if err := s.Ent.Quote.Query().Where(found...).GroupBy(entquote.FieldStatus).Aggregate(gen.Count()).Scan(ctx, &rows); err != nil {
+		return nil, err
+	}
+	counts := map[string]int{"ACTIVE": 0}
+	for _, row := range rows {
+		counts[string(row.Status)] = row.Count
+		if row.Status != Cancelled {
+			counts["ACTIVE"] += row.Count
+		}
+	}
+	return counts, nil
 }
 
 func rowOf(e *gen.Quote) QuoteRow {
