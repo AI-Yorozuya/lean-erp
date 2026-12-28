@@ -133,6 +133,9 @@ export function cancelQuote(id, reason) {
 export function printQuote(id) {
   return http.post(`/quotes/${id}/print`).then((res) => res.data)
 }
+export function compareQuote(id, [a, b]) {
+  return http.get(`/quotes/${id}/compare`, { params: { a, b } }).then((res) => res.data)
+}
 export function listQuoteHistory(id) {
   return http.get(`/quotes/${id}/history`).then((res) => res.data)
 }

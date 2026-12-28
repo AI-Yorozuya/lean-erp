@@ -27,7 +27,7 @@ const columns = [
   { key: 'name', label: '品名', minWidth: '160px', fixed: 'left' },
   { key: 'code', label: '料號', width: '120px' },
   { key: 'spec', label: '規格', minWidth: '150px' },
-  { key: 'unit_price_cents', label: '價錢', width: '154px', align: 'right' },
+  { key: 'unit_price_cents', label: '計價', width: '154px', align: 'right' },
   { key: 'category', label: '分類', width: '100px' },
   { key: 'unit', label: '單位', width: '70px' },
   { key: 'active', label: '狀態', width: '80px' },

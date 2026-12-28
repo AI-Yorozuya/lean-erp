@@ -25,8 +25,8 @@ async function canLogin(browser, who) {
 async function rowOf(page) {
   await page.getByLabel('在職狀態').click()
   await page.getByRole('option', { name: '全部' }).click()
-  await page.getByPlaceholder('名字或帳號').fill(NEW.username)
-  await page.getByPlaceholder('名字或帳號').press('Enter')
+  await page.getByPlaceholder('姓名或帳號').fill(NEW.username)
+  await page.getByPlaceholder('姓名或帳號').press('Enter')
   const row = page.getByRole('row').filter({ hasText: NEW.username })
   await expect(row).toHaveCount(1)
   return row
@@ -42,10 +42,10 @@ test('流程｜員工', async ({ page, browser }) => {
     await expect(page.getByRole('heading', { name: '員工列表' })).toBeVisible()
   })
 
-  await test.step(`員工列表按「新增員工」，填名字、帳號、初始密碼，按「儲存」 → 看到「已儲存」，列表多一列 ${NEW.name}，狀態「在職」`, async () => {
+  await test.step(`員工列表按「新增員工」，填姓名、帳號、初始密碼，按「儲存」 → 看到「已儲存」，列表多一列 ${NEW.name}，狀態「在職」`, async () => {
     await page.getByRole('button', { name: '新增員工' }).click()
     const dlg = page.getByRole('dialog', { name: '新增員工' })
-    await dlg.getByLabel('名字').fill(NEW.name)
+    await dlg.getByLabel('姓名').fill(NEW.name)
     await dlg.getByLabel('帳號').fill(NEW.username)
     await dlg.getByLabel('初始密碼').fill(NEW.password)
     await dlg.getByRole('button', { name: '儲存' }).click()

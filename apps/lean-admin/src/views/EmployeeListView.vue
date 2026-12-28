@@ -29,7 +29,7 @@ const { query, list, total, loading, failed, refresh, onSearch, onPageChange, pa
 })
 
 const columns = [
-  { key: 'display_name', label: '名字', width: '180px', fixed: 'left' },
+  { key: 'display_name', label: '姓名', width: '180px', fixed: 'left' },
   { key: 'username', label: '帳號', width: '180px' },
   { key: 'role_label', label: '角色', width: '140px' },
   { key: 'active', label: '狀態', width: '120px' },
@@ -50,7 +50,7 @@ async function save() {
   const displayName = f.display_name.trim()
   const username = (f.username || '').trim()
   const e = {}
-  if (!displayName) e.display_name = '名字要填'
+  if (!displayName) e.display_name = '姓名要填'
   if (!f.id) {
     if (!username) e.username = '帳號要填'
     if ((f.password || '').length < 8) e.password = '密碼至少 8 個字'
@@ -99,7 +99,7 @@ const isSelf = (row) => row.username === session.user.value?.username
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <div class="contents min-w-0 items-center gap-2 sm:flex">
           <BaseSelect v-model="query.status" :options="STATUS" aria-label="在職狀態" class="w-28 shrink-0" @change="onSearch" />
-          <BaseSearchInput v-model="query.search" placeholder="名字或帳號" class="order-last w-full min-w-0 sm:order-none sm:w-80" @search="onSearch" />
+          <BaseSearchInput v-model="query.search" placeholder="姓名或帳號" class="order-last w-full min-w-0 sm:order-none sm:w-80" @search="onSearch" />
         </div>
         <Button class="h-control shrink-0" @click="openDialog()"><Plus class="size-4" />新增員工</Button>
       </div>
@@ -151,7 +151,7 @@ const isSelf = (row) => row.username === session.user.value?.username
       @confirm="save"
     >
       <BaseFormGrid>
-        <BaseFormItem label="名字" required :error="dialog.errors.display_name">
+        <BaseFormItem label="姓名" required :error="dialog.errors.display_name">
           <BaseInput v-model="dialog.form.display_name" name="name" autocomplete="off" :error="!!dialog.errors.display_name" />
         </BaseFormItem>
         <BaseFormItem label="角色" required>

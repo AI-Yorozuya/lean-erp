@@ -20,6 +20,10 @@ test('流程｜列印報價單', async ({ page, browser }) => {
   const boss = await (await browser.newContext()).newPage()
   const paper = page.getByRole('article', { name: '報價單列印' })
   const stamp = paper.getByRole('img', { name: '公司章' })
+  const openTab = (name) => page.getByRole('tab', { name }).click()
+  const detail = page.getByRole('dialog', { name: '編輯內容明細' })
+  const openDetail = (text) => page.getByRole('row').filter({ hasText: text }).first().getByRole('button', { name: '查看' }).click()
+  const closeDetail = () => detail.getByRole('button', { name: '關閉' }).first().click()
   const printed = () => page.evaluate(() => globalThis.printed)
 
   async function print() {
@@ -64,9 +68,12 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     await expect(page.getByRole('link', { name: '報價單' })).toBeHidden()
   })
 
-  await test.step('回到畫面 → 異動紀錄多一筆「列印」；印過的草稿沒有「刪除」，還是可以作廢', async () => {
+  await test.step('回到畫面 → 異動紀錄沒有「列印」；印過的草稿沒有「刪除」，還是可以作廢', async () => {
     await page.emulateMedia({ media: 'screen' })
-    await expect(page.getByRole('listitem').filter({ hasText: '列印' })).toHaveCount(1)
+    await openTab('異動紀錄')
+    await expect(page.getByRole('row').filter({ hasText: '新增報價單' })).toHaveCount(1)
+    await expect(page.getByRole('row').filter({ hasText: '列印' })).toHaveCount(0)
+    await openTab('報價明細')
     await expect(page.getByRole('button', { name: '刪除' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '作廢' })).toBeVisible()
   })
@@ -78,7 +85,11 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     await expect(paper.getByText('$3,150', { exact: true })).toBeVisible()
     await page.emulateMedia({ media: 'screen' })
     await expect(page.getByText('有改動還沒儲存')).toHaveCount(0)
-    await expect(page.getByText('第 1 項 單價：12.50 → 1000.00')).toBeVisible()
+    await openTab('異動紀錄')
+    await openDetail('$3,150')
+    await expect(detail.getByRole('row').filter({ hasText: '支架' }).getByRole('cell')).toHaveText(['支架', '修改', '單價 12.5 → 1000'])
+    await closeDetail()
+    await openTab('報價明細')
   })
 
   await test.step('備註填「不含安裝」「運費另計」兩行，按「列印」 → 紙上有備註；異動紀錄也有', async () => {
@@ -86,7 +97,10 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     await print()
     await expect(paper.getByText('不含安裝 運費另計')).toBeVisible()
     await page.emulateMedia({ media: 'screen' })
-    await expect(page.getByText('備註：空白 → 不含安裝 運費另計')).toBeVisible()
+    await openTab('異動紀錄')
+    await openDetail('備註')
+    await expect(detail.getByRole('row').filter({ hasText: '備註' }).getByRole('cell')).toHaveText(['基本資料', '修改', '備註 空白 → 不含安裝 運費另計'])
+    await closeDetail()
   })
 
   await test.step('按「送出」再按「列印」 → 紙上有公司章，沒有「草稿」', async () => {
@@ -98,9 +112,9 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     await expect(paper.getByText('草稿', { exact: true })).toHaveCount(0)
   })
 
-  await test.step('老闆改公司名稱、拿掉公司章，也改客戶名稱 → 這張再印一次，還是送出當時的名稱和章', async () => {
+  await test.step('老闆改公司名稱、刪除公司章，也改客戶名稱 → 這張再印一次，還是送出當時的名稱和章', async () => {
     await boss.getByLabel('公司名稱').fill('改過名的公司')
-    await boss.getByRole('button', { name: '拿掉' }).click()
+    await boss.getByRole('button', { name: '刪除' }).click()
     await boss.getByRole('button', { name: '儲存' }).click()
     await expect(boss.getByRole('button', { name: '儲存' })).toBeDisabled()
     await boss.getByRole('link', { name: '客戶' }).click()
@@ -121,7 +135,8 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     const dlg = page.getByRole('dialog', { name: '作廢報價單' })
     await dlg.getByLabel('作廢原因').fill('客戶改圖')
     await dlg.getByRole('button', { name: '作廢' }).click()
-    await expect(page.getByText('作廢原因：空白 → 客戶改圖')).toBeVisible()
+    await openTab('異動紀錄')
+    await expect(page.getByText('原因：客戶改圖')).toBeVisible()
     await expect(page.getByRole('button', { name: '列印' })).toHaveCount(0)
   })
 

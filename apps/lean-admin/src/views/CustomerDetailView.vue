@@ -133,7 +133,7 @@ async function save() {
               <BaseInput v-model="contact.email" :aria-label="`第 ${i + 1} 位 email`" inputmode="email" autocomplete="off" maxlength="100" />
               <Badge v-if="i === 0" variant="outline" class="justify-self-center">主要</Badge>
               <Button v-else variant="link" size="xs" class="px-0" :aria-label="`把第 ${i + 1} 位改成主要`" @click="makePrimary(i)">改成主要</Button>
-              <Button variant="ghost" size="icon" class="size-8" :aria-label="`拿掉第 ${i + 1} 位聯絡人`" @click="form.contacts.splice(i, 1)"><Trash2 class="size-4" /></Button>
+              <Button variant="ghost" size="icon" class="size-8" :aria-label="`移除第 ${i + 1} 位聯絡人`" @click="form.contacts.splice(i, 1)"><Trash2 class="size-4" /></Button>
             </div>
             <p v-if="!form.contacts.length" class="py-2 text-sm text-muted-foreground">還沒有聯絡人</p>
           </div>
@@ -157,7 +157,7 @@ async function save() {
               <BaseInput v-model="account.branch" :aria-label="`第 ${i + 1} 個分行`" autocomplete="off" maxlength="50" />
               <BaseInput v-model="account.account" :aria-label="`第 ${i + 1} 個帳號`" autocomplete="off" maxlength="30" />
               <BaseInput v-model="account.note" :aria-label="`第 ${i + 1} 個備註`" autocomplete="off" maxlength="100" />
-              <Button variant="ghost" size="icon" class="size-8" :aria-label="`拿掉第 ${i + 1} 個帳號`" @click="form.bank_accounts.splice(i, 1)"><Trash2 class="size-4" /></Button>
+              <Button variant="ghost" size="icon" class="size-8" :aria-label="`移除第 ${i + 1} 個帳號`" @click="form.bank_accounts.splice(i, 1)"><Trash2 class="size-4" /></Button>
             </div>
           </div>
         </div>

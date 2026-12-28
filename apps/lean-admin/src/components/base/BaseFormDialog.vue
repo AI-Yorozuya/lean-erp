@@ -16,7 +16,7 @@ defineProps({
   bodyClass: String,
   minHeight: { type: String, default: 'auto' }
 })
-const emit = defineEmits(['update:open', 'confirm', 'cancel'])
+const emit = defineEmits(['update:open', 'confirm', 'cancel', 'close-auto-focus'])
 
 function handleCancel() {
   emit('cancel')
@@ -28,6 +28,7 @@ function handleCancel() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent
       class="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-3xl"
+      @close-auto-focus="emit('close-auto-focus', $event)"
       :style="{ minHeight, ...(width ? { width, maxWidth: `min(${width}, calc(100% - 2rem))` } : {}) }"
     >
       <DialogHeader class="shrink-0 border-b border-border/60 px-8 py-5">

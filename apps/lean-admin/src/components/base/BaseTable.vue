@@ -220,6 +220,7 @@ const tableMinWidth = computed(() => {
 })
 
 function getColStyle(col) {
+  if (col.grow) return { width: 'auto' }
   if (!col.width && !col.minWidth) {
     return { width: 'auto', minWidth: '100px' }
   }

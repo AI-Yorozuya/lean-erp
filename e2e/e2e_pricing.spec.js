@@ -87,7 +87,7 @@ test('流程｜照才、長度、重量算錢', async ({ page, browser }) => {
 
   await test.step('加「示範上軌」長 3500、4 支，加「示範角鐵架」一件 2.5 公斤、10 件 → 總計 $11,849', async () => {
     await addItem(page, { 品名: '示範上軌', 長: '3500', 數量: '4' }, { choose: true })
-    await addItem(page, { 品名: '示範角鐵架', 一件多重: '2.5', 數量: '10' }, { choose: true })
+    await addItem(page, { 品名: '示範角鐵架', 單件重量: '2.5', 數量: '10' }, { choose: true })
     await expect(page.getByLabel('第 2 項單價')).toHaveValue('525')
     await expect(page.getByRole('row').filter({ hasText: '示範角鐵架' })).toContainText('2.5 公斤')
     await expect(total).toHaveText('$11,849')
@@ -108,7 +108,7 @@ test('流程｜照才、長度、重量算錢', async ({ page, browser }) => {
     await expect(copies).toHaveCount(2)
     await expect(copies.first().getByRole('cell', { name: '2 才', exact: true })).toBeVisible()
     await expect(copies.last().getByRole('cell', { name: '4 才', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: '拿掉第 5 項' }).click()
+    await page.getByRole('button', { name: '移除第 5 項' }).click()
     await expect(total).toHaveText('$12,059')
   })
 
@@ -127,6 +127,7 @@ test('流程｜照才、長度、重量算錢', async ({ page, browser }) => {
   await test.step('送出後，同一個客戶再選「示範清玻」 → 看到上次 180 元/才；計價方式改成「數量」 → 不能帶入', async () => {
     await page.getByRole('button', { name: '送出' }).click()
     await page.getByRole('dialog').getByRole('button', { name: '送出' }).click()
+    await page.getByRole('tab', { name: '異動紀錄' }).click()
     await expect(page.getByText('狀態：草稿 → 已送出')).toBeVisible()
     await newQuote()
     await page.getByRole('button', { name: '新增品項' }).click()
@@ -145,7 +146,7 @@ test('流程｜照才、長度、重量算錢', async ({ page, browser }) => {
     const boss = await (await browser.newContext()).newPage()
     await login(boss, BOSS)
     await boss.getByRole('link', { name: '公司資料' }).click()
-    await boss.getByLabel('一才多大').click()
+    await boss.getByLabel('每才尺寸').click()
     await boss.getByRole('option', { name: '30.3 × 30.3 公分' }).click()
     await boss.getByRole('button', { name: '儲存' }).click()
     await expect(boss.getByText('已儲存')).toBeVisible()

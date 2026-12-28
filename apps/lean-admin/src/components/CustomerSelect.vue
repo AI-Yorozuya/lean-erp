@@ -1,5 +1,5 @@
 <script setup>
-// 畫面：選客戶對話框
+// 畫面：選擇客戶對話框
 import { inject, ref } from 'vue'
 import { Plus, Search } from '@lucide/vue'
 import { listCustomers } from '@/api'
@@ -51,12 +51,12 @@ function created(customer) {
     :class="[error ? 'border-destructive' : 'border-input', !name && 'text-muted-foreground']"
     @click="choose"
   >
-    <span class="truncate">{{ name || '選客戶' }}</span>
+    <span class="truncate">{{ name || '選擇客戶' }}</span>
     <Search class="size-4 shrink-0 opacity-60" />
   </Button>
   <PickerDialog
     v-model:open="open"
-    title="選客戶"
+    title="選擇客戶"
     search-label="搜尋客戶"
     placeholder="名稱、統編、聯絡人、電話"
     empty-text="找不到客戶"

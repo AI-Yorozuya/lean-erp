@@ -60,9 +60,35 @@ test('流程｜報價單', async ({ page }) => {
     await expect(page.getByRole('button', { name: '儲存' })).toHaveCount(0)
   })
 
-  await test.step('看異動紀錄 → 有誰、改前和改後的單價、狀態從草稿變已送出', async () => {
-    await expect(page.getByText('第 1 項 單價：12.50 → 20.00')).toBeVisible()
+  await test.step('按「異動紀錄」頁籤 → 看到總計從 $3,540 變 $3,563、狀態從草稿變已送出；按「查看」 → 看到支架的單價從 12.5 改成 20；直接點送出那一列也打得開', async () => {
+    await page.getByRole('tab', { name: '異動紀錄' }).click()
     await expect(page.getByText('狀態：草稿 → 已送出')).toBeVisible()
+    const edited = page.getByRole('row').filter({ hasText: '$3,540 → $3,563' })
+    await expect(edited).toContainText('修改報價單')
+    await edited.getByRole('button', { name: '查看' }).click()
+    const detail = page.getByRole('dialog', { name: '編輯內容明細' })
+    await expect(detail.getByRole('row').filter({ hasText: '支架' }).getByRole('cell')).toHaveText(['支架', '修改', '單價 12.5 → 20'])
+    await detail.getByRole('button', { name: '關閉' }).first().click()
+    await page.getByText('狀態：草稿 → 已送出').click()
+    await expect(detail.getByText('狀態 草稿 → 已送出')).toBeVisible()
+    await detail.getByRole('button', { name: '關閉' }).first().click()
+  })
+
+  await test.step('勾「新增」和「變更狀態」兩筆，按「比對版本」 → 左邊舊版單價 12.5、右邊新版 20，總計增加 $23；勾「只看有改的」 → 沒改的品項收起來', async () => {
+    const pick = (text) => page.getByRole('row').filter({ hasText: text }).getByRole('checkbox').check()
+    await expect(page.getByRole('button', { name: '比對版本' })).toBeDisabled()
+    await pick('狀態：草稿 → 已送出')
+    await pick('新增報價單')
+    await page.getByRole('button', { name: '比對版本' }).click()
+    const dlg = page.getByRole('dialog', { name: '版本比對' })
+    const bracket = dlg.getByRole('row').filter({ hasText: '支架' })
+    await expect(bracket.getByRole('cell').nth(1)).toContainText('12.5')
+    await expect(bracket.getByRole('cell').nth(5)).toContainText('20')
+    await expect(dlg.getByRole('row').filter({ hasText: '總計' })).toContainText('增加 $23')
+    await expect(dlg.getByRole('row').filter({ hasText: '底板' })).toBeVisible()
+    await dlg.getByText('只看有改的').click()
+    await expect(dlg.getByRole('row').filter({ hasText: '底板' })).toHaveCount(0)
+    await dlg.getByRole('button', { name: '關閉' }).first().click()
   })
 
   await test.step('按「成交」 → 狀態變成交', async () => {
@@ -77,7 +103,7 @@ test('流程｜報價單', async ({ page }) => {
     await expect(dlg.getByText('作廢要填原因')).toBeVisible()
     await dlg.getByLabel('作廢原因').fill('客戶改圖')
     await dlg.getByRole('button', { name: '作廢' }).click()
-    await expect(page.getByText('作廢原因：空白 → 客戶改圖')).toBeVisible()
+    await expect(page.getByText('原因：客戶改圖')).toBeVisible()
   })
 
   await test.step('回列表 → 看不到作廢的；搜尋完整單號 → 找得到，狀態是作廢', async () => {

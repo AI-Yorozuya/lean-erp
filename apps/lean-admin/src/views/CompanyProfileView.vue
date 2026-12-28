@@ -88,7 +88,7 @@ async function save() {
           <BaseFormItem label="地址">
             <BaseInput v-model="form.address" name="address" autocomplete="off" maxlength="200" />
           </BaseFormItem>
-          <BaseFormItem label="一才多大"><BaseSelect v-model="form.cai_mm2" :options="CAI" /></BaseFormItem>
+          <BaseFormItem label="每才尺寸"><BaseSelect v-model="form.cai_mm2" :options="CAI" /></BaseFormItem>
           <BaseFormItem label="固定說明">
             <BaseTextarea v-model="form.terms" name="terms" :rows="4" maxlength="500" placeholder="印在報價單最下面，例：匯款帳號" />
           </BaseFormItem>
@@ -101,7 +101,7 @@ async function save() {
               @update:model-value="pickStamp"
             >
               <template #actions>
-                <Button v-if="form.stamp" type="button" variant="ghost" class="px-2 text-destructive" @click="removeStamp">拿掉</Button>
+                <Button v-if="form.stamp" type="button" variant="outline" size="sm" class="text-destructive" @click="removeStamp">刪除</Button>
               </template>
             </BaseImageUpload>
           </BaseFormItem>

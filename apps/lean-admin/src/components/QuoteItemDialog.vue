@@ -20,7 +20,7 @@ const props = defineProps({
   taxIncluded: Boolean,
   caiMm2: { type: Number, required: true },
 })
-const emit = defineEmits(['update:open', 'save'])
+const emit = defineEmits(['update:open', 'save', 'close-auto-focus'])
 
 const draft = ref(blankItem())
 const errors = ref({})
@@ -96,7 +96,7 @@ function save(again = false) {
 </script>
 
 <template>
-  <BaseFormDialog :open="open" :title="editing ? '編輯品項' : '新增品項'" width="820px" @update:open="emit('update:open', $event)" @confirm="save()">
+  <BaseFormDialog :open="open" :title="editing ? '編輯品項' : '新增品項'" width="820px" @update:open="emit('update:open', $event)" @confirm="save()" @close-auto-focus="emit('close-auto-focus', $event)">
     <div ref="fields" class="grid gap-x-12 sm:grid-cols-2">
       <BaseFormGrid label-width="68px" class="content-start">
         <BaseFormItem label="品名" required :error="errors.name">
@@ -118,7 +118,7 @@ function save(again = false) {
         <BaseFormItem v-else-if="draft.pricing === 'LENGTH'" label="長" required :error="errors.length">
           <BaseInput v-model="draft.length" inputmode="numeric" autocomplete="off" :error="!!errors.length"><template #append>公厘</template></BaseInput>
         </BaseFormItem>
-        <BaseFormItem v-else-if="draft.pricing === 'WEIGHT'" label="一件多重" required :error="errors.weight">
+        <BaseFormItem v-else-if="draft.pricing === 'WEIGHT'" label="單件重量" required :error="errors.weight">
           <BaseInput v-model="draft.weight" inputmode="decimal" autocomplete="off" :error="!!errors.weight"><template #append>公斤</template></BaseInput>
         </BaseFormItem>
         <BaseFormItem label="數量" required :error="errors.quantity">

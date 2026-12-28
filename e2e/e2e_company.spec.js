@@ -61,8 +61,8 @@ test('流程｜公司資料', async ({ page, browser }) => {
     await expect(stamp).toBeVisible()
   })
 
-  await test.step('按「拿掉」再儲存 → 重新整理後沒有公司章，其他欄還在', async () => {
-    await page.getByRole('button', { name: '拿掉' }).click()
+  await test.step('按「刪除」再儲存 → 重新整理後沒有公司章，其他欄還在', async () => {
+    await page.getByRole('button', { name: '刪除' }).click()
     await save.click()
     await expect(page.getByText('已儲存')).toBeVisible()
     await page.reload()

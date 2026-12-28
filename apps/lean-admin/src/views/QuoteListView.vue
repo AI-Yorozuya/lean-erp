@@ -15,7 +15,7 @@ const STATUS = [
   { key: 'DRAFT', label: '草稿' },
   { key: 'SENT', label: '已送出' },
   { key: 'WON', label: '成交' },
-  { key: 'LOST', label: '沒成交' },
+  { key: 'LOST', label: '未成交' },
   { key: 'CANCELLED', label: '作廢' },
 ]
 const router = useRouter()
