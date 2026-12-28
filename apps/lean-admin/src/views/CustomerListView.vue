@@ -1,18 +1,24 @@
 <script setup>
-// 畫面：客戶列表、客戶編輯對話框
+// 畫面：客戶列表
 import { ref } from 'vue'
-import { Plus, Pencil } from '@lucide/vue'
-import { listCustomers, createCustomer, updateCustomer } from '@/api'
+import { useRouter } from 'vue-router'
+import { Ban, Pencil, Plus, RotateCcw } from '@lucide/vue'
+import { listCustomers, deactivateCustomer, activateCustomer } from '@/api'
 import { Button } from '@/components/ui/button'
 import {
-  BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseFormDialog,
-  BaseFormGrid, BaseFormItem, BaseInput, BaseSearchInput,
+  BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseConfirmDialog, BaseSearchInput, BaseSelect,
 } from '@/components/base'
 import { useListQuery } from '@/composables/useListQuery'
 import { toast } from '@/lib/toast'
 
+const router = useRouter()
+const STATUS = [
+  { value: 'active', label: '使用中' },
+  { value: 'inactive', label: '停用' },
+  { value: 'all', label: '全部' },
+]
 const { query, list, total, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
-  defaults: { search: '' },
+  defaults: { status: 'active', search: '' },
   fetcher: listCustomers,
 })
 
@@ -22,41 +28,24 @@ const columns = [
   { key: 'contact', label: '聯絡人', width: '110px' },
   { key: 'phone', label: '電話', width: '140px' },
   { key: 'source', label: '來源', width: '110px' },
-  { key: 'actions', label: '操作', width: '70px', align: 'center', fixed: 'right' },
+  { key: 'actions', label: '操作', width: '110px', align: 'center', fixed: 'right' },
 ]
 
-const FIELDS = ['name', 'tax_id', 'contact', 'phone', 'source']
-const dialog = ref({ open: false, loading: false, id: null, title: '', form: {}, errors: {} })
-function openDialog(row = null) {
-  dialog.value = {
-    open: true,
-    loading: false,
-    id: row?.id ?? null,
-    title: row ? `編輯 ${row.name}` : '新增客戶',
-    form: Object.fromEntries(FIELDS.map((k) => [k, row?.[k] ?? ''])),
-    errors: {},
-  }
-}
+const open = (row) => router.push(`/customers/${row.id}`)
 
-async function save() {
-  const { id, form } = dialog.value
-  const payload = Object.fromEntries(FIELDS.map((k) => [k, form[k].trim()]))
-  const e = {}
-  if (!payload.name) e.name = '名稱要填'
-  if (payload.tax_id && !/^\d{8}$/.test(payload.tax_id)) e.tax_id = '統編是 8 個數字'
-  dialog.value.errors = e
-  if (Object.keys(e).length) return
-  dialog.value.loading = true
+const confirm = ref({ open: false, loading: false, row: null })
+async function setActive() {
+  const row = confirm.value.row
+  confirm.value.loading = true
   try {
-    if (id) await updateCustomer(id, payload)
-    else await createCustomer(payload)
-    dialog.value.open = false
-    toast('已儲存', 'success', 2500)
+    await (row.active ? deactivateCustomer(row.id) : activateCustomer(row.id))
+    confirm.value.open = false
+    toast(row.active ? `${row.name} 停用了` : `${row.name} 可以用了`, 'success', 2500)
     refresh()
   } catch (err) {
-    toast(err.response?.data?.detail || '儲存失敗，稍後再試一次')
+    toast(err.response?.data?.detail || '改不成功，稍後再試一次')
   } finally {
-    dialog.value.loading = false
+    confirm.value.loading = false
   }
 }
 </script>
@@ -67,46 +56,55 @@ async function save() {
 
     <BasePageCard class="pb-[13px]">
       <div class="mb-4 flex items-center justify-between gap-3">
-        <BaseSearchInput v-model="query.search" placeholder="名稱、統編、聯絡人、電話" class="w-72 min-w-0" @search="onSearch" />
-        <Button class="h-control shrink-0" @click="openDialog()"><Plus class="size-4" />新增客戶</Button>
+        <div class="flex min-w-0 items-center gap-2">
+          <BaseSelect v-model="query.status" :options="STATUS" aria-label="客戶狀態" class="w-28 shrink-0" @change="onSearch" />
+          <BaseSearchInput v-model="query.search" placeholder="名稱、統編、聯絡人、電話" class="w-72 min-w-0" @search="onSearch" />
+        </div>
+        <Button class="h-control shrink-0" @click="router.push('/customers/new')"><Plus class="size-4" />新增客戶</Button>
       </div>
 
       <BaseTable
         :columns="columns"
         :data="list"
         :loading="loading"
-        :empty-text="failed ? '載入失敗，重新整理再試一次' : query.search ? '找不到符合的客戶' : '還沒有客戶'"
+        :empty-text="failed ? '載入失敗，重新整理再試一次' : query.search || query.status !== 'active' ? '找不到符合的客戶' : '還沒有客戶'"
+        :row-class-name="({ row }) => (row.active ? '' : 'is-muted')"
+        row-click
         auto-height
+        @row-click="open"
       >
         <template #name="{ value }"><span class="font-medium">{{ value }}</span></template>
         <template #actions="{ row }">
-          <Button variant="ghost" size="icon" class="hit-44 size-8" title="編輯" aria-label="編輯" @click="openDialog(row)">
-            <Pencil class="size-4" />
-          </Button>
+          <div class="flex items-center justify-center gap-3">
+            <Button variant="ghost" size="icon" class="hit-44 size-8" title="編輯" aria-label="編輯" @click.stop="open(row)">
+              <Pencil class="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              class="hit-44 size-8"
+              :class="{ 'text-destructive': row.active }"
+              :title="row.active ? '停用' : '啟用'"
+              :aria-label="row.active ? '停用' : '啟用'"
+              @click.stop="confirm = { open: true, loading: false, row }"
+            >
+              <component :is="row.active ? Ban : RotateCcw" class="size-4" />
+            </Button>
+          </div>
         </template>
       </BaseTable>
 
       <BasePagination v-model:page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
     </BasePageCard>
 
-    <BaseFormDialog v-model:open="dialog.open" :title="dialog.title" :loading="dialog.loading" confirm-text="儲存" width="500px" @confirm="save">
-      <BaseFormGrid>
-        <BaseFormItem label="名稱" required :error="dialog.errors.name">
-          <BaseInput v-model="dialog.form.name" name="customer-name" autocomplete="off" maxlength="100" :error="!!dialog.errors.name" />
-        </BaseFormItem>
-        <BaseFormItem label="統編" :error="dialog.errors.tax_id">
-          <BaseInput v-model="dialog.form.tax_id" name="tax-id" placeholder="8 個數字，可以空著" inputmode="numeric" autocomplete="off" maxlength="8" :error="!!dialog.errors.tax_id" />
-        </BaseFormItem>
-        <BaseFormItem label="聯絡人">
-          <BaseInput v-model="dialog.form.contact" name="contact" autocomplete="off" maxlength="50" />
-        </BaseFormItem>
-        <BaseFormItem label="電話">
-          <BaseInput v-model="dialog.form.phone" name="phone" autocomplete="off" maxlength="50" />
-        </BaseFormItem>
-        <BaseFormItem label="來源">
-          <BaseInput v-model="dialog.form.source" name="source" placeholder="例：展覽、客戶介紹" autocomplete="off" maxlength="50" />
-        </BaseFormItem>
-      </BaseFormGrid>
-    </BaseFormDialog>
+    <BaseConfirmDialog
+      v-model:open="confirm.open"
+      :title="confirm.row?.active ? '停用客戶' : '啟用客戶'"
+      :message="confirm.row?.active ? `停用後，開報價單時選不到「${confirm.row?.name}」；已經開好的單據不受影響。` : `「${confirm.row?.name}」又可以選了。`"
+      :confirm-text="confirm.row?.active ? '停用' : '啟用'"
+      :variant="confirm.row?.active ? 'danger' : 'default'"
+      :loading="confirm.loading"
+      @confirm="setActive"
+    />
   </div>
 </template>

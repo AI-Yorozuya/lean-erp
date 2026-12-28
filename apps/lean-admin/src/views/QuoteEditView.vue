@@ -101,6 +101,7 @@ async function loadHistory(id) {
   }
 }
 
+let filledTerms = ''
 let seq = 0
 watch(
   () => route.fullPath,
@@ -113,6 +114,7 @@ watch(
     history.value = []
     if (!id) {
       quote.value = null
+      filledTerms = ''
       form.value = blankForm()
       saved.value = JSON.stringify(payload.value)
       errors.value = {}
@@ -188,6 +190,12 @@ const move = (action, message) =>
     loadHistory(quote.value.id)
   }, message)
 
+function pickCustomer({ id, name, payment_terms }) {
+  Object.assign(form.value, { customer_id: id, customer_name: name })
+  if (form.value.payment_terms.trim() && form.value.payment_terms !== filledTerms) return
+  form.value.payment_terms = payment_terms
+  filledTerms = payment_terms
+}
 function rename(item, name) {
   item.name = name
   item.item_id = 0
@@ -301,7 +309,7 @@ async function cancel() {
               :name="form.customer_name"
               :disabled="!editable"
               :error="!!errors.customer"
-              @select="(c) => { form.customer_id = c.id; form.customer_name = c.name }"
+              @select="pickCustomer"
             />
           </BaseFormItem>
           <BaseFormItem label="報價日" required><DatePicker v-model="form.quote_date" :disabled="!editable" /></BaseFormItem>

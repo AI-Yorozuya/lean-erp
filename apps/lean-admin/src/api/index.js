@@ -68,6 +68,15 @@ export function activateStaff(id) {
 export function listCustomers(params) {
   return http.get('/customers', { params }).then((res) => res.data)
 }
+export function getCustomer(id) {
+  return http.get(`/customers/${id}`).then((res) => res.data)
+}
+export function deactivateCustomer(id) {
+  return http.post(`/customers/${id}/deactivate`).then((res) => res.data)
+}
+export function activateCustomer(id) {
+  return http.post(`/customers/${id}/activate`).then((res) => res.data)
+}
 export function createCustomer(payload) {
   return http.post('/customers', payload).then((res) => res.data)
 }
