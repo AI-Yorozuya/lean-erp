@@ -298,12 +298,6 @@ func (t *Tokens) cookies(kind Kind, issued *issuedToken) ([]http.Cookie, error) 
 	}, nil
 }
 
-// Cookie 組一個跟登入 cookie 一樣設定的 cookie（HttpOnly、SameSite=Lax、正式環境只走 https），
-// 給 app 放登入過程裡的短期資料，例如接別家登入時要對的 state。maxAge 是秒，-1 是叫瀏覽器丟掉。
-func (t *Tokens) Cookie(name, value, path string, maxAge int) http.Cookie {
-	return t.cookie(name, value, path, maxAge)
-}
-
 // cookie 的 HttpOnly 讓瀏覽器的 JavaScript 讀不到 token。
 // SameSite=Lax 是防跨站請求（CSRF）的第二層：別的網站發起的請求不會帶這個 cookie。第一層在 core/web 的 crossOriginProtection。
 func (t *Tokens) cookie(name, value, path string, maxAge int) http.Cookie {

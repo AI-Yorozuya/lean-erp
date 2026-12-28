@@ -141,7 +141,7 @@ func (ping readiness) handle(ctx context.Context, _ *struct{}) (*healthOutput, e
 		defer cancel()
 		if err := ping(limited); err != nil {
 			slog.ErrorContext(ctx, "就緒檢查：資料庫連不上", "error", err)
-			return nil, &errs.Error{Status: http.StatusServiceUnavailable, Detail: "資料庫連不上", Code: "DATABASE_DOWN"}
+			return nil, errs.ServiceUnavailable("資料庫連不上", "DATABASE_DOWN")
 		}
 	}
 	return okOutput(), nil

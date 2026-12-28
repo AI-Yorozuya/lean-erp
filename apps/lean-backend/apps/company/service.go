@@ -17,6 +17,8 @@ import (
 
 const stampMaxBytes = 500 * 1024
 
+var taxIDFormat = regexp.MustCompile(`^\d{8}$`)
+
 type Service struct {
 	Ent *gen.Client
 }
@@ -35,7 +37,7 @@ func (p SaveParams) check() error {
 	if strings.TrimSpace(p.Name) == "" {
 		return errs.BadRequest("公司名稱要填", "NAME_REQUIRED")
 	}
-	if id := strings.TrimSpace(p.TaxID); id != "" && !regexp.MustCompile(`^\d{8}$`).MatchString(id) {
+	if id := strings.TrimSpace(p.TaxID); id != "" && !taxIDFormat.MatchString(id) {
 		return errs.BadRequest("統編是 8 個數字", "TAX_ID_INVALID")
 	}
 	return nil
