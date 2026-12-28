@@ -5,12 +5,13 @@ import { createItem } from '@/api'
 import { Button } from '@/components/ui/button'
 import { BaseCancelButton, BaseConfirmButton, BaseFormDialog, BaseFormGrid, BaseFormItem, BaseInput, BaseSelect } from '@/components/base'
 import ItemNameInput from '@/components/ItemNameInput.vue'
-import { useLastPrices } from '@/composables/useLastPrices'
-import { day, money, num } from '@/lib/format'
+import { useLastPrice } from '@/composables/useLastPrice'
+import { day, money, quantity } from '@/lib/format'
 import { PRICING, lineOf, perText, perUnit, pieceText, rateLabel } from '@/lib/pricing'
 import { fromCents, price, toCents } from '@/lib/quote'
 import { blankItem, itemErrors, itemPayload } from '@/lib/quoteItem'
-import { toast } from '@/lib/toast'
+import { errorText } from '@/lib/errors'
+import { toast, toastDone } from '@/lib/toast'
 
 const props = defineProps({
   open: Boolean,
@@ -41,17 +42,13 @@ watch(
 
 const payload = computed(() => itemPayload(draft.value))
 const line = computed(() => lineOf(payload.value, props.caiMm2))
-const lastPrices = useLastPrices(
-  computed(() => ({ customer_id: props.customerId, items: [draft.value] })),
-  computed(() => props.open),
-)
-const last = computed(() => lastPrices.value[draft.value.item_id])
+const last = useLastPrice(() => props.customerId, () => (props.open ? draft.value.item_id : 0))
 const sameTax = computed(() => last.value?.tax_included === props.taxIncluded)
 const lastText = computed(() => {
   const l = last.value
   if (!l) return ''
   const tax = sameTax.value ? '' : l.tax_included ? '（含稅）' : '（未稅）'
-  return `上次報這個客戶 ${price(l.unit_price_cents)} 元${perText(l.pricing)}${tax}，${num(l.quantity_hundredths / 100)} ${l.unit}，${day(l.quote_date)}`
+  return `上次報這個客戶 ${price(l.unit_price_cents)} 元${perText(l.pricing)}${tax}，${quantity(l.quantity_hundredths)} ${l.unit}，${day(l.quote_date)}`
 })
 const canUseLast = computed(() => sameTax.value && last.value.pricing === draft.value.pricing && toCents(draft.value.unit_price) !== last.value.unit_price_cents)
 
@@ -78,9 +75,9 @@ async function keep() {
     const known = props.taxIncluded ? 0 : unit_price_cents ?? 0
     const created = await createItem({ code: '', name, spec, category: '', pricing, min_cai_hundredths, unit, unit_price_cents: known })
     if (payload.value.name === name) draft.value.item_id = created.id
-    toast('已存成品項', 'success', 2500)
+    toastDone('已存成品項')
   } catch (err) {
-    toast(err.response?.data?.detail || '沒有成功，稍後再試一次')
+    toast(errorText(err, '沒有成功，稍後再試一次'))
   } finally {
     keeping.value = false
   }

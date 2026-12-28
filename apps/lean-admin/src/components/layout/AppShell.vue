@@ -1,12 +1,14 @@
 <script setup>
-import { ref, computed, watch, nextTick, onBeforeMount, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { LayoutDashboard, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Handshake, Building2, LogOut } from '@lucide/vue'
 import { getHealth } from '@/api'
 import { useSession } from '@/session'
 import HealthBadge from '@/components/HealthBadge.vue'
 import MobileShell from '@/components/layout/MobileShell.vue'
-import { useDevice, DESKTOP_MIN } from '@/composables/useDevice'
+import { useDevice } from '@/composables/useDevice'
+import { errorText } from '@/lib/errors'
+import { toast } from '@/lib/toast'
 import Toaster from '@/components/Toaster.vue'
 import brandIcon from '@/assets/brand/app-icon.svg'
 import brandWordmark from '@/assets/brand/wordmark.svg'
@@ -21,20 +23,22 @@ const nav = [
 const route = useRoute()
 const router = useRouter()
 
-const { isMobile } = useDevice()
+const { isMobile, isDesktop } = useDevice()
 const mainRef = ref(null)
 const mobileRef = ref(null)
 const scrollEl = () => (isMobile.value ? mobileRef.value?.main : mainRef.value)
 // 外部限制：vue-router 的 savedPosition 只記視窗的捲動位置，這裡捲的是 <main>，所以自己記。https://router.vuejs.org/guide/advanced/scroll-behavior.html
 const scrollMemory = new Map()
-router.beforeEach((to, from) => {
-  if (scrollEl()) scrollMemory.set(from.fullPath, scrollEl().scrollTop)
-})
-router.afterEach((to) => {
-  nextTick(() => {
-    if (scrollEl()) scrollEl().scrollTop = scrollMemory.get(to.fullPath) ?? 0
-  })
-})
+const stopGuards = [
+  router.beforeEach((to, from) => {
+    if (scrollEl()) scrollMemory.set(from.fullPath, scrollEl().scrollTop)
+  }),
+  router.afterEach((to) => {
+    nextTick(() => {
+      if (scrollEl()) scrollEl().scrollTop = scrollMemory.get(to.fullPath) ?? 0
+    })
+  }),
+]
 
 const isItemActive = (to) => route.path === to || route.path.startsWith(to + '/')
 const isGroupActive = (item) => item.children.some((c) => isItemActive(c.to))
@@ -43,8 +47,7 @@ const openGroups = ref(new Set(nav.filter((i) => i.children).map((i) => i.label)
 const isGroupOpen = (item) => openGroups.value.has(item.label)
 function toggleGroup(item) {
   if (!expanded.value) {
-    expanded.value = true
-    localStorage.setItem(STORAGE_KEY, 'true')
+    setExpanded(true)
     openGroups.value.add(item.label)
     return
   }
@@ -62,30 +65,18 @@ watch(
   { immediate: true },
 )
 
-const expanded = ref(true)
 const STORAGE_KEY = 'leanSidebarExpanded'
-const isNarrow = () => typeof window !== 'undefined' && window.innerWidth < DESKTOP_MIN
-
-onBeforeMount(() => {
-  if (isNarrow()) {
-    expanded.value = false
-    return
-  }
-  const stored = localStorage.getItem(STORAGE_KEY)
-  if (stored !== null) expanded.value = stored === 'true'
-})
-
-function toggle() {
-  expanded.value = !expanded.value
-  localStorage.setItem(STORAGE_KEY, String(expanded.value))
-}
-
-function handleResize() {
-  if (isNarrow()) {
-    if (expanded.value) expanded.value = false
-  } else if (localStorage.getItem(STORAGE_KEY) !== 'false') {
-    expanded.value = true
-  }
+const expanded = ref(false)
+watch(
+  isDesktop,
+  (wide) => {
+    expanded.value = wide && localStorage.getItem(STORAGE_KEY) !== 'false'
+  },
+  { immediate: true },
+)
+function setExpanded(on) {
+  expanded.value = on
+  localStorage.setItem(STORAGE_KEY, String(on))
 }
 
 const status = ref('checking')
@@ -98,7 +89,12 @@ const visibleNav = computed(() =>
 )
 async function doLogout() {
   userMenuOpen.value = false
-  await session.logout()
+  try {
+    await session.logout()
+  } catch (err) {
+    toast(errorText(err, '登出失敗，稍後再試一次'))
+    return
+  }
   router.push({ name: 'login' })
 }
 const userMenuRef = ref(null)
@@ -107,7 +103,6 @@ function onClickOutside(e) {
 }
 
 onMounted(async () => {
-  window.addEventListener('resize', handleResize)
   document.addEventListener('click', onClickOutside)
   try {
     const data = await getHealth()
@@ -118,7 +113,7 @@ onMounted(async () => {
   }
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleResize)
+  stopGuards.forEach((stop) => stop())
   document.removeEventListener('click', onClickOutside)
 })
 </script>
@@ -210,8 +205,8 @@ onBeforeUnmount(() => {
           :title="expanded ? '收合側邊欄' : '展開側邊欄'"
           :aria-label="expanded ? '收合側邊欄' : '展開側邊欄'"
           :aria-expanded="expanded"
-          class="state-layer press relative -ml-2 inline-flex size-9 items-center justify-center rounded-full text-muted-foreground"
-          @click="toggle"
+          class="state-layer press-scale relative -ml-2 inline-flex size-9 items-center justify-center rounded-full text-muted-foreground"
+          @click="setExpanded(!expanded)"
         >
           <ChevronsLeft v-if="expanded" class="size-5" />
           <ChevronsRight v-else class="size-5" />
@@ -226,7 +221,7 @@ onBeforeUnmount(() => {
               :title="session.user.value?.display_name ?? '訪客'"
               :aria-label="'使用者選單：' + (session.user.value?.display_name ?? '訪客')"
               :aria-expanded="userMenuOpen"
-              class="state-layer press relative inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm"
+              class="state-layer press-scale relative inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm"
               :class="userMenuOpen ? 'ring-2 ring-ring ring-offset-2' : ''"
               @click="userMenuOpen = !userMenuOpen"
             >
@@ -251,7 +246,7 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <main ref="mainRef" class="main-content min-w-0 flex-1 scroll-pt-16 overflow-auto px-6 pt-5 pb-6">
+      <main ref="mainRef" class="min-w-0 flex-1 scroll-pt-16 overflow-auto bg-background px-[var(--page-x)] pt-[var(--page-top)] pb-6">
         <slot />
       </main>
     </div>
@@ -261,9 +256,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.main-content {
-  background-color: var(--background);
-}
 .nav-on {
   position: relative;
   background: var(--nav-active);

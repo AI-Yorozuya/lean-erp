@@ -6,12 +6,14 @@ import { listItems, listItemCategories, createItem, updateItem, deactivateItem, 
 import { Button } from '@/components/ui/button'
 import {
   BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseFormDialog, BaseConfirmDialog,
-  BaseFormGrid, BaseFormItem, BaseInput, BaseSearchInput, BaseSelect,
+  BaseFormGrid, BaseFormItem, BaseIconButton, BaseInput, BaseSearchInput, BaseSelect,
 } from '@/components/base'
 import { useListQuery } from '@/composables/useListQuery'
+import { useRowConfirm } from '@/composables/useRowConfirm'
 import { PRICING, fromScaled, perText, perUnit, pricingLabel, rateLabel, toScaled } from '@/lib/pricing'
 import { fromCents, price, toCents } from '@/lib/quote'
-import { toast } from '@/lib/toast'
+import { errorCode, errorText } from '@/lib/errors'
+import { toast, toastDone } from '@/lib/toast'
 
 const STATUS = [
   { value: 'active', label: '使用中' },
@@ -82,33 +84,24 @@ async function save() {
     if (id) await updateItem(id, payload)
     else await createItem(payload)
     dialog.value.open = false
-    toast('已儲存', 'success', 2500)
+    toastDone('已儲存')
     refresh()
     loadCategories()
   } catch (err) {
-    const message = err.response?.data?.detail || '儲存失敗，稍後再試一次'
-    if (err.response?.data?.code === 'CODE_TAKEN') dialog.value.errors = { code: message }
+    const message = errorText(err, '儲存失敗，稍後再試一次')
+    if (errorCode(err) === 'CODE_TAKEN') dialog.value.errors = { code: message }
     else toast(message)
   } finally {
     dialog.value.loading = false
   }
 }
 
-const confirm = ref({ open: false, loading: false, row: null })
-async function setActive() {
-  const row = confirm.value.row
-  confirm.value.loading = true
-  try {
-    await (row.active ? deactivateItem(row.id) : activateItem(row.id))
-    confirm.value.open = false
-    toast(row.active ? `${row.name} 停用了` : `${row.name} 可以用了`, 'success', 2500)
-    refresh()
-  } catch (err) {
-    toast(err.response?.data?.detail || '改不成功，稍後再試一次')
-  } finally {
-    confirm.value.loading = false
-  }
-}
+const { confirm, ask, submit: submitConfirm } = useRowConfirm({
+  action: (row) => (row.active ? deactivateItem(row.id) : activateItem(row.id)),
+  done: (row) => (row.active ? `${row.name} 停用了` : `${row.name} 可以用了`),
+  failed: '改不成功，稍後再試一次',
+  after: refresh,
+})
 </script>
 
 <template>
@@ -130,7 +123,7 @@ async function setActive() {
         :data="list"
         :loading="loading"
         :empty-text="failed ? '載入失敗，重新整理再試一次' : query.search || query.category || query.status !== 'active' ? '找不到符合的品項' : '還沒有品項'"
-        :row-class-name="({ row }) => (row.active ? '' : 'is-muted')"
+        :row-muted="(row) => !row.active"
         auto-height
       >
         <template #name="{ value }"><span class="font-medium">{{ value }}</span></template>
@@ -141,28 +134,14 @@ async function setActive() {
         <template #active="{ value }">{{ value ? '使用中' : '停用' }}</template>
         <template #actions="{ row }">
           <div class="flex items-center justify-center gap-3">
-            <Button variant="ghost" size="icon" class="hit-44 size-8" title="編輯" aria-label="編輯" @click="openDialog(row)">
-              <Pencil class="size-4" />
-            </Button>
-            <Button variant="ghost" size="icon" class="hit-44 size-8" title="複製" aria-label="複製" @click="openDialog(row, true)">
-              <Copy class="size-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              class="hit-44 size-8"
-              :class="{ 'text-destructive': row.active }"
-              :title="row.active ? '停用' : '啟用'"
-              :aria-label="row.active ? '停用' : '啟用'"
-              @click="confirm = { open: true, loading: false, row }"
-            >
-              <component :is="row.active ? Ban : RotateCcw" class="size-4" />
-            </Button>
+            <BaseIconButton :icon="Pencil" label="編輯" @click="openDialog(row)" />
+            <BaseIconButton :icon="Copy" label="複製" @click="openDialog(row, true)" />
+            <BaseIconButton :icon="row.active ? Ban : RotateCcw" :label="row.active ? '停用' : '啟用'" :danger="row.active" @click="ask(row)" />
           </div>
         </template>
       </BaseTable>
 
-      <BasePagination v-model:page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
+      <BasePagination :page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
     </BasePageCard>
 
     <BaseFormDialog v-model:open="dialog.open" :title="dialog.title" :loading="dialog.loading" confirm-text="儲存" width="820px" @confirm="save">
@@ -202,13 +181,7 @@ async function setActive() {
       :confirm-text="confirm.row?.active ? '停用' : '啟用'"
       :variant="confirm.row?.active ? 'danger' : 'default'"
       :loading="confirm.loading"
-      @confirm="setActive"
+      @confirm="submitConfirm"
     />
   </div>
 </template>
-
-<style scoped>
-:deep(.is-muted .table-body-cell) {
-  color: var(--muted-foreground);
-}
-</style>

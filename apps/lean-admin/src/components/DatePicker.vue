@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, inject, watch } from 'vue'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from '@lucide/vue'
 
@@ -12,11 +12,12 @@ const props = defineProps({
   bare: Boolean
 })
 const emit = defineEmits(['update:modelValue'])
+const item = inject('formItem', null)
 
 const triggerClass = computed(() =>
   props.bare
-    ? 'hover:bg-muted/30 focus:bg-muted/30 inline-flex h-9 w-full cursor-pointer items-center gap-2 px-3 text-sm transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
-    : 'border-input bg-card hover:bg-muted/50 focus:border-ring focus:ring-ring/50 data-[state=open]:border-ring inline-flex h-9 w-full cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors focus:outline-none focus:ring-[3px] disabled:cursor-not-allowed disabled:opacity-60'
+    ? 'hover:bg-muted/30 focus:bg-muted/30 inline-flex h-control w-full cursor-pointer items-center gap-2 px-3 text-sm transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
+    : 'border-input bg-card hover:bg-muted/50 focus:border-ring focus:ring-ring/50 data-[state=open]:border-ring inline-flex h-control w-full cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors focus:outline-none focus:ring-[3px] disabled:cursor-not-allowed disabled:opacity-60'
 )
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -154,7 +155,7 @@ function clearValue() {
 <template>
   <PopoverRoot v-model:open="open">
     <PopoverTrigger as-child>
-      <button type="button" :disabled="disabled" :class="triggerClass">
+      <button :id="item?.id" type="button" :disabled="disabled" :aria-describedby="item?.describedBy.value" :class="triggerClass">
         <CalendarIcon class="text-muted-foreground size-4 shrink-0" />
         <span class="flex-1 text-left" :class="!modelValue && 'text-muted-foreground'">{{ displayText }}</span>
       </button>
@@ -221,7 +222,6 @@ function clearValue() {
                 'state-layer relative flex h-8 w-full cursor-pointer items-center justify-center rounded text-xs',
                 cell.empty && 'invisible cursor-default',
                 !cell.empty && cell.disabled && 'text-muted-foreground/40 cursor-not-allowed',
-                !cell.empty && !cell.disabled && !cell.isSelected && '',
                 cell.isToday && !cell.isSelected && 'bg-muted font-semibold',
                 cell.isSelected && 'bg-primary text-primary-foreground font-semibold'
               ]"

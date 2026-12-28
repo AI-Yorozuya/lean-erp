@@ -1,6 +1,6 @@
 import { nextTick } from 'vue'
 
-export async function showFirstError() {
+export async function showFirstError(container) {
   await nextTick()
-  document.querySelector('.surface :is([aria-invalid="true"], [role="alert"])')?.scrollIntoView({ block: 'center' })
+  container?.querySelector('[aria-invalid="true"], [role="alert"]')?.scrollIntoView({ block: 'center' })
 }

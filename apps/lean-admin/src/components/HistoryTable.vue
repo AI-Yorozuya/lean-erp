@@ -126,7 +126,7 @@ const facts = computed(() => [
           <dd class="tabular-nums">{{ value }}</dd>
         </template>
       </dl>
-      <BaseTable :columns="DETAIL_COLUMNS" :data="details" border>
+      <BaseTable :columns="DETAIL_COLUMNS" :data="details">
         <template #lines="{ value }">
           <ul class="space-y-1 py-1.5 tabular-nums">
             <li v-for="(line, i) in value" :key="i" class="break-words whitespace-pre-line">{{ line }}</li>

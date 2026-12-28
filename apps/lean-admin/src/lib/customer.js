@@ -22,17 +22,19 @@ export function customerPayload(form) {
 }
 
 const badEmail = (text) => text && !/^[^@\s]+@[^@\s]+$/.test(text)
-export function customerErrors(payload) {
+export function customerErrors(form) {
+  const payload = trimmed(form)
   const e = {}
   if (!payload.name) e.name = '名稱要填'
   if (payload.tax_id && !/^\d{8}$/.test(payload.tax_id)) e.tax_id = '統編是 8 個數字'
   if (badEmail(payload.invoice_email)) e.invoice_email = '這個 email 不對'
-  payload.contacts.forEach((c, i) => {
+  form.contacts.map(trimmed).forEach((c, i) => {
+    if (!filled(c)) return
     if (!c.name) e[`contact-${i}`] = `第 ${i + 1} 位聯絡人的姓名要填`
     else if (badEmail(c.email)) e[`contact-${i}`] = `第 ${i + 1} 位聯絡人的 email 不對`
   })
-  payload.bank_accounts.forEach((a, i) => {
-    if (!a.account) e[`account-${i}`] = `第 ${i + 1} 個銀行帳號要填帳號`
+  form.bank_accounts.map(trimmed).forEach((a, i) => {
+    if (filled(a) && !a.account) e[`account-${i}`] = `第 ${i + 1} 個銀行帳號要填帳號`
   })
   return e
 }

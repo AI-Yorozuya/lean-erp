@@ -8,13 +8,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Uncapped Labs</title>
     <!-- 開機啟動畫面：在 JS bundle 載入前就先畫（純 HTML/CSS），Vue 掛載後會取代它。
-         細環繞著圖形標轉、圖形標輕輕呼吸——跟 App 內的 LoadingState 同一個視覺。 -->
+         細環繞著圖形標轉、圖形標輕輕呼吸。 -->
     <style>
       #app-splash {
         position: fixed; inset: 0; z-index: 9999;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
         background: #f0f4f9;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
       }
       #app-splash .ring { position: relative; display: flex; width: 64px; height: 64px; align-items: center; justify-content: center; }
       #app-splash .ring::before {

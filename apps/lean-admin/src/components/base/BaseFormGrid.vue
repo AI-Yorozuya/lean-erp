@@ -1,18 +1,15 @@
 <script setup>
-import { computed, provide } from 'vue'
+import { provide } from 'vue'
 
 const props = defineProps({
-  labelPosition: { type: String, default: 'right' },
   labelWidth: { type: String, default: 'max-content' },
   columns: { type: Number, default: 1 }
 })
 provide('formLayout', props)
-
-const side = computed(() => props.labelPosition !== 'top')
 </script>
 
 <template>
-  <div :class="side && 'form-grid'" :style="side ? { '--form-label-w': labelWidth, '--form-columns': columns } : undefined">
+  <div class="form-grid" :style="{ '--form-label-w': labelWidth, '--form-columns': columns }">
     <slot />
   </div>
 </template>

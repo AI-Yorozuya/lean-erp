@@ -30,4 +30,10 @@ router.beforeEach(async (to) => {
   return true
 })
 
+let staleBuild = false
+window.addEventListener('vite:preloadError', () => { staleBuild = true })
+router.onError((err, to, from) => {
+  if (staleBuild && from.matched.length) window.location.assign(to.fullPath)
+})
+
 export default router

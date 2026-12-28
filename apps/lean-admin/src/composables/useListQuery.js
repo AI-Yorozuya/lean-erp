@@ -8,7 +8,7 @@ export function useListQuery({ defaults = {}, fetcher, pageSize = 20 }) {
   const read = () => {
     const q = {}
     for (const [k, v] of Object.entries(defaults)) q[k] = route.query[k] ?? v
-    q.page = Number(route.query.page) || 1
+    q.page = Math.max(1, Math.trunc(Number(route.query.page)) || 1)
     return q
   }
   const query = reactive(read())
@@ -29,6 +29,7 @@ export function useListQuery({ defaults = {}, fetcher, pageSize = 20 }) {
       list.value = res.results
       total.value = res.count
       extra.value = res
+      query.page = res.page
     } catch {
       if (mine !== seq) return
       failed.value = true
@@ -40,12 +41,14 @@ export function useListQuery({ defaults = {}, fetcher, pageSize = 20 }) {
   }
 
   function toUrl(push) {
-    const q = {}
+    const q = { ...route.query }
     for (const [k, v] of Object.entries(defaults)) {
       const val = typeof query[k] === 'string' ? query[k].trim() : query[k]
       if (val !== v && val !== '' && val !== null && val !== undefined) q[k] = String(val)
+      else delete q[k]
     }
     if (query.page > 1) q.page = String(query.page)
+    else delete q.page
     ;(push ? router.push : router.replace)({ query: q })
   }
   const onSearch = () => {

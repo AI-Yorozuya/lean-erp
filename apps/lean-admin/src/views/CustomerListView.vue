@@ -1,15 +1,14 @@
 <script setup>
 // 畫面：客戶列表
-import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Ban, Pencil, Plus, RotateCcw } from '@lucide/vue'
 import { listCustomers, deactivateCustomer, activateCustomer } from '@/api'
 import { Button } from '@/components/ui/button'
 import {
-  BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseConfirmDialog, BaseSearchInput, BaseSelect,
+  BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseConfirmDialog, BaseIconButton, BaseSearchInput, BaseSelect,
 } from '@/components/base'
 import { useListQuery } from '@/composables/useListQuery'
-import { toast } from '@/lib/toast'
+import { useRowConfirm } from '@/composables/useRowConfirm'
 
 const router = useRouter()
 const STATUS = [
@@ -33,21 +32,12 @@ const columns = [
 
 const open = (row) => router.push(`/customers/${row.id}`)
 
-const confirm = ref({ open: false, loading: false, row: null })
-async function setActive() {
-  const row = confirm.value.row
-  confirm.value.loading = true
-  try {
-    await (row.active ? deactivateCustomer(row.id) : activateCustomer(row.id))
-    confirm.value.open = false
-    toast(row.active ? `${row.name} 停用了` : `${row.name} 可以用了`, 'success', 2500)
-    refresh()
-  } catch (err) {
-    toast(err.response?.data?.detail || '改不成功，稍後再試一次')
-  } finally {
-    confirm.value.loading = false
-  }
-}
+const { confirm, ask, submit: submitConfirm } = useRowConfirm({
+  action: (row) => (row.active ? deactivateCustomer(row.id) : activateCustomer(row.id)),
+  done: (row) => (row.active ? `${row.name} 停用了` : `${row.name} 可以用了`),
+  failed: '改不成功，稍後再試一次',
+  after: refresh,
+})
 </script>
 
 <template>
@@ -68,7 +58,7 @@ async function setActive() {
         :data="list"
         :loading="loading"
         :empty-text="failed ? '載入失敗，重新整理再試一次' : query.search || query.status !== 'active' ? '找不到符合的客戶' : '還沒有客戶'"
-        :row-class-name="({ row }) => (row.active ? '' : 'is-muted')"
+        :row-muted="(row) => !row.active"
         row-click
         auto-height
         @row-click="open"
@@ -76,25 +66,13 @@ async function setActive() {
         <template #name="{ value }"><span class="font-medium">{{ value }}</span></template>
         <template #actions="{ row }">
           <div class="flex items-center justify-center gap-3">
-            <Button variant="ghost" size="icon" class="hit-44 size-8" title="編輯" aria-label="編輯" @click.stop="open(row)">
-              <Pencil class="size-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              class="hit-44 size-8"
-              :class="{ 'text-destructive': row.active }"
-              :title="row.active ? '停用' : '啟用'"
-              :aria-label="row.active ? '停用' : '啟用'"
-              @click.stop="confirm = { open: true, loading: false, row }"
-            >
-              <component :is="row.active ? Ban : RotateCcw" class="size-4" />
-            </Button>
+            <BaseIconButton :icon="Pencil" label="編輯" @click.stop="open(row)" />
+            <BaseIconButton :icon="row.active ? Ban : RotateCcw" :label="row.active ? '停用' : '啟用'" :danger="row.active" @click.stop="ask(row)" />
           </div>
         </template>
       </BaseTable>
 
-      <BasePagination v-model:page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
+      <BasePagination :page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
     </BasePageCard>
 
     <BaseConfirmDialog
@@ -104,7 +82,7 @@ async function setActive() {
       :confirm-text="confirm.row?.active ? '停用' : '啟用'"
       :variant="confirm.row?.active ? 'danger' : 'default'"
       :loading="confirm.loading"
-      @confirm="setActive"
+      @confirm="submitConfirm"
     />
   </div>
 </template>

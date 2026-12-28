@@ -3,6 +3,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { User, Lock, Eye, EyeOff } from '@lucide/vue'
+import { errorText } from '@/lib/errors'
 import { useSession } from '@/session'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,7 +36,7 @@ async function submit() {
     else localStorage.removeItem(REMEMBER_KEY)
     router.replace(typeof route.query.next === 'string' ? route.query.next : '/')
   } catch (e) {
-    error.value = e.response?.data?.detail || '連不上後端，稍後再試'
+    error.value = errorText(e, '連不上後端，稍後再試')
   } finally {
     busy.value = false
   }

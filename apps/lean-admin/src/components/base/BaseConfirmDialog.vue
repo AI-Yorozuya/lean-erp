@@ -34,7 +34,7 @@ function handleCancel() {
       <div class="py-4 text-sm text-muted-foreground">
         <slot>{{ message }}</slot>
       </div>
-      <DialogFooter class="flex justify-end gap-xs">
+      <DialogFooter class="flex justify-end gap-3">
         <BaseCancelButton :disabled="loading" @click="handleCancel">{{ cancelText }}</BaseCancelButton>
         <BaseConfirmButton :variant="variant" :loading="loading" @click="emit('confirm')">{{ confirmText }}</BaseConfirmButton>
       </DialogFooter>

@@ -1,31 +1,28 @@
 <script setup>
 import { provide, inject, useId, computed } from 'vue'
 
-const props = defineProps({ label: String, required: Boolean, error: String })
+const props = defineProps({ label: String, required: Boolean, error: String, span: { type: Number, default: 1 } })
 const id = useId()
 const describedBy = computed(() => (props.error ? `${id}-error` : undefined))
 provide('formItem', { id, describedBy, invalid: computed(() => !!props.error) })
 
-const layout = inject('formLayout', null)
-const position = computed(() => layout?.labelPosition ?? 'top')
-const side = computed(() => position.value !== 'top')
+const side = inject('formLayout', null) !== null
 </script>
 
 <template>
-  <div class="mb-[18px]" :class="side && 'col-span-2 grid grid-cols-subgrid gap-x-0'">
+  <div class="mb-[18px]" :class="side && 'form-item'" :style="side ? { '--form-item-tracks': span * 2 } : undefined">
     <label
       v-if="label"
       :for="id"
       class="text-sm text-foreground"
       :class="[
         required && 'is-required',
-        side ? 'flex h-control items-start pr-3 leading-[var(--height-control)]' : 'mb-2 block w-fit leading-[22px]',
-        position === 'right' && 'justify-end text-right'
+        side ? 'flex h-control items-start justify-end pr-3 text-right leading-[var(--height-control)]' : 'mb-2 block w-fit leading-[22px]',
       ]"
     >
       {{ label }}
     </label>
-    <div class="relative flex min-w-0 flex-1 flex-wrap items-center" :class="side && !label && 'col-start-2'">
+    <div class="relative flex min-w-0 flex-1 flex-wrap items-center" :class="side && 'col-start-2 -col-end-1'">
       <slot />
       <Transition name="zoom-in-top">
         <p
@@ -42,6 +39,17 @@ const side = computed(() => position.value !== 'top')
 </template>
 
 <style scoped>
+.form-item {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: span 2;
+  column-gap: 0;
+}
+@media (width >= 640px) {
+  .form-item {
+    grid-column: span var(--form-item-tracks);
+  }
+}
 .is-required::before {
   content: '*';
   margin-right: 4px;

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { day, money, num } from '@/lib/format'
+import { day, money, num, quantity } from '@/lib/format'
 import { measureText, perText, sizeText } from '@/lib/pricing'
 import { price } from '@/lib/quote'
 
@@ -8,7 +8,6 @@ const props = defineProps({ paper: { type: Object, required: true } })
 const quote = computed(() => props.paper.quote)
 const company = computed(() => props.paper.company)
 const customer = computed(() => props.paper.customer)
-const quantity = (hundredths) => (hundredths / 100).toLocaleString('zh-TW')
 const sized = computed(() => quote.value.items.some((item) => item.pricing !== 'COUNT'))
 const contacts = computed(() =>
   [

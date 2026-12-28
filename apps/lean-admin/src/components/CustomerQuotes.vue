@@ -10,7 +10,6 @@ import { toast } from '@/lib/toast'
 const props = defineProps({ customerId: { type: Number, required: true }, unsaved: Boolean })
 const router = useRouter()
 const { query, list, total, loading, failed, onPageChange, pageSize } = useListQuery({
-  defaults: { tab: '' },
   fetcher: ({ page, page_size }) => listQuotes({ customer_id: props.customerId, status: 'ALL', page, page_size }),
 })
 const COLUMNS = [
@@ -42,6 +41,6 @@ function open(row) {
       <template #quote_date="{ value }"><span class="tabular-nums">{{ day(value) }}</span></template>
       <template #total="{ value }"><span class="tabular-nums">{{ money(value) }}</span></template>
     </BaseTable>
-    <BasePagination v-model:page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
+    <BasePagination :page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
   </div>
 </template>

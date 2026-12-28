@@ -1,5 +1,5 @@
 export async function openPrint(title, onLeave) {
-  await Promise.all([...document.querySelectorAll('.print-doc img')].map((img) => img.decode()))
+  await Promise.allSettled([...document.querySelectorAll('.print-doc img')].map((img) => img.decode()))
   const pageTitle = document.title
   document.title = title
   window.print()

@@ -2,7 +2,7 @@
 // 畫面：報價單版本比對對話框
 import { computed, ref } from 'vue'
 import { BaseCheckbox, BaseFormDialog } from '@/components/base'
-import { localTime, money } from '@/lib/format'
+import { localTime, money, quantity } from '@/lib/format'
 import { perUnit, sizeText } from '@/lib/pricing'
 import { price } from '@/lib/quote'
 
@@ -43,7 +43,7 @@ function cellsOf(item) {
   return {
     name: item.name,
     detail: [item.spec, sizeText(item), weight, low].filter(Boolean).join('　'),
-    numbers: [`${price(item.unit_price_cents)}${per ? `/${per}` : ''}`, `${(item.quantity_hundredths / 100).toLocaleString('zh-TW')} ${item.unit}`.trim(), money(item.amount)],
+    numbers: [`${price(item.unit_price_cents)}${per ? `/${per}` : ''}`, `${quantity(item.quantity_hundredths)} ${item.unit}`.trim(), money(item.amount)],
   }
 }
 const items = computed(() =>

@@ -7,7 +7,7 @@ import { getQuote, createQuote, updateQuote, deleteQuote, moveQuote, cancelQuote
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  BaseBackHeader, BaseTabs, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseInput, BaseTextarea, BaseSelect, BaseConfirmDialog, BaseFormDialog, BaseTable,
+  BaseBackHeader, BaseTabs, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseInput, BaseTextarea, BaseSelect, BaseConfirmDialog, BaseFormDialog, BaseIconButton, BaseTable,
 } from '@/components/base'
 import CustomerSelect from '@/components/CustomerSelect.vue'
 import DatePicker from '@/components/DatePicker.vue'
@@ -15,13 +15,15 @@ import HistoryTable from '@/components/HistoryTable.vue'
 import QuoteCompareDialog from '@/components/QuoteCompareDialog.vue'
 import QuoteItemDialog from '@/components/QuoteItemDialog.vue'
 import QuotePrint from '@/components/QuotePrint.vue'
-import { money, today } from '@/lib/format'
+import { useDirty } from '@/composables/useDirty'
+import { errorText } from '@/lib/errors'
+import { money, quantity, today } from '@/lib/format'
 import { CAI_DEFAULT, lineOf, measureText, perText, perUnit, sizeText } from '@/lib/pricing'
 import { STATUS_VARIANT, price, totalsOf } from '@/lib/quote'
 import { itemErrors, itemForm, itemPayload } from '@/lib/quoteItem'
 import { openPrint } from '@/lib/print'
 import { showFirstError } from '@/lib/scroll'
-import { toast } from '@/lib/toast'
+import { toast, toastDone } from '@/lib/toast'
 
 const TAX = [
   { value: false, label: '未稅，另加 5%' },
@@ -34,9 +36,9 @@ const blankForm = () => ({
   customer_id: null, customer_name: '', quote_date: today(), valid_until: '', delivery: '', payment_terms: '', note: '', tax_included: false, cai_mm2: CAI_DEFAULT, items: [],
 })
 
+const page = ref(null)
 const quote = ref(null)
 const form = ref(blankForm())
-const saved = ref('')
 const errors = ref({})
 const history = ref([])
 const tabs = computed(() => [
@@ -63,7 +65,8 @@ const payload = computed(() => {
   }
 })
 const editable = computed(() => !quote.value || quote.value.status === 'DRAFT')
-const dirty = computed(() => editable.value && JSON.stringify(payload.value) !== saved.value)
+const { dirty: changed, markSaved } = useDirty(payload)
+const dirty = computed(() => editable.value && changed.value)
 const lines = computed(() => payload.value.items.map((i) => lineOf(i, form.value.cai_mm2)))
 const totals = computed(() => totalsOf(lines.value, form.value.tax_included))
 const status = computed(() => quote.value?.status)
@@ -74,7 +77,7 @@ function show(q) {
     ...q,
     items: q.items.map(itemForm),
   }
-  saved.value = JSON.stringify(payload.value)
+  markSaved()
   errors.value = {}
 }
 async function loadHistory(id) {
@@ -111,7 +114,7 @@ watch(
       quote.value = null
       filledTerms = ''
       form.value = blankForm()
-      saved.value = JSON.stringify(payload.value)
+      markSaved()
       errors.value = {}
       try {
         const { cai_mm2 } = await getQuoteSettings()
@@ -128,7 +131,7 @@ watch(
       show(found)
       loadHistory(found.id)
     } catch (err) {
-      if (mine === seq) failed.value = err.response?.data?.detail || '載入失敗，重新整理再試一次'
+      if (mine === seq) failed.value = errorText(err, '載入失敗，重新整理再試一次')
     } finally {
       if (mine === seq) loading.value = false
     }
@@ -147,7 +150,7 @@ function check() {
   const ok = !Object.keys(e).length
   if (!ok) {
     tab.value = 'detail'
-    showFirstError()
+    showFirstError(page.value)
   }
   return ok
 }
@@ -156,10 +159,10 @@ async function run(action, message) {
   busy.value = true
   try {
     await action()
-    if (message) toast(message, 'success', 2500)
+    if (message) toastDone(message)
     return true
   } catch (err) {
-    toast(err.response?.data?.detail || '沒有成功，稍後再試一次')
+    toast(errorText(err, '沒有成功，稍後再試一次'))
     return false
   } finally {
     busy.value = false
@@ -215,6 +218,7 @@ function openItem(index = null, copying = false) {
   itemDialog.value = { open: true, index: copying ? null : index, item: form.value.items[index] ?? null, copying, added: false }
 }
 const itemTable = ref(null)
+const copyButtons = []
 function saveItem(item) {
   const { index } = itemDialog.value
   delete errors.value.items
@@ -227,12 +231,11 @@ function saveItem(item) {
 }
 function showAdded(event) {
   if (!itemDialog.value.added) return
-  const list = itemTable.value.$el.querySelector('.table-scroll')
   if (itemDialog.value.copying) {
     event.preventDefault()
-    list.querySelector('tr:last-child [title="複製"]').focus({ preventScroll: true })
+    copyButtons[form.value.items.length - 1].$el.focus({ preventScroll: true })
   }
-  list.scrollTop = list.scrollHeight
+  itemTable.value.scrollToEnd()
 }
 
 const paper = ref(null)
@@ -283,7 +286,7 @@ async function cancel() {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div ref="page" class="space-y-4">
     <BaseBackHeader :title="quote ? `報價單 ${quote.number}` : '新增報價單'" fallback="/quotes">
       <Badge v-if="quote" :variant="STATUS_VARIANT[status]">{{ quote.status_label }}</Badge>
       <span v-if="quote && dirty" class="text-sm text-muted-foreground">有改動還沒儲存</span>
@@ -310,7 +313,7 @@ async function cancel() {
     <template v-else>
       <BaseTitleCard v-if="status === 'CANCELLED'" title="作廢原因"><p class="text-sm">{{ quote.cancel_reason }}</p></BaseTitleCard>
 
-      <div class="surface">
+      <div class="card-surface">
         <BaseTabs v-model="tab" :tabs="tabs" aria-label="報價單內容" />
         <div v-if="tab === 'history'" class="p-card"><HistoryTable :logs="history" doc-name="報價單" :comparing="compareDialog.busy" @compare="compare" /></div>
         <div v-else class="card-stack">
@@ -344,31 +347,31 @@ async function cancel() {
               <template #size="{ value }"><span class="whitespace-nowrap tabular-nums">{{ value || '-' }}</span></template>
               <template #measure="{ value }"><span class="whitespace-nowrap tabular-nums">{{ value || '-' }}</span></template>
               <template #rate="{ row, index }">
-                <BaseInput v-if="editable && perUnit(row.pricing)" v-model="form.items[index].unit_price" class="cell-input" :aria-label="`第 ${index + 1} 項計價`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.unit_price"><template #append>{{ perUnit(row.pricing) }}</template></BaseInput>
-                <BaseInput v-else-if="editable" class="cell-input" model-value="-" :aria-label="`第 ${index + 1} 項計價`" disabled />
+                <BaseInput v-if="editable && perUnit(row.pricing)" v-model="form.items[index].unit_price" compact :aria-label="`第 ${index + 1} 項計價`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.unit_price"><template #append>{{ perUnit(row.pricing) }}</template></BaseInput>
+                <BaseInput v-else-if="editable" compact model-value="-" :aria-label="`第 ${index + 1} 項計價`" disabled />
                 <span v-else-if="perUnit(row.pricing)" class="tabular-nums">{{ price(row.unit_price_cents) }}<span class="text-muted-foreground">{{ perText(row.pricing) }}</span></span>
                 <span v-else>-</span>
               </template>
               <template #piece="{ row, index }">
-                <BaseInput v-if="editable && perUnit(row.pricing)" class="cell-input" :model-value="row.piece_cents === undefined ? '-' : price(row.piece_cents)" :aria-label="`第 ${index + 1} 項單價`" disabled />
-                <BaseInput v-else-if="editable" v-model="form.items[index].unit_price" class="cell-input" :aria-label="`第 ${index + 1} 項單價`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.unit_price" />
+                <BaseInput v-if="editable && perUnit(row.pricing)" compact :model-value="row.piece_cents === undefined ? '-' : price(row.piece_cents)" :aria-label="`第 ${index + 1} 項單價`" disabled />
+                <BaseInput v-else-if="editable" v-model="form.items[index].unit_price" compact :aria-label="`第 ${index + 1} 項單價`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.unit_price" />
                 <span v-else class="tabular-nums">{{ row.piece_cents === undefined ? '-' : `$${price(row.piece_cents)}` }}</span>
               </template>
               <template #quantity="{ row, index }">
-                <BaseInput v-if="editable" v-model="form.items[index].quantity" class="cell-input" :aria-label="`第 ${index + 1} 項數量`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.quantity" />
-                <span v-else class="tabular-nums">{{ (row.quantity_hundredths / 100).toLocaleString('zh-TW') }}</span>
+                <BaseInput v-if="editable" v-model="form.items[index].quantity" compact :aria-label="`第 ${index + 1} 項數量`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.quantity" />
+                <span v-else class="tabular-nums">{{ quantity(row.quantity_hundredths) }}</span>
               </template>
               <template #amount="{ value }"><span class="tabular-nums">{{ money(value) || '-' }}</span></template>
               <template #actions="{ index }">
                 <div class="-mx-2 flex items-center justify-center">
-                  <Button variant="ghost" size="icon" class="size-7.5" title="編輯" :aria-label="`編輯第 ${index + 1} 項`" @click="openItem(index)"><Pencil class="size-4" /></Button>
-                  <Button variant="ghost" size="icon" class="size-7.5" title="複製" :aria-label="`複製第 ${index + 1} 項`" :disabled="form.items.length >= 100" @click="openItem(index, true)"><Copy class="size-4" /></Button>
-                  <Button variant="ghost" size="icon" class="size-7.5 text-destructive" title="刪除" :aria-label="`移除第 ${index + 1} 項`" @click="form.items.splice(index, 1)"><Trash2 class="size-4" /></Button>
+                  <BaseIconButton :icon="Pencil" :label="`編輯第 ${index + 1} 項`" title="編輯" compact @click="openItem(index)" />
+                  <BaseIconButton :ref="(button) => (copyButtons[index] = button)" :icon="Copy" :label="`複製第 ${index + 1} 項`" title="複製" compact :disabled="form.items.length >= 100" @click="openItem(index, true)" />
+                  <BaseIconButton :icon="Trash2" :label="`移除第 ${index + 1} 項`" title="刪除" danger compact @click="form.items.splice(index, 1)" />
                 </div>
               </template>
             </BaseTable>
             <ul v-if="wrongRows.length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in wrongRows" :key="text">{{ text }}</li></ul>
-            <div class="-mx-[var(--spacing-card)] mt-[var(--spacing-card)] -mb-[var(--spacing-card)] grid border-t border-border sm:grid-cols-[1fr_360px]">
+            <div class="-mx-card mt-card -mb-card grid border-t border-border sm:grid-cols-[1fr_360px]">
               <label v-if="editable" class="flex items-center p-card text-sm">
                 <span class="shrink-0 pr-3">備註</span>
                 <BaseTextarea v-model="form.note" aria-label="備註" class="h-full min-w-0 flex-1 resize-none" :rows="3" maxlength="500" placeholder="例：不含安裝、運費另計" />
@@ -434,17 +437,6 @@ async function cancel() {
 </template>
 
 <style scoped>
-.cell-input :deep(input) {
-  height: 30px;
-  padding-inline: 6px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.cell-input > :deep(div + div) {
-  justify-content: center;
-  width: 42px;
-  padding-inline: 0;
-}
 .totals {
   display: grid;
   grid-template-columns: max-content 1fr;

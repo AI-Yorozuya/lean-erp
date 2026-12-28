@@ -11,6 +11,7 @@ const props = defineProps({
   disabled: Boolean,
   error: Boolean,
   clearable: Boolean,
+  compact: Boolean,
   class: String
 })
 const emit = defineEmits(['update:modelValue'])
@@ -24,6 +25,7 @@ const inputClasses = computed(() =>
     'disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground',
     props.error ? 'border-destructive focus:ring-destructive/30' : 'border-input',
     props.clearable && 'pr-9',
+    props.compact && 'px-1.5 text-right tabular-nums',
     slots.append ? 'rounded-l-md' : 'rounded-md'
   )
 )
@@ -59,7 +61,7 @@ const showClear = computed(() => props.clearable && !props.disabled && props.mod
     </div>
     <div
       v-if="slots.append"
-      class="flex items-center rounded-r-md border border-l-0 border-input bg-muted px-3 text-sm text-muted-foreground"
+      :class="cn('flex items-center rounded-r-md border border-l-0 border-input bg-muted px-3 text-sm text-muted-foreground', compact && 'w-[42px] justify-center px-0')"
     >
       <slot name="append" />
     </div>

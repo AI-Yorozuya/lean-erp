@@ -13,8 +13,6 @@ defineProps({
   width: String,
   hideFooter: Boolean,
   hideConfirm: Boolean,
-  bodyClass: String,
-  minHeight: { type: String, default: 'auto' }
 })
 const emit = defineEmits(['update:open', 'confirm', 'cancel', 'close-auto-focus'])
 
@@ -29,7 +27,7 @@ function handleCancel() {
     <DialogContent
       class="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-3xl"
       @close-auto-focus="emit('close-auto-focus', $event)"
-      :style="{ minHeight, ...(width ? { width, maxWidth: `min(${width}, calc(100% - 2rem))` } : {}) }"
+      :style="width ? { width, maxWidth: `min(${width}, calc(100% - 2rem))` } : undefined"
     >
       <DialogHeader class="shrink-0 border-b border-border/60 px-8 py-5">
         <DialogTitle>{{ title }}</DialogTitle>
@@ -37,15 +35,14 @@ function handleCancel() {
       </DialogHeader>
 
       <form
-        :id="`dlg-${title}`"
-        :class="['scroll-hidden flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-8 py-6', bodyClass]"
+        class="scroll-hidden flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-8 py-6"
         @submit.prevent="!loading && emit('confirm')"
       >
         <slot />
         <button type="submit" class="hidden" tabindex="-1" />
       </form>
 
-      <DialogFooter v-if="!hideFooter" class="flex shrink-0 justify-end gap-xs border-t border-border/60 px-8 py-3">
+      <DialogFooter v-if="!hideFooter" class="flex shrink-0 justify-end gap-3 border-t border-border/60 px-8 py-3">
         <slot name="footer">
           <BaseCancelButton :disabled="loading" @click="handleCancel">{{ cancelText }}</BaseCancelButton>
           <BaseConfirmButton v-if="!hideConfirm" :variant="confirmVariant" :loading="loading" @click="emit('confirm')">{{

@@ -1,10 +1,12 @@
 <script setup>
 // 畫面：公司資料
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { getCompanyProfile, saveCompanyProfile } from '@/api'
 import { Button } from '@/components/ui/button'
 import { BasePageTitle, BasePageCard, BaseFormGrid, BaseFormItem, BaseInput, BaseSelect, BaseTextarea, BaseImageUpload } from '@/components/base'
-import { toast } from '@/lib/toast'
+import { useDirty } from '@/composables/useDirty'
+import { errorText } from '@/lib/errors'
+import { toast, toastDone } from '@/lib/toast'
 
 const CAI = [
   { value: 90000, label: '30 × 30 公分' },
@@ -14,21 +16,20 @@ const STAMP_TYPES = ['image/png', 'image/jpeg']
 const STAMP_MAX_BYTES = 500 * 1024
 
 const form = ref(null)
-const saved = ref('')
 const errors = ref({})
 const failed = ref('')
 const saving = ref(false)
-const dirty = computed(() => JSON.stringify(form.value) !== saved.value)
+const { dirty, markSaved } = useDirty(form)
 
 function show(profile) {
   form.value = { name: profile.name, tax_id: profile.tax_id, phone: profile.phone, address: profile.address, terms: profile.terms, cai_mm2: profile.cai_mm2, stamp: profile.stamp }
-  saved.value = JSON.stringify(form.value)
+  markSaved()
 }
 onMounted(async () => {
   try {
     show(await getCompanyProfile())
   } catch (err) {
-    failed.value = err.response?.data?.detail || '載入失敗，重新整理再試一次'
+    failed.value = errorText(err, '載入失敗，重新整理再試一次')
   }
 })
 
@@ -59,9 +60,9 @@ async function save() {
   saving.value = true
   try {
     show(await saveCompanyProfile(payload))
-    toast('已儲存', 'success', 2500)
+    toastDone('已儲存')
   } catch (err) {
-    toast(err.response?.data?.detail || '儲存失敗，稍後再試一次')
+    toast(errorText(err, '儲存失敗，稍後再試一次'))
   } finally {
     saving.value = false
   }

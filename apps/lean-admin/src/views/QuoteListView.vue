@@ -1,14 +1,14 @@
 <script setup>
 // 畫面：報價單列表
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { Eye, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { deleteQuote, listQuotes } from '@/api'
 import { Button } from '@/components/ui/button'
-import { BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseSearchInput, BaseTabs, BaseConfirmDialog } from '@/components/base'
+import { BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseSearchInput, BaseTabs, BaseConfirmDialog, BaseIconButton } from '@/components/base'
 import { useListQuery } from '@/composables/useListQuery'
+import { useRowConfirm } from '@/composables/useRowConfirm'
 import { day, money } from '@/lib/format'
-import { toast } from '@/lib/toast'
 
 const STATUS = [
   { key: 'ACTIVE', label: '全部' },
@@ -42,20 +42,12 @@ function keepReason(row) {
   if (row.status !== 'DRAFT') return '送出過的不能刪，要作廢請點進去'
   return row.printed ? '印過的不能刪，要作廢請點進去' : ''
 }
-const confirm = ref({ open: false, loading: false, row: null })
-async function remove() {
-  confirm.value.loading = true
-  try {
-    await deleteQuote(confirm.value.row.id)
-    confirm.value.open = false
-    toast('已刪除', 'success', 2500)
-    refresh()
-  } catch (err) {
-    toast(err.response?.data?.detail || '刪不掉，稍後再試一次')
-  } finally {
-    confirm.value.loading = false
-  }
-}
+const { confirm, ask, submit: submitConfirm } = useRowConfirm({
+  action: (row) => deleteQuote(row.id),
+  done: () => '已刪除',
+  failed: '刪不掉，稍後再試一次',
+  after: refresh,
+})
 </script>
 
 <template>
@@ -63,7 +55,7 @@ async function remove() {
     <BasePageTitle title="報價單列表" />
 
     <BasePageCard class="pt-0 pb-[13px]">
-      <BaseTabs v-model="query.status" :tabs="tabs" aria-label="報價單狀態" class="-mx-[var(--spacing-card)] mb-[var(--spacing-card)]" @change="onSearch" />
+      <BaseTabs v-model="query.status" :tabs="tabs" aria-label="報價單狀態" class="-mx-card mb-card" @change="onSearch" />
       <div class="mb-4 flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2">
           <BaseSearchInput v-model="query.search" placeholder="單號、客戶、品名、規格" class="w-80 min-w-0" @search="onSearch" />
@@ -85,33 +77,15 @@ async function remove() {
         <template #total="{ value }"><span class="tabular-nums">{{ money(value) }}</span></template>
         <template #actions="{ row }">
           <div class="flex items-center justify-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              class="hit-44 size-8"
-              :title="row.status === 'DRAFT' ? '編輯' : '查看'"
-              :aria-label="row.status === 'DRAFT' ? '編輯' : '查看'"
-              @click.stop="open(row)"
-            >
-              <component :is="row.status === 'DRAFT' ? Pencil : Eye" class="size-4" />
-            </Button>
+            <BaseIconButton :icon="row.status === 'DRAFT' ? Pencil : Eye" :label="row.status === 'DRAFT' ? '編輯' : '查看'" @click.stop="open(row)" />
             <span :title="keepReason(row) || '刪除'" @click.stop>
-              <Button
-                variant="ghost"
-                size="icon"
-                class="hit-44 size-8 text-destructive"
-                aria-label="刪除"
-                :disabled="!!keepReason(row)"
-                @click="confirm = { open: true, loading: false, row }"
-              >
-                <Trash2 class="size-4" />
-              </Button>
+              <BaseIconButton :icon="Trash2" label="刪除" danger :disabled="!!keepReason(row)" @click="ask(row)" />
             </span>
           </div>
         </template>
       </BaseTable>
 
-      <BasePagination v-model:page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
+      <BasePagination :page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
     </BasePageCard>
 
     <BaseConfirmDialog
@@ -121,7 +95,7 @@ async function remove() {
       confirm-text="刪除"
       variant="danger"
       :loading="confirm.loading"
-      @confirm="remove"
+      @confirm="submitConfirm"
     />
   </div>
 </template>

@@ -33,11 +33,11 @@ function goBack() {
 @media (width >= 768px) {
   .back-header {
     position: sticky;
-    top: -20px;
+    top: calc(-1 * var(--page-top));
     z-index: 20;
     min-height: calc(var(--height-control-sm) + 20px);
-    padding: 16px 24px 4px;
-    margin: -20px -24px 8px;
+    padding: 16px var(--page-x) 4px;
+    margin: calc(-1 * var(--page-top)) calc(-1 * var(--page-x)) 8px;
     background: var(--background);
   }
   .back-header::after {

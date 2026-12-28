@@ -7,10 +7,12 @@ import { useSession } from '@/session'
 import { Button } from '@/components/ui/button'
 import {
   BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseFormDialog, BaseConfirmDialog,
-  BaseFormGrid, BaseFormItem, BaseInput, BaseSearchInput, BaseSelect,
+  BaseFormGrid, BaseFormItem, BaseIconButton, BaseInput, BaseSearchInput, BaseSelect,
 } from '@/components/base'
 import { useListQuery } from '@/composables/useListQuery'
-import { toast } from '@/lib/toast'
+import { useRowConfirm } from '@/composables/useRowConfirm'
+import { errorCode, errorText } from '@/lib/errors'
+import { toast, toastDone } from '@/lib/toast'
 
 const ROLES = [
   { value: 'BOSS', label: '老闆' },
@@ -62,32 +64,23 @@ async function save() {
     if (f.id) await updateStaff(f.id, { display_name: displayName, role: f.role })
     else await createStaff({ display_name: displayName, role: f.role, username, password: f.password })
     dialog.value.open = false
-    toast('已儲存', 'success', 2500)
+    toastDone('已儲存')
     refresh()
   } catch (err) {
-    const msg = err.response?.data?.detail || '儲存失敗，稍後再試一次'
-    if (err.response?.data?.code === 'USERNAME_TAKEN') dialog.value.errors = { username: msg }
+    const msg = errorText(err, '儲存失敗，稍後再試一次')
+    if (errorCode(err) === 'USERNAME_TAKEN') dialog.value.errors = { username: msg }
     else toast(msg)
   } finally {
     dialog.value.loading = false
   }
 }
 
-const confirm = ref({ open: false, loading: false, row: null })
-async function setActive() {
-  const row = confirm.value.row
-  confirm.value.loading = true
-  try {
-    await (row.active ? deactivateStaff(row.id) : activateStaff(row.id))
-    confirm.value.open = false
-    toast(row.active ? `${row.display_name} 離職了，登不進來了` : `${row.display_name} 復職了`, 'success', 3000)
-    refresh()
-  } catch (err) {
-    toast(err.response?.data?.detail || '改不成功，稍後再試一次')
-  } finally {
-    confirm.value.loading = false
-  }
-}
+const { confirm, ask, submit: submitConfirm } = useRowConfirm({
+  action: (row) => (row.active ? deactivateStaff(row.id) : activateStaff(row.id)),
+  done: (row) => (row.active ? `${row.display_name} 離職了，登不進來了` : `${row.display_name} 復職了`),
+  failed: '改不成功，稍後再試一次',
+  after: refresh,
+})
 const isSelf = (row) => row.username === session.user.value?.username
 </script>
 
@@ -109,7 +102,7 @@ const isSelf = (row) => row.username === session.user.value?.username
         :data="list"
         :loading="loading"
         :empty-text="failed ? '載入失敗，重新整理再試一次' : query.search ? '找不到符合的員工' : '沒有員工'"
-        :row-class-name="({ row }) => (row.active ? '' : 'is-muted')"
+        :row-muted="(row) => !row.active"
         auto-height
       >
         <template #display_name="{ value }"><span class="font-medium">{{ value }}</span></template>
@@ -117,29 +110,14 @@ const isSelf = (row) => row.username === session.user.value?.username
         <template #active="{ value }">{{ value ? '在職' : '離職' }}</template>
         <template #actions="{ row }">
           <div class="flex items-center justify-center gap-3">
-            <Button variant="ghost" size="icon" class="hit-44 size-8" title="編輯" aria-label="編輯" @click="openDialog(row)">
-              <Pencil class="size-4" />
-            </Button>
-            <Button
-              v-if="row.active"
-              variant="ghost"
-              size="icon"
-              class="hit-44 size-8 text-destructive"
-              :disabled="isSelf(row)"
-              :title="isSelf(row) ? '不能把自己離職' : '離職'"
-              aria-label="離職"
-              @click="confirm = { open: true, loading: false, row }"
-            >
-              <UserX class="size-4" />
-            </Button>
-            <Button v-else variant="ghost" size="icon" class="hit-44 size-8" title="復職" aria-label="復職" @click="confirm = { open: true, loading: false, row }">
-              <RotateCcw class="size-4" />
-            </Button>
+            <BaseIconButton :icon="Pencil" label="編輯" @click="openDialog(row)" />
+            <BaseIconButton v-if="row.active" :icon="UserX" label="離職" :title="isSelf(row) ? '不能把自己離職' : ''" danger :disabled="isSelf(row)" @click="ask(row)" />
+            <BaseIconButton v-else :icon="RotateCcw" label="復職" @click="ask(row)" />
           </div>
         </template>
       </BaseTable>
 
-      <BasePagination v-model:page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
+      <BasePagination :page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
     </BasePageCard>
 
     <BaseFormDialog
@@ -173,13 +151,7 @@ const isSelf = (row) => row.username === session.user.value?.username
       :confirm-text="confirm.row?.active ? '離職' : '復職'"
       :variant="confirm.row?.active ? 'danger' : 'default'"
       :loading="confirm.loading"
-      @confirm="setActive"
+      @confirm="submitConfirm"
     />
   </div>
 </template>
-
-<style scoped>
-:deep(.is-muted .table-body-cell) {
-  color: var(--muted-foreground);
-}
-</style>

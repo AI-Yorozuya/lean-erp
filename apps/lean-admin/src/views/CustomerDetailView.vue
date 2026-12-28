@@ -6,11 +6,13 @@ import { Plus, Trash2 } from '@lucide/vue'
 import { createCustomer, getCustomer, updateCustomer } from '@/api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { BaseBackHeader, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseInput, BaseSelect, BaseTable, BaseTabs, BaseTextarea } from '@/components/base'
+import { BaseBackHeader, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseIconButton, BaseInput, BaseSelect, BaseTable, BaseTabs, BaseTextarea } from '@/components/base'
 import CustomerQuotes from '@/components/CustomerQuotes.vue'
+import { useDirty } from '@/composables/useDirty'
 import { SETTLEMENT, blankAccount, blankContact, blankCustomer, customerErrors, customerPayload } from '@/lib/customer'
+import { errorText } from '@/lib/errors'
 import { showFirstError } from '@/lib/scroll'
-import { toast } from '@/lib/toast'
+import { toast, toastDone } from '@/lib/toast'
 
 const MAX_ROWS = 20
 const CONTACT_COLUMNS = [
@@ -36,16 +38,15 @@ let nextKey = 0
 const keyed = (row) => ({ ...row, key: ++nextKey })
 const withoutKey = (row) => Object.fromEntries(Object.entries(row).filter(([k]) => k !== 'key'))
 
+const page = ref(null)
 const customer = ref(null)
 const form = ref(blankCustomer())
-const saved = ref('')
 const errors = ref({})
 const failed = ref('')
 const saving = ref(false)
-const payload = computed(() =>
-  customerPayload({ ...form.value, contacts: form.value.contacts.map(withoutKey), bank_accounts: form.value.bank_accounts.map(withoutKey) }),
-)
-const dirty = computed(() => JSON.stringify(payload.value) !== saved.value)
+const content = computed(() => ({ ...form.value, contacts: form.value.contacts.map(withoutKey), bank_accounts: form.value.bank_accounts.map(withoutKey) }))
+const payload = computed(() => customerPayload(content.value))
+const { dirty, markSaved } = useDirty(payload)
 
 function fill(source) {
   form.value = {
@@ -53,7 +54,7 @@ function fill(source) {
     contacts: (source.contacts.length ? source.contacts : [blankContact()]).map(keyed),
     bank_accounts: source.bank_accounts.map(keyed),
   }
-  saved.value = JSON.stringify(payload.value)
+  markSaved()
   errors.value = {}
 }
 function show(found) {
@@ -85,7 +86,7 @@ watch(
       const found = await getCustomer(id)
       if (mine === seq) show(found)
     } catch (err) {
-      if (mine === seq) failed.value = err.response?.data?.detail || '載入失敗，重新整理再試一次'
+      if (mine === seq) failed.value = errorText(err, '載入失敗，重新整理再試一次')
     }
   },
   { immediate: true },
@@ -98,10 +99,10 @@ function makePrimary(i) {
 const rowErrors = (kind) => Object.entries(errors.value).filter(([k]) => k.startsWith(`${kind}-`)).map(([, text]) => text)
 
 async function save() {
-  errors.value = customerErrors(payload.value)
+  errors.value = customerErrors(content.value)
   if (Object.keys(errors.value).length) {
     tab.value = 'detail'
-    showFirstError()
+    showFirstError(page.value)
     return
   }
   saving.value = true
@@ -109,9 +110,9 @@ async function save() {
     const id = customer.value?.id
     show(id ? await updateCustomer(id, payload.value) : await createCustomer(payload.value))
     if (!id) await router.replace(`/customers/${customer.value.id}`)
-    toast('已儲存', 'success', 2500)
+    toastDone('已儲存')
   } catch (err) {
-    toast(err.response?.data?.detail || '儲存失敗，稍後再試一次')
+    toast(errorText(err, '儲存失敗，稍後再試一次'))
   } finally {
     saving.value = false
   }
@@ -119,7 +120,7 @@ async function save() {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div ref="page" class="space-y-4">
     <BaseBackHeader :title="customer?.name || (isNew ? '新增客戶' : '客戶')" fallback="/customers">
       <Badge v-if="customer && !customer.active" variant="neutral">停用</Badge>
       <span v-if="customer && dirty" class="text-sm text-muted-foreground">有改動還沒儲存</span>
@@ -127,7 +128,7 @@ async function save() {
     </BaseBackHeader>
 
     <p v-if="!customer && !isNew" class="py-12 text-center text-sm text-muted-foreground">{{ failed || '載入中...' }}</p>
-    <div v-else class="surface">
+    <div v-else class="card-surface">
       <BaseTabs v-model="tab" :tabs="tabs" aria-label="客戶頁籤" />
       <CustomerQuotes v-if="tab === 'quotes'" :key="customer.id" :customer-id="customer.id" :unsaved="dirty" class="p-card pb-[13px]" />
       <div v-else class="card-stack">
@@ -140,7 +141,7 @@ async function save() {
             <BaseFormItem label="送貨地址"><BaseInput v-model="form.ship_address" placeholder="空著就用公司地址" autocomplete="off" maxlength="200" /></BaseFormItem>
             <BaseFormItem label="付款條件"><BaseInput v-model="form.payment_terms" placeholder="例：月結 30 天" autocomplete="off" maxlength="100" /></BaseFormItem>
             <BaseFormItem label="結帳日"><BaseSelect v-model="form.settlement_day" :options="SETTLEMENT" /></BaseFormItem>
-            <BaseFormItem label="備註" class="wide"><BaseTextarea v-model="form.note" :rows="1" class="h-control py-1.5" placeholder="例：早上不收貨" maxlength="500" /></BaseFormItem>
+            <BaseFormItem label="備註" :span="2"><BaseTextarea v-model="form.note" :rows="1" class="h-control py-1.5" placeholder="例：早上不收貨" maxlength="500" /></BaseFormItem>
           </BaseFormGrid>
         </BaseTitleCard>
 
@@ -167,7 +168,7 @@ async function save() {
               <Button v-else variant="link" size="xs" class="px-0" :aria-label="`把第 ${index + 1} 位改成主要`" @click="makePrimary(index)">改成主要</Button>
             </template>
             <template #actions="{ index }">
-              <Button variant="ghost" size="icon" class="size-7.5 text-destructive" title="刪除" :aria-label="`移除第 ${index + 1} 位聯絡人`" @click="form.contacts.splice(index, 1)"><Trash2 class="size-4" /></Button>
+              <BaseIconButton :icon="Trash2" :label="`移除第 ${index + 1} 位聯絡人`" title="刪除" danger compact @click="form.contacts.splice(index, 1)" />
             </template>
           </BaseTable>
           <ul v-if="rowErrors('contact').length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in rowErrors('contact')" :key="text">{{ text }}</li></ul>
@@ -184,7 +185,7 @@ async function save() {
             <template #account="{ index }"><BaseInput v-model="form.bank_accounts[index].account" :aria-label="`第 ${index + 1} 個帳號`" autocomplete="off" maxlength="30" /></template>
             <template #note="{ index }"><BaseInput v-model="form.bank_accounts[index].note" :aria-label="`第 ${index + 1} 個備註`" autocomplete="off" maxlength="100" /></template>
             <template #actions="{ index }">
-              <Button variant="ghost" size="icon" class="size-7.5 text-destructive" title="刪除" :aria-label="`移除第 ${index + 1} 個帳號`" @click="form.bank_accounts.splice(index, 1)"><Trash2 class="size-4" /></Button>
+              <BaseIconButton :icon="Trash2" :label="`移除第 ${index + 1} 個帳號`" title="刪除" danger compact @click="form.bank_accounts.splice(index, 1)" />
             </template>
           </BaseTable>
           <ul v-if="rowErrors('account').length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in rowErrors('account')" :key="text">{{ text }}</li></ul>
@@ -193,14 +194,3 @@ async function save() {
     </div>
   </div>
 </template>
-
-<style scoped>
-@media (width >= 640px) {
-  .wide {
-    grid-column: span 4;
-  }
-  .wide > :deep(div) {
-    grid-column: 2 / -1;
-  }
-}
-</style>
