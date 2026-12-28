@@ -9,19 +9,9 @@ export function fromCents(cents) {
   return text.endsWith('.00') ? text.slice(0, -3) : text
 }
 export const price = (cents) => (cents / 100).toLocaleString('zh-TW', { minimumFractionDigits: cents % 100 ? 2 : 0 })
-export function toQuantity(text) {
-  const t = String(text).trim()
-  return /^\d{1,7}$/.test(t) && Number(t) > 0 ? Number(t) : null
-}
-const percent = (hundredths) => Math.floor((hundredths + 50) / 100)
 
-export function amountOf(item) {
-  const cents = toCents(item.unit_price)
-  const quantity = toQuantity(item.quantity)
-  return cents === null || quantity === null ? null : percent(cents * quantity)
-}
-export function totalsOf(items, taxIncluded) {
-  const subtotal = items.reduce((sum, item) => sum + (amountOf(item) ?? 0), 0)
-  const tax = taxIncluded ? 0 : percent(subtotal * 5)
+export function totalsOf(lines, taxIncluded) {
+  const subtotal = lines.reduce((sum, line) => sum + (line?.amount ?? 0), 0)
+  const tax = taxIncluded ? 0 : Math.floor((subtotal * 5 + 50) / 100)
   return { subtotal, tax, total: subtotal + tax }
 }

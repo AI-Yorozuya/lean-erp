@@ -79,8 +79,8 @@ test('流程｜報價單', async ({ page }) => {
   await test.step('回列表 → 看不到作廢的；搜尋完整單號 → 找得到，狀態是作廢', async () => {
     await page.getByRole('link', { name: '報價單' }).click()
     await expect(page.getByText('還沒有報價單')).toBeVisible()
-    await page.getByPlaceholder('單號、客戶、品名、圖號').fill(number)
-    await page.getByPlaceholder('單號、客戶、品名、圖號').press('Enter')
+    await page.getByPlaceholder('單號、客戶、品名、規格').fill(number)
+    await page.getByPlaceholder('單號、客戶、品名、規格').press('Enter')
     await expect(page.getByRole('row').filter({ hasText: number })).toContainText('作廢')
   })
 

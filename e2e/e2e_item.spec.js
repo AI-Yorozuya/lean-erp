@@ -1,7 +1,7 @@
 import { test, expect } from './base.js'
 
 const SALES = { username: 'xiaomei', password: 'xiaomei1234' }
-const NEW = { name: '測試支架', code: 'TEST-9', drawing: 'T-900', rev: 'A', material: 'SUS304 2.0t', unit: '組' }
+const NEW = { name: '測試支架', code: 'TEST-9', spec: 'SUS304 2.0t T-900', category: '鈑金', unit: '組' }
 
 test('流程｜品項', async ({ page }) => {
   const rowOf = (name) => page.getByRole('row').filter({ hasText: name })
@@ -32,23 +32,20 @@ test('流程｜品項', async ({ page }) => {
   await test.step(`料號改成 ${NEW.code}，填完其他欄，按「儲存」 → 列表多一列 ${NEW.name}`, async () => {
     const dlg = page.getByRole('dialog', { name: '新增品項' })
     await dlg.getByLabel('料號').fill(NEW.code)
-    await dlg.getByLabel('圖號').fill(NEW.drawing)
-    await dlg.getByLabel('版次').fill(NEW.rev)
-    await dlg.getByLabel('材質尺寸').fill(NEW.material)
+    await dlg.getByLabel('規格').fill(NEW.spec)
+    await dlg.getByLabel('分類').fill(NEW.category)
     await dlg.getByLabel('單位').fill(NEW.unit)
     await dlg.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByText('已儲存')).toBeVisible()
     for (const text of Object.values(NEW)) await expect(rowOf(NEW.name)).toContainText(text)
   })
 
-  await test.step('新增報價單，品名打「測試」，選跳出來的品項 → 圖號、版次、材質尺寸、單位都帶出來', async () => {
+  await test.step('新增報價單，品名打「測試」，選跳出來的品項 → 規格、單位都帶出來', async () => {
     await openQuote()
     await page.getByLabel('第 1 項品名').fill('測試')
     await page.getByRole('option', { name: NEW.name }).click()
     await expect(page.getByLabel('第 1 項品名')).toHaveValue(NEW.name)
-    await expect(page.getByLabel('第 1 項圖號')).toHaveValue(NEW.drawing)
-    await expect(page.getByLabel('第 1 項版次')).toHaveValue(NEW.rev)
-    await expect(page.getByLabel('第 1 項材質尺寸')).toHaveValue(NEW.material)
+    await expect(page.getByLabel('第 1 項規格')).toHaveValue(NEW.spec)
     await expect(page.getByLabel('第 1 項單位')).toHaveValue(NEW.unit)
   })
 
@@ -80,7 +77,7 @@ test('流程｜品項', async ({ page }) => {
   await test.step('加一項，品名直接打「臨時墊片」 → 不用建檔也能填；按「存成品項」 → 看到「已存成品項」', async () => {
     await page.getByRole('button', { name: '加品項' }).click()
     await page.getByLabel('第 2 項品名').fill('臨時墊片')
-    await page.getByLabel('第 2 項圖號').fill('T-901')
+    await page.getByLabel('第 2 項規格').fill('T-901')
     await page.getByRole('button', { name: '把第 2 項存成品項' }).click()
     await expect(page.getByText('已存成品項')).toBeVisible()
     await expect(page.getByRole('button', { name: '把第 2 項存成品項' })).toHaveCount(0)

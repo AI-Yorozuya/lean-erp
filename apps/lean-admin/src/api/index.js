@@ -78,6 +78,9 @@ export function updateCustomer(id, payload) {
 export function listItems(params) {
   return http.get('/items', { params }).then((res) => res.data)
 }
+export function listItemCategories() {
+  return http.get('/items/categories').then((r) => r.data)
+}
 export function createItem(payload) {
   return http.post('/items', payload).then((res) => res.data)
 }
@@ -93,6 +96,9 @@ export function activateItem(id) {
 
 export function listLastPrices(params) {
   return http.get('/quotes/last-prices', { params }).then((res) => res.data)
+}
+export function getQuoteSettings() {
+  return http.get('/quotes/settings').then((r) => r.data)
 }
 export function listQuotes(params) {
   return http.get('/quotes', { params }).then((res) => res.data)

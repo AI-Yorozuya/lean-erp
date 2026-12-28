@@ -1,14 +1,16 @@
 <script setup>
 // 畫面：品項列表、品項編輯對話框
-import { ref } from 'vue'
-import { Ban, Pencil, Plus, RotateCcw } from '@lucide/vue'
-import { listItems, createItem, updateItem, deactivateItem, activateItem } from '@/api'
+import { computed, onMounted, ref } from 'vue'
+import { Ban, Copy, Pencil, Plus, RotateCcw } from '@lucide/vue'
+import { listItems, listItemCategories, createItem, updateItem, deactivateItem, activateItem } from '@/api'
 import { Button } from '@/components/ui/button'
 import {
   BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseFormDialog, BaseConfirmDialog,
   BaseFormGrid, BaseFormItem, BaseInput, BaseSearchInput, BaseSelect,
 } from '@/components/base'
 import { useListQuery } from '@/composables/useListQuery'
+import { PRICING, fromScaled, perText, pricingLabel, toScaled } from '@/lib/pricing'
+import { fromCents, price, toCents } from '@/lib/quote'
 import { toast } from '@/lib/toast'
 
 const STATUS = [
@@ -17,38 +19,64 @@ const STATUS = [
   { value: 'all', label: '全部' },
 ]
 const { query, list, total, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
-  defaults: { status: 'active', search: '' },
+  defaults: { status: 'active', category: '', search: '' },
   fetcher: listItems,
 })
 
 const columns = [
   { key: 'name', label: '品名', minWidth: '160px', fixed: 'left' },
   { key: 'code', label: '料號', width: '120px' },
-  { key: 'drawing_no', label: '圖號', width: '120px' },
-  { key: 'drawing_rev', label: '版次', width: '70px' },
-  { key: 'material', label: '材質尺寸', minWidth: '150px' },
+  { key: 'spec', label: '規格', minWidth: '150px' },
+  { key: 'unit_price_cents', label: '單價', width: '130px', align: 'right' },
+  { key: 'category', label: '分類', width: '100px' },
   { key: 'unit', label: '單位', width: '70px' },
   { key: 'active', label: '狀態', width: '80px' },
-  { key: 'actions', label: '操作', width: '110px', align: 'center', fixed: 'right' },
+  { key: 'actions', label: '操作', width: '150px', align: 'center', fixed: 'right' },
 ]
 
-const FIELDS = ['name', 'code', 'drawing_no', 'drawing_rev', 'material', 'unit']
+const categories = ref([])
+const categoryOptions = computed(() => [{ value: '', label: '全部分類' }, ...categories.value.map((c) => ({ value: c, label: c }))])
+async function loadCategories() {
+  try {
+    categories.value = await listItemCategories()
+  } catch {
+    toast('分類載入失敗，重新整理再試一次')
+  }
+}
+onMounted(loadCategories)
+
+const FIELDS = ['name', 'code', 'spec', 'category', 'unit']
 const dialog = ref({ open: false, loading: false, id: null, title: '', form: {}, errors: {} })
-function openDialog(row = null) {
+function openDialog(row = null, copying = false) {
   dialog.value = {
     open: true,
     loading: false,
-    id: row?.id ?? null,
-    title: row ? `編輯 ${row.name}` : '新增品項',
-    form: Object.fromEntries(FIELDS.map((k) => [k, row ? row[k] : k === 'unit' ? '個' : ''])),
+    id: copying ? null : row?.id ?? null,
+    title: row ? `${copying ? '複製' : '編輯'} ${row.name}` : '新增品項',
+    form: {
+      ...Object.fromEntries(FIELDS.map((k) => [k, row ? row[k] : k === 'unit' ? '個' : ''])),
+      pricing: row?.pricing ?? 'COUNT',
+      min_cai: fromScaled(row?.min_cai_hundredths, 2),
+      unit_price: row?.unit_price_cents ? fromCents(row.unit_price_cents) : '',
+    },
     errors: {},
   }
+  if (copying) dialog.value.form.code = ''
 }
 async function save() {
   const { id, form } = dialog.value
-  const payload = Object.fromEntries(FIELDS.map((k) => [k, form[k].trim()]))
-  dialog.value.errors = payload.name ? {} : { name: '品名要填' }
-  if (!payload.name) return
+  const payload = {
+    ...Object.fromEntries(FIELDS.map((k) => [k, form[k].trim()])),
+    pricing: form.pricing,
+    min_cai_hundredths: form.pricing === 'AREA' && form.min_cai.trim() ? toScaled(form.min_cai, 2, 1_000_000) : 0,
+    unit_price_cents: form.unit_price.trim() ? toCents(form.unit_price) : 0,
+  }
+  const e = {}
+  if (!payload.name) e.name = '品名要填'
+  if (payload.min_cai_hundredths === null) e.min_cai = '最低才數要是大於 0 的數字，最多兩位小數'
+  if (payload.unit_price_cents === null) e.unit_price = '單價要是數字，最多兩位小數'
+  dialog.value.errors = e
+  if (Object.keys(e).length) return
   dialog.value.loading = true
   try {
     if (id) await updateItem(id, payload)
@@ -56,6 +84,7 @@ async function save() {
     dialog.value.open = false
     toast('已儲存', 'success', 2500)
     refresh()
+    loadCategories()
   } catch (err) {
     const message = err.response?.data?.detail || '儲存失敗，稍後再試一次'
     if (err.response?.data?.code === 'CODE_TAKEN') dialog.value.errors = { code: message }
@@ -90,7 +119,8 @@ async function setActive() {
       <div class="mb-4 flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2">
           <BaseSelect v-model="query.status" :options="STATUS" aria-label="品項狀態" class="w-28 shrink-0" @change="onSearch" />
-          <BaseSearchInput v-model="query.search" placeholder="品名、料號、圖號、材質" class="w-72 min-w-0" @search="onSearch" />
+          <BaseSelect v-if="categories.length" v-model="query.category" :options="categoryOptions" aria-label="品項分類" class="w-32 shrink-0" @change="onSearch" />
+          <BaseSearchInput v-model="query.search" placeholder="品名、料號、規格、分類" class="w-72 min-w-0" @search="onSearch" />
         </div>
         <Button class="h-control shrink-0" @click="openDialog()"><Plus class="size-4" />新增品項</Button>
       </div>
@@ -99,11 +129,15 @@ async function setActive() {
         :columns="columns"
         :data="list"
         :loading="loading"
-        :empty-text="failed ? '載入失敗，重新整理再試一次' : query.search || query.status !== 'active' ? '找不到符合的品項' : '還沒有品項'"
+        :empty-text="failed ? '載入失敗，重新整理再試一次' : query.search || query.category || query.status !== 'active' ? '找不到符合的品項' : '還沒有品項'"
         :row-class-name="({ row }) => (row.active ? '' : 'is-muted')"
         auto-height
       >
         <template #name="{ value }"><span class="font-medium">{{ value }}</span></template>
+        <template #unit_price_cents="{ row }">
+          <span v-if="row.unit_price_cents" class="tabular-nums"><span class="text-muted-foreground">{{ perText(row.pricing) }}</span> {{ price(row.unit_price_cents) }}</span>
+          <span v-else class="text-muted-foreground">{{ row.pricing === 'COUNT' ? '-' : `照${pricingLabel(row.pricing)}算` }}</span>
+        </template>
         <template #active="{ value }">
           <span :class="value ? 'font-medium' : 'text-muted-foreground'">{{ value ? '使用中' : '停用' }}</span>
         </template>
@@ -111,6 +145,9 @@ async function setActive() {
           <div class="flex items-center justify-center gap-3">
             <Button variant="ghost" size="icon" class="hit-44 size-8" title="編輯" aria-label="編輯" @click="openDialog(row)">
               <Pencil class="size-4" />
+            </Button>
+            <Button variant="ghost" size="icon" class="hit-44 size-8" title="複製" aria-label="複製" @click="openDialog(row, true)">
+              <Copy class="size-4" />
             </Button>
             <Button
               variant="ghost"
@@ -130,19 +167,34 @@ async function setActive() {
       <BasePagination v-model:page="query.page" :page-size="pageSize" :total="total" @update:page="onPageChange" />
     </BasePageCard>
 
-    <BaseFormDialog v-model:open="dialog.open" :title="dialog.title" :loading="dialog.loading" confirm-text="儲存" width="500px" @confirm="save">
-      <BaseFormGrid>
-        <BaseFormItem label="品名" required :error="dialog.errors.name">
-          <BaseInput v-model="dialog.form.name" name="item-name" autocomplete="off" maxlength="100" :error="!!dialog.errors.name" />
-        </BaseFormItem>
-        <BaseFormItem label="料號" :error="dialog.errors.code">
-          <BaseInput v-model="dialog.form.code" name="item-code" placeholder="可以空著" autocomplete="off" maxlength="50" :error="!!dialog.errors.code" />
-        </BaseFormItem>
-        <BaseFormItem label="圖號"><BaseInput v-model="dialog.form.drawing_no" name="drawing-no" autocomplete="off" maxlength="50" /></BaseFormItem>
-        <BaseFormItem label="版次"><BaseInput v-model="dialog.form.drawing_rev" name="drawing-rev" autocomplete="off" maxlength="20" /></BaseFormItem>
-        <BaseFormItem label="材質尺寸"><BaseInput v-model="dialog.form.material" name="material" autocomplete="off" maxlength="100" /></BaseFormItem>
-        <BaseFormItem label="單位"><BaseInput v-model="dialog.form.unit" name="unit" placeholder="例：個、組、片" autocomplete="off" maxlength="10" /></BaseFormItem>
-      </BaseFormGrid>
+    <BaseFormDialog v-model:open="dialog.open" :title="dialog.title" :loading="dialog.loading" confirm-text="儲存" width="820px" @confirm="save">
+      <div class="grid gap-x-12 sm:grid-cols-2">
+        <BaseFormGrid label-width="68px" class="content-start">
+          <BaseFormItem label="品名" required :error="dialog.errors.name">
+            <BaseInput v-model="dialog.form.name" name="item-name" autocomplete="off" maxlength="100" :error="!!dialog.errors.name" />
+          </BaseFormItem>
+          <BaseFormItem label="料號" :error="dialog.errors.code">
+            <BaseInput v-model="dialog.form.code" name="item-code" placeholder="可以空著" autocomplete="off" maxlength="50" :error="!!dialog.errors.code" />
+          </BaseFormItem>
+          <BaseFormItem label="規格"><BaseInput v-model="dialog.form.spec" name="spec" placeholder="例：5mm、鋁本色" autocomplete="off" maxlength="200" /></BaseFormItem>
+          <BaseFormItem label="分類">
+            <BaseInput v-model="dialog.form.category" name="category" list="item-categories" placeholder="例：玻璃、鋁料，可以空著" autocomplete="off" maxlength="50" />
+            <datalist id="item-categories"><option v-for="c in categories" :key="c" :value="c" /></datalist>
+          </BaseFormItem>
+        </BaseFormGrid>
+        <BaseFormGrid label-width="68px" class="relative content-start sm:before:absolute sm:before:inset-y-0 sm:before:-left-6 sm:before:border-l sm:before:border-border">
+          <BaseFormItem label="計價方式"><BaseSelect v-model="dialog.form.pricing" :options="PRICING" /></BaseFormItem>
+          <BaseFormItem v-if="dialog.form.pricing === 'AREA'" label="最低才數" :error="dialog.errors.min_cai">
+            <BaseInput v-model="dialog.form.min_cai" name="min-cai" inputmode="decimal" placeholder="例：1，可以空著" autocomplete="off" :error="!!dialog.errors.min_cai" />
+          </BaseFormItem>
+          <BaseFormItem label="單價" :error="dialog.errors.unit_price">
+            <BaseInput v-model="dialog.form.unit_price" name="unit-price" inputmode="decimal" placeholder="未稅，可以空著" autocomplete="off" :error="!!dialog.errors.unit_price">
+              <template v-if="perText(dialog.form.pricing)" #append>{{ perText(dialog.form.pricing) }}</template>
+            </BaseInput>
+          </BaseFormItem>
+          <BaseFormItem label="單位"><BaseInput v-model="dialog.form.unit" name="unit" placeholder="例：個、組、片" autocomplete="off" maxlength="10" /></BaseFormItem>
+        </BaseFormGrid>
+      </div>
     </BaseFormDialog>
 
     <BaseConfirmDialog

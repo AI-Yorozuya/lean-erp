@@ -3,7 +3,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Plus, Trash2 } from '@lucide/vue'
-import { getQuote, createQuote, updateQuote, deleteQuote, moveQuote, cancelQuote, printQuote, listQuoteHistory, createItem } from '@/api'
+import { getQuote, createQuote, updateQuote, deleteQuote, moveQuote, cancelQuote, printQuote, listQuoteHistory, getQuoteSettings, createItem } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -15,7 +15,8 @@ import ItemNameInput from '@/components/ItemNameInput.vue'
 import QuotePrint from '@/components/QuotePrint.vue'
 import { useLastPrices } from '@/composables/useLastPrices'
 import { day, localTime, money, num, today } from '@/lib/format'
-import { STATUS_VARIANT, amountOf, fromCents, price, toCents, toQuantity, totalsOf } from '@/lib/quote'
+import { CAI_DEFAULT, PRICING, fromScaled, lineOf, perText, pieceText, pricingLabel, toScaled, toWhole } from '@/lib/pricing'
+import { STATUS_VARIANT, fromCents, price, toCents, totalsOf } from '@/lib/quote'
 import { openPrint } from '@/lib/print'
 import { toast } from '@/lib/toast'
 
@@ -27,9 +28,9 @@ const route = useRoute()
 const router = useRouter()
 
 let nextKey = 0
-const blankItem = () => ({ key: ++nextKey, name: '', drawing_no: '', drawing_rev: '', material: '', quantity: '1', unit: '個', unit_price: '', item_id: 0 })
+const blankItem = () => ({ key: ++nextKey, name: '', spec: '', pricing: 'COUNT', width: '', height: '', length: '', weight: '', min_cai_hundredths: 0, quantity: '1', unit: '個', unit_price: '', item_id: 0 })
 const blankForm = () => ({
-  customer_id: null, customer_name: '', quote_date: today(), valid_until: '', delivery: '', payment_terms: '', tax_included: false, items: [blankItem()],
+  customer_id: null, customer_name: '', quote_date: today(), valid_until: '', delivery: '', payment_terms: '', tax_included: false, cai_mm2: CAI_DEFAULT, items: [blankItem()],
 })
 
 const quote = ref(null)
@@ -52,10 +53,14 @@ const payload = computed(() => {
     tax_included: f.tax_included,
     items: f.items.map((i) => ({
       name: i.name.trim(),
-      drawing_no: i.drawing_no.trim(),
-      drawing_rev: i.drawing_rev.trim(),
-      material: i.material.trim(),
-      quantity: toQuantity(i.quantity),
+      spec: i.spec.trim(),
+      pricing: i.pricing,
+      width_mm: i.pricing === 'AREA' ? toWhole(i.width, 20_000) : 0,
+      height_mm: i.pricing === 'AREA' ? toWhole(i.height, 20_000) : 0,
+      length_mm: i.pricing === 'LENGTH' ? toWhole(i.length, 100_000) : 0,
+      weight_grams: i.pricing === 'WEIGHT' ? toScaled(i.weight, 3, 100_000_000) : 0,
+      min_cai_hundredths: i.pricing === 'AREA' ? i.min_cai_hundredths : 0,
+      quantity_hundredths: toScaled(i.quantity, 2, 100_000_000),
       unit: i.unit.trim(),
       unit_price_cents: toCents(i.unit_price),
       item_id: i.item_id,
@@ -65,14 +70,24 @@ const payload = computed(() => {
 const editable = computed(() => !quote.value || quote.value.status === 'DRAFT')
 const dirty = computed(() => editable.value && JSON.stringify(payload.value) !== saved.value)
 const lastPrices = useLastPrices(form, editable)
-const totals = computed(() => totalsOf(form.value.items, form.value.tax_included))
+const lines = computed(() => payload.value.items.map((i) => lineOf(i, form.value.cai_mm2)))
+const totals = computed(() => totalsOf(lines.value, form.value.tax_included))
 const status = computed(() => quote.value?.status)
 
 function show(q) {
   quote.value = q
   form.value = {
     ...q,
-    items: q.items.map((i) => ({ ...i, key: ++nextKey, quantity: String(i.quantity), unit_price: fromCents(i.unit_price_cents) })),
+    items: q.items.map((i) => ({
+      ...i,
+      key: ++nextKey,
+      width: fromScaled(i.width_mm, 0),
+      height: fromScaled(i.height_mm, 0),
+      length: fromScaled(i.length_mm, 0),
+      weight: fromScaled(i.weight_grams, 3),
+      quantity: fromScaled(i.quantity_hundredths, 2),
+      unit_price: fromCents(i.unit_price_cents),
+    })),
   }
   saved.value = JSON.stringify(payload.value)
   errors.value = {}
@@ -101,6 +116,12 @@ watch(
       form.value = blankForm()
       saved.value = JSON.stringify(payload.value)
       errors.value = {}
+      try {
+        const { cai_mm2 } = await getQuoteSettings()
+        if (mine === seq) form.value.cai_mm2 = cai_mm2
+      } catch {
+        if (mine === seq) failed.value = '載入失敗，重新整理再試一次'
+      }
       return
     }
     loading.value = true
@@ -126,7 +147,11 @@ function check() {
   p.items.forEach((item, i) => {
     const { key } = form.value.items[i]
     if (!item.name) e[`name-${key}`] = `第 ${i + 1} 項的品名要填`
-    if (item.quantity === null) e[`quantity-${key}`] = `第 ${i + 1} 項的數量要是大於 0 的整數`
+    if (item.width_mm === null) e[`width-${key}`] = `第 ${i + 1} 項的寬要填公厘，1 到 20000 的整數`
+    if (item.height_mm === null) e[`height-${key}`] = `第 ${i + 1} 項的高要填公厘，1 到 20000 的整數`
+    if (item.length_mm === null) e[`length-${key}`] = `第 ${i + 1} 項的長要填公厘，1 到 100000 的整數`
+    if (item.weight_grams === null) e[`weight-${key}`] = `第 ${i + 1} 項要填一件幾公斤，最多三位小數`
+    if (item.quantity_hundredths === null) e[`quantity-${key}`] = `第 ${i + 1} 項的數量要大於 0，最多兩位小數`
     if (item.unit_price_cents === null) e[`price-${key}`] = `第 ${i + 1} 項的單價要是數字，最多兩位小數`
   })
   errors.value = e
@@ -167,24 +192,27 @@ function rename(item, name) {
   item.name = name
   item.item_id = 0
 }
-function pick(item, { id, name, drawing_no, drawing_rev, material, unit }) {
-  Object.assign(item, { item_id: id, name, drawing_no, drawing_rev, material, unit })
+function pick(item, { id, name, spec, pricing, min_cai_hundredths, unit, unit_price_cents }) {
+  const unit_price = unit_price_cents && !form.value.tax_included ? fromCents(unit_price_cents) : ''
+  Object.assign(item, { item_id: id, name, spec, pricing, min_cai_hundredths, unit, unit_price })
 }
 const keep = (item, i) =>
   run(async () => {
-    const { name, drawing_no, drawing_rev, material, unit } = payload.value.items[i]
-    const created = await createItem({ code: '', name, drawing_no, drawing_rev, material, unit })
+    const { name, spec, pricing, min_cai_hundredths, unit, unit_price_cents } = payload.value.items[i]
+    const known = form.value.tax_included ? 0 : unit_price_cents ?? 0
+    const created = await createItem({ code: '', name, spec, category: '', pricing, min_cai_hundredths, unit, unit_price_cents: known })
     if (item.name.trim() === name) item.item_id = created.id
   }, '已存成品項')
 const sameTax = (last) => last.tax_included === form.value.tax_included
 function lastText(item) {
   const last = lastPrices.value[item.item_id]
   const tax = sameTax(last) ? '' : last.tax_included ? '（含稅）' : '（未稅）'
-  return `上次報這個客戶 ${price(last.unit_price_cents)} 元${tax}，${num(last.quantity)} ${last.unit}，${day(last.quote_date)}`
+  const per = last.pricing === item.pricing ? perText(last.pricing) : `照${pricingLabel(last.pricing)}算`
+  return `上次報這個客戶 ${per && `${per} `}${price(last.unit_price_cents)} 元${tax}，${num(last.quantity_hundredths / 100)} ${last.unit}，${day(last.quote_date)}`
 }
 function canUseLast(item) {
   const last = lastPrices.value[item.item_id]
-  return sameTax(last) && toCents(item.unit_price) !== last.unit_price_cents
+  return sameTax(last) && last.pricing === item.pricing && toCents(item.unit_price) !== last.unit_price_cents
 }
 function useLast(item) {
   item.unit_price = fromCents(lastPrices.value[item.item_id].unit_price_cents)
@@ -291,9 +319,9 @@ async function cancel() {
           <Button variant="outline" size="sm" :disabled="form.items.length >= 100" @click="form.items.push(blankItem())"><Plus class="size-4" />加品項</Button>
         </template>
         <div class="overflow-x-auto pb-1">
-          <div class="min-w-[790px] space-y-2">
+          <div class="min-w-[880px] space-y-2">
             <div class="item-row text-xs font-medium text-muted-foreground">
-              <span>品名</span><span>圖號</span><span>版次</span><span>材質尺寸</span><span class="text-right">數量</span><span>單位</span><span class="text-right">單價</span><span class="text-right">金額</span><span />
+              <span>品名</span><span>規格</span><span>計價方式</span><span>尺寸</span><span class="text-right">數量</span><span>單位</span><span class="text-right">單價</span><span class="text-right">金額</span><span />
             </div>
             <div v-for="(item, i) in form.items" :key="item.key" class="item-row">
               <ItemNameInput
@@ -305,13 +333,22 @@ async function cancel() {
                 @update:model-value="(name) => rename(item, name)"
                 @select="(found) => pick(item, found)"
               />
-              <BaseInput v-model="item.drawing_no" :aria-label="`第 ${i + 1} 項圖號`" maxlength="50" autocomplete="off" :disabled="!editable" />
-              <BaseInput v-model="item.drawing_rev" :aria-label="`第 ${i + 1} 項版次`" maxlength="20" autocomplete="off" :disabled="!editable" />
-              <BaseInput v-model="item.material" :aria-label="`第 ${i + 1} 項材質尺寸`" maxlength="100" autocomplete="off" :disabled="!editable" />
-              <BaseInput v-model="item.quantity" class="number" :aria-label="`第 ${i + 1} 項數量`" inputmode="numeric" autocomplete="off" :disabled="!editable" :error="!!errors[`quantity-${item.key}`]" />
+              <BaseInput v-model="item.spec" :aria-label="`第 ${i + 1} 項規格`" maxlength="200" autocomplete="off" :disabled="!editable" />
+              <BaseSelect v-model="item.pricing" :options="PRICING" :aria-label="`第 ${i + 1} 項計價方式`" :disabled="!editable" />
+              <div class="flex items-center gap-1">
+                <template v-if="item.pricing === 'AREA'">
+                  <BaseInput v-model="item.width" :aria-label="`第 ${i + 1} 項寬`" placeholder="寬 mm" inputmode="numeric" autocomplete="off" :disabled="!editable" :error="!!errors[`width-${item.key}`]" />
+                  <span class="text-xs text-muted-foreground">×</span>
+                  <BaseInput v-model="item.height" :aria-label="`第 ${i + 1} 項高`" placeholder="高 mm" inputmode="numeric" autocomplete="off" :disabled="!editable" :error="!!errors[`height-${item.key}`]" />
+                </template>
+                <BaseInput v-else-if="item.pricing === 'LENGTH'" v-model="item.length" :aria-label="`第 ${i + 1} 項長`" placeholder="長 mm" inputmode="numeric" autocomplete="off" :disabled="!editable" :error="!!errors[`length-${item.key}`]" />
+                <BaseInput v-else-if="item.pricing === 'WEIGHT'" v-model="item.weight" :aria-label="`第 ${i + 1} 項重量`" placeholder="一件幾公斤" inputmode="decimal" autocomplete="off" :disabled="!editable" :error="!!errors[`weight-${item.key}`]" />
+                <span v-else class="text-sm text-muted-foreground">-</span>
+              </div>
+              <BaseInput v-model="item.quantity" class="number" :aria-label="`第 ${i + 1} 項數量`" inputmode="decimal" autocomplete="off" :disabled="!editable" :error="!!errors[`quantity-${item.key}`]" />
               <BaseInput v-model="item.unit" :aria-label="`第 ${i + 1} 項單位`" maxlength="10" autocomplete="off" :disabled="!editable" />
-              <BaseInput v-model="item.unit_price" class="number" :aria-label="`第 ${i + 1} 項單價`" inputmode="decimal" autocomplete="off" :disabled="!editable" :error="!!errors[`price-${item.key}`]" />
-              <span class="text-right text-sm tabular-nums">{{ money(amountOf(item)) || '-' }}</span>
+              <BaseInput v-model="item.unit_price" class="number" :placeholder="perText(item.pricing)" :aria-label="`第 ${i + 1} 項單價`" inputmode="decimal" autocomplete="off" :disabled="!editable" :error="!!errors[`price-${item.key}`]" />
+              <span class="text-right text-sm tabular-nums">{{ money(lines[i]?.amount) || '-' }}</span>
               <Button
                 v-if="editable"
                 variant="ghost"
@@ -323,6 +360,7 @@ async function cancel() {
               >
                 <Trash2 class="size-4" />
               </Button>
+              <p v-if="item.pricing !== 'COUNT' && lines[i]" class="item-note">{{ pieceText(payload.items[i], lines[i]) }}</p>
               <p v-if="lastPrices[item.item_id]" class="item-note">
                 {{ lastText(item) }}
                 <Button v-if="canUseLast(item)" variant="link" size="xs" class="px-0" :aria-label="`帶入第 ${i + 1} 項上次報的價`" @click="useLast(item)">帶入</Button>
@@ -390,7 +428,7 @@ async function cancel() {
 <style scoped>
 .item-row {
   display: grid;
-  grid-template-columns: minmax(120px, 1.6fr) minmax(80px, 1fr) 52px minmax(90px, 1.2fr) 72px 56px 88px 92px 32px;
+  grid-template-columns: minmax(130px, 1.6fr) minmax(90px, 1fr) 88px 168px 68px 56px 88px 92px 32px;
   gap: 8px;
   align-items: center;
 }

@@ -1,12 +1,15 @@
 <script setup>
 import { computed } from 'vue'
 import { day, money, num } from '@/lib/format'
+import { measureText, perText, sizeText } from '@/lib/pricing'
 import { price } from '@/lib/quote'
 
 const props = defineProps({ paper: { type: Object, required: true } })
 const quote = computed(() => props.paper.quote)
 const company = computed(() => props.paper.company)
 const customer = computed(() => props.paper.customer)
+const quantity = (hundredths) => (hundredths / 100).toLocaleString('zh-TW')
+const sized = computed(() => quote.value.items.some((item) => item.pricing !== 'COUNT'))
 const contacts = computed(() =>
   [
     ['統編', company.value.tax_id],
@@ -41,12 +44,13 @@ const info = computed(() => [
       </table>
       <table class="pd-items">
         <thead>
-          <tr><th class="pd-no">項次</th><th>品名</th><th>圖號</th><th>版次</th><th>材質尺寸</th><th class="r">數量</th><th>單位</th><th class="r">單價</th><th class="r">金額</th></tr>
+          <tr><th class="pd-no">項次</th><th>品名</th><th>規格</th><template v-if="sized"><th>尺寸</th><th class="r">一件</th></template><th class="r">數量</th><th>單位</th><th class="r">單價</th><th class="r">金額</th></tr>
         </thead>
         <tbody>
           <tr v-for="(item, i) in quote.items" :key="i">
-            <td class="pd-no">{{ i + 1 }}</td><td>{{ item.name }}</td><td>{{ item.drawing_no }}</td><td>{{ item.drawing_rev }}</td><td>{{ item.material }}</td>
-            <td class="r">{{ num(item.quantity) }}</td><td>{{ item.unit }}</td><td class="r">{{ price(item.unit_price_cents) }}</td><td class="r">{{ num(item.amount) }}</td>
+            <td class="pd-no">{{ i + 1 }}</td><td>{{ item.name }}</td><td>{{ item.spec }}</td>
+            <template v-if="sized"><td>{{ sizeText(item) }}</td><td class="r">{{ measureText(item, item) }}</td></template>
+            <td class="r">{{ quantity(item.quantity_hundredths) }}</td><td>{{ item.unit }}</td><td class="r"><span v-if="perText(item.pricing)" class="mr-1">{{ perText(item.pricing) }}</span><span>{{ price(item.unit_price_cents) }}</span></td><td class="r">{{ num(item.amount) }}</td>
           </tr>
         </tbody>
       </table>

@@ -44,7 +44,7 @@ const open = (row) => router.push(`/quotes/${row.id}`)
       <div class="mb-4 flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2">
           <BaseSelect v-model="query.status" :options="STATUS" aria-label="報價單狀態" class="w-32 shrink-0" @change="onSearch" />
-          <BaseSearchInput v-model="query.search" placeholder="單號、客戶、品名、圖號" class="w-72 min-w-0" @search="onSearch" />
+          <BaseSearchInput v-model="query.search" placeholder="單號、客戶、品名、規格" class="w-72 min-w-0" @search="onSearch" />
         </div>
         <Button class="h-control shrink-0" @click="router.push('/quotes/new')"><Plus class="size-4" />新增報價單</Button>
       </div>

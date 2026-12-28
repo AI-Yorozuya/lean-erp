@@ -3,9 +3,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { getCompanyProfile, saveCompanyProfile } from '@/api'
 import { Button } from '@/components/ui/button'
-import { BasePageTitle, BasePageCard, BaseFormGrid, BaseFormItem, BaseInput, BaseTextarea, BaseImageUpload } from '@/components/base'
+import { BasePageTitle, BasePageCard, BaseFormGrid, BaseFormItem, BaseInput, BaseSelect, BaseTextarea, BaseImageUpload } from '@/components/base'
 import { toast } from '@/lib/toast'
 
+const CAI = [
+  { value: 90000, label: '30 × 30 公分' },
+  { value: 91809, label: '30.3 × 30.3 公分' },
+]
 const STAMP_TYPES = ['image/png', 'image/jpeg']
 const STAMP_MAX_BYTES = 500 * 1024
 
@@ -17,7 +21,7 @@ const saving = ref(false)
 const dirty = computed(() => JSON.stringify(form.value) !== saved.value)
 
 function show(profile) {
-  form.value = { name: profile.name, tax_id: profile.tax_id, phone: profile.phone, address: profile.address, terms: profile.terms, stamp: profile.stamp }
+  form.value = { name: profile.name, tax_id: profile.tax_id, phone: profile.phone, address: profile.address, terms: profile.terms, cai_mm2: profile.cai_mm2, stamp: profile.stamp }
   saved.value = JSON.stringify(form.value)
 }
 onMounted(async () => {
@@ -46,7 +50,7 @@ function removeStamp() {
 
 async function save() {
   const f = form.value
-  const payload = { name: f.name.trim(), tax_id: f.tax_id.trim(), phone: f.phone.trim(), address: f.address.trim(), terms: f.terms.trim(), stamp: f.stamp }
+  const payload = { name: f.name.trim(), tax_id: f.tax_id.trim(), phone: f.phone.trim(), address: f.address.trim(), terms: f.terms.trim(), cai_mm2: f.cai_mm2, stamp: f.stamp }
   const e = {}
   if (!payload.name) e.name = '公司名稱要填'
   if (payload.tax_id && !/^\d{8}$/.test(payload.tax_id)) e.tax_id = '統編是 8 個數字'
@@ -84,6 +88,7 @@ async function save() {
           <BaseFormItem label="地址">
             <BaseInput v-model="form.address" name="address" autocomplete="off" maxlength="200" />
           </BaseFormItem>
+          <BaseFormItem label="一才多大"><BaseSelect v-model="form.cai_mm2" :options="CAI" /></BaseFormItem>
           <BaseFormItem label="固定說明">
             <BaseTextarea v-model="form.terms" name="terms" :rows="4" maxlength="500" placeholder="印在報價單最下面，例：匯款帳號" />
           </BaseFormItem>

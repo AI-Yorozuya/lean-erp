@@ -68,7 +68,7 @@ function pick(event, item) {
   emit('select', item)
   leave()
 }
-const detail = (item) => [item.code, [item.drawing_no, item.drawing_rev].filter(Boolean).join(' '), item.material].filter(Boolean).join('・')
+const detail = (item) => [item.code, item.category, item.spec].filter(Boolean).join('・')
 </script>
 
 <template>
