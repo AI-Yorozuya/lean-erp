@@ -132,6 +132,20 @@ func (_c *QuoteCreate) SetNillableTaxIncluded(v *bool) *QuoteCreate {
 	return _c
 }
 
+// SetCaiMm2 sets the "cai_mm2" field.
+func (_c *QuoteCreate) SetCaiMm2(v int) *QuoteCreate {
+	_c.mutation.SetCaiMm2(v)
+	return _c
+}
+
+// SetNillableCaiMm2 sets the "cai_mm2" field if the given value is not nil.
+func (_c *QuoteCreate) SetNillableCaiMm2(v *int) *QuoteCreate {
+	if v != nil {
+		_c.SetCaiMm2(*v)
+	}
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *QuoteCreate) SetStatus(v quote.Status) *QuoteCreate {
 	_c.mutation.SetStatus(v)
@@ -329,6 +343,10 @@ func (_c *QuoteCreate) defaults() {
 		v := quote.DefaultTaxIncluded
 		_c.mutation.SetTaxIncluded(v)
 	}
+	if _, ok := _c.mutation.CaiMm2(); !ok {
+		v := quote.DefaultCaiMm2
+		_c.mutation.SetCaiMm2(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := quote.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -398,6 +416,14 @@ func (_c *QuoteCreate) check() error {
 	}
 	if _, ok := _c.mutation.TaxIncluded(); !ok {
 		return &ValidationError{Name: "tax_included", err: errors.New(`gen: missing required field "Quote.tax_included"`)}
+	}
+	if _, ok := _c.mutation.CaiMm2(); !ok {
+		return &ValidationError{Name: "cai_mm2", err: errors.New(`gen: missing required field "Quote.cai_mm2"`)}
+	}
+	if v, ok := _c.mutation.CaiMm2(); ok {
+		if err := quote.CaiMm2Validator(v); err != nil {
+			return &ValidationError{Name: "cai_mm2", err: fmt.Errorf(`gen: validator failed for field "Quote.cai_mm2": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`gen: missing required field "Quote.status"`)}
@@ -510,6 +536,10 @@ func (_c *QuoteCreate) createSpec() (*Quote, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.TaxIncluded(); ok {
 		_spec.SetField(quote.FieldTaxIncluded, field.TypeBool, value)
 		_node.TaxIncluded = value
+	}
+	if value, ok := _c.mutation.CaiMm2(); ok {
+		_spec.SetField(quote.FieldCaiMm2, field.TypeInt, value)
+		_node.CaiMm2 = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(quote.FieldStatus, field.TypeEnum, value)

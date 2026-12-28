@@ -27,6 +27,7 @@ type SaveParams struct {
 	Phone   string
 	Address string
 	Terms   string
+	CaiMM2  int
 	Stamp   string
 }
 
@@ -47,7 +48,7 @@ func Latest(ctx context.Context, client *gen.Client) (*gen.CompanyProfile, error
 func (s *Service) Get(ctx context.Context) (*ProfileOut, error) {
 	latest, err := Latest(ctx, s.Ent)
 	if gen.IsNotFound(err) {
-		return &ProfileOut{}, nil
+		return &ProfileOut{CaiMM2: CaiDefault}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -61,7 +62,7 @@ func (s *Service) Save(ctx context.Context, p SaveParams) (*ProfileOut, error) {
 		return nil, err
 	}
 	create := s.Ent.CompanyProfile.Create().
-		SetName(p.Name).SetTaxID(p.TaxID).SetPhone(p.Phone).SetAddress(p.Address).SetTerms(p.Terms)
+		SetName(p.Name).SetTaxID(p.TaxID).SetPhone(p.Phone).SetAddress(p.Address).SetTerms(p.Terms).SetCaiMm2(p.CaiMM2)
 	if p.Stamp != "" {
 		stamp, contentType, err := decodeStamp(p.Stamp)
 		if err != nil {
@@ -104,7 +105,7 @@ func (s *Service) Seed(ctx context.Context) error {
 	}
 	_, err = s.Save(ctx, SaveParams{
 		Name: "示範精密有限公司", TaxID: "00000000", Phone: "02-0000-0000", Address: "示範市範例路 1 號",
-		Terms: "匯款帳號：示範銀行 000-0000-0000",
+		Terms: "匯款帳號：示範銀行 000-0000-0000", CaiMM2: CaiDefault,
 	})
 	return err
 }

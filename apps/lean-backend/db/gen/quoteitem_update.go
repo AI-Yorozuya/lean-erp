@@ -85,45 +85,136 @@ func (_u *QuoteItemUpdate) SetNillableName(v *string) *QuoteItemUpdate {
 	return _u
 }
 
-// SetDrawingNo sets the "drawing_no" field.
-func (_u *QuoteItemUpdate) SetDrawingNo(v string) *QuoteItemUpdate {
-	_u.mutation.SetDrawingNo(v)
+// SetSpec sets the "spec" field.
+func (_u *QuoteItemUpdate) SetSpec(v string) *QuoteItemUpdate {
+	_u.mutation.SetSpec(v)
 	return _u
 }
 
-// SetNillableDrawingNo sets the "drawing_no" field if the given value is not nil.
-func (_u *QuoteItemUpdate) SetNillableDrawingNo(v *string) *QuoteItemUpdate {
+// SetNillableSpec sets the "spec" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillableSpec(v *string) *QuoteItemUpdate {
 	if v != nil {
-		_u.SetDrawingNo(*v)
+		_u.SetSpec(*v)
 	}
 	return _u
 }
 
-// SetDrawingRev sets the "drawing_rev" field.
-func (_u *QuoteItemUpdate) SetDrawingRev(v string) *QuoteItemUpdate {
-	_u.mutation.SetDrawingRev(v)
+// SetPricing sets the "pricing" field.
+func (_u *QuoteItemUpdate) SetPricing(v quoteitem.Pricing) *QuoteItemUpdate {
+	_u.mutation.SetPricing(v)
 	return _u
 }
 
-// SetNillableDrawingRev sets the "drawing_rev" field if the given value is not nil.
-func (_u *QuoteItemUpdate) SetNillableDrawingRev(v *string) *QuoteItemUpdate {
+// SetNillablePricing sets the "pricing" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillablePricing(v *quoteitem.Pricing) *QuoteItemUpdate {
 	if v != nil {
-		_u.SetDrawingRev(*v)
+		_u.SetPricing(*v)
 	}
 	return _u
 }
 
-// SetMaterial sets the "material" field.
-func (_u *QuoteItemUpdate) SetMaterial(v string) *QuoteItemUpdate {
-	_u.mutation.SetMaterial(v)
+// SetWidthMm sets the "width_mm" field.
+func (_u *QuoteItemUpdate) SetWidthMm(v int) *QuoteItemUpdate {
+	_u.mutation.ResetWidthMm()
+	_u.mutation.SetWidthMm(v)
 	return _u
 }
 
-// SetNillableMaterial sets the "material" field if the given value is not nil.
-func (_u *QuoteItemUpdate) SetNillableMaterial(v *string) *QuoteItemUpdate {
+// SetNillableWidthMm sets the "width_mm" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillableWidthMm(v *int) *QuoteItemUpdate {
 	if v != nil {
-		_u.SetMaterial(*v)
+		_u.SetWidthMm(*v)
 	}
+	return _u
+}
+
+// AddWidthMm adds value to the "width_mm" field.
+func (_u *QuoteItemUpdate) AddWidthMm(v int) *QuoteItemUpdate {
+	_u.mutation.AddWidthMm(v)
+	return _u
+}
+
+// SetHeightMm sets the "height_mm" field.
+func (_u *QuoteItemUpdate) SetHeightMm(v int) *QuoteItemUpdate {
+	_u.mutation.ResetHeightMm()
+	_u.mutation.SetHeightMm(v)
+	return _u
+}
+
+// SetNillableHeightMm sets the "height_mm" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillableHeightMm(v *int) *QuoteItemUpdate {
+	if v != nil {
+		_u.SetHeightMm(*v)
+	}
+	return _u
+}
+
+// AddHeightMm adds value to the "height_mm" field.
+func (_u *QuoteItemUpdate) AddHeightMm(v int) *QuoteItemUpdate {
+	_u.mutation.AddHeightMm(v)
+	return _u
+}
+
+// SetLengthMm sets the "length_mm" field.
+func (_u *QuoteItemUpdate) SetLengthMm(v int) *QuoteItemUpdate {
+	_u.mutation.ResetLengthMm()
+	_u.mutation.SetLengthMm(v)
+	return _u
+}
+
+// SetNillableLengthMm sets the "length_mm" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillableLengthMm(v *int) *QuoteItemUpdate {
+	if v != nil {
+		_u.SetLengthMm(*v)
+	}
+	return _u
+}
+
+// AddLengthMm adds value to the "length_mm" field.
+func (_u *QuoteItemUpdate) AddLengthMm(v int) *QuoteItemUpdate {
+	_u.mutation.AddLengthMm(v)
+	return _u
+}
+
+// SetWeightGrams sets the "weight_grams" field.
+func (_u *QuoteItemUpdate) SetWeightGrams(v int) *QuoteItemUpdate {
+	_u.mutation.ResetWeightGrams()
+	_u.mutation.SetWeightGrams(v)
+	return _u
+}
+
+// SetNillableWeightGrams sets the "weight_grams" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillableWeightGrams(v *int) *QuoteItemUpdate {
+	if v != nil {
+		_u.SetWeightGrams(*v)
+	}
+	return _u
+}
+
+// AddWeightGrams adds value to the "weight_grams" field.
+func (_u *QuoteItemUpdate) AddWeightGrams(v int) *QuoteItemUpdate {
+	_u.mutation.AddWeightGrams(v)
+	return _u
+}
+
+// SetMinCaiHundredths sets the "min_cai_hundredths" field.
+func (_u *QuoteItemUpdate) SetMinCaiHundredths(v int) *QuoteItemUpdate {
+	_u.mutation.ResetMinCaiHundredths()
+	_u.mutation.SetMinCaiHundredths(v)
+	return _u
+}
+
+// SetNillableMinCaiHundredths sets the "min_cai_hundredths" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillableMinCaiHundredths(v *int) *QuoteItemUpdate {
+	if v != nil {
+		_u.SetMinCaiHundredths(*v)
+	}
+	return _u
+}
+
+// AddMinCaiHundredths adds value to the "min_cai_hundredths" field.
+func (_u *QuoteItemUpdate) AddMinCaiHundredths(v int) *QuoteItemUpdate {
+	_u.mutation.AddMinCaiHundredths(v)
 	return _u
 }
 
@@ -141,24 +232,24 @@ func (_u *QuoteItemUpdate) SetNillableUnit(v *string) *QuoteItemUpdate {
 	return _u
 }
 
-// SetQuantity sets the "quantity" field.
-func (_u *QuoteItemUpdate) SetQuantity(v int) *QuoteItemUpdate {
-	_u.mutation.ResetQuantity()
-	_u.mutation.SetQuantity(v)
+// SetQuantityHundredths sets the "quantity_hundredths" field.
+func (_u *QuoteItemUpdate) SetQuantityHundredths(v int) *QuoteItemUpdate {
+	_u.mutation.ResetQuantityHundredths()
+	_u.mutation.SetQuantityHundredths(v)
 	return _u
 }
 
-// SetNillableQuantity sets the "quantity" field if the given value is not nil.
-func (_u *QuoteItemUpdate) SetNillableQuantity(v *int) *QuoteItemUpdate {
+// SetNillableQuantityHundredths sets the "quantity_hundredths" field if the given value is not nil.
+func (_u *QuoteItemUpdate) SetNillableQuantityHundredths(v *int) *QuoteItemUpdate {
 	if v != nil {
-		_u.SetQuantity(*v)
+		_u.SetQuantityHundredths(*v)
 	}
 	return _u
 }
 
-// AddQuantity adds value to the "quantity" field.
-func (_u *QuoteItemUpdate) AddQuantity(v int) *QuoteItemUpdate {
-	_u.mutation.AddQuantity(v)
+// AddQuantityHundredths adds value to the "quantity_hundredths" field.
+func (_u *QuoteItemUpdate) AddQuantityHundredths(v int) *QuoteItemUpdate {
+	_u.mutation.AddQuantityHundredths(v)
 	return _u
 }
 
@@ -278,19 +369,39 @@ func (_u *QuoteItemUpdate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.name": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.DrawingNo(); ok {
-		if err := quoteitem.DrawingNoValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_no", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.drawing_no": %w`, err)}
+	if v, ok := _u.mutation.Spec(); ok {
+		if err := quoteitem.SpecValidator(v); err != nil {
+			return &ValidationError{Name: "spec", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.spec": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.DrawingRev(); ok {
-		if err := quoteitem.DrawingRevValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_rev", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.drawing_rev": %w`, err)}
+	if v, ok := _u.mutation.Pricing(); ok {
+		if err := quoteitem.PricingValidator(v); err != nil {
+			return &ValidationError{Name: "pricing", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.pricing": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Material(); ok {
-		if err := quoteitem.MaterialValidator(v); err != nil {
-			return &ValidationError{Name: "material", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.material": %w`, err)}
+	if v, ok := _u.mutation.WidthMm(); ok {
+		if err := quoteitem.WidthMmValidator(v); err != nil {
+			return &ValidationError{Name: "width_mm", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.width_mm": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.HeightMm(); ok {
+		if err := quoteitem.HeightMmValidator(v); err != nil {
+			return &ValidationError{Name: "height_mm", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.height_mm": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LengthMm(); ok {
+		if err := quoteitem.LengthMmValidator(v); err != nil {
+			return &ValidationError{Name: "length_mm", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.length_mm": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.WeightGrams(); ok {
+		if err := quoteitem.WeightGramsValidator(v); err != nil {
+			return &ValidationError{Name: "weight_grams", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.weight_grams": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MinCaiHundredths(); ok {
+		if err := quoteitem.MinCaiHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "min_cai_hundredths", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.min_cai_hundredths": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Unit(); ok {
@@ -298,9 +409,9 @@ func (_u *QuoteItemUpdate) check() error {
 			return &ValidationError{Name: "unit", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.unit": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Quantity(); ok {
-		if err := quoteitem.QuantityValidator(v); err != nil {
-			return &ValidationError{Name: "quantity", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.quantity": %w`, err)}
+	if v, ok := _u.mutation.QuantityHundredths(); ok {
+		if err := quoteitem.QuantityHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "quantity_hundredths", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.quantity_hundredths": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.UnitPriceCents(); ok {
@@ -338,23 +449,50 @@ func (_u *QuoteItemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(quoteitem.FieldName, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DrawingNo(); ok {
-		_spec.SetField(quoteitem.FieldDrawingNo, field.TypeString, value)
+	if value, ok := _u.mutation.Spec(); ok {
+		_spec.SetField(quoteitem.FieldSpec, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DrawingRev(); ok {
-		_spec.SetField(quoteitem.FieldDrawingRev, field.TypeString, value)
+	if value, ok := _u.mutation.Pricing(); ok {
+		_spec.SetField(quoteitem.FieldPricing, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.Material(); ok {
-		_spec.SetField(quoteitem.FieldMaterial, field.TypeString, value)
+	if value, ok := _u.mutation.WidthMm(); ok {
+		_spec.SetField(quoteitem.FieldWidthMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWidthMm(); ok {
+		_spec.AddField(quoteitem.FieldWidthMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.HeightMm(); ok {
+		_spec.SetField(quoteitem.FieldHeightMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedHeightMm(); ok {
+		_spec.AddField(quoteitem.FieldHeightMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LengthMm(); ok {
+		_spec.SetField(quoteitem.FieldLengthMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedLengthMm(); ok {
+		_spec.AddField(quoteitem.FieldLengthMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.WeightGrams(); ok {
+		_spec.SetField(quoteitem.FieldWeightGrams, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWeightGrams(); ok {
+		_spec.AddField(quoteitem.FieldWeightGrams, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.MinCaiHundredths(); ok {
+		_spec.SetField(quoteitem.FieldMinCaiHundredths, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMinCaiHundredths(); ok {
+		_spec.AddField(quoteitem.FieldMinCaiHundredths, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Unit(); ok {
 		_spec.SetField(quoteitem.FieldUnit, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Quantity(); ok {
-		_spec.SetField(quoteitem.FieldQuantity, field.TypeInt, value)
+	if value, ok := _u.mutation.QuantityHundredths(); ok {
+		_spec.SetField(quoteitem.FieldQuantityHundredths, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedQuantity(); ok {
-		_spec.AddField(quoteitem.FieldQuantity, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedQuantityHundredths(); ok {
+		_spec.AddField(quoteitem.FieldQuantityHundredths, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.UnitPriceCents(); ok {
 		_spec.SetField(quoteitem.FieldUnitPriceCents, field.TypeInt, value)
@@ -495,45 +633,136 @@ func (_u *QuoteItemUpdateOne) SetNillableName(v *string) *QuoteItemUpdateOne {
 	return _u
 }
 
-// SetDrawingNo sets the "drawing_no" field.
-func (_u *QuoteItemUpdateOne) SetDrawingNo(v string) *QuoteItemUpdateOne {
-	_u.mutation.SetDrawingNo(v)
+// SetSpec sets the "spec" field.
+func (_u *QuoteItemUpdateOne) SetSpec(v string) *QuoteItemUpdateOne {
+	_u.mutation.SetSpec(v)
 	return _u
 }
 
-// SetNillableDrawingNo sets the "drawing_no" field if the given value is not nil.
-func (_u *QuoteItemUpdateOne) SetNillableDrawingNo(v *string) *QuoteItemUpdateOne {
+// SetNillableSpec sets the "spec" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillableSpec(v *string) *QuoteItemUpdateOne {
 	if v != nil {
-		_u.SetDrawingNo(*v)
+		_u.SetSpec(*v)
 	}
 	return _u
 }
 
-// SetDrawingRev sets the "drawing_rev" field.
-func (_u *QuoteItemUpdateOne) SetDrawingRev(v string) *QuoteItemUpdateOne {
-	_u.mutation.SetDrawingRev(v)
+// SetPricing sets the "pricing" field.
+func (_u *QuoteItemUpdateOne) SetPricing(v quoteitem.Pricing) *QuoteItemUpdateOne {
+	_u.mutation.SetPricing(v)
 	return _u
 }
 
-// SetNillableDrawingRev sets the "drawing_rev" field if the given value is not nil.
-func (_u *QuoteItemUpdateOne) SetNillableDrawingRev(v *string) *QuoteItemUpdateOne {
+// SetNillablePricing sets the "pricing" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillablePricing(v *quoteitem.Pricing) *QuoteItemUpdateOne {
 	if v != nil {
-		_u.SetDrawingRev(*v)
+		_u.SetPricing(*v)
 	}
 	return _u
 }
 
-// SetMaterial sets the "material" field.
-func (_u *QuoteItemUpdateOne) SetMaterial(v string) *QuoteItemUpdateOne {
-	_u.mutation.SetMaterial(v)
+// SetWidthMm sets the "width_mm" field.
+func (_u *QuoteItemUpdateOne) SetWidthMm(v int) *QuoteItemUpdateOne {
+	_u.mutation.ResetWidthMm()
+	_u.mutation.SetWidthMm(v)
 	return _u
 }
 
-// SetNillableMaterial sets the "material" field if the given value is not nil.
-func (_u *QuoteItemUpdateOne) SetNillableMaterial(v *string) *QuoteItemUpdateOne {
+// SetNillableWidthMm sets the "width_mm" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillableWidthMm(v *int) *QuoteItemUpdateOne {
 	if v != nil {
-		_u.SetMaterial(*v)
+		_u.SetWidthMm(*v)
 	}
+	return _u
+}
+
+// AddWidthMm adds value to the "width_mm" field.
+func (_u *QuoteItemUpdateOne) AddWidthMm(v int) *QuoteItemUpdateOne {
+	_u.mutation.AddWidthMm(v)
+	return _u
+}
+
+// SetHeightMm sets the "height_mm" field.
+func (_u *QuoteItemUpdateOne) SetHeightMm(v int) *QuoteItemUpdateOne {
+	_u.mutation.ResetHeightMm()
+	_u.mutation.SetHeightMm(v)
+	return _u
+}
+
+// SetNillableHeightMm sets the "height_mm" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillableHeightMm(v *int) *QuoteItemUpdateOne {
+	if v != nil {
+		_u.SetHeightMm(*v)
+	}
+	return _u
+}
+
+// AddHeightMm adds value to the "height_mm" field.
+func (_u *QuoteItemUpdateOne) AddHeightMm(v int) *QuoteItemUpdateOne {
+	_u.mutation.AddHeightMm(v)
+	return _u
+}
+
+// SetLengthMm sets the "length_mm" field.
+func (_u *QuoteItemUpdateOne) SetLengthMm(v int) *QuoteItemUpdateOne {
+	_u.mutation.ResetLengthMm()
+	_u.mutation.SetLengthMm(v)
+	return _u
+}
+
+// SetNillableLengthMm sets the "length_mm" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillableLengthMm(v *int) *QuoteItemUpdateOne {
+	if v != nil {
+		_u.SetLengthMm(*v)
+	}
+	return _u
+}
+
+// AddLengthMm adds value to the "length_mm" field.
+func (_u *QuoteItemUpdateOne) AddLengthMm(v int) *QuoteItemUpdateOne {
+	_u.mutation.AddLengthMm(v)
+	return _u
+}
+
+// SetWeightGrams sets the "weight_grams" field.
+func (_u *QuoteItemUpdateOne) SetWeightGrams(v int) *QuoteItemUpdateOne {
+	_u.mutation.ResetWeightGrams()
+	_u.mutation.SetWeightGrams(v)
+	return _u
+}
+
+// SetNillableWeightGrams sets the "weight_grams" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillableWeightGrams(v *int) *QuoteItemUpdateOne {
+	if v != nil {
+		_u.SetWeightGrams(*v)
+	}
+	return _u
+}
+
+// AddWeightGrams adds value to the "weight_grams" field.
+func (_u *QuoteItemUpdateOne) AddWeightGrams(v int) *QuoteItemUpdateOne {
+	_u.mutation.AddWeightGrams(v)
+	return _u
+}
+
+// SetMinCaiHundredths sets the "min_cai_hundredths" field.
+func (_u *QuoteItemUpdateOne) SetMinCaiHundredths(v int) *QuoteItemUpdateOne {
+	_u.mutation.ResetMinCaiHundredths()
+	_u.mutation.SetMinCaiHundredths(v)
+	return _u
+}
+
+// SetNillableMinCaiHundredths sets the "min_cai_hundredths" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillableMinCaiHundredths(v *int) *QuoteItemUpdateOne {
+	if v != nil {
+		_u.SetMinCaiHundredths(*v)
+	}
+	return _u
+}
+
+// AddMinCaiHundredths adds value to the "min_cai_hundredths" field.
+func (_u *QuoteItemUpdateOne) AddMinCaiHundredths(v int) *QuoteItemUpdateOne {
+	_u.mutation.AddMinCaiHundredths(v)
 	return _u
 }
 
@@ -551,24 +780,24 @@ func (_u *QuoteItemUpdateOne) SetNillableUnit(v *string) *QuoteItemUpdateOne {
 	return _u
 }
 
-// SetQuantity sets the "quantity" field.
-func (_u *QuoteItemUpdateOne) SetQuantity(v int) *QuoteItemUpdateOne {
-	_u.mutation.ResetQuantity()
-	_u.mutation.SetQuantity(v)
+// SetQuantityHundredths sets the "quantity_hundredths" field.
+func (_u *QuoteItemUpdateOne) SetQuantityHundredths(v int) *QuoteItemUpdateOne {
+	_u.mutation.ResetQuantityHundredths()
+	_u.mutation.SetQuantityHundredths(v)
 	return _u
 }
 
-// SetNillableQuantity sets the "quantity" field if the given value is not nil.
-func (_u *QuoteItemUpdateOne) SetNillableQuantity(v *int) *QuoteItemUpdateOne {
+// SetNillableQuantityHundredths sets the "quantity_hundredths" field if the given value is not nil.
+func (_u *QuoteItemUpdateOne) SetNillableQuantityHundredths(v *int) *QuoteItemUpdateOne {
 	if v != nil {
-		_u.SetQuantity(*v)
+		_u.SetQuantityHundredths(*v)
 	}
 	return _u
 }
 
-// AddQuantity adds value to the "quantity" field.
-func (_u *QuoteItemUpdateOne) AddQuantity(v int) *QuoteItemUpdateOne {
-	_u.mutation.AddQuantity(v)
+// AddQuantityHundredths adds value to the "quantity_hundredths" field.
+func (_u *QuoteItemUpdateOne) AddQuantityHundredths(v int) *QuoteItemUpdateOne {
+	_u.mutation.AddQuantityHundredths(v)
 	return _u
 }
 
@@ -701,19 +930,39 @@ func (_u *QuoteItemUpdateOne) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.name": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.DrawingNo(); ok {
-		if err := quoteitem.DrawingNoValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_no", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.drawing_no": %w`, err)}
+	if v, ok := _u.mutation.Spec(); ok {
+		if err := quoteitem.SpecValidator(v); err != nil {
+			return &ValidationError{Name: "spec", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.spec": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.DrawingRev(); ok {
-		if err := quoteitem.DrawingRevValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_rev", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.drawing_rev": %w`, err)}
+	if v, ok := _u.mutation.Pricing(); ok {
+		if err := quoteitem.PricingValidator(v); err != nil {
+			return &ValidationError{Name: "pricing", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.pricing": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Material(); ok {
-		if err := quoteitem.MaterialValidator(v); err != nil {
-			return &ValidationError{Name: "material", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.material": %w`, err)}
+	if v, ok := _u.mutation.WidthMm(); ok {
+		if err := quoteitem.WidthMmValidator(v); err != nil {
+			return &ValidationError{Name: "width_mm", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.width_mm": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.HeightMm(); ok {
+		if err := quoteitem.HeightMmValidator(v); err != nil {
+			return &ValidationError{Name: "height_mm", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.height_mm": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LengthMm(); ok {
+		if err := quoteitem.LengthMmValidator(v); err != nil {
+			return &ValidationError{Name: "length_mm", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.length_mm": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.WeightGrams(); ok {
+		if err := quoteitem.WeightGramsValidator(v); err != nil {
+			return &ValidationError{Name: "weight_grams", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.weight_grams": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MinCaiHundredths(); ok {
+		if err := quoteitem.MinCaiHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "min_cai_hundredths", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.min_cai_hundredths": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Unit(); ok {
@@ -721,9 +970,9 @@ func (_u *QuoteItemUpdateOne) check() error {
 			return &ValidationError{Name: "unit", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.unit": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Quantity(); ok {
-		if err := quoteitem.QuantityValidator(v); err != nil {
-			return &ValidationError{Name: "quantity", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.quantity": %w`, err)}
+	if v, ok := _u.mutation.QuantityHundredths(); ok {
+		if err := quoteitem.QuantityHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "quantity_hundredths", err: fmt.Errorf(`gen: validator failed for field "QuoteItem.quantity_hundredths": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.UnitPriceCents(); ok {
@@ -778,23 +1027,50 @@ func (_u *QuoteItemUpdateOne) sqlSave(ctx context.Context) (_node *QuoteItem, er
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(quoteitem.FieldName, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DrawingNo(); ok {
-		_spec.SetField(quoteitem.FieldDrawingNo, field.TypeString, value)
+	if value, ok := _u.mutation.Spec(); ok {
+		_spec.SetField(quoteitem.FieldSpec, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DrawingRev(); ok {
-		_spec.SetField(quoteitem.FieldDrawingRev, field.TypeString, value)
+	if value, ok := _u.mutation.Pricing(); ok {
+		_spec.SetField(quoteitem.FieldPricing, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.Material(); ok {
-		_spec.SetField(quoteitem.FieldMaterial, field.TypeString, value)
+	if value, ok := _u.mutation.WidthMm(); ok {
+		_spec.SetField(quoteitem.FieldWidthMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWidthMm(); ok {
+		_spec.AddField(quoteitem.FieldWidthMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.HeightMm(); ok {
+		_spec.SetField(quoteitem.FieldHeightMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedHeightMm(); ok {
+		_spec.AddField(quoteitem.FieldHeightMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LengthMm(); ok {
+		_spec.SetField(quoteitem.FieldLengthMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedLengthMm(); ok {
+		_spec.AddField(quoteitem.FieldLengthMm, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.WeightGrams(); ok {
+		_spec.SetField(quoteitem.FieldWeightGrams, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWeightGrams(); ok {
+		_spec.AddField(quoteitem.FieldWeightGrams, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.MinCaiHundredths(); ok {
+		_spec.SetField(quoteitem.FieldMinCaiHundredths, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMinCaiHundredths(); ok {
+		_spec.AddField(quoteitem.FieldMinCaiHundredths, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Unit(); ok {
 		_spec.SetField(quoteitem.FieldUnit, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Quantity(); ok {
-		_spec.SetField(quoteitem.FieldQuantity, field.TypeInt, value)
+	if value, ok := _u.mutation.QuantityHundredths(); ok {
+		_spec.SetField(quoteitem.FieldQuantityHundredths, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedQuantity(); ok {
-		_spec.AddField(quoteitem.FieldQuantity, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedQuantityHundredths(); ok {
+		_spec.AddField(quoteitem.FieldQuantityHundredths, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.UnitPriceCents(); ok {
 		_spec.SetField(quoteitem.FieldUnitPriceCents, field.TypeInt, value)

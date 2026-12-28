@@ -29,6 +29,8 @@ const (
 	FieldAddress = "address"
 	// FieldTerms holds the string denoting the terms field in the database.
 	FieldTerms = "terms"
+	// FieldCaiMm2 holds the string denoting the cai_mm2 field in the database.
+	FieldCaiMm2 = "cai_mm2"
 	// FieldStampImage holds the string denoting the stamp_image field in the database.
 	FieldStampImage = "stamp_image"
 	// FieldStampContentType holds the string denoting the stamp_content_type field in the database.
@@ -56,6 +58,7 @@ var Columns = []string{
 	FieldPhone,
 	FieldAddress,
 	FieldTerms,
+	FieldCaiMm2,
 	FieldStampImage,
 	FieldStampContentType,
 }
@@ -101,6 +104,10 @@ var (
 	DefaultTerms string
 	// TermsValidator is a validator for the "terms" field. It is called by the builders before save.
 	TermsValidator func(string) error
+	// DefaultCaiMm2 holds the default value on creation for the "cai_mm2" field.
+	DefaultCaiMm2 int
+	// CaiMm2Validator is a validator for the "cai_mm2" field. It is called by the builders before save.
+	CaiMm2Validator func(int) error
 	// DefaultStampContentType holds the default value on creation for the "stamp_content_type" field.
 	DefaultStampContentType string
 	// StampContentTypeValidator is a validator for the "stamp_content_type" field. It is called by the builders before save.
@@ -148,6 +155,11 @@ func ByAddress(opts ...sql.OrderTermOption) OrderOption {
 // ByTerms orders the results by the terms field.
 func ByTerms(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTerms, opts...).ToFunc()
+}
+
+// ByCaiMm2 orders the results by the cai_mm2 field.
+func ByCaiMm2(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCaiMm2, opts...).ToFunc()
 }
 
 // ByStampContentType orders the results by the stamp_content_type field.

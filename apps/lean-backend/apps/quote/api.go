@@ -26,6 +26,7 @@ func (h *handlers) routes(api huma.API) {
 	huma.Get(sales, "/quotes", h.list)
 	huma.Post(sales, "/quotes", h.create)
 	huma.Get(sales, "/quotes/last-prices", h.lastPrices)
+	huma.Get(sales, "/quotes/settings", h.settings)
 	huma.Get(sales, "/quotes/{id}", h.get)
 	huma.Put(sales, "/quotes/{id}", h.update)
 	huma.Delete(sales, "/quotes/{id}", h.delete)
@@ -53,6 +54,15 @@ func (h *handlers) lastPrices(ctx context.Context, in *LastPriceInput) (*LastPri
 		return nil, err
 	}
 	return &LastPriceOutput{Body: found}, nil
+}
+
+// 功能：建立報價單
+func (h *handlers) settings(ctx context.Context, _ *struct{}) (*SettingsOutput, error) {
+	found, err := h.svc.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &SettingsOutput{Body: *found}, nil
 }
 
 // 功能：建立報價單

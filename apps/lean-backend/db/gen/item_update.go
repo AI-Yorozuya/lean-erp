@@ -63,45 +63,66 @@ func (_u *ItemUpdate) SetNillableName(v *string) *ItemUpdate {
 	return _u
 }
 
-// SetDrawingNo sets the "drawing_no" field.
-func (_u *ItemUpdate) SetDrawingNo(v string) *ItemUpdate {
-	_u.mutation.SetDrawingNo(v)
+// SetSpec sets the "spec" field.
+func (_u *ItemUpdate) SetSpec(v string) *ItemUpdate {
+	_u.mutation.SetSpec(v)
 	return _u
 }
 
-// SetNillableDrawingNo sets the "drawing_no" field if the given value is not nil.
-func (_u *ItemUpdate) SetNillableDrawingNo(v *string) *ItemUpdate {
+// SetNillableSpec sets the "spec" field if the given value is not nil.
+func (_u *ItemUpdate) SetNillableSpec(v *string) *ItemUpdate {
 	if v != nil {
-		_u.SetDrawingNo(*v)
+		_u.SetSpec(*v)
 	}
 	return _u
 }
 
-// SetDrawingRev sets the "drawing_rev" field.
-func (_u *ItemUpdate) SetDrawingRev(v string) *ItemUpdate {
-	_u.mutation.SetDrawingRev(v)
+// SetCategory sets the "category" field.
+func (_u *ItemUpdate) SetCategory(v string) *ItemUpdate {
+	_u.mutation.SetCategory(v)
 	return _u
 }
 
-// SetNillableDrawingRev sets the "drawing_rev" field if the given value is not nil.
-func (_u *ItemUpdate) SetNillableDrawingRev(v *string) *ItemUpdate {
+// SetNillableCategory sets the "category" field if the given value is not nil.
+func (_u *ItemUpdate) SetNillableCategory(v *string) *ItemUpdate {
 	if v != nil {
-		_u.SetDrawingRev(*v)
+		_u.SetCategory(*v)
 	}
 	return _u
 }
 
-// SetMaterial sets the "material" field.
-func (_u *ItemUpdate) SetMaterial(v string) *ItemUpdate {
-	_u.mutation.SetMaterial(v)
+// SetPricing sets the "pricing" field.
+func (_u *ItemUpdate) SetPricing(v item.Pricing) *ItemUpdate {
+	_u.mutation.SetPricing(v)
 	return _u
 }
 
-// SetNillableMaterial sets the "material" field if the given value is not nil.
-func (_u *ItemUpdate) SetNillableMaterial(v *string) *ItemUpdate {
+// SetNillablePricing sets the "pricing" field if the given value is not nil.
+func (_u *ItemUpdate) SetNillablePricing(v *item.Pricing) *ItemUpdate {
 	if v != nil {
-		_u.SetMaterial(*v)
+		_u.SetPricing(*v)
 	}
+	return _u
+}
+
+// SetMinCaiHundredths sets the "min_cai_hundredths" field.
+func (_u *ItemUpdate) SetMinCaiHundredths(v int) *ItemUpdate {
+	_u.mutation.ResetMinCaiHundredths()
+	_u.mutation.SetMinCaiHundredths(v)
+	return _u
+}
+
+// SetNillableMinCaiHundredths sets the "min_cai_hundredths" field if the given value is not nil.
+func (_u *ItemUpdate) SetNillableMinCaiHundredths(v *int) *ItemUpdate {
+	if v != nil {
+		_u.SetMinCaiHundredths(*v)
+	}
+	return _u
+}
+
+// AddMinCaiHundredths adds value to the "min_cai_hundredths" field.
+func (_u *ItemUpdate) AddMinCaiHundredths(v int) *ItemUpdate {
+	_u.mutation.AddMinCaiHundredths(v)
 	return _u
 }
 
@@ -116,6 +137,27 @@ func (_u *ItemUpdate) SetNillableUnit(v *string) *ItemUpdate {
 	if v != nil {
 		_u.SetUnit(*v)
 	}
+	return _u
+}
+
+// SetUnitPriceCents sets the "unit_price_cents" field.
+func (_u *ItemUpdate) SetUnitPriceCents(v int) *ItemUpdate {
+	_u.mutation.ResetUnitPriceCents()
+	_u.mutation.SetUnitPriceCents(v)
+	return _u
+}
+
+// SetNillableUnitPriceCents sets the "unit_price_cents" field if the given value is not nil.
+func (_u *ItemUpdate) SetNillableUnitPriceCents(v *int) *ItemUpdate {
+	if v != nil {
+		_u.SetUnitPriceCents(*v)
+	}
+	return _u
+}
+
+// AddUnitPriceCents adds value to the "unit_price_cents" field.
+func (_u *ItemUpdate) AddUnitPriceCents(v int) *ItemUpdate {
+	_u.mutation.AddUnitPriceCents(v)
 	return _u
 }
 
@@ -228,24 +270,34 @@ func (_u *ItemUpdate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`gen: validator failed for field "Item.name": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.DrawingNo(); ok {
-		if err := item.DrawingNoValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_no", err: fmt.Errorf(`gen: validator failed for field "Item.drawing_no": %w`, err)}
+	if v, ok := _u.mutation.Spec(); ok {
+		if err := item.SpecValidator(v); err != nil {
+			return &ValidationError{Name: "spec", err: fmt.Errorf(`gen: validator failed for field "Item.spec": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.DrawingRev(); ok {
-		if err := item.DrawingRevValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_rev", err: fmt.Errorf(`gen: validator failed for field "Item.drawing_rev": %w`, err)}
+	if v, ok := _u.mutation.Category(); ok {
+		if err := item.CategoryValidator(v); err != nil {
+			return &ValidationError{Name: "category", err: fmt.Errorf(`gen: validator failed for field "Item.category": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Material(); ok {
-		if err := item.MaterialValidator(v); err != nil {
-			return &ValidationError{Name: "material", err: fmt.Errorf(`gen: validator failed for field "Item.material": %w`, err)}
+	if v, ok := _u.mutation.Pricing(); ok {
+		if err := item.PricingValidator(v); err != nil {
+			return &ValidationError{Name: "pricing", err: fmt.Errorf(`gen: validator failed for field "Item.pricing": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MinCaiHundredths(); ok {
+		if err := item.MinCaiHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "min_cai_hundredths", err: fmt.Errorf(`gen: validator failed for field "Item.min_cai_hundredths": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Unit(); ok {
 		if err := item.UnitValidator(v); err != nil {
 			return &ValidationError{Name: "unit", err: fmt.Errorf(`gen: validator failed for field "Item.unit": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.UnitPriceCents(); ok {
+		if err := item.UnitPriceCentsValidator(v); err != nil {
+			return &ValidationError{Name: "unit_price_cents", err: fmt.Errorf(`gen: validator failed for field "Item.unit_price_cents": %w`, err)}
 		}
 	}
 	return nil
@@ -272,17 +324,29 @@ func (_u *ItemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(item.FieldName, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DrawingNo(); ok {
-		_spec.SetField(item.FieldDrawingNo, field.TypeString, value)
+	if value, ok := _u.mutation.Spec(); ok {
+		_spec.SetField(item.FieldSpec, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DrawingRev(); ok {
-		_spec.SetField(item.FieldDrawingRev, field.TypeString, value)
+	if value, ok := _u.mutation.Category(); ok {
+		_spec.SetField(item.FieldCategory, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Material(); ok {
-		_spec.SetField(item.FieldMaterial, field.TypeString, value)
+	if value, ok := _u.mutation.Pricing(); ok {
+		_spec.SetField(item.FieldPricing, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.MinCaiHundredths(); ok {
+		_spec.SetField(item.FieldMinCaiHundredths, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMinCaiHundredths(); ok {
+		_spec.AddField(item.FieldMinCaiHundredths, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Unit(); ok {
 		_spec.SetField(item.FieldUnit, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.UnitPriceCents(); ok {
+		_spec.SetField(item.FieldUnitPriceCents, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedUnitPriceCents(); ok {
+		_spec.AddField(item.FieldUnitPriceCents, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(item.FieldActive, field.TypeBool, value)
@@ -386,45 +450,66 @@ func (_u *ItemUpdateOne) SetNillableName(v *string) *ItemUpdateOne {
 	return _u
 }
 
-// SetDrawingNo sets the "drawing_no" field.
-func (_u *ItemUpdateOne) SetDrawingNo(v string) *ItemUpdateOne {
-	_u.mutation.SetDrawingNo(v)
+// SetSpec sets the "spec" field.
+func (_u *ItemUpdateOne) SetSpec(v string) *ItemUpdateOne {
+	_u.mutation.SetSpec(v)
 	return _u
 }
 
-// SetNillableDrawingNo sets the "drawing_no" field if the given value is not nil.
-func (_u *ItemUpdateOne) SetNillableDrawingNo(v *string) *ItemUpdateOne {
+// SetNillableSpec sets the "spec" field if the given value is not nil.
+func (_u *ItemUpdateOne) SetNillableSpec(v *string) *ItemUpdateOne {
 	if v != nil {
-		_u.SetDrawingNo(*v)
+		_u.SetSpec(*v)
 	}
 	return _u
 }
 
-// SetDrawingRev sets the "drawing_rev" field.
-func (_u *ItemUpdateOne) SetDrawingRev(v string) *ItemUpdateOne {
-	_u.mutation.SetDrawingRev(v)
+// SetCategory sets the "category" field.
+func (_u *ItemUpdateOne) SetCategory(v string) *ItemUpdateOne {
+	_u.mutation.SetCategory(v)
 	return _u
 }
 
-// SetNillableDrawingRev sets the "drawing_rev" field if the given value is not nil.
-func (_u *ItemUpdateOne) SetNillableDrawingRev(v *string) *ItemUpdateOne {
+// SetNillableCategory sets the "category" field if the given value is not nil.
+func (_u *ItemUpdateOne) SetNillableCategory(v *string) *ItemUpdateOne {
 	if v != nil {
-		_u.SetDrawingRev(*v)
+		_u.SetCategory(*v)
 	}
 	return _u
 }
 
-// SetMaterial sets the "material" field.
-func (_u *ItemUpdateOne) SetMaterial(v string) *ItemUpdateOne {
-	_u.mutation.SetMaterial(v)
+// SetPricing sets the "pricing" field.
+func (_u *ItemUpdateOne) SetPricing(v item.Pricing) *ItemUpdateOne {
+	_u.mutation.SetPricing(v)
 	return _u
 }
 
-// SetNillableMaterial sets the "material" field if the given value is not nil.
-func (_u *ItemUpdateOne) SetNillableMaterial(v *string) *ItemUpdateOne {
+// SetNillablePricing sets the "pricing" field if the given value is not nil.
+func (_u *ItemUpdateOne) SetNillablePricing(v *item.Pricing) *ItemUpdateOne {
 	if v != nil {
-		_u.SetMaterial(*v)
+		_u.SetPricing(*v)
 	}
+	return _u
+}
+
+// SetMinCaiHundredths sets the "min_cai_hundredths" field.
+func (_u *ItemUpdateOne) SetMinCaiHundredths(v int) *ItemUpdateOne {
+	_u.mutation.ResetMinCaiHundredths()
+	_u.mutation.SetMinCaiHundredths(v)
+	return _u
+}
+
+// SetNillableMinCaiHundredths sets the "min_cai_hundredths" field if the given value is not nil.
+func (_u *ItemUpdateOne) SetNillableMinCaiHundredths(v *int) *ItemUpdateOne {
+	if v != nil {
+		_u.SetMinCaiHundredths(*v)
+	}
+	return _u
+}
+
+// AddMinCaiHundredths adds value to the "min_cai_hundredths" field.
+func (_u *ItemUpdateOne) AddMinCaiHundredths(v int) *ItemUpdateOne {
+	_u.mutation.AddMinCaiHundredths(v)
 	return _u
 }
 
@@ -439,6 +524,27 @@ func (_u *ItemUpdateOne) SetNillableUnit(v *string) *ItemUpdateOne {
 	if v != nil {
 		_u.SetUnit(*v)
 	}
+	return _u
+}
+
+// SetUnitPriceCents sets the "unit_price_cents" field.
+func (_u *ItemUpdateOne) SetUnitPriceCents(v int) *ItemUpdateOne {
+	_u.mutation.ResetUnitPriceCents()
+	_u.mutation.SetUnitPriceCents(v)
+	return _u
+}
+
+// SetNillableUnitPriceCents sets the "unit_price_cents" field if the given value is not nil.
+func (_u *ItemUpdateOne) SetNillableUnitPriceCents(v *int) *ItemUpdateOne {
+	if v != nil {
+		_u.SetUnitPriceCents(*v)
+	}
+	return _u
+}
+
+// AddUnitPriceCents adds value to the "unit_price_cents" field.
+func (_u *ItemUpdateOne) AddUnitPriceCents(v int) *ItemUpdateOne {
+	_u.mutation.AddUnitPriceCents(v)
 	return _u
 }
 
@@ -564,24 +670,34 @@ func (_u *ItemUpdateOne) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`gen: validator failed for field "Item.name": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.DrawingNo(); ok {
-		if err := item.DrawingNoValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_no", err: fmt.Errorf(`gen: validator failed for field "Item.drawing_no": %w`, err)}
+	if v, ok := _u.mutation.Spec(); ok {
+		if err := item.SpecValidator(v); err != nil {
+			return &ValidationError{Name: "spec", err: fmt.Errorf(`gen: validator failed for field "Item.spec": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.DrawingRev(); ok {
-		if err := item.DrawingRevValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_rev", err: fmt.Errorf(`gen: validator failed for field "Item.drawing_rev": %w`, err)}
+	if v, ok := _u.mutation.Category(); ok {
+		if err := item.CategoryValidator(v); err != nil {
+			return &ValidationError{Name: "category", err: fmt.Errorf(`gen: validator failed for field "Item.category": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Material(); ok {
-		if err := item.MaterialValidator(v); err != nil {
-			return &ValidationError{Name: "material", err: fmt.Errorf(`gen: validator failed for field "Item.material": %w`, err)}
+	if v, ok := _u.mutation.Pricing(); ok {
+		if err := item.PricingValidator(v); err != nil {
+			return &ValidationError{Name: "pricing", err: fmt.Errorf(`gen: validator failed for field "Item.pricing": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MinCaiHundredths(); ok {
+		if err := item.MinCaiHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "min_cai_hundredths", err: fmt.Errorf(`gen: validator failed for field "Item.min_cai_hundredths": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Unit(); ok {
 		if err := item.UnitValidator(v); err != nil {
 			return &ValidationError{Name: "unit", err: fmt.Errorf(`gen: validator failed for field "Item.unit": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.UnitPriceCents(); ok {
+		if err := item.UnitPriceCentsValidator(v); err != nil {
+			return &ValidationError{Name: "unit_price_cents", err: fmt.Errorf(`gen: validator failed for field "Item.unit_price_cents": %w`, err)}
 		}
 	}
 	return nil
@@ -625,17 +741,29 @@ func (_u *ItemUpdateOne) sqlSave(ctx context.Context) (_node *Item, err error) {
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(item.FieldName, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DrawingNo(); ok {
-		_spec.SetField(item.FieldDrawingNo, field.TypeString, value)
+	if value, ok := _u.mutation.Spec(); ok {
+		_spec.SetField(item.FieldSpec, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.DrawingRev(); ok {
-		_spec.SetField(item.FieldDrawingRev, field.TypeString, value)
+	if value, ok := _u.mutation.Category(); ok {
+		_spec.SetField(item.FieldCategory, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Material(); ok {
-		_spec.SetField(item.FieldMaterial, field.TypeString, value)
+	if value, ok := _u.mutation.Pricing(); ok {
+		_spec.SetField(item.FieldPricing, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.MinCaiHundredths(); ok {
+		_spec.SetField(item.FieldMinCaiHundredths, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMinCaiHundredths(); ok {
+		_spec.AddField(item.FieldMinCaiHundredths, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Unit(); ok {
 		_spec.SetField(item.FieldUnit, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.UnitPriceCents(); ok {
+		_spec.SetField(item.FieldUnitPriceCents, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedUnitPriceCents(); ok {
+		_spec.AddField(item.FieldUnitPriceCents, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(item.FieldActive, field.TypeBool, value)

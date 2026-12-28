@@ -25,6 +25,7 @@ func (CompanyProfile) Fields() []ent.Field {
 		field.String("phone").Immutable().Default("").MaxRuneLen(50).Comment("電話"),
 		field.String("address").Immutable().Default("").MaxRuneLen(200).Comment("地址"),
 		field.String("terms").Immutable().Default("").MaxRuneLen(500).Comment("固定說明"),
+		field.Int("cai_mm2").Immutable().Default(90000).Positive().Comment("一才多大（平方公厘）"),
 		field.Bytes("stamp_image").Immutable().Optional().Comment("公司章"),
 		field.String("stamp_content_type").Immutable().Default("").MaxRuneLen(50).Comment("公司章的圖檔格式"),
 	}

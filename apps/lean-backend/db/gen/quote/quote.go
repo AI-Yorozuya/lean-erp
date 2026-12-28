@@ -35,6 +35,8 @@ const (
 	FieldPaymentTerms = "payment_terms"
 	// FieldTaxIncluded holds the string denoting the tax_included field in the database.
 	FieldTaxIncluded = "tax_included"
+	// FieldCaiMm2 holds the string denoting the cai_mm2 field in the database.
+	FieldCaiMm2 = "cai_mm2"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldCancelReason holds the string denoting the cancel_reason field in the database.
@@ -104,6 +106,7 @@ var Columns = []string{
 	FieldDelivery,
 	FieldPaymentTerms,
 	FieldTaxIncluded,
+	FieldCaiMm2,
 	FieldStatus,
 	FieldCancelReason,
 	FieldPrintTime,
@@ -143,6 +146,10 @@ var (
 	PaymentTermsValidator func(string) error
 	// DefaultTaxIncluded holds the default value on creation for the "tax_included" field.
 	DefaultTaxIncluded bool
+	// DefaultCaiMm2 holds the default value on creation for the "cai_mm2" field.
+	DefaultCaiMm2 int
+	// CaiMm2Validator is a validator for the "cai_mm2" field. It is called by the builders before save.
+	CaiMm2Validator func(int) error
 	// DefaultCancelReason holds the default value on creation for the "cancel_reason" field.
 	DefaultCancelReason string
 	// CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
@@ -250,6 +257,11 @@ func ByPaymentTerms(opts ...sql.OrderTermOption) OrderOption {
 // ByTaxIncluded orders the results by the tax_included field.
 func ByTaxIncluded(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTaxIncluded, opts...).ToFunc()
+}
+
+// ByCaiMm2 orders the results by the cai_mm2 field.
+func ByCaiMm2(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCaiMm2, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.

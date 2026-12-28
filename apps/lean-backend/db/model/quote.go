@@ -30,6 +30,7 @@ func (Quote) Fields() []ent.Field {
 		field.String("delivery").Default("").MaxRuneLen(100).Comment("交期"),
 		field.String("payment_terms").Default("").MaxRuneLen(100).Comment("付款條件"),
 		field.Bool("tax_included").Default(false).Comment("單價含稅"),
+		field.Int("cai_mm2").Immutable().Default(90000).Positive().Comment("一才多大（平方公厘）"),
 		field.Enum("status").Values("DRAFT", "SENT", "WON", "LOST", "CANCELLED").Default("DRAFT").Comment("狀態"),
 		field.String("cancel_reason").Default("").MaxRuneLen(200).Comment("作廢原因"),
 		field.Time("print_time").Optional().Nillable().Comment("第一次列印的時間"),

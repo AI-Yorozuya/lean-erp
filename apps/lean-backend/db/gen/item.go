@@ -25,14 +25,18 @@ type Item struct {
 	Code string `json:"code,omitempty"`
 	// 品名
 	Name string `json:"name,omitempty"`
-	// 圖號
-	DrawingNo string `json:"drawing_no,omitempty"`
-	// 圖的版次
-	DrawingRev string `json:"drawing_rev,omitempty"`
-	// 材質尺寸
-	Material string `json:"material,omitempty"`
+	// 規格
+	Spec string `json:"spec,omitempty"`
+	// 分類
+	Category string `json:"category,omitempty"`
+	// 計價方式
+	Pricing item.Pricing `json:"pricing,omitempty"`
+	// 最低才數（百分之一；0 是沒有最低）
+	MinCaiHundredths int `json:"min_cai_hundredths,omitempty"`
 	// 單位
 	Unit string `json:"unit,omitempty"`
+	// 單價（分，未稅；0 是沒填）
+	UnitPriceCents int `json:"unit_price_cents,omitempty"`
 	// 使用中
 	Active bool `json:"active,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -66,9 +70,9 @@ func (*Item) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case item.FieldActive:
 			values[i] = new(sql.NullBool)
-		case item.FieldID:
+		case item.FieldID, item.FieldMinCaiHundredths, item.FieldUnitPriceCents:
 			values[i] = new(sql.NullInt64)
-		case item.FieldCode, item.FieldName, item.FieldDrawingNo, item.FieldDrawingRev, item.FieldMaterial, item.FieldUnit:
+		case item.FieldCode, item.FieldName, item.FieldSpec, item.FieldCategory, item.FieldPricing, item.FieldUnit:
 			values[i] = new(sql.NullString)
 		case item.FieldCreateTime, item.FieldUpdateTime:
 			values[i] = new(sql.NullTime)
@@ -117,29 +121,41 @@ func (_m *Item) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case item.FieldDrawingNo:
+		case item.FieldSpec:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field drawing_no", values[i])
+				return fmt.Errorf("unexpected type %T for field spec", values[i])
 			} else if value.Valid {
-				_m.DrawingNo = value.String
+				_m.Spec = value.String
 			}
-		case item.FieldDrawingRev:
+		case item.FieldCategory:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field drawing_rev", values[i])
+				return fmt.Errorf("unexpected type %T for field category", values[i])
 			} else if value.Valid {
-				_m.DrawingRev = value.String
+				_m.Category = value.String
 			}
-		case item.FieldMaterial:
+		case item.FieldPricing:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field material", values[i])
+				return fmt.Errorf("unexpected type %T for field pricing", values[i])
 			} else if value.Valid {
-				_m.Material = value.String
+				_m.Pricing = item.Pricing(value.String)
+			}
+		case item.FieldMinCaiHundredths:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field min_cai_hundredths", values[i])
+			} else if value.Valid {
+				_m.MinCaiHundredths = int(value.Int64)
 			}
 		case item.FieldUnit:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field unit", values[i])
 			} else if value.Valid {
 				_m.Unit = value.String
+			}
+		case item.FieldUnitPriceCents:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field unit_price_cents", values[i])
+			} else if value.Valid {
+				_m.UnitPriceCents = int(value.Int64)
 			}
 		case item.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -200,17 +216,23 @@ func (_m *Item) String() string {
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")
-	builder.WriteString("drawing_no=")
-	builder.WriteString(_m.DrawingNo)
+	builder.WriteString("spec=")
+	builder.WriteString(_m.Spec)
 	builder.WriteString(", ")
-	builder.WriteString("drawing_rev=")
-	builder.WriteString(_m.DrawingRev)
+	builder.WriteString("category=")
+	builder.WriteString(_m.Category)
 	builder.WriteString(", ")
-	builder.WriteString("material=")
-	builder.WriteString(_m.Material)
+	builder.WriteString("pricing=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Pricing))
+	builder.WriteString(", ")
+	builder.WriteString("min_cai_hundredths=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MinCaiHundredths))
 	builder.WriteString(", ")
 	builder.WriteString("unit=")
 	builder.WriteString(_m.Unit)
+	builder.WriteString(", ")
+	builder.WriteString("unit_price_cents=")
+	builder.WriteString(fmt.Sprintf("%v", _m.UnitPriceCents))
 	builder.WriteString(", ")
 	builder.WriteString("active=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Active))

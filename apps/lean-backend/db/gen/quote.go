@@ -40,6 +40,8 @@ type Quote struct {
 	PaymentTerms string `json:"payment_terms,omitempty"`
 	// 單價含稅
 	TaxIncluded bool `json:"tax_included,omitempty"`
+	// 一才多大（平方公厘）
+	CaiMm2 int `json:"cai_mm2,omitempty"`
 	// 狀態
 	Status quote.Status `json:"status,omitempty"`
 	// 作廢原因
@@ -126,7 +128,7 @@ func (*Quote) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case quote.FieldTaxIncluded:
 			values[i] = new(sql.NullBool)
-		case quote.FieldID, quote.FieldCustomerID, quote.FieldStaffID, quote.FieldCompanyProfileID:
+		case quote.FieldID, quote.FieldCustomerID, quote.FieldStaffID, quote.FieldCaiMm2, quote.FieldCompanyProfileID:
 			values[i] = new(sql.NullInt64)
 		case quote.FieldNumber, quote.FieldDelivery, quote.FieldPaymentTerms, quote.FieldStatus, quote.FieldCancelReason, quote.FieldCustomerName, quote.FieldCustomerTaxID, quote.FieldCustomerContact, quote.FieldCustomerPhone:
 			values[i] = new(sql.NullString)
@@ -213,6 +215,12 @@ func (_m *Quote) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field tax_included", values[i])
 			} else if value.Valid {
 				_m.TaxIncluded = value.Bool
+			}
+		case quote.FieldCaiMm2:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field cai_mm2", values[i])
+			} else if value.Valid {
+				_m.CaiMm2 = int(value.Int64)
 			}
 		case quote.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -351,6 +359,9 @@ func (_m *Quote) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("tax_included=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TaxIncluded))
+	builder.WriteString(", ")
+	builder.WriteString("cai_mm2=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CaiMm2))
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))

@@ -85,14 +85,14 @@ func TestOnlyBossSetsProfile(t *testing.T) {
 
 	loginAs(staff.Boss)
 	var empty ProfileOut
-	if status, raw := api.Do("GET", path, nil, &empty); status != 200 || empty != (ProfileOut{}) {
+	if status, raw := api.Do("GET", path, nil, &empty); status != 200 || empty != (ProfileOut{CaiMM2: CaiDefault}) {
 		t.Errorf("還沒填過要回空的：%d %s", status, raw)
 	}
 	body := ProfileBody{
-		Name: " 甲公司 ", TaxID: "12345678", Phone: "02-1111", Address: "甲路 1 號", Terms: "第一行\n第二行\n",
+		Name: " 甲公司 ", TaxID: "12345678", Phone: "02-1111", Address: "甲路 1 號", Terms: "第一行\n第二行\n", CaiMM2: 91809,
 		Stamp: dataURL("image/png", picture(t, "png")),
 	}
-	want := ProfileOut{Name: "甲公司", TaxID: "12345678", Phone: "02-1111", Address: "甲路 1 號", Terms: "第一行\n第二行", Stamp: body.Stamp}
+	want := ProfileOut{Name: "甲公司", TaxID: "12345678", Phone: "02-1111", Address: "甲路 1 號", Terms: "第一行\n第二行", CaiMM2: 91809, Stamp: body.Stamp}
 	var saved, found ProfileOut
 	if status, raw := api.Do("PUT", path, body, &saved); status != 200 || saved != want {
 		t.Errorf("存進去的要跟填的一樣、頭尾空白去掉、換行留著：%d %s", status, raw)
@@ -105,7 +105,7 @@ func TestOnlyBossSetsProfile(t *testing.T) {
 func TestEverySaveKeepsTheOldOne(t *testing.T) {
 	svc, _, _ := setup(t)
 	stamp := dataURL("image/png", picture(t, "png"))
-	for _, p := range []SaveParams{{Name: "舊名", Stamp: stamp}, {Name: "新名"}} {
+	for _, p := range []SaveParams{{Name: "舊名", CaiMM2: CaiDefault, Stamp: stamp}, {Name: "新名", CaiMM2: CaiDefault}} {
 		if _, err := svc.Save(ctx, p); err != nil {
 			t.Fatal(err)
 		}
@@ -131,15 +131,16 @@ func TestProfileFieldsAreChecked(t *testing.T) {
 		body ProfileBody
 		code string
 	}{
-		"名稱空白":       {ProfileBody{Name: "  "}, "NAME_REQUIRED"},
-		"統編七碼":       {ProfileBody{Name: "甲", TaxID: "1234567"}, "TAX_ID_INVALID"},
-		"統編有字母":      {ProfileBody{Name: "甲", TaxID: "1234567A"}, "TAX_ID_INVALID"},
-		"章不是圖":       {ProfileBody{Name: "甲", Stamp: dataURL("image/png", []byte("<svg/>"))}, "STAMP_INVALID"},
-		"章是 GIF":     {ProfileBody{Name: "甲", Stamp: dataURL("image/png", picture(t, "gif"))}, "STAMP_INVALID"},
-		"章不是 base64": {ProfileBody{Name: "甲", Stamp: "data:image/png;base64,***"}, "STAMP_INVALID"},
-		"章沒有內容":      {ProfileBody{Name: "甲", Stamp: "stamp"}, "STAMP_INVALID"},
-		"章太大":        {ProfileBody{Name: "甲", Stamp: dataURL("image/png", tooLarge)}, "STAMP_TOO_LARGE"},
-		"名稱超過上限":     {ProfileBody{Name: strings.Repeat("長", 101)}, "INVALID_INPUT"},
+		"名稱空白":       {ProfileBody{Name: "  ", CaiMM2: CaiDefault}, "NAME_REQUIRED"},
+		"統編七碼":       {ProfileBody{Name: "甲", CaiMM2: CaiDefault, TaxID: "1234567"}, "TAX_ID_INVALID"},
+		"統編有字母":      {ProfileBody{Name: "甲", CaiMM2: CaiDefault, TaxID: "1234567A"}, "TAX_ID_INVALID"},
+		"章不是圖":       {ProfileBody{Name: "甲", CaiMM2: CaiDefault, Stamp: dataURL("image/png", []byte("<svg/>"))}, "STAMP_INVALID"},
+		"章是 GIF":     {ProfileBody{Name: "甲", CaiMM2: CaiDefault, Stamp: dataURL("image/png", picture(t, "gif"))}, "STAMP_INVALID"},
+		"章不是 base64": {ProfileBody{Name: "甲", CaiMM2: CaiDefault, Stamp: "data:image/png;base64,***"}, "STAMP_INVALID"},
+		"章沒有內容":      {ProfileBody{Name: "甲", CaiMM2: CaiDefault, Stamp: "stamp"}, "STAMP_INVALID"},
+		"章太大":        {ProfileBody{Name: "甲", CaiMM2: CaiDefault, Stamp: dataURL("image/png", tooLarge)}, "STAMP_TOO_LARGE"},
+		"名稱超過上限":     {ProfileBody{Name: strings.Repeat("長", 101), CaiMM2: CaiDefault}, "INVALID_INPUT"},
+		"一才多大亂填":     {ProfileBody{Name: "甲", CaiMM2: 1}, "INVALID_INPUT"},
 	} {
 		var failure struct{ Code string }
 		if status, _ := api.Do("PUT", path, c.body, &failure); status != 400 || failure.Code != c.code {
@@ -151,7 +152,7 @@ func TestProfileFieldsAreChecked(t *testing.T) {
 func TestLimitsCountCharactersAndRealFormatWins(t *testing.T) {
 	svc, _, _ := setup(t)
 	saved, err := svc.Save(ctx, SaveParams{
-		Name: strings.Repeat("長", 100), Address: strings.Repeat("路", 200), Terms: strings.Repeat("說", 500),
+		Name: strings.Repeat("長", 100), Address: strings.Repeat("路", 200), Terms: strings.Repeat("說", 500), CaiMM2: CaiDefault,
 		Stamp: dataURL("image/png", picture(t, "jpeg")),
 	})
 	if err != nil {

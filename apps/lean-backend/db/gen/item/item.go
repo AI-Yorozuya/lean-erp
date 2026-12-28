@@ -3,6 +3,7 @@
 package item
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent"
@@ -23,14 +24,18 @@ const (
 	FieldCode = "code"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
-	// FieldDrawingNo holds the string denoting the drawing_no field in the database.
-	FieldDrawingNo = "drawing_no"
-	// FieldDrawingRev holds the string denoting the drawing_rev field in the database.
-	FieldDrawingRev = "drawing_rev"
-	// FieldMaterial holds the string denoting the material field in the database.
-	FieldMaterial = "material"
+	// FieldSpec holds the string denoting the spec field in the database.
+	FieldSpec = "spec"
+	// FieldCategory holds the string denoting the category field in the database.
+	FieldCategory = "category"
+	// FieldPricing holds the string denoting the pricing field in the database.
+	FieldPricing = "pricing"
+	// FieldMinCaiHundredths holds the string denoting the min_cai_hundredths field in the database.
+	FieldMinCaiHundredths = "min_cai_hundredths"
 	// FieldUnit holds the string denoting the unit field in the database.
 	FieldUnit = "unit"
+	// FieldUnitPriceCents holds the string denoting the unit_price_cents field in the database.
+	FieldUnitPriceCents = "unit_price_cents"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
 	// EdgeQuoteItems holds the string denoting the quote_items edge name in mutations.
@@ -53,10 +58,12 @@ var Columns = []string{
 	FieldUpdateTime,
 	FieldCode,
 	FieldName,
-	FieldDrawingNo,
-	FieldDrawingRev,
-	FieldMaterial,
+	FieldSpec,
+	FieldCategory,
+	FieldPricing,
+	FieldMinCaiHundredths,
 	FieldUnit,
+	FieldUnitPriceCents,
 	FieldActive,
 }
 
@@ -89,25 +96,57 @@ var (
 	CodeValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
-	// DefaultDrawingNo holds the default value on creation for the "drawing_no" field.
-	DefaultDrawingNo string
-	// DrawingNoValidator is a validator for the "drawing_no" field. It is called by the builders before save.
-	DrawingNoValidator func(string) error
-	// DefaultDrawingRev holds the default value on creation for the "drawing_rev" field.
-	DefaultDrawingRev string
-	// DrawingRevValidator is a validator for the "drawing_rev" field. It is called by the builders before save.
-	DrawingRevValidator func(string) error
-	// DefaultMaterial holds the default value on creation for the "material" field.
-	DefaultMaterial string
-	// MaterialValidator is a validator for the "material" field. It is called by the builders before save.
-	MaterialValidator func(string) error
+	// DefaultSpec holds the default value on creation for the "spec" field.
+	DefaultSpec string
+	// SpecValidator is a validator for the "spec" field. It is called by the builders before save.
+	SpecValidator func(string) error
+	// DefaultCategory holds the default value on creation for the "category" field.
+	DefaultCategory string
+	// CategoryValidator is a validator for the "category" field. It is called by the builders before save.
+	CategoryValidator func(string) error
+	// DefaultMinCaiHundredths holds the default value on creation for the "min_cai_hundredths" field.
+	DefaultMinCaiHundredths int
+	// MinCaiHundredthsValidator is a validator for the "min_cai_hundredths" field. It is called by the builders before save.
+	MinCaiHundredthsValidator func(int) error
 	// DefaultUnit holds the default value on creation for the "unit" field.
 	DefaultUnit string
 	// UnitValidator is a validator for the "unit" field. It is called by the builders before save.
 	UnitValidator func(string) error
+	// DefaultUnitPriceCents holds the default value on creation for the "unit_price_cents" field.
+	DefaultUnitPriceCents int
+	// UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
+	UnitPriceCentsValidator func(int) error
 	// DefaultActive holds the default value on creation for the "active" field.
 	DefaultActive bool
 )
+
+// Pricing defines the type for the "pricing" enum field.
+type Pricing string
+
+// PricingCOUNT is the default value of the Pricing enum.
+const DefaultPricing = PricingCOUNT
+
+// Pricing values.
+const (
+	PricingCOUNT  Pricing = "COUNT"
+	PricingAREA   Pricing = "AREA"
+	PricingLENGTH Pricing = "LENGTH"
+	PricingWEIGHT Pricing = "WEIGHT"
+)
+
+func (pr Pricing) String() string {
+	return string(pr)
+}
+
+// PricingValidator is a validator for the "pricing" field enum values. It is called by the builders before save.
+func PricingValidator(pr Pricing) error {
+	switch pr {
+	case PricingCOUNT, PricingAREA, PricingLENGTH, PricingWEIGHT:
+		return nil
+	default:
+		return fmt.Errorf("item: invalid enum value for pricing field: %q", pr)
+	}
+}
 
 // OrderOption defines the ordering options for the Item queries.
 type OrderOption func(*sql.Selector)
@@ -137,24 +176,34 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
 }
 
-// ByDrawingNo orders the results by the drawing_no field.
-func ByDrawingNo(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDrawingNo, opts...).ToFunc()
+// BySpec orders the results by the spec field.
+func BySpec(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSpec, opts...).ToFunc()
 }
 
-// ByDrawingRev orders the results by the drawing_rev field.
-func ByDrawingRev(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDrawingRev, opts...).ToFunc()
+// ByCategory orders the results by the category field.
+func ByCategory(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCategory, opts...).ToFunc()
 }
 
-// ByMaterial orders the results by the material field.
-func ByMaterial(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMaterial, opts...).ToFunc()
+// ByPricing orders the results by the pricing field.
+func ByPricing(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPricing, opts...).ToFunc()
+}
+
+// ByMinCaiHundredths orders the results by the min_cai_hundredths field.
+func ByMinCaiHundredths(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMinCaiHundredths, opts...).ToFunc()
 }
 
 // ByUnit orders the results by the unit field.
 func ByUnit(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUnit, opts...).ToFunc()
+}
+
+// ByUnitPriceCents orders the results by the unit_price_cents field.
+func ByUnitPriceCents(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUnitPriceCents, opts...).ToFunc()
 }
 
 // ByActive orders the results by the active field.

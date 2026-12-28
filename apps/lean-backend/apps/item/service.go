@@ -15,13 +15,15 @@ type Service struct {
 }
 
 type SaveParams struct {
-	ID         int
-	Code       string
-	Name       string
-	DrawingNo  string
-	DrawingRev string
-	Material   string
-	Unit       string
+	ID               int
+	Code             string
+	Name             string
+	Spec             string
+	Unit             string
+	UnitPriceCents   int
+	Category         string
+	Pricing          Pricing
+	MinCaiHundredths int
 }
 
 func (p SaveParams) check() error {
@@ -31,12 +33,20 @@ func (p SaveParams) check() error {
 	return nil
 }
 
+func (p SaveParams) minCai() int {
+	if p.Pricing != Area {
+		return 0
+	}
+	return p.MinCaiHundredths
+}
+
 func (s *Service) Create(ctx context.Context, p SaveParams) (*ItemOut, error) {
 	if err := p.check(); err != nil {
 		return nil, err
 	}
 	return output(s.Ent.Item.Create().
-		SetCode(p.Code).SetName(p.Name).SetDrawingNo(p.DrawingNo).SetDrawingRev(p.DrawingRev).SetMaterial(p.Material).SetUnit(p.Unit).
+		SetCode(p.Code).SetName(p.Name).SetSpec(p.Spec).
+		SetCategory(p.Category).SetPricing(p.Pricing).SetMinCaiHundredths(p.minCai()).SetUnit(p.Unit).SetUnitPriceCents(p.UnitPriceCents).
 		Save(ctx))
 }
 
@@ -45,7 +55,8 @@ func (s *Service) Update(ctx context.Context, p SaveParams) (*ItemOut, error) {
 		return nil, err
 	}
 	return output(s.Ent.Item.UpdateOneID(p.ID).
-		SetCode(p.Code).SetName(p.Name).SetDrawingNo(p.DrawingNo).SetDrawingRev(p.DrawingRev).SetMaterial(p.Material).SetUnit(p.Unit).
+		SetCode(p.Code).SetName(p.Name).SetSpec(p.Spec).
+		SetCategory(p.Category).SetPricing(p.Pricing).SetMinCaiHundredths(p.minCai()).SetUnit(p.Unit).SetUnitPriceCents(p.UnitPriceCents).
 		Save(ctx))
 }
 
@@ -74,7 +85,8 @@ func output(saved *gen.Item, err error) (*ItemOut, error) {
 
 type ListParams struct {
 	page.Params
-	Status string
+	Status   string
+	Category string
 }
 
 func (s *Service) List(ctx context.Context, p ListParams) (*page.Result[ItemOut], error) {
@@ -86,13 +98,21 @@ func (s *Service) List(ctx context.Context, p ListParams) (*page.Result[ItemOut]
 	default:
 		query = query.Where(entitem.Active(true))
 	}
+	if p.Category != "" {
+		query = query.Where(entitem.Category(p.Category))
+	}
 	if search := strings.TrimSpace(p.Search); search != "" {
 		query = query.Where(entitem.Or(
 			entitem.NameContainsFold(search), entitem.CodeContainsFold(search),
-			entitem.DrawingNoContainsFold(search), entitem.MaterialContainsFold(search),
+			entitem.SpecContainsFold(search), entitem.CategoryContainsFold(search),
 		))
 	}
 	return page.Paginate(ctx, query, p.Params, toItemOut)
+}
+
+func (s *Service) Categories(ctx context.Context) ([]string, error) {
+	return s.Ent.Item.Query().Where(entitem.CategoryNEQ("")).Order(gen.Asc(entitem.FieldCategory)).
+		Unique(true).Select(entitem.FieldCategory).Strings(ctx)
 }
 
 func (s *Service) Seed(ctx context.Context) error {
@@ -101,9 +121,12 @@ func (s *Service) Seed(ctx context.Context) error {
 		return err
 	}
 	for _, p := range []SaveParams{
-		{Code: "DEMO-001", Name: "示範固定座", DrawingNo: "D-1001", DrawingRev: "A", Material: "AL6061 80x60x20", Unit: "個"},
-		{Code: "DEMO-002", Name: "示範軸心", DrawingNo: "D-1002", DrawingRev: "B", Material: "S45C Ø20x150", Unit: "支"},
-		{Name: "示範外殼", DrawingNo: "D-1003", DrawingRev: "A", Material: "SUS304 1.5t", Unit: "組"},
+		{Code: "DEMO-001", Name: "示範固定座", Spec: "AL6061 80x60x20", Category: "零件", Pricing: Count, Unit: "個", UnitPriceCents: 45000},
+		{Code: "DEMO-002", Name: "示範軸心", Spec: "S45C Ø20x150", Category: "零件", Pricing: Count, Unit: "支", UnitPriceCents: 28000},
+		{Name: "示範外殼", Spec: "SUS304 1.5t", Pricing: Count, Unit: "組"},
+		{Code: "DEMO-004", Name: "示範清玻", Spec: "5mm", Category: "玻璃", Pricing: Area, MinCaiHundredths: 100, Unit: "片", UnitPriceCents: 18000},
+		{Code: "DEMO-005", Name: "示範上軌", Spec: "鋁本色", Category: "鋁料", Pricing: Length, Unit: "支", UnitPriceCents: 15000},
+		{Code: "DEMO-006", Name: "示範角鐵架", Spec: "50x50x5", Category: "鐵件", Pricing: Weight, Unit: "件", UnitPriceCents: 6500},
 	} {
 		if _, err := s.Create(ctx, p); err != nil {
 			return err

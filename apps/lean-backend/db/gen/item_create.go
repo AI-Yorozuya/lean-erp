@@ -69,44 +69,58 @@ func (_c *ItemCreate) SetName(v string) *ItemCreate {
 	return _c
 }
 
-// SetDrawingNo sets the "drawing_no" field.
-func (_c *ItemCreate) SetDrawingNo(v string) *ItemCreate {
-	_c.mutation.SetDrawingNo(v)
+// SetSpec sets the "spec" field.
+func (_c *ItemCreate) SetSpec(v string) *ItemCreate {
+	_c.mutation.SetSpec(v)
 	return _c
 }
 
-// SetNillableDrawingNo sets the "drawing_no" field if the given value is not nil.
-func (_c *ItemCreate) SetNillableDrawingNo(v *string) *ItemCreate {
+// SetNillableSpec sets the "spec" field if the given value is not nil.
+func (_c *ItemCreate) SetNillableSpec(v *string) *ItemCreate {
 	if v != nil {
-		_c.SetDrawingNo(*v)
+		_c.SetSpec(*v)
 	}
 	return _c
 }
 
-// SetDrawingRev sets the "drawing_rev" field.
-func (_c *ItemCreate) SetDrawingRev(v string) *ItemCreate {
-	_c.mutation.SetDrawingRev(v)
+// SetCategory sets the "category" field.
+func (_c *ItemCreate) SetCategory(v string) *ItemCreate {
+	_c.mutation.SetCategory(v)
 	return _c
 }
 
-// SetNillableDrawingRev sets the "drawing_rev" field if the given value is not nil.
-func (_c *ItemCreate) SetNillableDrawingRev(v *string) *ItemCreate {
+// SetNillableCategory sets the "category" field if the given value is not nil.
+func (_c *ItemCreate) SetNillableCategory(v *string) *ItemCreate {
 	if v != nil {
-		_c.SetDrawingRev(*v)
+		_c.SetCategory(*v)
 	}
 	return _c
 }
 
-// SetMaterial sets the "material" field.
-func (_c *ItemCreate) SetMaterial(v string) *ItemCreate {
-	_c.mutation.SetMaterial(v)
+// SetPricing sets the "pricing" field.
+func (_c *ItemCreate) SetPricing(v item.Pricing) *ItemCreate {
+	_c.mutation.SetPricing(v)
 	return _c
 }
 
-// SetNillableMaterial sets the "material" field if the given value is not nil.
-func (_c *ItemCreate) SetNillableMaterial(v *string) *ItemCreate {
+// SetNillablePricing sets the "pricing" field if the given value is not nil.
+func (_c *ItemCreate) SetNillablePricing(v *item.Pricing) *ItemCreate {
 	if v != nil {
-		_c.SetMaterial(*v)
+		_c.SetPricing(*v)
+	}
+	return _c
+}
+
+// SetMinCaiHundredths sets the "min_cai_hundredths" field.
+func (_c *ItemCreate) SetMinCaiHundredths(v int) *ItemCreate {
+	_c.mutation.SetMinCaiHundredths(v)
+	return _c
+}
+
+// SetNillableMinCaiHundredths sets the "min_cai_hundredths" field if the given value is not nil.
+func (_c *ItemCreate) SetNillableMinCaiHundredths(v *int) *ItemCreate {
+	if v != nil {
+		_c.SetMinCaiHundredths(*v)
 	}
 	return _c
 }
@@ -121,6 +135,20 @@ func (_c *ItemCreate) SetUnit(v string) *ItemCreate {
 func (_c *ItemCreate) SetNillableUnit(v *string) *ItemCreate {
 	if v != nil {
 		_c.SetUnit(*v)
+	}
+	return _c
+}
+
+// SetUnitPriceCents sets the "unit_price_cents" field.
+func (_c *ItemCreate) SetUnitPriceCents(v int) *ItemCreate {
+	_c.mutation.SetUnitPriceCents(v)
+	return _c
+}
+
+// SetNillableUnitPriceCents sets the "unit_price_cents" field if the given value is not nil.
+func (_c *ItemCreate) SetNillableUnitPriceCents(v *int) *ItemCreate {
+	if v != nil {
+		_c.SetUnitPriceCents(*v)
 	}
 	return _c
 }
@@ -209,21 +237,29 @@ func (_c *ItemCreate) defaults() error {
 		v := item.DefaultCode
 		_c.mutation.SetCode(v)
 	}
-	if _, ok := _c.mutation.DrawingNo(); !ok {
-		v := item.DefaultDrawingNo
-		_c.mutation.SetDrawingNo(v)
+	if _, ok := _c.mutation.Spec(); !ok {
+		v := item.DefaultSpec
+		_c.mutation.SetSpec(v)
 	}
-	if _, ok := _c.mutation.DrawingRev(); !ok {
-		v := item.DefaultDrawingRev
-		_c.mutation.SetDrawingRev(v)
+	if _, ok := _c.mutation.Category(); !ok {
+		v := item.DefaultCategory
+		_c.mutation.SetCategory(v)
 	}
-	if _, ok := _c.mutation.Material(); !ok {
-		v := item.DefaultMaterial
-		_c.mutation.SetMaterial(v)
+	if _, ok := _c.mutation.Pricing(); !ok {
+		v := item.DefaultPricing
+		_c.mutation.SetPricing(v)
+	}
+	if _, ok := _c.mutation.MinCaiHundredths(); !ok {
+		v := item.DefaultMinCaiHundredths
+		_c.mutation.SetMinCaiHundredths(v)
 	}
 	if _, ok := _c.mutation.Unit(); !ok {
 		v := item.DefaultUnit
 		_c.mutation.SetUnit(v)
+	}
+	if _, ok := _c.mutation.UnitPriceCents(); !ok {
+		v := item.DefaultUnitPriceCents
+		_c.mutation.SetUnitPriceCents(v)
 	}
 	if _, ok := _c.mutation.Active(); !ok {
 		v := item.DefaultActive
@@ -256,28 +292,36 @@ func (_c *ItemCreate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`gen: validator failed for field "Item.name": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.DrawingNo(); !ok {
-		return &ValidationError{Name: "drawing_no", err: errors.New(`gen: missing required field "Item.drawing_no"`)}
+	if _, ok := _c.mutation.Spec(); !ok {
+		return &ValidationError{Name: "spec", err: errors.New(`gen: missing required field "Item.spec"`)}
 	}
-	if v, ok := _c.mutation.DrawingNo(); ok {
-		if err := item.DrawingNoValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_no", err: fmt.Errorf(`gen: validator failed for field "Item.drawing_no": %w`, err)}
+	if v, ok := _c.mutation.Spec(); ok {
+		if err := item.SpecValidator(v); err != nil {
+			return &ValidationError{Name: "spec", err: fmt.Errorf(`gen: validator failed for field "Item.spec": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.DrawingRev(); !ok {
-		return &ValidationError{Name: "drawing_rev", err: errors.New(`gen: missing required field "Item.drawing_rev"`)}
+	if _, ok := _c.mutation.Category(); !ok {
+		return &ValidationError{Name: "category", err: errors.New(`gen: missing required field "Item.category"`)}
 	}
-	if v, ok := _c.mutation.DrawingRev(); ok {
-		if err := item.DrawingRevValidator(v); err != nil {
-			return &ValidationError{Name: "drawing_rev", err: fmt.Errorf(`gen: validator failed for field "Item.drawing_rev": %w`, err)}
+	if v, ok := _c.mutation.Category(); ok {
+		if err := item.CategoryValidator(v); err != nil {
+			return &ValidationError{Name: "category", err: fmt.Errorf(`gen: validator failed for field "Item.category": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Material(); !ok {
-		return &ValidationError{Name: "material", err: errors.New(`gen: missing required field "Item.material"`)}
+	if _, ok := _c.mutation.Pricing(); !ok {
+		return &ValidationError{Name: "pricing", err: errors.New(`gen: missing required field "Item.pricing"`)}
 	}
-	if v, ok := _c.mutation.Material(); ok {
-		if err := item.MaterialValidator(v); err != nil {
-			return &ValidationError{Name: "material", err: fmt.Errorf(`gen: validator failed for field "Item.material": %w`, err)}
+	if v, ok := _c.mutation.Pricing(); ok {
+		if err := item.PricingValidator(v); err != nil {
+			return &ValidationError{Name: "pricing", err: fmt.Errorf(`gen: validator failed for field "Item.pricing": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.MinCaiHundredths(); !ok {
+		return &ValidationError{Name: "min_cai_hundredths", err: errors.New(`gen: missing required field "Item.min_cai_hundredths"`)}
+	}
+	if v, ok := _c.mutation.MinCaiHundredths(); ok {
+		if err := item.MinCaiHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "min_cai_hundredths", err: fmt.Errorf(`gen: validator failed for field "Item.min_cai_hundredths": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Unit(); !ok {
@@ -286,6 +330,14 @@ func (_c *ItemCreate) check() error {
 	if v, ok := _c.mutation.Unit(); ok {
 		if err := item.UnitValidator(v); err != nil {
 			return &ValidationError{Name: "unit", err: fmt.Errorf(`gen: validator failed for field "Item.unit": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.UnitPriceCents(); !ok {
+		return &ValidationError{Name: "unit_price_cents", err: errors.New(`gen: missing required field "Item.unit_price_cents"`)}
+	}
+	if v, ok := _c.mutation.UnitPriceCents(); ok {
+		if err := item.UnitPriceCentsValidator(v); err != nil {
+			return &ValidationError{Name: "unit_price_cents", err: fmt.Errorf(`gen: validator failed for field "Item.unit_price_cents": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Active(); !ok {
@@ -333,21 +385,29 @@ func (_c *ItemCreate) createSpec() (*Item, *sqlgraph.CreateSpec) {
 		_spec.SetField(item.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
-	if value, ok := _c.mutation.DrawingNo(); ok {
-		_spec.SetField(item.FieldDrawingNo, field.TypeString, value)
-		_node.DrawingNo = value
+	if value, ok := _c.mutation.Spec(); ok {
+		_spec.SetField(item.FieldSpec, field.TypeString, value)
+		_node.Spec = value
 	}
-	if value, ok := _c.mutation.DrawingRev(); ok {
-		_spec.SetField(item.FieldDrawingRev, field.TypeString, value)
-		_node.DrawingRev = value
+	if value, ok := _c.mutation.Category(); ok {
+		_spec.SetField(item.FieldCategory, field.TypeString, value)
+		_node.Category = value
 	}
-	if value, ok := _c.mutation.Material(); ok {
-		_spec.SetField(item.FieldMaterial, field.TypeString, value)
-		_node.Material = value
+	if value, ok := _c.mutation.Pricing(); ok {
+		_spec.SetField(item.FieldPricing, field.TypeEnum, value)
+		_node.Pricing = value
+	}
+	if value, ok := _c.mutation.MinCaiHundredths(); ok {
+		_spec.SetField(item.FieldMinCaiHundredths, field.TypeInt, value)
+		_node.MinCaiHundredths = value
 	}
 	if value, ok := _c.mutation.Unit(); ok {
 		_spec.SetField(item.FieldUnit, field.TypeString, value)
 		_node.Unit = value
+	}
+	if value, ok := _c.mutation.UnitPriceCents(); ok {
+		_spec.SetField(item.FieldUnitPriceCents, field.TypeInt, value)
+		_node.UnitPriceCents = value
 	}
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(item.FieldActive, field.TypeBool, value)

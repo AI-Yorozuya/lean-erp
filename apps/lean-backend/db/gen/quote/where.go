@@ -105,6 +105,11 @@ func TaxIncluded(v bool) predicate.Quote {
 	return predicate.Quote(sql.FieldEQ(FieldTaxIncluded, v))
 }
 
+// CaiMm2 applies equality check predicate on the "cai_mm2" field. It's identical to CaiMm2EQ.
+func CaiMm2(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCaiMm2, v))
+}
+
 // CancelReason applies equality check predicate on the "cancel_reason" field. It's identical to CancelReasonEQ.
 func CancelReason(v string) predicate.Quote {
 	return predicate.Quote(sql.FieldEQ(FieldCancelReason, v))
@@ -553,6 +558,46 @@ func TaxIncludedEQ(v bool) predicate.Quote {
 // TaxIncludedNEQ applies the NEQ predicate on the "tax_included" field.
 func TaxIncludedNEQ(v bool) predicate.Quote {
 	return predicate.Quote(sql.FieldNEQ(FieldTaxIncluded, v))
+}
+
+// CaiMm2EQ applies the EQ predicate on the "cai_mm2" field.
+func CaiMm2EQ(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldEQ(FieldCaiMm2, v))
+}
+
+// CaiMm2NEQ applies the NEQ predicate on the "cai_mm2" field.
+func CaiMm2NEQ(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldNEQ(FieldCaiMm2, v))
+}
+
+// CaiMm2In applies the In predicate on the "cai_mm2" field.
+func CaiMm2In(vs ...int) predicate.Quote {
+	return predicate.Quote(sql.FieldIn(FieldCaiMm2, vs...))
+}
+
+// CaiMm2NotIn applies the NotIn predicate on the "cai_mm2" field.
+func CaiMm2NotIn(vs ...int) predicate.Quote {
+	return predicate.Quote(sql.FieldNotIn(FieldCaiMm2, vs...))
+}
+
+// CaiMm2GT applies the GT predicate on the "cai_mm2" field.
+func CaiMm2GT(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldGT(FieldCaiMm2, v))
+}
+
+// CaiMm2GTE applies the GTE predicate on the "cai_mm2" field.
+func CaiMm2GTE(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldGTE(FieldCaiMm2, v))
+}
+
+// CaiMm2LT applies the LT predicate on the "cai_mm2" field.
+func CaiMm2LT(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldLT(FieldCaiMm2, v))
+}
+
+// CaiMm2LTE applies the LTE predicate on the "cai_mm2" field.
+func CaiMm2LTE(v int) predicate.Quote {
+	return predicate.Quote(sql.FieldLTE(FieldCaiMm2, v))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.

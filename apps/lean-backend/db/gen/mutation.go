@@ -56,6 +56,8 @@ type CompanyProfileMutation struct {
 	phone              *string
 	address            *string
 	terms              *string
+	cai_mm2            *int
+	addcai_mm2         *int
 	stamp_image        *[]byte
 	stamp_content_type *string
 	clearedFields      map[string]struct{}
@@ -417,6 +419,62 @@ func (m *CompanyProfileMutation) ResetTerms() {
 	m.terms = nil
 }
 
+// SetCaiMm2 sets the "cai_mm2" field.
+func (m *CompanyProfileMutation) SetCaiMm2(i int) {
+	m.cai_mm2 = &i
+	m.addcai_mm2 = nil
+}
+
+// CaiMm2 returns the value of the "cai_mm2" field in the mutation.
+func (m *CompanyProfileMutation) CaiMm2() (r int, exists bool) {
+	v := m.cai_mm2
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCaiMm2 returns the old "cai_mm2" field's value of the CompanyProfile entity.
+// If the CompanyProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CompanyProfileMutation) OldCaiMm2(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCaiMm2 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCaiMm2 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCaiMm2: %w", err)
+	}
+	return oldValue.CaiMm2, nil
+}
+
+// AddCaiMm2 adds i to the "cai_mm2" field.
+func (m *CompanyProfileMutation) AddCaiMm2(i int) {
+	if m.addcai_mm2 != nil {
+		*m.addcai_mm2 += i
+	} else {
+		m.addcai_mm2 = &i
+	}
+}
+
+// AddedCaiMm2 returns the value that was added to the "cai_mm2" field in this mutation.
+func (m *CompanyProfileMutation) AddedCaiMm2() (r int, exists bool) {
+	v := m.addcai_mm2
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCaiMm2 resets all changes to the "cai_mm2" field.
+func (m *CompanyProfileMutation) ResetCaiMm2() {
+	m.cai_mm2 = nil
+	m.addcai_mm2 = nil
+}
+
 // SetStampImage sets the "stamp_image" field.
 func (m *CompanyProfileMutation) SetStampImage(b []byte) {
 	m.stamp_image = &b
@@ -590,7 +648,7 @@ func (m *CompanyProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CompanyProfileMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.create_time != nil {
 		fields = append(fields, companyprofile.FieldCreateTime)
 	}
@@ -611,6 +669,9 @@ func (m *CompanyProfileMutation) Fields() []string {
 	}
 	if m.terms != nil {
 		fields = append(fields, companyprofile.FieldTerms)
+	}
+	if m.cai_mm2 != nil {
+		fields = append(fields, companyprofile.FieldCaiMm2)
 	}
 	if m.stamp_image != nil {
 		fields = append(fields, companyprofile.FieldStampImage)
@@ -640,6 +701,8 @@ func (m *CompanyProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.Address()
 	case companyprofile.FieldTerms:
 		return m.Terms()
+	case companyprofile.FieldCaiMm2:
+		return m.CaiMm2()
 	case companyprofile.FieldStampImage:
 		return m.StampImage()
 	case companyprofile.FieldStampContentType:
@@ -667,6 +730,8 @@ func (m *CompanyProfileMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldAddress(ctx)
 	case companyprofile.FieldTerms:
 		return m.OldTerms(ctx)
+	case companyprofile.FieldCaiMm2:
+		return m.OldCaiMm2(ctx)
 	case companyprofile.FieldStampImage:
 		return m.OldStampImage(ctx)
 	case companyprofile.FieldStampContentType:
@@ -729,6 +794,13 @@ func (m *CompanyProfileMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetTerms(v)
 		return nil
+	case companyprofile.FieldCaiMm2:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCaiMm2(v)
+		return nil
 	case companyprofile.FieldStampImage:
 		v, ok := value.([]byte)
 		if !ok {
@@ -750,13 +822,21 @@ func (m *CompanyProfileMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *CompanyProfileMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addcai_mm2 != nil {
+		fields = append(fields, companyprofile.FieldCaiMm2)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *CompanyProfileMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case companyprofile.FieldCaiMm2:
+		return m.AddedCaiMm2()
+	}
 	return nil, false
 }
 
@@ -765,6 +845,13 @@ func (m *CompanyProfileMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *CompanyProfileMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case companyprofile.FieldCaiMm2:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCaiMm2(v)
+		return nil
 	}
 	return fmt.Errorf("unknown CompanyProfile numeric field %s", name)
 }
@@ -821,6 +908,9 @@ func (m *CompanyProfileMutation) ResetField(name string) error {
 		return nil
 	case companyprofile.FieldTerms:
 		m.ResetTerms()
+		return nil
+	case companyprofile.FieldCaiMm2:
+		m.ResetCaiMm2()
 		return nil
 	case companyprofile.FieldStampImage:
 		m.ResetStampImage()
@@ -1662,25 +1752,29 @@ func (m *CustomerMutation) ResetEdge(name string) error {
 // ItemMutation represents an operation that mutates the Item nodes in the graph.
 type ItemMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *int
-	create_time        *time.Time
-	update_time        *time.Time
-	code               *string
-	name               *string
-	drawing_no         *string
-	drawing_rev        *string
-	material           *string
-	unit               *string
-	active             *bool
-	clearedFields      map[string]struct{}
-	quote_items        map[int]struct{}
-	removedquote_items map[int]struct{}
-	clearedquote_items bool
-	done               bool
-	oldValue           func(context.Context) (*Item, error)
-	predicates         []predicate.Item
+	op                    Op
+	typ                   string
+	id                    *int
+	create_time           *time.Time
+	update_time           *time.Time
+	code                  *string
+	name                  *string
+	spec                  *string
+	category              *string
+	pricing               *item.Pricing
+	min_cai_hundredths    *int
+	addmin_cai_hundredths *int
+	unit                  *string
+	unit_price_cents      *int
+	addunit_price_cents   *int
+	active                *bool
+	clearedFields         map[string]struct{}
+	quote_items           map[int]struct{}
+	removedquote_items    map[int]struct{}
+	clearedquote_items    bool
+	done                  bool
+	oldValue              func(context.Context) (*Item, error)
+	predicates            []predicate.Item
 }
 
 var _ ent.Mutation = (*ItemMutation)(nil)
@@ -1925,112 +2019,168 @@ func (m *ItemMutation) ResetName() {
 	m.name = nil
 }
 
-// SetDrawingNo sets the "drawing_no" field.
-func (m *ItemMutation) SetDrawingNo(s string) {
-	m.drawing_no = &s
+// SetSpec sets the "spec" field.
+func (m *ItemMutation) SetSpec(s string) {
+	m.spec = &s
 }
 
-// DrawingNo returns the value of the "drawing_no" field in the mutation.
-func (m *ItemMutation) DrawingNo() (r string, exists bool) {
-	v := m.drawing_no
+// Spec returns the value of the "spec" field in the mutation.
+func (m *ItemMutation) Spec() (r string, exists bool) {
+	v := m.spec
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDrawingNo returns the old "drawing_no" field's value of the Item entity.
+// OldSpec returns the old "spec" field's value of the Item entity.
 // If the Item object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ItemMutation) OldDrawingNo(ctx context.Context) (v string, err error) {
+func (m *ItemMutation) OldSpec(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDrawingNo is only allowed on UpdateOne operations")
+		return v, errors.New("OldSpec is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDrawingNo requires an ID field in the mutation")
+		return v, errors.New("OldSpec requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDrawingNo: %w", err)
+		return v, fmt.Errorf("querying old value for OldSpec: %w", err)
 	}
-	return oldValue.DrawingNo, nil
+	return oldValue.Spec, nil
 }
 
-// ResetDrawingNo resets all changes to the "drawing_no" field.
-func (m *ItemMutation) ResetDrawingNo() {
-	m.drawing_no = nil
+// ResetSpec resets all changes to the "spec" field.
+func (m *ItemMutation) ResetSpec() {
+	m.spec = nil
 }
 
-// SetDrawingRev sets the "drawing_rev" field.
-func (m *ItemMutation) SetDrawingRev(s string) {
-	m.drawing_rev = &s
+// SetCategory sets the "category" field.
+func (m *ItemMutation) SetCategory(s string) {
+	m.category = &s
 }
 
-// DrawingRev returns the value of the "drawing_rev" field in the mutation.
-func (m *ItemMutation) DrawingRev() (r string, exists bool) {
-	v := m.drawing_rev
+// Category returns the value of the "category" field in the mutation.
+func (m *ItemMutation) Category() (r string, exists bool) {
+	v := m.category
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDrawingRev returns the old "drawing_rev" field's value of the Item entity.
+// OldCategory returns the old "category" field's value of the Item entity.
 // If the Item object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ItemMutation) OldDrawingRev(ctx context.Context) (v string, err error) {
+func (m *ItemMutation) OldCategory(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDrawingRev is only allowed on UpdateOne operations")
+		return v, errors.New("OldCategory is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDrawingRev requires an ID field in the mutation")
+		return v, errors.New("OldCategory requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDrawingRev: %w", err)
+		return v, fmt.Errorf("querying old value for OldCategory: %w", err)
 	}
-	return oldValue.DrawingRev, nil
+	return oldValue.Category, nil
 }
 
-// ResetDrawingRev resets all changes to the "drawing_rev" field.
-func (m *ItemMutation) ResetDrawingRev() {
-	m.drawing_rev = nil
+// ResetCategory resets all changes to the "category" field.
+func (m *ItemMutation) ResetCategory() {
+	m.category = nil
 }
 
-// SetMaterial sets the "material" field.
-func (m *ItemMutation) SetMaterial(s string) {
-	m.material = &s
+// SetPricing sets the "pricing" field.
+func (m *ItemMutation) SetPricing(i item.Pricing) {
+	m.pricing = &i
 }
 
-// Material returns the value of the "material" field in the mutation.
-func (m *ItemMutation) Material() (r string, exists bool) {
-	v := m.material
+// Pricing returns the value of the "pricing" field in the mutation.
+func (m *ItemMutation) Pricing() (r item.Pricing, exists bool) {
+	v := m.pricing
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldMaterial returns the old "material" field's value of the Item entity.
+// OldPricing returns the old "pricing" field's value of the Item entity.
 // If the Item object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ItemMutation) OldMaterial(ctx context.Context) (v string, err error) {
+func (m *ItemMutation) OldPricing(ctx context.Context) (v item.Pricing, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldMaterial is only allowed on UpdateOne operations")
+		return v, errors.New("OldPricing is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldMaterial requires an ID field in the mutation")
+		return v, errors.New("OldPricing requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldMaterial: %w", err)
+		return v, fmt.Errorf("querying old value for OldPricing: %w", err)
 	}
-	return oldValue.Material, nil
+	return oldValue.Pricing, nil
 }
 
-// ResetMaterial resets all changes to the "material" field.
-func (m *ItemMutation) ResetMaterial() {
-	m.material = nil
+// ResetPricing resets all changes to the "pricing" field.
+func (m *ItemMutation) ResetPricing() {
+	m.pricing = nil
+}
+
+// SetMinCaiHundredths sets the "min_cai_hundredths" field.
+func (m *ItemMutation) SetMinCaiHundredths(i int) {
+	m.min_cai_hundredths = &i
+	m.addmin_cai_hundredths = nil
+}
+
+// MinCaiHundredths returns the value of the "min_cai_hundredths" field in the mutation.
+func (m *ItemMutation) MinCaiHundredths() (r int, exists bool) {
+	v := m.min_cai_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMinCaiHundredths returns the old "min_cai_hundredths" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldMinCaiHundredths(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMinCaiHundredths is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMinCaiHundredths requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMinCaiHundredths: %w", err)
+	}
+	return oldValue.MinCaiHundredths, nil
+}
+
+// AddMinCaiHundredths adds i to the "min_cai_hundredths" field.
+func (m *ItemMutation) AddMinCaiHundredths(i int) {
+	if m.addmin_cai_hundredths != nil {
+		*m.addmin_cai_hundredths += i
+	} else {
+		m.addmin_cai_hundredths = &i
+	}
+}
+
+// AddedMinCaiHundredths returns the value that was added to the "min_cai_hundredths" field in this mutation.
+func (m *ItemMutation) AddedMinCaiHundredths() (r int, exists bool) {
+	v := m.addmin_cai_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMinCaiHundredths resets all changes to the "min_cai_hundredths" field.
+func (m *ItemMutation) ResetMinCaiHundredths() {
+	m.min_cai_hundredths = nil
+	m.addmin_cai_hundredths = nil
 }
 
 // SetUnit sets the "unit" field.
@@ -2067,6 +2217,62 @@ func (m *ItemMutation) OldUnit(ctx context.Context) (v string, err error) {
 // ResetUnit resets all changes to the "unit" field.
 func (m *ItemMutation) ResetUnit() {
 	m.unit = nil
+}
+
+// SetUnitPriceCents sets the "unit_price_cents" field.
+func (m *ItemMutation) SetUnitPriceCents(i int) {
+	m.unit_price_cents = &i
+	m.addunit_price_cents = nil
+}
+
+// UnitPriceCents returns the value of the "unit_price_cents" field in the mutation.
+func (m *ItemMutation) UnitPriceCents() (r int, exists bool) {
+	v := m.unit_price_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnitPriceCents returns the old "unit_price_cents" field's value of the Item entity.
+// If the Item object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ItemMutation) OldUnitPriceCents(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnitPriceCents is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnitPriceCents requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnitPriceCents: %w", err)
+	}
+	return oldValue.UnitPriceCents, nil
+}
+
+// AddUnitPriceCents adds i to the "unit_price_cents" field.
+func (m *ItemMutation) AddUnitPriceCents(i int) {
+	if m.addunit_price_cents != nil {
+		*m.addunit_price_cents += i
+	} else {
+		m.addunit_price_cents = &i
+	}
+}
+
+// AddedUnitPriceCents returns the value that was added to the "unit_price_cents" field in this mutation.
+func (m *ItemMutation) AddedUnitPriceCents() (r int, exists bool) {
+	v := m.addunit_price_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUnitPriceCents resets all changes to the "unit_price_cents" field.
+func (m *ItemMutation) ResetUnitPriceCents() {
+	m.unit_price_cents = nil
+	m.addunit_price_cents = nil
 }
 
 // SetActive sets the "active" field.
@@ -2193,7 +2399,7 @@ func (m *ItemMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ItemMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.create_time != nil {
 		fields = append(fields, item.FieldCreateTime)
 	}
@@ -2206,17 +2412,23 @@ func (m *ItemMutation) Fields() []string {
 	if m.name != nil {
 		fields = append(fields, item.FieldName)
 	}
-	if m.drawing_no != nil {
-		fields = append(fields, item.FieldDrawingNo)
+	if m.spec != nil {
+		fields = append(fields, item.FieldSpec)
 	}
-	if m.drawing_rev != nil {
-		fields = append(fields, item.FieldDrawingRev)
+	if m.category != nil {
+		fields = append(fields, item.FieldCategory)
 	}
-	if m.material != nil {
-		fields = append(fields, item.FieldMaterial)
+	if m.pricing != nil {
+		fields = append(fields, item.FieldPricing)
+	}
+	if m.min_cai_hundredths != nil {
+		fields = append(fields, item.FieldMinCaiHundredths)
 	}
 	if m.unit != nil {
 		fields = append(fields, item.FieldUnit)
+	}
+	if m.unit_price_cents != nil {
+		fields = append(fields, item.FieldUnitPriceCents)
 	}
 	if m.active != nil {
 		fields = append(fields, item.FieldActive)
@@ -2237,14 +2449,18 @@ func (m *ItemMutation) Field(name string) (ent.Value, bool) {
 		return m.Code()
 	case item.FieldName:
 		return m.Name()
-	case item.FieldDrawingNo:
-		return m.DrawingNo()
-	case item.FieldDrawingRev:
-		return m.DrawingRev()
-	case item.FieldMaterial:
-		return m.Material()
+	case item.FieldSpec:
+		return m.Spec()
+	case item.FieldCategory:
+		return m.Category()
+	case item.FieldPricing:
+		return m.Pricing()
+	case item.FieldMinCaiHundredths:
+		return m.MinCaiHundredths()
 	case item.FieldUnit:
 		return m.Unit()
+	case item.FieldUnitPriceCents:
+		return m.UnitPriceCents()
 	case item.FieldActive:
 		return m.Active()
 	}
@@ -2264,14 +2480,18 @@ func (m *ItemMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldCode(ctx)
 	case item.FieldName:
 		return m.OldName(ctx)
-	case item.FieldDrawingNo:
-		return m.OldDrawingNo(ctx)
-	case item.FieldDrawingRev:
-		return m.OldDrawingRev(ctx)
-	case item.FieldMaterial:
-		return m.OldMaterial(ctx)
+	case item.FieldSpec:
+		return m.OldSpec(ctx)
+	case item.FieldCategory:
+		return m.OldCategory(ctx)
+	case item.FieldPricing:
+		return m.OldPricing(ctx)
+	case item.FieldMinCaiHundredths:
+		return m.OldMinCaiHundredths(ctx)
 	case item.FieldUnit:
 		return m.OldUnit(ctx)
+	case item.FieldUnitPriceCents:
+		return m.OldUnitPriceCents(ctx)
 	case item.FieldActive:
 		return m.OldActive(ctx)
 	}
@@ -2311,26 +2531,33 @@ func (m *ItemMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetName(v)
 		return nil
-	case item.FieldDrawingNo:
+	case item.FieldSpec:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDrawingNo(v)
+		m.SetSpec(v)
 		return nil
-	case item.FieldDrawingRev:
+	case item.FieldCategory:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDrawingRev(v)
+		m.SetCategory(v)
 		return nil
-	case item.FieldMaterial:
-		v, ok := value.(string)
+	case item.FieldPricing:
+		v, ok := value.(item.Pricing)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetMaterial(v)
+		m.SetPricing(v)
+		return nil
+	case item.FieldMinCaiHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMinCaiHundredths(v)
 		return nil
 	case item.FieldUnit:
 		v, ok := value.(string)
@@ -2338,6 +2565,13 @@ func (m *ItemMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUnit(v)
+		return nil
+	case item.FieldUnitPriceCents:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnitPriceCents(v)
 		return nil
 	case item.FieldActive:
 		v, ok := value.(bool)
@@ -2353,13 +2587,26 @@ func (m *ItemMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *ItemMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addmin_cai_hundredths != nil {
+		fields = append(fields, item.FieldMinCaiHundredths)
+	}
+	if m.addunit_price_cents != nil {
+		fields = append(fields, item.FieldUnitPriceCents)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *ItemMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case item.FieldMinCaiHundredths:
+		return m.AddedMinCaiHundredths()
+	case item.FieldUnitPriceCents:
+		return m.AddedUnitPriceCents()
+	}
 	return nil, false
 }
 
@@ -2368,6 +2615,20 @@ func (m *ItemMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *ItemMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case item.FieldMinCaiHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMinCaiHundredths(v)
+		return nil
+	case item.FieldUnitPriceCents:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUnitPriceCents(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Item numeric field %s", name)
 }
@@ -2407,17 +2668,23 @@ func (m *ItemMutation) ResetField(name string) error {
 	case item.FieldName:
 		m.ResetName()
 		return nil
-	case item.FieldDrawingNo:
-		m.ResetDrawingNo()
+	case item.FieldSpec:
+		m.ResetSpec()
 		return nil
-	case item.FieldDrawingRev:
-		m.ResetDrawingRev()
+	case item.FieldCategory:
+		m.ResetCategory()
 		return nil
-	case item.FieldMaterial:
-		m.ResetMaterial()
+	case item.FieldPricing:
+		m.ResetPricing()
+		return nil
+	case item.FieldMinCaiHundredths:
+		m.ResetMinCaiHundredths()
 		return nil
 	case item.FieldUnit:
 		m.ResetUnit()
+		return nil
+	case item.FieldUnitPriceCents:
+		m.ResetUnitPriceCents()
 		return nil
 	case item.FieldActive:
 		m.ResetActive()
@@ -3806,6 +4073,8 @@ type QuoteMutation struct {
 	delivery               *string
 	payment_terms          *string
 	tax_included           *bool
+	cai_mm2                *int
+	addcai_mm2             *int
 	status                 *quote.Status
 	cancel_reason          *string
 	print_time             *time.Time
@@ -4299,6 +4568,62 @@ func (m *QuoteMutation) ResetTaxIncluded() {
 	m.tax_included = nil
 }
 
+// SetCaiMm2 sets the "cai_mm2" field.
+func (m *QuoteMutation) SetCaiMm2(i int) {
+	m.cai_mm2 = &i
+	m.addcai_mm2 = nil
+}
+
+// CaiMm2 returns the value of the "cai_mm2" field in the mutation.
+func (m *QuoteMutation) CaiMm2() (r int, exists bool) {
+	v := m.cai_mm2
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCaiMm2 returns the old "cai_mm2" field's value of the Quote entity.
+// If the Quote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteMutation) OldCaiMm2(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCaiMm2 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCaiMm2 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCaiMm2: %w", err)
+	}
+	return oldValue.CaiMm2, nil
+}
+
+// AddCaiMm2 adds i to the "cai_mm2" field.
+func (m *QuoteMutation) AddCaiMm2(i int) {
+	if m.addcai_mm2 != nil {
+		*m.addcai_mm2 += i
+	} else {
+		m.addcai_mm2 = &i
+	}
+}
+
+// AddedCaiMm2 returns the value that was added to the "cai_mm2" field in this mutation.
+func (m *QuoteMutation) AddedCaiMm2() (r int, exists bool) {
+	v := m.addcai_mm2
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCaiMm2 resets all changes to the "cai_mm2" field.
+func (m *QuoteMutation) ResetCaiMm2() {
+	m.cai_mm2 = nil
+	m.addcai_mm2 = nil
+}
+
 // SetStatus sets the "status" field.
 func (m *QuoteMutation) SetStatus(q quote.Status) {
 	m.status = &q
@@ -4782,7 +5107,7 @@ func (m *QuoteMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *QuoteMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.create_time != nil {
 		fields = append(fields, quote.FieldCreateTime)
 	}
@@ -4812,6 +5137,9 @@ func (m *QuoteMutation) Fields() []string {
 	}
 	if m.tax_included != nil {
 		fields = append(fields, quote.FieldTaxIncluded)
+	}
+	if m.cai_mm2 != nil {
+		fields = append(fields, quote.FieldCaiMm2)
 	}
 	if m.status != nil {
 		fields = append(fields, quote.FieldStatus)
@@ -4865,6 +5193,8 @@ func (m *QuoteMutation) Field(name string) (ent.Value, bool) {
 		return m.PaymentTerms()
 	case quote.FieldTaxIncluded:
 		return m.TaxIncluded()
+	case quote.FieldCaiMm2:
+		return m.CaiMm2()
 	case quote.FieldStatus:
 		return m.Status()
 	case quote.FieldCancelReason:
@@ -4910,6 +5240,8 @@ func (m *QuoteMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldPaymentTerms(ctx)
 	case quote.FieldTaxIncluded:
 		return m.OldTaxIncluded(ctx)
+	case quote.FieldCaiMm2:
+		return m.OldCaiMm2(ctx)
 	case quote.FieldStatus:
 		return m.OldStatus(ctx)
 	case quote.FieldCancelReason:
@@ -5005,6 +5337,13 @@ func (m *QuoteMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetTaxIncluded(v)
 		return nil
+	case quote.FieldCaiMm2:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCaiMm2(v)
+		return nil
 	case quote.FieldStatus:
 		v, ok := value.(quote.Status)
 		if !ok {
@@ -5069,6 +5408,9 @@ func (m *QuoteMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *QuoteMutation) AddedFields() []string {
 	var fields []string
+	if m.addcai_mm2 != nil {
+		fields = append(fields, quote.FieldCaiMm2)
+	}
 	return fields
 }
 
@@ -5077,6 +5419,8 @@ func (m *QuoteMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *QuoteMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case quote.FieldCaiMm2:
+		return m.AddedCaiMm2()
 	}
 	return nil, false
 }
@@ -5086,6 +5430,13 @@ func (m *QuoteMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *QuoteMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case quote.FieldCaiMm2:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCaiMm2(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Quote numeric field %s", name)
 }
@@ -5163,6 +5514,9 @@ func (m *QuoteMutation) ResetField(name string) error {
 		return nil
 	case quote.FieldTaxIncluded:
 		m.ResetTaxIncluded()
+		return nil
+	case quote.FieldCaiMm2:
+		m.ResetCaiMm2()
 		return nil
 	case quote.FieldStatus:
 		m.ResetStatus()
@@ -5333,30 +5687,39 @@ func (m *QuoteMutation) ResetEdge(name string) error {
 // QuoteItemMutation represents an operation that mutates the QuoteItem nodes in the graph.
 type QuoteItemMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *int
-	create_time         *time.Time
-	update_time         *time.Time
-	position            *int
-	addposition         *int
-	name                *string
-	drawing_no          *string
-	drawing_rev         *string
-	material            *string
-	unit                *string
-	quantity            *int
-	addquantity         *int
-	unit_price_cents    *int
-	addunit_price_cents *int
-	clearedFields       map[string]struct{}
-	quote               *int
-	clearedquote        bool
-	item                *int
-	cleareditem         bool
-	done                bool
-	oldValue            func(context.Context) (*QuoteItem, error)
-	predicates          []predicate.QuoteItem
+	op                     Op
+	typ                    string
+	id                     *int
+	create_time            *time.Time
+	update_time            *time.Time
+	position               *int
+	addposition            *int
+	name                   *string
+	spec                   *string
+	pricing                *quoteitem.Pricing
+	width_mm               *int
+	addwidth_mm            *int
+	height_mm              *int
+	addheight_mm           *int
+	length_mm              *int
+	addlength_mm           *int
+	weight_grams           *int
+	addweight_grams        *int
+	min_cai_hundredths     *int
+	addmin_cai_hundredths  *int
+	unit                   *string
+	quantity_hundredths    *int
+	addquantity_hundredths *int
+	unit_price_cents       *int
+	addunit_price_cents    *int
+	clearedFields          map[string]struct{}
+	quote                  *int
+	clearedquote           bool
+	item                   *int
+	cleareditem            bool
+	done                   bool
+	oldValue               func(context.Context) (*QuoteItem, error)
+	predicates             []predicate.QuoteItem
 }
 
 var _ ent.Mutation = (*QuoteItemMutation)(nil)
@@ -5657,112 +6020,356 @@ func (m *QuoteItemMutation) ResetName() {
 	m.name = nil
 }
 
-// SetDrawingNo sets the "drawing_no" field.
-func (m *QuoteItemMutation) SetDrawingNo(s string) {
-	m.drawing_no = &s
+// SetSpec sets the "spec" field.
+func (m *QuoteItemMutation) SetSpec(s string) {
+	m.spec = &s
 }
 
-// DrawingNo returns the value of the "drawing_no" field in the mutation.
-func (m *QuoteItemMutation) DrawingNo() (r string, exists bool) {
-	v := m.drawing_no
+// Spec returns the value of the "spec" field in the mutation.
+func (m *QuoteItemMutation) Spec() (r string, exists bool) {
+	v := m.spec
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDrawingNo returns the old "drawing_no" field's value of the QuoteItem entity.
+// OldSpec returns the old "spec" field's value of the QuoteItem entity.
 // If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *QuoteItemMutation) OldDrawingNo(ctx context.Context) (v string, err error) {
+func (m *QuoteItemMutation) OldSpec(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDrawingNo is only allowed on UpdateOne operations")
+		return v, errors.New("OldSpec is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDrawingNo requires an ID field in the mutation")
+		return v, errors.New("OldSpec requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDrawingNo: %w", err)
+		return v, fmt.Errorf("querying old value for OldSpec: %w", err)
 	}
-	return oldValue.DrawingNo, nil
+	return oldValue.Spec, nil
 }
 
-// ResetDrawingNo resets all changes to the "drawing_no" field.
-func (m *QuoteItemMutation) ResetDrawingNo() {
-	m.drawing_no = nil
+// ResetSpec resets all changes to the "spec" field.
+func (m *QuoteItemMutation) ResetSpec() {
+	m.spec = nil
 }
 
-// SetDrawingRev sets the "drawing_rev" field.
-func (m *QuoteItemMutation) SetDrawingRev(s string) {
-	m.drawing_rev = &s
+// SetPricing sets the "pricing" field.
+func (m *QuoteItemMutation) SetPricing(q quoteitem.Pricing) {
+	m.pricing = &q
 }
 
-// DrawingRev returns the value of the "drawing_rev" field in the mutation.
-func (m *QuoteItemMutation) DrawingRev() (r string, exists bool) {
-	v := m.drawing_rev
+// Pricing returns the value of the "pricing" field in the mutation.
+func (m *QuoteItemMutation) Pricing() (r quoteitem.Pricing, exists bool) {
+	v := m.pricing
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDrawingRev returns the old "drawing_rev" field's value of the QuoteItem entity.
+// OldPricing returns the old "pricing" field's value of the QuoteItem entity.
 // If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *QuoteItemMutation) OldDrawingRev(ctx context.Context) (v string, err error) {
+func (m *QuoteItemMutation) OldPricing(ctx context.Context) (v quoteitem.Pricing, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDrawingRev is only allowed on UpdateOne operations")
+		return v, errors.New("OldPricing is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDrawingRev requires an ID field in the mutation")
+		return v, errors.New("OldPricing requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDrawingRev: %w", err)
+		return v, fmt.Errorf("querying old value for OldPricing: %w", err)
 	}
-	return oldValue.DrawingRev, nil
+	return oldValue.Pricing, nil
 }
 
-// ResetDrawingRev resets all changes to the "drawing_rev" field.
-func (m *QuoteItemMutation) ResetDrawingRev() {
-	m.drawing_rev = nil
+// ResetPricing resets all changes to the "pricing" field.
+func (m *QuoteItemMutation) ResetPricing() {
+	m.pricing = nil
 }
 
-// SetMaterial sets the "material" field.
-func (m *QuoteItemMutation) SetMaterial(s string) {
-	m.material = &s
+// SetWidthMm sets the "width_mm" field.
+func (m *QuoteItemMutation) SetWidthMm(i int) {
+	m.width_mm = &i
+	m.addwidth_mm = nil
 }
 
-// Material returns the value of the "material" field in the mutation.
-func (m *QuoteItemMutation) Material() (r string, exists bool) {
-	v := m.material
+// WidthMm returns the value of the "width_mm" field in the mutation.
+func (m *QuoteItemMutation) WidthMm() (r int, exists bool) {
+	v := m.width_mm
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldMaterial returns the old "material" field's value of the QuoteItem entity.
+// OldWidthMm returns the old "width_mm" field's value of the QuoteItem entity.
 // If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *QuoteItemMutation) OldMaterial(ctx context.Context) (v string, err error) {
+func (m *QuoteItemMutation) OldWidthMm(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldMaterial is only allowed on UpdateOne operations")
+		return v, errors.New("OldWidthMm is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldMaterial requires an ID field in the mutation")
+		return v, errors.New("OldWidthMm requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldMaterial: %w", err)
+		return v, fmt.Errorf("querying old value for OldWidthMm: %w", err)
 	}
-	return oldValue.Material, nil
+	return oldValue.WidthMm, nil
 }
 
-// ResetMaterial resets all changes to the "material" field.
-func (m *QuoteItemMutation) ResetMaterial() {
-	m.material = nil
+// AddWidthMm adds i to the "width_mm" field.
+func (m *QuoteItemMutation) AddWidthMm(i int) {
+	if m.addwidth_mm != nil {
+		*m.addwidth_mm += i
+	} else {
+		m.addwidth_mm = &i
+	}
+}
+
+// AddedWidthMm returns the value that was added to the "width_mm" field in this mutation.
+func (m *QuoteItemMutation) AddedWidthMm() (r int, exists bool) {
+	v := m.addwidth_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWidthMm resets all changes to the "width_mm" field.
+func (m *QuoteItemMutation) ResetWidthMm() {
+	m.width_mm = nil
+	m.addwidth_mm = nil
+}
+
+// SetHeightMm sets the "height_mm" field.
+func (m *QuoteItemMutation) SetHeightMm(i int) {
+	m.height_mm = &i
+	m.addheight_mm = nil
+}
+
+// HeightMm returns the value of the "height_mm" field in the mutation.
+func (m *QuoteItemMutation) HeightMm() (r int, exists bool) {
+	v := m.height_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeightMm returns the old "height_mm" field's value of the QuoteItem entity.
+// If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteItemMutation) OldHeightMm(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeightMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeightMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeightMm: %w", err)
+	}
+	return oldValue.HeightMm, nil
+}
+
+// AddHeightMm adds i to the "height_mm" field.
+func (m *QuoteItemMutation) AddHeightMm(i int) {
+	if m.addheight_mm != nil {
+		*m.addheight_mm += i
+	} else {
+		m.addheight_mm = &i
+	}
+}
+
+// AddedHeightMm returns the value that was added to the "height_mm" field in this mutation.
+func (m *QuoteItemMutation) AddedHeightMm() (r int, exists bool) {
+	v := m.addheight_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHeightMm resets all changes to the "height_mm" field.
+func (m *QuoteItemMutation) ResetHeightMm() {
+	m.height_mm = nil
+	m.addheight_mm = nil
+}
+
+// SetLengthMm sets the "length_mm" field.
+func (m *QuoteItemMutation) SetLengthMm(i int) {
+	m.length_mm = &i
+	m.addlength_mm = nil
+}
+
+// LengthMm returns the value of the "length_mm" field in the mutation.
+func (m *QuoteItemMutation) LengthMm() (r int, exists bool) {
+	v := m.length_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLengthMm returns the old "length_mm" field's value of the QuoteItem entity.
+// If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteItemMutation) OldLengthMm(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLengthMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLengthMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLengthMm: %w", err)
+	}
+	return oldValue.LengthMm, nil
+}
+
+// AddLengthMm adds i to the "length_mm" field.
+func (m *QuoteItemMutation) AddLengthMm(i int) {
+	if m.addlength_mm != nil {
+		*m.addlength_mm += i
+	} else {
+		m.addlength_mm = &i
+	}
+}
+
+// AddedLengthMm returns the value that was added to the "length_mm" field in this mutation.
+func (m *QuoteItemMutation) AddedLengthMm() (r int, exists bool) {
+	v := m.addlength_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLengthMm resets all changes to the "length_mm" field.
+func (m *QuoteItemMutation) ResetLengthMm() {
+	m.length_mm = nil
+	m.addlength_mm = nil
+}
+
+// SetWeightGrams sets the "weight_grams" field.
+func (m *QuoteItemMutation) SetWeightGrams(i int) {
+	m.weight_grams = &i
+	m.addweight_grams = nil
+}
+
+// WeightGrams returns the value of the "weight_grams" field in the mutation.
+func (m *QuoteItemMutation) WeightGrams() (r int, exists bool) {
+	v := m.weight_grams
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWeightGrams returns the old "weight_grams" field's value of the QuoteItem entity.
+// If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteItemMutation) OldWeightGrams(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWeightGrams is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWeightGrams requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWeightGrams: %w", err)
+	}
+	return oldValue.WeightGrams, nil
+}
+
+// AddWeightGrams adds i to the "weight_grams" field.
+func (m *QuoteItemMutation) AddWeightGrams(i int) {
+	if m.addweight_grams != nil {
+		*m.addweight_grams += i
+	} else {
+		m.addweight_grams = &i
+	}
+}
+
+// AddedWeightGrams returns the value that was added to the "weight_grams" field in this mutation.
+func (m *QuoteItemMutation) AddedWeightGrams() (r int, exists bool) {
+	v := m.addweight_grams
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWeightGrams resets all changes to the "weight_grams" field.
+func (m *QuoteItemMutation) ResetWeightGrams() {
+	m.weight_grams = nil
+	m.addweight_grams = nil
+}
+
+// SetMinCaiHundredths sets the "min_cai_hundredths" field.
+func (m *QuoteItemMutation) SetMinCaiHundredths(i int) {
+	m.min_cai_hundredths = &i
+	m.addmin_cai_hundredths = nil
+}
+
+// MinCaiHundredths returns the value of the "min_cai_hundredths" field in the mutation.
+func (m *QuoteItemMutation) MinCaiHundredths() (r int, exists bool) {
+	v := m.min_cai_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMinCaiHundredths returns the old "min_cai_hundredths" field's value of the QuoteItem entity.
+// If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteItemMutation) OldMinCaiHundredths(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMinCaiHundredths is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMinCaiHundredths requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMinCaiHundredths: %w", err)
+	}
+	return oldValue.MinCaiHundredths, nil
+}
+
+// AddMinCaiHundredths adds i to the "min_cai_hundredths" field.
+func (m *QuoteItemMutation) AddMinCaiHundredths(i int) {
+	if m.addmin_cai_hundredths != nil {
+		*m.addmin_cai_hundredths += i
+	} else {
+		m.addmin_cai_hundredths = &i
+	}
+}
+
+// AddedMinCaiHundredths returns the value that was added to the "min_cai_hundredths" field in this mutation.
+func (m *QuoteItemMutation) AddedMinCaiHundredths() (r int, exists bool) {
+	v := m.addmin_cai_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMinCaiHundredths resets all changes to the "min_cai_hundredths" field.
+func (m *QuoteItemMutation) ResetMinCaiHundredths() {
+	m.min_cai_hundredths = nil
+	m.addmin_cai_hundredths = nil
 }
 
 // SetUnit sets the "unit" field.
@@ -5801,60 +6408,60 @@ func (m *QuoteItemMutation) ResetUnit() {
 	m.unit = nil
 }
 
-// SetQuantity sets the "quantity" field.
-func (m *QuoteItemMutation) SetQuantity(i int) {
-	m.quantity = &i
-	m.addquantity = nil
+// SetQuantityHundredths sets the "quantity_hundredths" field.
+func (m *QuoteItemMutation) SetQuantityHundredths(i int) {
+	m.quantity_hundredths = &i
+	m.addquantity_hundredths = nil
 }
 
-// Quantity returns the value of the "quantity" field in the mutation.
-func (m *QuoteItemMutation) Quantity() (r int, exists bool) {
-	v := m.quantity
+// QuantityHundredths returns the value of the "quantity_hundredths" field in the mutation.
+func (m *QuoteItemMutation) QuantityHundredths() (r int, exists bool) {
+	v := m.quantity_hundredths
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldQuantity returns the old "quantity" field's value of the QuoteItem entity.
+// OldQuantityHundredths returns the old "quantity_hundredths" field's value of the QuoteItem entity.
 // If the QuoteItem object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *QuoteItemMutation) OldQuantity(ctx context.Context) (v int, err error) {
+func (m *QuoteItemMutation) OldQuantityHundredths(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldQuantity is only allowed on UpdateOne operations")
+		return v, errors.New("OldQuantityHundredths is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldQuantity requires an ID field in the mutation")
+		return v, errors.New("OldQuantityHundredths requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldQuantity: %w", err)
+		return v, fmt.Errorf("querying old value for OldQuantityHundredths: %w", err)
 	}
-	return oldValue.Quantity, nil
+	return oldValue.QuantityHundredths, nil
 }
 
-// AddQuantity adds i to the "quantity" field.
-func (m *QuoteItemMutation) AddQuantity(i int) {
-	if m.addquantity != nil {
-		*m.addquantity += i
+// AddQuantityHundredths adds i to the "quantity_hundredths" field.
+func (m *QuoteItemMutation) AddQuantityHundredths(i int) {
+	if m.addquantity_hundredths != nil {
+		*m.addquantity_hundredths += i
 	} else {
-		m.addquantity = &i
+		m.addquantity_hundredths = &i
 	}
 }
 
-// AddedQuantity returns the value that was added to the "quantity" field in this mutation.
-func (m *QuoteItemMutation) AddedQuantity() (r int, exists bool) {
-	v := m.addquantity
+// AddedQuantityHundredths returns the value that was added to the "quantity_hundredths" field in this mutation.
+func (m *QuoteItemMutation) AddedQuantityHundredths() (r int, exists bool) {
+	v := m.addquantity_hundredths
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ResetQuantity resets all changes to the "quantity" field.
-func (m *QuoteItemMutation) ResetQuantity() {
-	m.quantity = nil
-	m.addquantity = nil
+// ResetQuantityHundredths resets all changes to the "quantity_hundredths" field.
+func (m *QuoteItemMutation) ResetQuantityHundredths() {
+	m.quantity_hundredths = nil
+	m.addquantity_hundredths = nil
 }
 
 // SetUnitPriceCents sets the "unit_price_cents" field.
@@ -6050,7 +6657,7 @@ func (m *QuoteItemMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *QuoteItemMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 16)
 	if m.create_time != nil {
 		fields = append(fields, quoteitem.FieldCreateTime)
 	}
@@ -6066,20 +6673,32 @@ func (m *QuoteItemMutation) Fields() []string {
 	if m.name != nil {
 		fields = append(fields, quoteitem.FieldName)
 	}
-	if m.drawing_no != nil {
-		fields = append(fields, quoteitem.FieldDrawingNo)
+	if m.spec != nil {
+		fields = append(fields, quoteitem.FieldSpec)
 	}
-	if m.drawing_rev != nil {
-		fields = append(fields, quoteitem.FieldDrawingRev)
+	if m.pricing != nil {
+		fields = append(fields, quoteitem.FieldPricing)
 	}
-	if m.material != nil {
-		fields = append(fields, quoteitem.FieldMaterial)
+	if m.width_mm != nil {
+		fields = append(fields, quoteitem.FieldWidthMm)
+	}
+	if m.height_mm != nil {
+		fields = append(fields, quoteitem.FieldHeightMm)
+	}
+	if m.length_mm != nil {
+		fields = append(fields, quoteitem.FieldLengthMm)
+	}
+	if m.weight_grams != nil {
+		fields = append(fields, quoteitem.FieldWeightGrams)
+	}
+	if m.min_cai_hundredths != nil {
+		fields = append(fields, quoteitem.FieldMinCaiHundredths)
 	}
 	if m.unit != nil {
 		fields = append(fields, quoteitem.FieldUnit)
 	}
-	if m.quantity != nil {
-		fields = append(fields, quoteitem.FieldQuantity)
+	if m.quantity_hundredths != nil {
+		fields = append(fields, quoteitem.FieldQuantityHundredths)
 	}
 	if m.unit_price_cents != nil {
 		fields = append(fields, quoteitem.FieldUnitPriceCents)
@@ -6105,16 +6724,24 @@ func (m *QuoteItemMutation) Field(name string) (ent.Value, bool) {
 		return m.Position()
 	case quoteitem.FieldName:
 		return m.Name()
-	case quoteitem.FieldDrawingNo:
-		return m.DrawingNo()
-	case quoteitem.FieldDrawingRev:
-		return m.DrawingRev()
-	case quoteitem.FieldMaterial:
-		return m.Material()
+	case quoteitem.FieldSpec:
+		return m.Spec()
+	case quoteitem.FieldPricing:
+		return m.Pricing()
+	case quoteitem.FieldWidthMm:
+		return m.WidthMm()
+	case quoteitem.FieldHeightMm:
+		return m.HeightMm()
+	case quoteitem.FieldLengthMm:
+		return m.LengthMm()
+	case quoteitem.FieldWeightGrams:
+		return m.WeightGrams()
+	case quoteitem.FieldMinCaiHundredths:
+		return m.MinCaiHundredths()
 	case quoteitem.FieldUnit:
 		return m.Unit()
-	case quoteitem.FieldQuantity:
-		return m.Quantity()
+	case quoteitem.FieldQuantityHundredths:
+		return m.QuantityHundredths()
 	case quoteitem.FieldUnitPriceCents:
 		return m.UnitPriceCents()
 	case quoteitem.FieldItemID:
@@ -6138,16 +6765,24 @@ func (m *QuoteItemMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldPosition(ctx)
 	case quoteitem.FieldName:
 		return m.OldName(ctx)
-	case quoteitem.FieldDrawingNo:
-		return m.OldDrawingNo(ctx)
-	case quoteitem.FieldDrawingRev:
-		return m.OldDrawingRev(ctx)
-	case quoteitem.FieldMaterial:
-		return m.OldMaterial(ctx)
+	case quoteitem.FieldSpec:
+		return m.OldSpec(ctx)
+	case quoteitem.FieldPricing:
+		return m.OldPricing(ctx)
+	case quoteitem.FieldWidthMm:
+		return m.OldWidthMm(ctx)
+	case quoteitem.FieldHeightMm:
+		return m.OldHeightMm(ctx)
+	case quoteitem.FieldLengthMm:
+		return m.OldLengthMm(ctx)
+	case quoteitem.FieldWeightGrams:
+		return m.OldWeightGrams(ctx)
+	case quoteitem.FieldMinCaiHundredths:
+		return m.OldMinCaiHundredths(ctx)
 	case quoteitem.FieldUnit:
 		return m.OldUnit(ctx)
-	case quoteitem.FieldQuantity:
-		return m.OldQuantity(ctx)
+	case quoteitem.FieldQuantityHundredths:
+		return m.OldQuantityHundredths(ctx)
 	case quoteitem.FieldUnitPriceCents:
 		return m.OldUnitPriceCents(ctx)
 	case quoteitem.FieldItemID:
@@ -6196,26 +6831,54 @@ func (m *QuoteItemMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetName(v)
 		return nil
-	case quoteitem.FieldDrawingNo:
+	case quoteitem.FieldSpec:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDrawingNo(v)
+		m.SetSpec(v)
 		return nil
-	case quoteitem.FieldDrawingRev:
-		v, ok := value.(string)
+	case quoteitem.FieldPricing:
+		v, ok := value.(quoteitem.Pricing)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDrawingRev(v)
+		m.SetPricing(v)
 		return nil
-	case quoteitem.FieldMaterial:
-		v, ok := value.(string)
+	case quoteitem.FieldWidthMm:
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetMaterial(v)
+		m.SetWidthMm(v)
+		return nil
+	case quoteitem.FieldHeightMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeightMm(v)
+		return nil
+	case quoteitem.FieldLengthMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLengthMm(v)
+		return nil
+	case quoteitem.FieldWeightGrams:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWeightGrams(v)
+		return nil
+	case quoteitem.FieldMinCaiHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMinCaiHundredths(v)
 		return nil
 	case quoteitem.FieldUnit:
 		v, ok := value.(string)
@@ -6224,12 +6887,12 @@ func (m *QuoteItemMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetUnit(v)
 		return nil
-	case quoteitem.FieldQuantity:
+	case quoteitem.FieldQuantityHundredths:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetQuantity(v)
+		m.SetQuantityHundredths(v)
 		return nil
 	case quoteitem.FieldUnitPriceCents:
 		v, ok := value.(int)
@@ -6256,8 +6919,23 @@ func (m *QuoteItemMutation) AddedFields() []string {
 	if m.addposition != nil {
 		fields = append(fields, quoteitem.FieldPosition)
 	}
-	if m.addquantity != nil {
-		fields = append(fields, quoteitem.FieldQuantity)
+	if m.addwidth_mm != nil {
+		fields = append(fields, quoteitem.FieldWidthMm)
+	}
+	if m.addheight_mm != nil {
+		fields = append(fields, quoteitem.FieldHeightMm)
+	}
+	if m.addlength_mm != nil {
+		fields = append(fields, quoteitem.FieldLengthMm)
+	}
+	if m.addweight_grams != nil {
+		fields = append(fields, quoteitem.FieldWeightGrams)
+	}
+	if m.addmin_cai_hundredths != nil {
+		fields = append(fields, quoteitem.FieldMinCaiHundredths)
+	}
+	if m.addquantity_hundredths != nil {
+		fields = append(fields, quoteitem.FieldQuantityHundredths)
 	}
 	if m.addunit_price_cents != nil {
 		fields = append(fields, quoteitem.FieldUnitPriceCents)
@@ -6272,8 +6950,18 @@ func (m *QuoteItemMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case quoteitem.FieldPosition:
 		return m.AddedPosition()
-	case quoteitem.FieldQuantity:
-		return m.AddedQuantity()
+	case quoteitem.FieldWidthMm:
+		return m.AddedWidthMm()
+	case quoteitem.FieldHeightMm:
+		return m.AddedHeightMm()
+	case quoteitem.FieldLengthMm:
+		return m.AddedLengthMm()
+	case quoteitem.FieldWeightGrams:
+		return m.AddedWeightGrams()
+	case quoteitem.FieldMinCaiHundredths:
+		return m.AddedMinCaiHundredths()
+	case quoteitem.FieldQuantityHundredths:
+		return m.AddedQuantityHundredths()
 	case quoteitem.FieldUnitPriceCents:
 		return m.AddedUnitPriceCents()
 	}
@@ -6292,12 +6980,47 @@ func (m *QuoteItemMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddPosition(v)
 		return nil
-	case quoteitem.FieldQuantity:
+	case quoteitem.FieldWidthMm:
 		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.AddQuantity(v)
+		m.AddWidthMm(v)
+		return nil
+	case quoteitem.FieldHeightMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHeightMm(v)
+		return nil
+	case quoteitem.FieldLengthMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLengthMm(v)
+		return nil
+	case quoteitem.FieldWeightGrams:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWeightGrams(v)
+		return nil
+	case quoteitem.FieldMinCaiHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMinCaiHundredths(v)
+		return nil
+	case quoteitem.FieldQuantityHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQuantityHundredths(v)
 		return nil
 	case quoteitem.FieldUnitPriceCents:
 		v, ok := value.(int)
@@ -6357,20 +7080,32 @@ func (m *QuoteItemMutation) ResetField(name string) error {
 	case quoteitem.FieldName:
 		m.ResetName()
 		return nil
-	case quoteitem.FieldDrawingNo:
-		m.ResetDrawingNo()
+	case quoteitem.FieldSpec:
+		m.ResetSpec()
 		return nil
-	case quoteitem.FieldDrawingRev:
-		m.ResetDrawingRev()
+	case quoteitem.FieldPricing:
+		m.ResetPricing()
 		return nil
-	case quoteitem.FieldMaterial:
-		m.ResetMaterial()
+	case quoteitem.FieldWidthMm:
+		m.ResetWidthMm()
+		return nil
+	case quoteitem.FieldHeightMm:
+		m.ResetHeightMm()
+		return nil
+	case quoteitem.FieldLengthMm:
+		m.ResetLengthMm()
+		return nil
+	case quoteitem.FieldWeightGrams:
+		m.ResetWeightGrams()
+		return nil
+	case quoteitem.FieldMinCaiHundredths:
+		m.ResetMinCaiHundredths()
 		return nil
 	case quoteitem.FieldUnit:
 		m.ResetUnit()
 		return nil
-	case quoteitem.FieldQuantity:
-		m.ResetQuantity()
+	case quoteitem.FieldQuantityHundredths:
+		m.ResetQuantityHundredths()
 		return nil
 	case quoteitem.FieldUnitPriceCents:
 		m.ResetUnitPriceCents()

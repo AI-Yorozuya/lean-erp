@@ -111,6 +111,20 @@ func (_c *CompanyProfileCreate) SetNillableTerms(v *string) *CompanyProfileCreat
 	return _c
 }
 
+// SetCaiMm2 sets the "cai_mm2" field.
+func (_c *CompanyProfileCreate) SetCaiMm2(v int) *CompanyProfileCreate {
+	_c.mutation.SetCaiMm2(v)
+	return _c
+}
+
+// SetNillableCaiMm2 sets the "cai_mm2" field if the given value is not nil.
+func (_c *CompanyProfileCreate) SetNillableCaiMm2(v *int) *CompanyProfileCreate {
+	if v != nil {
+		_c.SetCaiMm2(*v)
+	}
+	return _c
+}
+
 // SetStampImage sets the "stamp_image" field.
 func (_c *CompanyProfileCreate) SetStampImage(v []byte) *CompanyProfileCreate {
 	_c.mutation.SetStampImage(v)
@@ -213,6 +227,10 @@ func (_c *CompanyProfileCreate) defaults() error {
 		v := companyprofile.DefaultTerms
 		_c.mutation.SetTerms(v)
 	}
+	if _, ok := _c.mutation.CaiMm2(); !ok {
+		v := companyprofile.DefaultCaiMm2
+		_c.mutation.SetCaiMm2(v)
+	}
 	if _, ok := _c.mutation.StampContentType(); !ok {
 		v := companyprofile.DefaultStampContentType
 		_c.mutation.SetStampContentType(v)
@@ -266,6 +284,14 @@ func (_c *CompanyProfileCreate) check() error {
 	if v, ok := _c.mutation.Terms(); ok {
 		if err := companyprofile.TermsValidator(v); err != nil {
 			return &ValidationError{Name: "terms", err: fmt.Errorf(`gen: validator failed for field "CompanyProfile.terms": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CaiMm2(); !ok {
+		return &ValidationError{Name: "cai_mm2", err: errors.New(`gen: missing required field "CompanyProfile.cai_mm2"`)}
+	}
+	if v, ok := _c.mutation.CaiMm2(); ok {
+		if err := companyprofile.CaiMm2Validator(v); err != nil {
+			return &ValidationError{Name: "cai_mm2", err: fmt.Errorf(`gen: validator failed for field "CompanyProfile.cai_mm2": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.StampContentType(); !ok {
@@ -329,6 +355,10 @@ func (_c *CompanyProfileCreate) createSpec() (*CompanyProfile, *sqlgraph.CreateS
 	if value, ok := _c.mutation.Terms(); ok {
 		_spec.SetField(companyprofile.FieldTerms, field.TypeString, value)
 		_node.Terms = value
+	}
+	if value, ok := _c.mutation.CaiMm2(); ok {
+		_spec.SetField(companyprofile.FieldCaiMm2, field.TypeInt, value)
+		_node.CaiMm2 = value
 	}
 	if value, ok := _c.mutation.StampImage(); ok {
 		_spec.SetField(companyprofile.FieldStampImage, field.TypeBytes, value)

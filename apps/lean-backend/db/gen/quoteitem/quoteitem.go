@@ -3,6 +3,7 @@
 package quoteitem
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -24,16 +25,24 @@ const (
 	FieldPosition = "position"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
-	// FieldDrawingNo holds the string denoting the drawing_no field in the database.
-	FieldDrawingNo = "drawing_no"
-	// FieldDrawingRev holds the string denoting the drawing_rev field in the database.
-	FieldDrawingRev = "drawing_rev"
-	// FieldMaterial holds the string denoting the material field in the database.
-	FieldMaterial = "material"
+	// FieldSpec holds the string denoting the spec field in the database.
+	FieldSpec = "spec"
+	// FieldPricing holds the string denoting the pricing field in the database.
+	FieldPricing = "pricing"
+	// FieldWidthMm holds the string denoting the width_mm field in the database.
+	FieldWidthMm = "width_mm"
+	// FieldHeightMm holds the string denoting the height_mm field in the database.
+	FieldHeightMm = "height_mm"
+	// FieldLengthMm holds the string denoting the length_mm field in the database.
+	FieldLengthMm = "length_mm"
+	// FieldWeightGrams holds the string denoting the weight_grams field in the database.
+	FieldWeightGrams = "weight_grams"
+	// FieldMinCaiHundredths holds the string denoting the min_cai_hundredths field in the database.
+	FieldMinCaiHundredths = "min_cai_hundredths"
 	// FieldUnit holds the string denoting the unit field in the database.
 	FieldUnit = "unit"
-	// FieldQuantity holds the string denoting the quantity field in the database.
-	FieldQuantity = "quantity"
+	// FieldQuantityHundredths holds the string denoting the quantity_hundredths field in the database.
+	FieldQuantityHundredths = "quantity_hundredths"
 	// FieldUnitPriceCents holds the string denoting the unit_price_cents field in the database.
 	FieldUnitPriceCents = "unit_price_cents"
 	// FieldItemID holds the string denoting the item_id field in the database.
@@ -68,11 +77,15 @@ var Columns = []string{
 	FieldQuoteID,
 	FieldPosition,
 	FieldName,
-	FieldDrawingNo,
-	FieldDrawingRev,
-	FieldMaterial,
+	FieldSpec,
+	FieldPricing,
+	FieldWidthMm,
+	FieldHeightMm,
+	FieldLengthMm,
+	FieldWeightGrams,
+	FieldMinCaiHundredths,
 	FieldUnit,
-	FieldQuantity,
+	FieldQuantityHundredths,
 	FieldUnitPriceCents,
 	FieldItemID,
 }
@@ -98,27 +111,67 @@ var (
 	PositionValidator func(int) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
-	// DefaultDrawingNo holds the default value on creation for the "drawing_no" field.
-	DefaultDrawingNo string
-	// DrawingNoValidator is a validator for the "drawing_no" field. It is called by the builders before save.
-	DrawingNoValidator func(string) error
-	// DefaultDrawingRev holds the default value on creation for the "drawing_rev" field.
-	DefaultDrawingRev string
-	// DrawingRevValidator is a validator for the "drawing_rev" field. It is called by the builders before save.
-	DrawingRevValidator func(string) error
-	// DefaultMaterial holds the default value on creation for the "material" field.
-	DefaultMaterial string
-	// MaterialValidator is a validator for the "material" field. It is called by the builders before save.
-	MaterialValidator func(string) error
+	// DefaultSpec holds the default value on creation for the "spec" field.
+	DefaultSpec string
+	// SpecValidator is a validator for the "spec" field. It is called by the builders before save.
+	SpecValidator func(string) error
+	// DefaultWidthMm holds the default value on creation for the "width_mm" field.
+	DefaultWidthMm int
+	// WidthMmValidator is a validator for the "width_mm" field. It is called by the builders before save.
+	WidthMmValidator func(int) error
+	// DefaultHeightMm holds the default value on creation for the "height_mm" field.
+	DefaultHeightMm int
+	// HeightMmValidator is a validator for the "height_mm" field. It is called by the builders before save.
+	HeightMmValidator func(int) error
+	// DefaultLengthMm holds the default value on creation for the "length_mm" field.
+	DefaultLengthMm int
+	// LengthMmValidator is a validator for the "length_mm" field. It is called by the builders before save.
+	LengthMmValidator func(int) error
+	// DefaultWeightGrams holds the default value on creation for the "weight_grams" field.
+	DefaultWeightGrams int
+	// WeightGramsValidator is a validator for the "weight_grams" field. It is called by the builders before save.
+	WeightGramsValidator func(int) error
+	// DefaultMinCaiHundredths holds the default value on creation for the "min_cai_hundredths" field.
+	DefaultMinCaiHundredths int
+	// MinCaiHundredthsValidator is a validator for the "min_cai_hundredths" field. It is called by the builders before save.
+	MinCaiHundredthsValidator func(int) error
 	// DefaultUnit holds the default value on creation for the "unit" field.
 	DefaultUnit string
 	// UnitValidator is a validator for the "unit" field. It is called by the builders before save.
 	UnitValidator func(string) error
-	// QuantityValidator is a validator for the "quantity" field. It is called by the builders before save.
-	QuantityValidator func(int) error
+	// QuantityHundredthsValidator is a validator for the "quantity_hundredths" field. It is called by the builders before save.
+	QuantityHundredthsValidator func(int) error
 	// UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
 	UnitPriceCentsValidator func(int) error
 )
+
+// Pricing defines the type for the "pricing" enum field.
+type Pricing string
+
+// PricingCOUNT is the default value of the Pricing enum.
+const DefaultPricing = PricingCOUNT
+
+// Pricing values.
+const (
+	PricingCOUNT  Pricing = "COUNT"
+	PricingAREA   Pricing = "AREA"
+	PricingLENGTH Pricing = "LENGTH"
+	PricingWEIGHT Pricing = "WEIGHT"
+)
+
+func (pr Pricing) String() string {
+	return string(pr)
+}
+
+// PricingValidator is a validator for the "pricing" field enum values. It is called by the builders before save.
+func PricingValidator(pr Pricing) error {
+	switch pr {
+	case PricingCOUNT, PricingAREA, PricingLENGTH, PricingWEIGHT:
+		return nil
+	default:
+		return fmt.Errorf("quoteitem: invalid enum value for pricing field: %q", pr)
+	}
+}
 
 // OrderOption defines the ordering options for the QuoteItem queries.
 type OrderOption func(*sql.Selector)
@@ -153,19 +206,39 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldName, opts...).ToFunc()
 }
 
-// ByDrawingNo orders the results by the drawing_no field.
-func ByDrawingNo(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDrawingNo, opts...).ToFunc()
+// BySpec orders the results by the spec field.
+func BySpec(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSpec, opts...).ToFunc()
 }
 
-// ByDrawingRev orders the results by the drawing_rev field.
-func ByDrawingRev(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDrawingRev, opts...).ToFunc()
+// ByPricing orders the results by the pricing field.
+func ByPricing(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPricing, opts...).ToFunc()
 }
 
-// ByMaterial orders the results by the material field.
-func ByMaterial(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMaterial, opts...).ToFunc()
+// ByWidthMm orders the results by the width_mm field.
+func ByWidthMm(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWidthMm, opts...).ToFunc()
+}
+
+// ByHeightMm orders the results by the height_mm field.
+func ByHeightMm(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHeightMm, opts...).ToFunc()
+}
+
+// ByLengthMm orders the results by the length_mm field.
+func ByLengthMm(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLengthMm, opts...).ToFunc()
+}
+
+// ByWeightGrams orders the results by the weight_grams field.
+func ByWeightGrams(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWeightGrams, opts...).ToFunc()
+}
+
+// ByMinCaiHundredths orders the results by the min_cai_hundredths field.
+func ByMinCaiHundredths(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMinCaiHundredths, opts...).ToFunc()
 }
 
 // ByUnit orders the results by the unit field.
@@ -173,9 +246,9 @@ func ByUnit(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUnit, opts...).ToFunc()
 }
 
-// ByQuantity orders the results by the quantity field.
-func ByQuantity(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldQuantity, opts...).ToFunc()
+// ByQuantityHundredths orders the results by the quantity_hundredths field.
+func ByQuantityHundredths(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldQuantityHundredths, opts...).ToFunc()
 }
 
 // ByUnitPriceCents orders the results by the unit_price_cents field.

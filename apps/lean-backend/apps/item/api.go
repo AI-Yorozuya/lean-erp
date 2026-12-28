@@ -22,6 +22,7 @@ func App(svc *Service, login web.Auth) app.App {
 func (h *handlers) routes(api huma.API) {
 	sales := web.Group(api, "", h.login)
 	huma.Get(sales, "/items", h.list)
+	huma.Get(sales, "/items/categories", h.categories)
 	huma.Post(sales, "/items", h.create)
 	huma.Put(sales, "/items/{id}", h.update)
 	huma.Post(sales, "/items/{id}/deactivate", h.deactivate)
@@ -30,11 +31,20 @@ func (h *handlers) routes(api huma.API) {
 
 // 功能：管理品項
 func (h *handlers) list(ctx context.Context, in *ListInput) (*ListOutput, error) {
-	result, err := h.svc.List(ctx, ListParams{Params: in.Params, Status: in.Status})
+	result, err := h.svc.List(ctx, ListParams{Params: in.Params, Status: in.Status, Category: in.Category})
 	if err != nil {
 		return nil, err
 	}
 	return &ListOutput{Body: result}, nil
+}
+
+// 功能：管理品項
+func (h *handlers) categories(ctx context.Context, _ *struct{}) (*CategoriesOutput, error) {
+	found, err := h.svc.Categories(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &CategoriesOutput{Body: found}, nil
 }
 
 // 功能：管理品項
@@ -66,6 +76,7 @@ func respond(saved *ItemOut, err error) (*ItemOutput, error) {
 
 func saveParams(id int, b ItemBody) SaveParams {
 	return SaveParams{
-		ID: id, Code: b.Code, Name: b.Name, DrawingNo: b.DrawingNo, DrawingRev: b.DrawingRev, Material: b.Material, Unit: b.Unit,
+		ID: id, Code: b.Code, Name: b.Name, Spec: b.Spec, Category: b.Category,
+		Pricing: b.Pricing, MinCaiHundredths: b.MinCaiHundredths, Unit: b.Unit, UnitPriceCents: b.UnitPriceCents,
 	}
 }

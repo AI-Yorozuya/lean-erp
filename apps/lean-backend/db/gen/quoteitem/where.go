@@ -80,19 +80,34 @@ func Name(v string) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldEQ(FieldName, v))
 }
 
-// DrawingNo applies equality check predicate on the "drawing_no" field. It's identical to DrawingNoEQ.
-func DrawingNo(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEQ(FieldDrawingNo, v))
+// Spec applies equality check predicate on the "spec" field. It's identical to SpecEQ.
+func Spec(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldSpec, v))
 }
 
-// DrawingRev applies equality check predicate on the "drawing_rev" field. It's identical to DrawingRevEQ.
-func DrawingRev(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEQ(FieldDrawingRev, v))
+// WidthMm applies equality check predicate on the "width_mm" field. It's identical to WidthMmEQ.
+func WidthMm(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldWidthMm, v))
 }
 
-// Material applies equality check predicate on the "material" field. It's identical to MaterialEQ.
-func Material(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEQ(FieldMaterial, v))
+// HeightMm applies equality check predicate on the "height_mm" field. It's identical to HeightMmEQ.
+func HeightMm(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldHeightMm, v))
+}
+
+// LengthMm applies equality check predicate on the "length_mm" field. It's identical to LengthMmEQ.
+func LengthMm(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldLengthMm, v))
+}
+
+// WeightGrams applies equality check predicate on the "weight_grams" field. It's identical to WeightGramsEQ.
+func WeightGrams(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldWeightGrams, v))
+}
+
+// MinCaiHundredths applies equality check predicate on the "min_cai_hundredths" field. It's identical to MinCaiHundredthsEQ.
+func MinCaiHundredths(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldMinCaiHundredths, v))
 }
 
 // Unit applies equality check predicate on the "unit" field. It's identical to UnitEQ.
@@ -100,9 +115,9 @@ func Unit(v string) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldEQ(FieldUnit, v))
 }
 
-// Quantity applies equality check predicate on the "quantity" field. It's identical to QuantityEQ.
-func Quantity(v int) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEQ(FieldQuantity, v))
+// QuantityHundredths applies equality check predicate on the "quantity_hundredths" field. It's identical to QuantityHundredthsEQ.
+func QuantityHundredths(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldQuantityHundredths, v))
 }
 
 // UnitPriceCents applies equality check predicate on the "unit_price_cents" field. It's identical to UnitPriceCentsEQ.
@@ -320,199 +335,289 @@ func NameContainsFold(v string) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldContainsFold(FieldName, v))
 }
 
-// DrawingNoEQ applies the EQ predicate on the "drawing_no" field.
-func DrawingNoEQ(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEQ(FieldDrawingNo, v))
+// SpecEQ applies the EQ predicate on the "spec" field.
+func SpecEQ(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldSpec, v))
 }
 
-// DrawingNoNEQ applies the NEQ predicate on the "drawing_no" field.
-func DrawingNoNEQ(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldNEQ(FieldDrawingNo, v))
+// SpecNEQ applies the NEQ predicate on the "spec" field.
+func SpecNEQ(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldSpec, v))
 }
 
-// DrawingNoIn applies the In predicate on the "drawing_no" field.
-func DrawingNoIn(vs ...string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldIn(FieldDrawingNo, vs...))
+// SpecIn applies the In predicate on the "spec" field.
+func SpecIn(vs ...string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldSpec, vs...))
 }
 
-// DrawingNoNotIn applies the NotIn predicate on the "drawing_no" field.
-func DrawingNoNotIn(vs ...string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldNotIn(FieldDrawingNo, vs...))
+// SpecNotIn applies the NotIn predicate on the "spec" field.
+func SpecNotIn(vs ...string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldSpec, vs...))
 }
 
-// DrawingNoGT applies the GT predicate on the "drawing_no" field.
-func DrawingNoGT(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldGT(FieldDrawingNo, v))
+// SpecGT applies the GT predicate on the "spec" field.
+func SpecGT(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGT(FieldSpec, v))
 }
 
-// DrawingNoGTE applies the GTE predicate on the "drawing_no" field.
-func DrawingNoGTE(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldGTE(FieldDrawingNo, v))
+// SpecGTE applies the GTE predicate on the "spec" field.
+func SpecGTE(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGTE(FieldSpec, v))
 }
 
-// DrawingNoLT applies the LT predicate on the "drawing_no" field.
-func DrawingNoLT(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldLT(FieldDrawingNo, v))
+// SpecLT applies the LT predicate on the "spec" field.
+func SpecLT(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLT(FieldSpec, v))
 }
 
-// DrawingNoLTE applies the LTE predicate on the "drawing_no" field.
-func DrawingNoLTE(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldLTE(FieldDrawingNo, v))
+// SpecLTE applies the LTE predicate on the "spec" field.
+func SpecLTE(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLTE(FieldSpec, v))
 }
 
-// DrawingNoContains applies the Contains predicate on the "drawing_no" field.
-func DrawingNoContains(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldContains(FieldDrawingNo, v))
+// SpecContains applies the Contains predicate on the "spec" field.
+func SpecContains(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldContains(FieldSpec, v))
 }
 
-// DrawingNoHasPrefix applies the HasPrefix predicate on the "drawing_no" field.
-func DrawingNoHasPrefix(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldHasPrefix(FieldDrawingNo, v))
+// SpecHasPrefix applies the HasPrefix predicate on the "spec" field.
+func SpecHasPrefix(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldHasPrefix(FieldSpec, v))
 }
 
-// DrawingNoHasSuffix applies the HasSuffix predicate on the "drawing_no" field.
-func DrawingNoHasSuffix(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldHasSuffix(FieldDrawingNo, v))
+// SpecHasSuffix applies the HasSuffix predicate on the "spec" field.
+func SpecHasSuffix(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldHasSuffix(FieldSpec, v))
 }
 
-// DrawingNoEqualFold applies the EqualFold predicate on the "drawing_no" field.
-func DrawingNoEqualFold(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEqualFold(FieldDrawingNo, v))
+// SpecEqualFold applies the EqualFold predicate on the "spec" field.
+func SpecEqualFold(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEqualFold(FieldSpec, v))
 }
 
-// DrawingNoContainsFold applies the ContainsFold predicate on the "drawing_no" field.
-func DrawingNoContainsFold(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldContainsFold(FieldDrawingNo, v))
+// SpecContainsFold applies the ContainsFold predicate on the "spec" field.
+func SpecContainsFold(v string) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldContainsFold(FieldSpec, v))
 }
 
-// DrawingRevEQ applies the EQ predicate on the "drawing_rev" field.
-func DrawingRevEQ(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEQ(FieldDrawingRev, v))
+// PricingEQ applies the EQ predicate on the "pricing" field.
+func PricingEQ(v Pricing) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldPricing, v))
 }
 
-// DrawingRevNEQ applies the NEQ predicate on the "drawing_rev" field.
-func DrawingRevNEQ(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldNEQ(FieldDrawingRev, v))
+// PricingNEQ applies the NEQ predicate on the "pricing" field.
+func PricingNEQ(v Pricing) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldPricing, v))
 }
 
-// DrawingRevIn applies the In predicate on the "drawing_rev" field.
-func DrawingRevIn(vs ...string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldIn(FieldDrawingRev, vs...))
+// PricingIn applies the In predicate on the "pricing" field.
+func PricingIn(vs ...Pricing) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldPricing, vs...))
 }
 
-// DrawingRevNotIn applies the NotIn predicate on the "drawing_rev" field.
-func DrawingRevNotIn(vs ...string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldNotIn(FieldDrawingRev, vs...))
+// PricingNotIn applies the NotIn predicate on the "pricing" field.
+func PricingNotIn(vs ...Pricing) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldPricing, vs...))
 }
 
-// DrawingRevGT applies the GT predicate on the "drawing_rev" field.
-func DrawingRevGT(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldGT(FieldDrawingRev, v))
+// WidthMmEQ applies the EQ predicate on the "width_mm" field.
+func WidthMmEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldWidthMm, v))
 }
 
-// DrawingRevGTE applies the GTE predicate on the "drawing_rev" field.
-func DrawingRevGTE(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldGTE(FieldDrawingRev, v))
+// WidthMmNEQ applies the NEQ predicate on the "width_mm" field.
+func WidthMmNEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldWidthMm, v))
 }
 
-// DrawingRevLT applies the LT predicate on the "drawing_rev" field.
-func DrawingRevLT(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldLT(FieldDrawingRev, v))
+// WidthMmIn applies the In predicate on the "width_mm" field.
+func WidthMmIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldWidthMm, vs...))
 }
 
-// DrawingRevLTE applies the LTE predicate on the "drawing_rev" field.
-func DrawingRevLTE(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldLTE(FieldDrawingRev, v))
+// WidthMmNotIn applies the NotIn predicate on the "width_mm" field.
+func WidthMmNotIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldWidthMm, vs...))
 }
 
-// DrawingRevContains applies the Contains predicate on the "drawing_rev" field.
-func DrawingRevContains(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldContains(FieldDrawingRev, v))
+// WidthMmGT applies the GT predicate on the "width_mm" field.
+func WidthMmGT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGT(FieldWidthMm, v))
 }
 
-// DrawingRevHasPrefix applies the HasPrefix predicate on the "drawing_rev" field.
-func DrawingRevHasPrefix(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldHasPrefix(FieldDrawingRev, v))
+// WidthMmGTE applies the GTE predicate on the "width_mm" field.
+func WidthMmGTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGTE(FieldWidthMm, v))
 }
 
-// DrawingRevHasSuffix applies the HasSuffix predicate on the "drawing_rev" field.
-func DrawingRevHasSuffix(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldHasSuffix(FieldDrawingRev, v))
+// WidthMmLT applies the LT predicate on the "width_mm" field.
+func WidthMmLT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLT(FieldWidthMm, v))
 }
 
-// DrawingRevEqualFold applies the EqualFold predicate on the "drawing_rev" field.
-func DrawingRevEqualFold(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEqualFold(FieldDrawingRev, v))
+// WidthMmLTE applies the LTE predicate on the "width_mm" field.
+func WidthMmLTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLTE(FieldWidthMm, v))
 }
 
-// DrawingRevContainsFold applies the ContainsFold predicate on the "drawing_rev" field.
-func DrawingRevContainsFold(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldContainsFold(FieldDrawingRev, v))
+// HeightMmEQ applies the EQ predicate on the "height_mm" field.
+func HeightMmEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldHeightMm, v))
 }
 
-// MaterialEQ applies the EQ predicate on the "material" field.
-func MaterialEQ(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEQ(FieldMaterial, v))
+// HeightMmNEQ applies the NEQ predicate on the "height_mm" field.
+func HeightMmNEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldHeightMm, v))
 }
 
-// MaterialNEQ applies the NEQ predicate on the "material" field.
-func MaterialNEQ(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldNEQ(FieldMaterial, v))
+// HeightMmIn applies the In predicate on the "height_mm" field.
+func HeightMmIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldHeightMm, vs...))
 }
 
-// MaterialIn applies the In predicate on the "material" field.
-func MaterialIn(vs ...string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldIn(FieldMaterial, vs...))
+// HeightMmNotIn applies the NotIn predicate on the "height_mm" field.
+func HeightMmNotIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldHeightMm, vs...))
 }
 
-// MaterialNotIn applies the NotIn predicate on the "material" field.
-func MaterialNotIn(vs ...string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldNotIn(FieldMaterial, vs...))
+// HeightMmGT applies the GT predicate on the "height_mm" field.
+func HeightMmGT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGT(FieldHeightMm, v))
 }
 
-// MaterialGT applies the GT predicate on the "material" field.
-func MaterialGT(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldGT(FieldMaterial, v))
+// HeightMmGTE applies the GTE predicate on the "height_mm" field.
+func HeightMmGTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGTE(FieldHeightMm, v))
 }
 
-// MaterialGTE applies the GTE predicate on the "material" field.
-func MaterialGTE(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldGTE(FieldMaterial, v))
+// HeightMmLT applies the LT predicate on the "height_mm" field.
+func HeightMmLT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLT(FieldHeightMm, v))
 }
 
-// MaterialLT applies the LT predicate on the "material" field.
-func MaterialLT(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldLT(FieldMaterial, v))
+// HeightMmLTE applies the LTE predicate on the "height_mm" field.
+func HeightMmLTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLTE(FieldHeightMm, v))
 }
 
-// MaterialLTE applies the LTE predicate on the "material" field.
-func MaterialLTE(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldLTE(FieldMaterial, v))
+// LengthMmEQ applies the EQ predicate on the "length_mm" field.
+func LengthMmEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldLengthMm, v))
 }
 
-// MaterialContains applies the Contains predicate on the "material" field.
-func MaterialContains(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldContains(FieldMaterial, v))
+// LengthMmNEQ applies the NEQ predicate on the "length_mm" field.
+func LengthMmNEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldLengthMm, v))
 }
 
-// MaterialHasPrefix applies the HasPrefix predicate on the "material" field.
-func MaterialHasPrefix(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldHasPrefix(FieldMaterial, v))
+// LengthMmIn applies the In predicate on the "length_mm" field.
+func LengthMmIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldLengthMm, vs...))
 }
 
-// MaterialHasSuffix applies the HasSuffix predicate on the "material" field.
-func MaterialHasSuffix(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldHasSuffix(FieldMaterial, v))
+// LengthMmNotIn applies the NotIn predicate on the "length_mm" field.
+func LengthMmNotIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldLengthMm, vs...))
 }
 
-// MaterialEqualFold applies the EqualFold predicate on the "material" field.
-func MaterialEqualFold(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEqualFold(FieldMaterial, v))
+// LengthMmGT applies the GT predicate on the "length_mm" field.
+func LengthMmGT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGT(FieldLengthMm, v))
 }
 
-// MaterialContainsFold applies the ContainsFold predicate on the "material" field.
-func MaterialContainsFold(v string) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldContainsFold(FieldMaterial, v))
+// LengthMmGTE applies the GTE predicate on the "length_mm" field.
+func LengthMmGTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGTE(FieldLengthMm, v))
+}
+
+// LengthMmLT applies the LT predicate on the "length_mm" field.
+func LengthMmLT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLT(FieldLengthMm, v))
+}
+
+// LengthMmLTE applies the LTE predicate on the "length_mm" field.
+func LengthMmLTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLTE(FieldLengthMm, v))
+}
+
+// WeightGramsEQ applies the EQ predicate on the "weight_grams" field.
+func WeightGramsEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldWeightGrams, v))
+}
+
+// WeightGramsNEQ applies the NEQ predicate on the "weight_grams" field.
+func WeightGramsNEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldWeightGrams, v))
+}
+
+// WeightGramsIn applies the In predicate on the "weight_grams" field.
+func WeightGramsIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldWeightGrams, vs...))
+}
+
+// WeightGramsNotIn applies the NotIn predicate on the "weight_grams" field.
+func WeightGramsNotIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldWeightGrams, vs...))
+}
+
+// WeightGramsGT applies the GT predicate on the "weight_grams" field.
+func WeightGramsGT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGT(FieldWeightGrams, v))
+}
+
+// WeightGramsGTE applies the GTE predicate on the "weight_grams" field.
+func WeightGramsGTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGTE(FieldWeightGrams, v))
+}
+
+// WeightGramsLT applies the LT predicate on the "weight_grams" field.
+func WeightGramsLT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLT(FieldWeightGrams, v))
+}
+
+// WeightGramsLTE applies the LTE predicate on the "weight_grams" field.
+func WeightGramsLTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLTE(FieldWeightGrams, v))
+}
+
+// MinCaiHundredthsEQ applies the EQ predicate on the "min_cai_hundredths" field.
+func MinCaiHundredthsEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldMinCaiHundredths, v))
+}
+
+// MinCaiHundredthsNEQ applies the NEQ predicate on the "min_cai_hundredths" field.
+func MinCaiHundredthsNEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldMinCaiHundredths, v))
+}
+
+// MinCaiHundredthsIn applies the In predicate on the "min_cai_hundredths" field.
+func MinCaiHundredthsIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldMinCaiHundredths, vs...))
+}
+
+// MinCaiHundredthsNotIn applies the NotIn predicate on the "min_cai_hundredths" field.
+func MinCaiHundredthsNotIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldMinCaiHundredths, vs...))
+}
+
+// MinCaiHundredthsGT applies the GT predicate on the "min_cai_hundredths" field.
+func MinCaiHundredthsGT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGT(FieldMinCaiHundredths, v))
+}
+
+// MinCaiHundredthsGTE applies the GTE predicate on the "min_cai_hundredths" field.
+func MinCaiHundredthsGTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGTE(FieldMinCaiHundredths, v))
+}
+
+// MinCaiHundredthsLT applies the LT predicate on the "min_cai_hundredths" field.
+func MinCaiHundredthsLT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLT(FieldMinCaiHundredths, v))
+}
+
+// MinCaiHundredthsLTE applies the LTE predicate on the "min_cai_hundredths" field.
+func MinCaiHundredthsLTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLTE(FieldMinCaiHundredths, v))
 }
 
 // UnitEQ applies the EQ predicate on the "unit" field.
@@ -580,44 +685,44 @@ func UnitContainsFold(v string) predicate.QuoteItem {
 	return predicate.QuoteItem(sql.FieldContainsFold(FieldUnit, v))
 }
 
-// QuantityEQ applies the EQ predicate on the "quantity" field.
-func QuantityEQ(v int) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldEQ(FieldQuantity, v))
+// QuantityHundredthsEQ applies the EQ predicate on the "quantity_hundredths" field.
+func QuantityHundredthsEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldEQ(FieldQuantityHundredths, v))
 }
 
-// QuantityNEQ applies the NEQ predicate on the "quantity" field.
-func QuantityNEQ(v int) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldNEQ(FieldQuantity, v))
+// QuantityHundredthsNEQ applies the NEQ predicate on the "quantity_hundredths" field.
+func QuantityHundredthsNEQ(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNEQ(FieldQuantityHundredths, v))
 }
 
-// QuantityIn applies the In predicate on the "quantity" field.
-func QuantityIn(vs ...int) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldIn(FieldQuantity, vs...))
+// QuantityHundredthsIn applies the In predicate on the "quantity_hundredths" field.
+func QuantityHundredthsIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldIn(FieldQuantityHundredths, vs...))
 }
 
-// QuantityNotIn applies the NotIn predicate on the "quantity" field.
-func QuantityNotIn(vs ...int) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldNotIn(FieldQuantity, vs...))
+// QuantityHundredthsNotIn applies the NotIn predicate on the "quantity_hundredths" field.
+func QuantityHundredthsNotIn(vs ...int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldNotIn(FieldQuantityHundredths, vs...))
 }
 
-// QuantityGT applies the GT predicate on the "quantity" field.
-func QuantityGT(v int) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldGT(FieldQuantity, v))
+// QuantityHundredthsGT applies the GT predicate on the "quantity_hundredths" field.
+func QuantityHundredthsGT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGT(FieldQuantityHundredths, v))
 }
 
-// QuantityGTE applies the GTE predicate on the "quantity" field.
-func QuantityGTE(v int) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldGTE(FieldQuantity, v))
+// QuantityHundredthsGTE applies the GTE predicate on the "quantity_hundredths" field.
+func QuantityHundredthsGTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldGTE(FieldQuantityHundredths, v))
 }
 
-// QuantityLT applies the LT predicate on the "quantity" field.
-func QuantityLT(v int) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldLT(FieldQuantity, v))
+// QuantityHundredthsLT applies the LT predicate on the "quantity_hundredths" field.
+func QuantityHundredthsLT(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLT(FieldQuantityHundredths, v))
 }
 
-// QuantityLTE applies the LTE predicate on the "quantity" field.
-func QuantityLTE(v int) predicate.QuoteItem {
-	return predicate.QuoteItem(sql.FieldLTE(FieldQuantity, v))
+// QuantityHundredthsLTE applies the LTE predicate on the "quantity_hundredths" field.
+func QuantityHundredthsLTE(v int) predicate.QuoteItem {
+	return predicate.QuoteItem(sql.FieldLTE(FieldQuantityHundredths, v))
 }
 
 // UnitPriceCentsEQ applies the EQ predicate on the "unit_price_cents" field.

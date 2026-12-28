@@ -90,6 +90,11 @@ func Terms(v string) predicate.CompanyProfile {
 	return predicate.CompanyProfile(sql.FieldEQ(FieldTerms, v))
 }
 
+// CaiMm2 applies equality check predicate on the "cai_mm2" field. It's identical to CaiMm2EQ.
+func CaiMm2(v int) predicate.CompanyProfile {
+	return predicate.CompanyProfile(sql.FieldEQ(FieldCaiMm2, v))
+}
+
 // StampImage applies equality check predicate on the "stamp_image" field. It's identical to StampImageEQ.
 func StampImage(v []byte) predicate.CompanyProfile {
 	return predicate.CompanyProfile(sql.FieldEQ(FieldStampImage, v))
@@ -503,6 +508,46 @@ func TermsEqualFold(v string) predicate.CompanyProfile {
 // TermsContainsFold applies the ContainsFold predicate on the "terms" field.
 func TermsContainsFold(v string) predicate.CompanyProfile {
 	return predicate.CompanyProfile(sql.FieldContainsFold(FieldTerms, v))
+}
+
+// CaiMm2EQ applies the EQ predicate on the "cai_mm2" field.
+func CaiMm2EQ(v int) predicate.CompanyProfile {
+	return predicate.CompanyProfile(sql.FieldEQ(FieldCaiMm2, v))
+}
+
+// CaiMm2NEQ applies the NEQ predicate on the "cai_mm2" field.
+func CaiMm2NEQ(v int) predicate.CompanyProfile {
+	return predicate.CompanyProfile(sql.FieldNEQ(FieldCaiMm2, v))
+}
+
+// CaiMm2In applies the In predicate on the "cai_mm2" field.
+func CaiMm2In(vs ...int) predicate.CompanyProfile {
+	return predicate.CompanyProfile(sql.FieldIn(FieldCaiMm2, vs...))
+}
+
+// CaiMm2NotIn applies the NotIn predicate on the "cai_mm2" field.
+func CaiMm2NotIn(vs ...int) predicate.CompanyProfile {
+	return predicate.CompanyProfile(sql.FieldNotIn(FieldCaiMm2, vs...))
+}
+
+// CaiMm2GT applies the GT predicate on the "cai_mm2" field.
+func CaiMm2GT(v int) predicate.CompanyProfile {
+	return predicate.CompanyProfile(sql.FieldGT(FieldCaiMm2, v))
+}
+
+// CaiMm2GTE applies the GTE predicate on the "cai_mm2" field.
+func CaiMm2GTE(v int) predicate.CompanyProfile {
+	return predicate.CompanyProfile(sql.FieldGTE(FieldCaiMm2, v))
+}
+
+// CaiMm2LT applies the LT predicate on the "cai_mm2" field.
+func CaiMm2LT(v int) predicate.CompanyProfile {
+	return predicate.CompanyProfile(sql.FieldLT(FieldCaiMm2, v))
+}
+
+// CaiMm2LTE applies the LTE predicate on the "cai_mm2" field.
+func CaiMm2LTE(v int) predicate.CompanyProfile {
+	return predicate.CompanyProfile(sql.FieldLTE(FieldCaiMm2, v))
 }
 
 // StampImageEQ applies the EQ predicate on the "stamp_image" field.

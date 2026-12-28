@@ -66,8 +66,8 @@ func body() QuoteBody {
 	return QuoteBody{
 		CustomerID: 1, QuoteDate: "2026-12-24", ValidUntil: "2027-01-23", Delivery: "30 天", PaymentTerms: "月結 30 天",
 		Items: []QuoteItemBody{
-			{Name: "支架", DrawingNo: "A-001", DrawingRev: "B", Material: "SUS304", Quantity: 3, UnitPriceCents: 1250},
-			{Name: "底板", Quantity: 100, UnitPriceCents: 3333},
+			{Name: "支架", Spec: "SUS304 A-001", Pricing: Count, QuantityHundredths: 300, UnitPriceCents: 1250},
+			{Name: "底板", Pricing: Count, QuantityHundredths: 10000, UnitPriceCents: 3333},
 		},
 	}
 }
@@ -133,7 +133,11 @@ func TestQuoteFieldsAreChecked(t *testing.T) {
 		"ITEM_NAME_REQUIRED":  func(b *QuoteBody) { b.Items[1].Name = " " },
 		"QUOTE_DATE_INVALID":  func(b *QuoteBody) { b.QuoteDate = "2026-02-30" },
 		"VALID_UNTIL_INVALID": func(b *QuoteBody) { b.ValidUntil = "2026-12-23" },
-		"INVALID_INPUT":       func(b *QuoteBody) { b.Items[0].Quantity = 0 },
+		"INVALID_INPUT":       func(b *QuoteBody) { b.Items[0].QuantityHundredths = 0 },
+		"ITEM_SIZE_REQUIRED":  func(b *QuoteBody) { b.Items[0].Pricing, b.Items[0].WidthMM = Area, 900 },
+		"AMOUNT_TOO_LARGE": func(b *QuoteBody) {
+			b.Items[0].QuantityHundredths, b.Items[0].UnitPriceCents = 100_000_000, 1_000_000_000
+		},
 	} {
 		in := body()
 		change(&in)
@@ -245,7 +249,7 @@ func (f *fixture) print(id, want int) (PrintOut, string) {
 
 func (f *fixture) saveCompany(name string) {
 	f.t.Helper()
-	if _, err := (&company.Service{Ent: f.svc.Ent}).Save(ctx, company.SaveParams{Name: name, Terms: "匯款帳號", Stamp: onePixel}); err != nil {
+	if _, err := (&company.Service{Ent: f.svc.Ent}).Save(ctx, company.SaveParams{Name: name, Terms: "匯款帳號", CaiMM2: company.CaiDefault, Stamp: onePixel}); err != nil {
 		f.t.Fatal(err)
 	}
 }
@@ -341,7 +345,7 @@ func TestQuoteLimitsCountCharacters(t *testing.T) {
 	text := func(n int) string { return strings.Repeat("長", n) }
 	in := body()
 	in.Delivery, in.PaymentTerms = text(100), text(100)
-	in.Items[0] = QuoteItemBody{Name: text(100), DrawingNo: text(50), DrawingRev: text(20), Material: text(100), Unit: text(10), Quantity: 1}
+	in.Items[0] = QuoteItemBody{Name: text(100), Spec: text(200), Pricing: Count, Unit: text(10), QuantityHundredths: 100}
 	if created, _ := f.do("POST", "", in, 200); created.Delivery != in.Delivery || created.Items[0].Name != in.Items[0].Name {
 		t.Errorf("中文也要填得到上限：%+v", created)
 	}
@@ -362,7 +366,7 @@ func (f *fixture) lastPrices(query string) []LastPriceOut {
 func TestQuoteKeepsItsOwnCopyOfItem(t *testing.T) {
 	f := setup(t)
 	items := &item.Service{Ent: f.svc.Ent}
-	bracket, err := items.Create(ctx, item.SaveParams{Name: "支架", DrawingNo: "A-001", Unit: "個"})
+	bracket, err := items.Create(ctx, item.SaveParams{Name: "支架", Pricing: item.Count, Unit: "個"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -372,7 +376,7 @@ func TestQuoteKeepsItsOwnCopyOfItem(t *testing.T) {
 	if created.Items[0].ItemID != bracket.ID || created.Items[0].Unit != "個" || created.Items[1].ItemID != 0 || created.Items[1].Unit != "" {
 		t.Errorf("選的要記得是哪個品項，直接打的是 0：%+v", created.Items)
 	}
-	if _, err := items.Update(ctx, item.SaveParams{ID: bracket.ID, Name: "改名的支架", Unit: "組"}); err != nil {
+	if _, err := items.Update(ctx, item.SaveParams{ID: bracket.ID, Name: "改名的支架", Pricing: item.Area, Unit: "組"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := items.SetActive(ctx, item.SetActiveParams{ID: bracket.ID, Active: false}); err != nil {
@@ -389,14 +393,14 @@ func TestLastPrices(t *testing.T) {
 	f := setup(t)
 	items := &item.Service{Ent: f.svc.Ent}
 	for _, name := range []string{"支架", "底板"} {
-		if _, err := items.Create(ctx, item.SaveParams{Name: name}); err != nil {
+		if _, err := items.Create(ctx, item.SaveParams{Name: name, Pricing: item.Count}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	quote := func(customerID int, day string, cents int, moves ...string) {
 		in := body()
 		in.CustomerID, in.QuoteDate, in.ValidUntil, in.TaxIncluded = customerID, day, "", true
-		in.Items = []QuoteItemBody{{Name: "支架", Unit: "個", Quantity: 10, UnitPriceCents: cents, ItemID: 1}}
+		in.Items = []QuoteItemBody{{Name: "支架", Pricing: Count, Unit: "個", QuantityHundredths: 1000, UnitPriceCents: cents, ItemID: 1}}
 		out, _ := f.do("POST", "", in, 200)
 		for _, move := range moves {
 			f.do("POST", fmt.Sprintf("/%d/%s", out.ID, move), map[string]string{"reason": "測試"}, 200)
@@ -409,7 +413,7 @@ func TestLastPrices(t *testing.T) {
 	quote(1, "2026-12-21", 500, "send", "cancel")
 	quote(2, "2026-12-22", 600, "send")
 
-	want := LastPriceOut{ItemID: 1, UnitPriceCents: 200, TaxIncluded: true, Quantity: 10, Unit: "個", QuoteDate: "2026-12-10"}
+	want := LastPriceOut{ItemID: 1, Pricing: Count, UnitPriceCents: 200, TaxIncluded: true, QuantityHundredths: 1000, Unit: "個", QuoteDate: "2026-12-10"}
 	if got := f.lastPrices("customer_id=1&item_ids=1,2"); len(got) != 1 || got[0] != want {
 		t.Errorf("要報價日最新的那張，草稿、作廢、別的客戶都不算：%+v", got)
 	}
@@ -440,5 +444,46 @@ func TestListQuotes(t *testing.T) {
 	}
 	if row := f.list("?search=" + first.Number)[0]; row.ItemsText != "支架 等 2 項" || row.Total != 3540 || row.StatusLabel != "作廢" {
 		t.Errorf("打完整單號找得到作廢的：%+v", row)
+	}
+}
+
+func TestLineAmounts(t *testing.T) {
+	for name, c := range map[string]struct {
+		in     QuoteItemParams
+		caiMM2 int
+		want   line
+	}{
+		"玻璃 900×2100 是 21 才": {QuoteItemParams{Pricing: Area, WidthMM: 900, HeightMM: 2100, UnitPriceCents: 18000, QuantityHundredths: 200}, 90000, line{2100, 378000, 7560}},
+		"一才 30.3 公分的，才數比較少":  {QuoteItemParams{Pricing: Area, WidthMM: 900, HeightMM: 2100, UnitPriceCents: 18000, QuantityHundredths: 200}, 91809, line{2059, 370620, 7412}},
+		"不到最低才數，用最低才數":       {QuoteItemParams{Pricing: Area, WidthMM: 200, HeightMM: 200, MinCaiHundredths: 100, UnitPriceCents: 18000, QuantityHundredths: 100}, 90000, line{100, 18000, 180}},
+		"3 公尺半，每公尺 150":      {QuoteItemParams{Pricing: Length, LengthMM: 3500, UnitPriceCents: 15000, QuantityHundredths: 400}, 90000, line{0, 52500, 2100}},
+		"一件 2.345 公斤，每公斤 65": {QuoteItemParams{Pricing: Weight, WeightGrams: 2345, UnitPriceCents: 6500, QuantityHundredths: 1000}, 90000, line{0, 15243, 1524}},
+		"便宜的小零件，一件不先進位到元":    {QuoteItemParams{Pricing: Count, UnitPriceCents: 450, QuantityHundredths: 1_000_000}, 90000, line{0, 450, 45000}},
+		"數量有小數":              {QuoteItemParams{Pricing: Count, UnitPriceCents: 10000, QuantityHundredths: 250}, 90000, line{0, 10000, 250}},
+	} {
+		if got := c.in.line(c.caiMM2); got != c.want {
+			t.Errorf("%s：要 %+v，算出 %+v", name, c.want, got)
+		}
+	}
+}
+
+func TestQuoteKeepsItsCai(t *testing.T) {
+	f := setup(t)
+	in := body()
+	in.Items = []QuoteItemBody{{Name: "清玻", Pricing: Area, WidthMM: 900, HeightMM: 2100, LengthMM: 5, WeightGrams: 5, QuantityHundredths: 100, UnitPriceCents: 18000}}
+	f.do("POST", "", in, 200)
+	if _, err := (&company.Service{Ent: f.svc.Ent}).Save(ctx, company.SaveParams{Name: "甲公司", CaiMM2: 91809}); err != nil {
+		t.Fatal(err)
+	}
+	old, _ := f.do("PUT", "/1", in, 200)
+	if old.CaiMM2 != 90000 || old.Subtotal != 3780 || old.Items[0].LengthMM != 0 || old.Items[0].WeightGrams != 0 {
+		t.Errorf("開好的報價單照原本的才算，用不到的尺寸不留：%+v", old)
+	}
+	if fresh, _ := f.do("POST", "", in, 200); fresh.CaiMM2 != 91809 || fresh.Subtotal != 3706 {
+		t.Errorf("新開的照現在的公司資料：%+v", fresh)
+	}
+	var now SettingsOut
+	if status, raw := f.api.Do("GET", "/api/v1/quotes/settings", nil, &now); status != 200 || now.CaiMM2 != 91809 {
+		t.Errorf("業務開單前要拿得到一才多大：%d %s", status, raw)
 	}
 }

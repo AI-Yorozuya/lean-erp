@@ -22,6 +22,7 @@ import (
 const (
 	numberPrefix = "Q"
 	taxPercent   = 5
+	maxLineCents = 1_000_000_000_000
 )
 
 type Service struct {
@@ -30,14 +31,68 @@ type Service struct {
 }
 
 type QuoteItemParams struct {
-	Name           string
-	DrawingNo      string
-	DrawingRev     string
-	Material       string
-	Unit           string
-	Quantity       int
-	UnitPriceCents int
-	ItemID         int
+	Name               string
+	Spec               string
+	Pricing            Pricing
+	WidthMM            int
+	HeightMM           int
+	LengthMM           int
+	WeightGrams        int
+	MinCaiHundredths   int
+	Unit               string
+	QuantityHundredths int
+	UnitPriceCents     int
+	ItemID             int
+}
+
+func (p QuoteItemParams) sized() bool {
+	switch p.Pricing {
+	case Area:
+		return p.WidthMM > 0 && p.HeightMM > 0
+	case Length:
+		return p.LengthMM > 0
+	case Weight:
+		return p.WeightGrams > 0
+	}
+	return true
+}
+
+func (p QuoteItemParams) cleaned() QuoteItemParams {
+	if p.Pricing != Area {
+		p.WidthMM, p.HeightMM, p.MinCaiHundredths = 0, 0, 0
+	}
+	if p.Pricing != Length {
+		p.LengthMM = 0
+	}
+	if p.Pricing != Weight {
+		p.WeightGrams = 0
+	}
+	return p
+}
+
+type line struct {
+	cai    int
+	piece  int
+	amount int
+}
+
+func (p QuoteItemParams) line(caiMM2 int) line {
+	out := line{piece: p.UnitPriceCents}
+	switch p.Pricing {
+	case Area:
+		out.cai = max(rounded(p.WidthMM*p.HeightMM*100, caiMM2), p.MinCaiHundredths)
+		out.piece = rounded(out.cai*p.UnitPriceCents, 100)
+	case Length:
+		out.piece = rounded(p.LengthMM*p.UnitPriceCents, 1000)
+	case Weight:
+		out.piece = rounded(p.WeightGrams*p.UnitPriceCents, 1000)
+	}
+	out.amount = rounded(out.piece*p.QuantityHundredths, 100*100)
+	return out
+}
+
+func (p QuoteItemParams) tooLarge(caiMM2 int) bool {
+	return p.line(caiMM2).piece > maxLineCents*100/p.QuantityHundredths
 }
 
 type SaveParams struct {
@@ -67,6 +122,9 @@ func (p SaveParams) check() (*dates, error) {
 	for i, item := range p.Items {
 		if strings.TrimSpace(item.Name) == "" {
 			return nil, errs.BadRequest(fmt.Sprintf("第 %d 項的品名要填", i+1), "ITEM_NAME_REQUIRED")
+		}
+		if !item.sized() {
+			return nil, errs.BadRequest(fmt.Sprintf("第 %d 項照%s算，尺寸要填", i+1, pricingLabel(item.Pricing)), "ITEM_SIZE_REQUIRED")
 		}
 	}
 	day, err := time.Parse(dateFormat, p.QuoteDate)
@@ -102,7 +160,11 @@ func (s *Service) Create(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 		if err != nil {
 			return err
 		}
-		created, err := client.Quote.Create().
+		current, err := settings(ctx, client)
+		if err != nil {
+			return err
+		}
+		created, err := client.Quote.Create().SetCaiMm2(current.CaiMM2).
 			SetNumber(number).SetCustomerID(p.CustomerID).SetStaffID(p.ByID).
 			SetQuoteDate(d.quote).SetNillableValidUntil(d.validUntil).
 			SetDelivery(strings.TrimSpace(p.Delivery)).SetPaymentTerms(strings.TrimSpace(p.PaymentTerms)).SetTaxIncluded(p.TaxIncluded).
@@ -110,7 +172,7 @@ func (s *Service) Create(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 		if err != nil {
 			return err
 		}
-		if err := insertItems(ctx, client, created.ID, p.Items); err != nil {
+		if err := insertItems(ctx, client, created, p.Items); err != nil {
 			return err
 		}
 		if out, err = load(ctx, client, created.ID); err != nil {
@@ -152,7 +214,7 @@ func (s *Service) Update(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 		if _, err := client.QuoteItem.Delete().Where(quoteitem.QuoteID(p.ID)).Exec(ctx); err != nil {
 			return err
 		}
-		return insertItems(ctx, client, p.ID, p.Items)
+		return insertItems(ctx, client, before, p.Items)
 	})
 }
 
@@ -373,25 +435,43 @@ func load(ctx context.Context, client *gen.Client, id int) (*QuoteOut, error) {
 }
 
 type totals struct {
-	amounts  []int
+	lines    []line
 	subtotal int
 	tax      int
 }
 
 func totalsOf(e *gen.Quote) totals {
-	out := totals{amounts: make([]int, len(e.Edges.Items))}
+	out := totals{lines: make([]line, len(e.Edges.Items))}
 	for i, item := range e.Edges.Items {
-		out.amounts[i] = percent(item.UnitPriceCents * item.Quantity)
-		out.subtotal += out.amounts[i]
+		out.lines[i] = QuoteItemParams{
+			Pricing: item.Pricing, WidthMM: item.WidthMm, HeightMM: item.HeightMm, LengthMM: item.LengthMm, WeightGrams: item.WeightGrams,
+			MinCaiHundredths: item.MinCaiHundredths, QuantityHundredths: item.QuantityHundredths, UnitPriceCents: item.UnitPriceCents,
+		}.line(e.CaiMm2)
+		out.subtotal += out.lines[i].amount
 	}
 	if !e.TaxIncluded {
-		out.tax = percent(out.subtotal * taxPercent)
+		out.tax = rounded(out.subtotal*taxPercent, 100)
 	}
 	return out
 }
 
-func percent(hundredths int) int {
-	return (hundredths + 50) / 100
+func rounded(value, unit int) int {
+	return (value + unit/2) / unit
+}
+
+func (s *Service) Settings(ctx context.Context) (*SettingsOut, error) {
+	return settings(ctx, s.Ent)
+}
+
+func settings(ctx context.Context, client *gen.Client) (*SettingsOut, error) {
+	profile, err := company.Latest(ctx, client)
+	if gen.IsNotFound(err) {
+		return &SettingsOut{CaiMM2: company.CaiDefault}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &SettingsOut{CaiMM2: profile.CaiMm2}, nil
 }
 
 func (s *Service) Get(ctx context.Context, id int) (*QuoteOut, error) {
@@ -439,7 +519,7 @@ func (s *Service) List(ctx context.Context, p ListParams) (*page.Result[QuoteRow
 		query = query.Where(entquote.Or(
 			entquote.NumberContainsFold(search),
 			entquote.HasCustomerWith(entcustomer.NameContainsFold(search)),
-			entquote.HasItemsWith(quoteitem.Or(quoteitem.NameContainsFold(search), quoteitem.DrawingNoContainsFold(search))),
+			entquote.HasItemsWith(quoteitem.Or(quoteitem.NameContainsFold(search), quoteitem.SpecContainsFold(search))),
 		))
 	}
 	if p.Status == "" || p.Status == "ACTIVE" {
@@ -462,14 +542,19 @@ func checkCustomer(ctx context.Context, client *gen.Client, id int) error {
 	return err
 }
 
-func insertItems(ctx context.Context, client *gen.Client, quoteID int, items []QuoteItemParams) error {
+func insertItems(ctx context.Context, client *gen.Client, quote *gen.Quote, items []QuoteItemParams) error {
 	builders := make([]*gen.QuoteItemCreate, len(items))
-	for i, item := range items {
+	for i, raw := range items {
+		item := raw.cleaned()
+		if item.tooLarge(quote.CaiMm2) {
+			return errs.BadRequest(fmt.Sprintf("第 %d 項的金額太大，檢查一下尺寸、數量和單價", i+1), "AMOUNT_TOO_LARGE")
+		}
 		builders[i] = client.QuoteItem.Create().
-			SetQuoteID(quoteID).SetPosition(i + 1).
-			SetName(strings.TrimSpace(item.Name)).SetDrawingNo(strings.TrimSpace(item.DrawingNo)).
-			SetDrawingRev(strings.TrimSpace(item.DrawingRev)).SetMaterial(strings.TrimSpace(item.Material)).
-			SetUnit(strings.TrimSpace(item.Unit)).SetQuantity(item.Quantity).SetUnitPriceCents(item.UnitPriceCents)
+			SetQuoteID(quote.ID).SetPosition(i + 1).
+			SetName(strings.TrimSpace(item.Name)).SetSpec(strings.TrimSpace(item.Spec)).
+			SetPricing(item.Pricing).SetWidthMm(item.WidthMM).SetHeightMm(item.HeightMM).SetLengthMm(item.LengthMM).
+			SetWeightGrams(item.WeightGrams).SetMinCaiHundredths(item.MinCaiHundredths).
+			SetUnit(strings.TrimSpace(item.Unit)).SetQuantityHundredths(item.QuantityHundredths).SetUnitPriceCents(item.UnitPriceCents)
 		if item.ItemID != 0 {
 			builders[i].SetItemID(item.ItemID)
 		}

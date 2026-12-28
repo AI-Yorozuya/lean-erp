@@ -29,16 +29,24 @@ type QuoteItem struct {
 	Position int `json:"position,omitempty"`
 	// 品名
 	Name string `json:"name,omitempty"`
-	// 圖號
-	DrawingNo string `json:"drawing_no,omitempty"`
-	// 圖的版次
-	DrawingRev string `json:"drawing_rev,omitempty"`
-	// 材質尺寸
-	Material string `json:"material,omitempty"`
+	// 規格
+	Spec string `json:"spec,omitempty"`
+	// 計價方式
+	Pricing quoteitem.Pricing `json:"pricing,omitempty"`
+	// 寬（公厘）
+	WidthMm int `json:"width_mm,omitempty"`
+	// 高（公厘）
+	HeightMm int `json:"height_mm,omitempty"`
+	// 長（公厘）
+	LengthMm int `json:"length_mm,omitempty"`
+	// 一件多重（公克）
+	WeightGrams int `json:"weight_grams,omitempty"`
+	// 最低才數（百分之一；0 是沒有最低）
+	MinCaiHundredths int `json:"min_cai_hundredths,omitempty"`
 	// 單位
 	Unit string `json:"unit,omitempty"`
-	// 數量
-	Quantity int `json:"quantity,omitempty"`
+	// 數量（百分之一）
+	QuantityHundredths int `json:"quantity_hundredths,omitempty"`
 	// 單價（分）
 	UnitPriceCents int `json:"unit_price_cents,omitempty"`
 	// 對到的品項
@@ -87,9 +95,9 @@ func (*QuoteItem) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case quoteitem.FieldID, quoteitem.FieldQuoteID, quoteitem.FieldPosition, quoteitem.FieldQuantity, quoteitem.FieldUnitPriceCents, quoteitem.FieldItemID:
+		case quoteitem.FieldID, quoteitem.FieldQuoteID, quoteitem.FieldPosition, quoteitem.FieldWidthMm, quoteitem.FieldHeightMm, quoteitem.FieldLengthMm, quoteitem.FieldWeightGrams, quoteitem.FieldMinCaiHundredths, quoteitem.FieldQuantityHundredths, quoteitem.FieldUnitPriceCents, quoteitem.FieldItemID:
 			values[i] = new(sql.NullInt64)
-		case quoteitem.FieldName, quoteitem.FieldDrawingNo, quoteitem.FieldDrawingRev, quoteitem.FieldMaterial, quoteitem.FieldUnit:
+		case quoteitem.FieldName, quoteitem.FieldSpec, quoteitem.FieldPricing, quoteitem.FieldUnit:
 			values[i] = new(sql.NullString)
 		case quoteitem.FieldCreateTime, quoteitem.FieldUpdateTime:
 			values[i] = new(sql.NullTime)
@@ -144,23 +152,47 @@ func (_m *QuoteItem) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case quoteitem.FieldDrawingNo:
+		case quoteitem.FieldSpec:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field drawing_no", values[i])
+				return fmt.Errorf("unexpected type %T for field spec", values[i])
 			} else if value.Valid {
-				_m.DrawingNo = value.String
+				_m.Spec = value.String
 			}
-		case quoteitem.FieldDrawingRev:
+		case quoteitem.FieldPricing:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field drawing_rev", values[i])
+				return fmt.Errorf("unexpected type %T for field pricing", values[i])
 			} else if value.Valid {
-				_m.DrawingRev = value.String
+				_m.Pricing = quoteitem.Pricing(value.String)
 			}
-		case quoteitem.FieldMaterial:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field material", values[i])
+		case quoteitem.FieldWidthMm:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field width_mm", values[i])
 			} else if value.Valid {
-				_m.Material = value.String
+				_m.WidthMm = int(value.Int64)
+			}
+		case quoteitem.FieldHeightMm:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field height_mm", values[i])
+			} else if value.Valid {
+				_m.HeightMm = int(value.Int64)
+			}
+		case quoteitem.FieldLengthMm:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field length_mm", values[i])
+			} else if value.Valid {
+				_m.LengthMm = int(value.Int64)
+			}
+		case quoteitem.FieldWeightGrams:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field weight_grams", values[i])
+			} else if value.Valid {
+				_m.WeightGrams = int(value.Int64)
+			}
+		case quoteitem.FieldMinCaiHundredths:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field min_cai_hundredths", values[i])
+			} else if value.Valid {
+				_m.MinCaiHundredths = int(value.Int64)
 			}
 		case quoteitem.FieldUnit:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -168,11 +200,11 @@ func (_m *QuoteItem) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Unit = value.String
 			}
-		case quoteitem.FieldQuantity:
+		case quoteitem.FieldQuantityHundredths:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field quantity", values[i])
+				return fmt.Errorf("unexpected type %T for field quantity_hundredths", values[i])
 			} else if value.Valid {
-				_m.Quantity = int(value.Int64)
+				_m.QuantityHundredths = int(value.Int64)
 			}
 		case quoteitem.FieldUnitPriceCents:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -248,20 +280,32 @@ func (_m *QuoteItem) String() string {
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")
-	builder.WriteString("drawing_no=")
-	builder.WriteString(_m.DrawingNo)
+	builder.WriteString("spec=")
+	builder.WriteString(_m.Spec)
 	builder.WriteString(", ")
-	builder.WriteString("drawing_rev=")
-	builder.WriteString(_m.DrawingRev)
+	builder.WriteString("pricing=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Pricing))
 	builder.WriteString(", ")
-	builder.WriteString("material=")
-	builder.WriteString(_m.Material)
+	builder.WriteString("width_mm=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WidthMm))
+	builder.WriteString(", ")
+	builder.WriteString("height_mm=")
+	builder.WriteString(fmt.Sprintf("%v", _m.HeightMm))
+	builder.WriteString(", ")
+	builder.WriteString("length_mm=")
+	builder.WriteString(fmt.Sprintf("%v", _m.LengthMm))
+	builder.WriteString(", ")
+	builder.WriteString("weight_grams=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WeightGrams))
+	builder.WriteString(", ")
+	builder.WriteString("min_cai_hundredths=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MinCaiHundredths))
 	builder.WriteString(", ")
 	builder.WriteString("unit=")
 	builder.WriteString(_m.Unit)
 	builder.WriteString(", ")
-	builder.WriteString("quantity=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Quantity))
+	builder.WriteString("quantity_hundredths=")
+	builder.WriteString(fmt.Sprintf("%v", _m.QuantityHundredths))
 	builder.WriteString(", ")
 	builder.WriteString("unit_price_cents=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UnitPriceCents))

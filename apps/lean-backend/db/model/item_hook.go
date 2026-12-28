@@ -7,5 +7,5 @@ import (
 )
 
 func (Item) Hooks() []ent.Hook {
-	return []ent.Hook{entx.Trim("code", "name", "drawing_no", "drawing_rev", "material", "unit")}
+	return []ent.Hook{entx.Trim("code", "name", "spec", "category", "unit")}
 }

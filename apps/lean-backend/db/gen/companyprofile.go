@@ -31,6 +31,8 @@ type CompanyProfile struct {
 	Address string `json:"address,omitempty"`
 	// 固定說明
 	Terms string `json:"terms,omitempty"`
+	// 一才多大（平方公厘）
+	CaiMm2 int `json:"cai_mm2,omitempty"`
 	// 公司章
 	StampImage []byte `json:"stamp_image,omitempty"`
 	// 公司章的圖檔格式
@@ -66,7 +68,7 @@ func (*CompanyProfile) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case companyprofile.FieldStampImage:
 			values[i] = new([]byte)
-		case companyprofile.FieldID:
+		case companyprofile.FieldID, companyprofile.FieldCaiMm2:
 			values[i] = new(sql.NullInt64)
 		case companyprofile.FieldName, companyprofile.FieldTaxID, companyprofile.FieldPhone, companyprofile.FieldAddress, companyprofile.FieldTerms, companyprofile.FieldStampContentType:
 			values[i] = new(sql.NullString)
@@ -134,6 +136,12 @@ func (_m *CompanyProfile) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field terms", values[i])
 			} else if value.Valid {
 				_m.Terms = value.String
+			}
+		case companyprofile.FieldCaiMm2:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field cai_mm2", values[i])
+			} else if value.Valid {
+				_m.CaiMm2 = int(value.Int64)
 			}
 		case companyprofile.FieldStampImage:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -208,6 +216,9 @@ func (_m *CompanyProfile) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("terms=")
 	builder.WriteString(_m.Terms)
+	builder.WriteString(", ")
+	builder.WriteString("cai_mm2=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CaiMm2))
 	builder.WriteString(", ")
 	builder.WriteString("stamp_image=")
 	builder.WriteString(fmt.Sprintf("%v", _m.StampImage))

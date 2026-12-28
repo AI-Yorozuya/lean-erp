@@ -10,6 +10,7 @@ import (
 	"lean-backend/core/page"
 	"lean-backend/db/gen"
 	entquote "lean-backend/db/gen/quote"
+	"lean-backend/db/gen/quoteitem"
 )
 
 const dateFormat = "2006-01-02"
@@ -40,16 +41,45 @@ func statusLabel(status Status) string {
 	return string(status)
 }
 
+type Pricing = quoteitem.Pricing
+
+const (
+	Count  = quoteitem.PricingCOUNT
+	Area   = quoteitem.PricingAREA
+	Length = quoteitem.PricingLENGTH
+	Weight = quoteitem.PricingWEIGHT
+)
+
+func pricingLabel(pricing Pricing) string {
+	switch pricing {
+	case Count:
+		return "數量"
+	case Area:
+		return "才"
+	case Length:
+		return "長度"
+	case Weight:
+		return "重量"
+	}
+	return string(pricing)
+}
+
 type QuoteItemOut struct {
-	Name           string `json:"name"`
-	DrawingNo      string `json:"drawing_no"`
-	DrawingRev     string `json:"drawing_rev"`
-	Material       string `json:"material"`
-	Unit           string `json:"unit"`
-	Quantity       int    `json:"quantity"`
-	UnitPriceCents int    `json:"unit_price_cents" doc:"單位是分"`
-	ItemID         int    `json:"item_id" doc:"對到哪個品項；0 是直接打的"`
-	Amount         int    `json:"amount" doc:"單價乘數量，四捨五入到元"`
+	Name               string  `json:"name"`
+	Spec               string  `json:"spec"`
+	Pricing            Pricing `json:"pricing"`
+	WidthMM            int     `json:"width_mm"`
+	HeightMM           int     `json:"height_mm"`
+	LengthMM           int     `json:"length_mm"`
+	WeightGrams        int     `json:"weight_grams"`
+	MinCaiHundredths   int     `json:"min_cai_hundredths" doc:"最低才數乘 100；0 是沒有最低"`
+	CaiHundredths      int     `json:"cai_hundredths" doc:"一件算幾才，乘 100；不是照才算的是 0"`
+	PieceCents         int     `json:"piece_cents" doc:"一件多少錢，單位是分"`
+	Unit               string  `json:"unit"`
+	QuantityHundredths int     `json:"quantity_hundredths" doc:"數量乘 100"`
+	UnitPriceCents     int     `json:"unit_price_cents" doc:"單位是分；照計價方式是每件、每才、每公尺或每公斤"`
+	ItemID             int     `json:"item_id" doc:"對到哪個品項；0 是直接打的"`
+	Amount             int     `json:"amount" doc:"一件多少錢乘數量，四捨五入到元"`
 }
 
 type QuoteOut struct {
@@ -63,6 +93,7 @@ type QuoteOut struct {
 	Delivery     string         `json:"delivery"`
 	PaymentTerms string         `json:"payment_terms"`
 	TaxIncluded  bool           `json:"tax_included"`
+	CaiMM2       int            `json:"cai_mm2" doc:"一才多大，單位是平方公厘"`
 	Status       Status         `json:"status"`
 	StatusLabel  string         `json:"status_label"`
 	CancelReason string         `json:"cancel_reason"`
@@ -77,13 +108,14 @@ func toQuoteOut(e *gen.Quote, t totals) QuoteOut {
 	out := QuoteOut{
 		ID: e.ID, Number: e.Number, CustomerID: e.CustomerID, CustomerName: e.Edges.Customer.Name, StaffName: e.Edges.Staff.DisplayName,
 		QuoteDate: e.QuoteDate.Format(dateFormat), ValidUntil: dateText(e.ValidUntil), Delivery: e.Delivery, PaymentTerms: e.PaymentTerms,
-		TaxIncluded: e.TaxIncluded, Status: e.Status, StatusLabel: statusLabel(e.Status), CancelReason: e.CancelReason, Printed: e.PrintTime != nil,
+		TaxIncluded: e.TaxIncluded, CaiMM2: e.CaiMm2, Status: e.Status, StatusLabel: statusLabel(e.Status), CancelReason: e.CancelReason, Printed: e.PrintTime != nil,
 		Items: make([]QuoteItemOut, len(e.Edges.Items)), Subtotal: t.subtotal, Tax: t.tax, Total: t.subtotal + t.tax,
 	}
 	for i, item := range e.Edges.Items {
 		out.Items[i] = QuoteItemOut{
-			Name: item.Name, DrawingNo: item.DrawingNo, DrawingRev: item.DrawingRev, Material: item.Material,
-			Unit: item.Unit, Quantity: item.Quantity, UnitPriceCents: item.UnitPriceCents, Amount: t.amounts[i],
+			Name: item.Name, Spec: item.Spec, Pricing: item.Pricing, WidthMM: item.WidthMm, HeightMM: item.HeightMm, LengthMM: item.LengthMm,
+			WeightGrams: item.WeightGrams, MinCaiHundredths: item.MinCaiHundredths, CaiHundredths: t.lines[i].cai, PieceCents: t.lines[i].piece, Unit: item.Unit,
+			QuantityHundredths: item.QuantityHundredths, UnitPriceCents: item.UnitPriceCents, Amount: t.lines[i].amount,
 		}
 		if item.ItemID != nil {
 			out.Items[i].ItemID = *item.ItemID
@@ -112,6 +144,29 @@ func dateText(value *time.Time) string {
 	return value.Format(dateFormat)
 }
 
+func decimal(value, unit int) string {
+	return strconv.FormatFloat(float64(value)/float64(unit), 'f', -1, 64)
+}
+
+func sizeText(item QuoteItemOut) string {
+	switch item.Pricing {
+	case Area:
+		return fmt.Sprintf("%d × %d 公厘", item.WidthMM, item.HeightMM)
+	case Length:
+		return fmt.Sprintf("%d 公厘", item.LengthMM)
+	case Weight:
+		return decimal(item.WeightGrams, 1000) + " 公斤"
+	}
+	return ""
+}
+
+func minCaiText(hundredths int) string {
+	if hundredths == 0 {
+		return ""
+	}
+	return decimal(hundredths, 100)
+}
+
 func auditFields(q QuoteOut) []document.Field {
 	tax := "未稅"
 	if q.TaxIncluded {
@@ -126,11 +181,12 @@ func auditFields(q QuoteOut) []document.Field {
 		prefix := fmt.Sprintf("第 %d 項 ", i+1)
 		fields = append(fields,
 			document.Field{Name: prefix + "品名", Value: item.Name},
-			document.Field{Name: prefix + "圖號", Value: item.DrawingNo},
-			document.Field{Name: prefix + "圖的版次", Value: item.DrawingRev},
-			document.Field{Name: prefix + "材質尺寸", Value: item.Material},
+			document.Field{Name: prefix + "規格", Value: item.Spec},
+			document.Field{Name: prefix + "計價方式", Value: pricingLabel(item.Pricing)},
+			document.Field{Name: prefix + "尺寸", Value: sizeText(item)},
+			document.Field{Name: prefix + "最低才數", Value: minCaiText(item.MinCaiHundredths)},
 			document.Field{Name: prefix + "單位", Value: item.Unit},
-			document.Field{Name: prefix + "數量", Value: strconv.Itoa(item.Quantity)},
+			document.Field{Name: prefix + "數量", Value: decimal(item.QuantityHundredths, 100)},
 			document.Field{Name: prefix + "單價", Value: fmt.Sprintf("%d.%02d", item.UnitPriceCents/100, item.UnitPriceCents%100)},
 		)
 	}
@@ -161,14 +217,18 @@ func toQuoteRow(q QuoteOut) QuoteRow {
 }
 
 type QuoteItemBody struct {
-	Name           string `json:"name" maxLength:"100"`
-	DrawingNo      string `json:"drawing_no" maxLength:"50"`
-	DrawingRev     string `json:"drawing_rev" maxLength:"20"`
-	Material       string `json:"material" maxLength:"100"`
-	Unit           string `json:"unit" maxLength:"10" doc:"例：個、組、片"`
-	Quantity       int    `json:"quantity" minimum:"1" maximum:"1000000"`
-	UnitPriceCents int    `json:"unit_price_cents" minimum:"0" maximum:"1000000000" doc:"單位是分"`
-	ItemID         int    `json:"item_id" minimum:"0" doc:"對到哪個品項；0 是直接打的"`
+	Name               string  `json:"name" maxLength:"100"`
+	Spec               string  `json:"spec" maxLength:"200"`
+	Pricing            Pricing `json:"pricing" enum:"COUNT,AREA,LENGTH,WEIGHT" doc:"數量（COUNT）、才（AREA）、長度（LENGTH，每公尺）、重量（WEIGHT，每公斤）"`
+	WidthMM            int     `json:"width_mm" minimum:"0" maximum:"20000" doc:"照才算的要填"`
+	HeightMM           int     `json:"height_mm" minimum:"0" maximum:"20000" doc:"照才算的要填"`
+	LengthMM           int     `json:"length_mm" minimum:"0" maximum:"100000" doc:"照長度算的要填"`
+	WeightGrams        int     `json:"weight_grams" minimum:"0" maximum:"100000000" doc:"一件多重，照重量算的要填"`
+	MinCaiHundredths   int     `json:"min_cai_hundredths" minimum:"0" maximum:"1000000" doc:"最低才數乘 100；0 是沒有最低"`
+	Unit               string  `json:"unit" maxLength:"10" doc:"例：個、組、片"`
+	QuantityHundredths int     `json:"quantity_hundredths" minimum:"1" maximum:"100000000" doc:"數量乘 100：2.5 填 250"`
+	UnitPriceCents     int     `json:"unit_price_cents" minimum:"0" maximum:"1000000000" doc:"單位是分；照計價方式是每件、每才、每公尺或每公斤"`
+	ItemID             int     `json:"item_id" minimum:"0" doc:"對到哪個品項；0 是直接打的"`
 }
 
 type QuoteBody struct {
@@ -182,27 +242,29 @@ type QuoteBody struct {
 }
 
 type LastPriceOut struct {
-	ItemID         int    `json:"item_id"`
-	UnitPriceCents int    `json:"unit_price_cents" doc:"單位是分"`
-	TaxIncluded    bool   `json:"tax_included"`
-	Quantity       int    `json:"quantity"`
-	Unit           string `json:"unit"`
-	QuoteDate      string `json:"quote_date"`
+	ItemID             int     `json:"item_id"`
+	Pricing            Pricing `json:"pricing"`
+	UnitPriceCents     int     `json:"unit_price_cents" doc:"單位是分"`
+	TaxIncluded        bool    `json:"tax_included"`
+	QuantityHundredths int     `json:"quantity_hundredths" doc:"數量乘 100"`
+	Unit               string  `json:"unit"`
+	QuoteDate          string  `json:"quote_date"`
 }
 
 type lastPriceRow struct {
-	ItemID         int       `db:"item_id"`
-	UnitPriceCents int       `db:"unit_price_cents"`
-	TaxIncluded    bool      `db:"tax_included"`
-	Quantity       int       `db:"quantity"`
-	Unit           string    `db:"unit"`
-	QuoteDate      time.Time `db:"quote_date"`
+	ItemID             int       `db:"item_id"`
+	Pricing            Pricing   `db:"pricing"`
+	UnitPriceCents     int       `db:"unit_price_cents"`
+	TaxIncluded        bool      `db:"tax_included"`
+	QuantityHundredths int       `db:"quantity_hundredths"`
+	Unit               string    `db:"unit"`
+	QuoteDate          time.Time `db:"quote_date"`
 }
 
 func toLastPriceOut(row lastPriceRow) LastPriceOut {
 	return LastPriceOut{
-		ItemID: row.ItemID, UnitPriceCents: row.UnitPriceCents, TaxIncluded: row.TaxIncluded,
-		Quantity: row.Quantity, Unit: row.Unit, QuoteDate: row.QuoteDate.Format(dateFormat),
+		ItemID: row.ItemID, Pricing: row.Pricing, UnitPriceCents: row.UnitPriceCents, TaxIncluded: row.TaxIncluded,
+		QuantityHundredths: row.QuantityHundredths, Unit: row.Unit, QuoteDate: row.QuoteDate.Format(dateFormat),
 	}
 }
 
@@ -213,6 +275,14 @@ type LastPriceInput struct {
 
 type LastPriceOutput struct {
 	Body []LastPriceOut
+}
+
+type SettingsOut struct {
+	CaiMM2 int `json:"cai_mm2" doc:"新開的報價單一才多大，單位是平方公厘"`
+}
+
+type SettingsOutput struct {
+	Body SettingsOut
 }
 
 type IDInput struct {

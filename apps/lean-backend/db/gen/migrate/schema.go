@@ -19,6 +19,7 @@ var (
 		{Name: "phone", Type: field.TypeString, Size: 50, Default: ""},
 		{Name: "address", Type: field.TypeString, Size: 200, Default: ""},
 		{Name: "terms", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "cai_mm2", Type: field.TypeInt, Default: 90000},
 		{Name: "stamp_image", Type: field.TypeBytes, Nullable: true},
 		{Name: "stamp_content_type", Type: field.TypeString, Size: 50, Default: ""},
 	}
@@ -52,10 +53,12 @@ var (
 		{Name: "update_time", Type: field.TypeTime},
 		{Name: "code", Type: field.TypeString, Size: 50, Default: ""},
 		{Name: "name", Type: field.TypeString, Size: 100},
-		{Name: "drawing_no", Type: field.TypeString, Size: 50, Default: ""},
-		{Name: "drawing_rev", Type: field.TypeString, Size: 20, Default: ""},
-		{Name: "material", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "spec", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "category", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "pricing", Type: field.TypeEnum, Enums: []string{"COUNT", "AREA", "LENGTH", "WEIGHT"}, Default: "COUNT"},
+		{Name: "min_cai_hundredths", Type: field.TypeInt, Default: 0},
 		{Name: "unit", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "unit_price_cents", Type: field.TypeInt, Default: 0},
 		{Name: "active", Type: field.TypeBool, Default: true},
 	}
 	// ItemsTable holds the schema information for the "items" table.
@@ -125,6 +128,7 @@ var (
 		{Name: "delivery", Type: field.TypeString, Size: 100, Default: ""},
 		{Name: "payment_terms", Type: field.TypeString, Size: 100, Default: ""},
 		{Name: "tax_included", Type: field.TypeBool, Default: false},
+		{Name: "cai_mm2", Type: field.TypeInt, Default: 90000},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"DRAFT", "SENT", "WON", "LOST", "CANCELLED"}, Default: "DRAFT"},
 		{Name: "cancel_reason", Type: field.TypeString, Size: 200, Default: ""},
 		{Name: "print_time", Type: field.TypeTime, Nullable: true},
@@ -144,19 +148,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "quotes_company_profiles_quotes",
-				Columns:    []*schema.Column{QuotesColumns[16]},
+				Columns:    []*schema.Column{QuotesColumns[17]},
 				RefColumns: []*schema.Column{CompanyProfilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "quotes_customers_quotes",
-				Columns:    []*schema.Column{QuotesColumns[17]},
+				Columns:    []*schema.Column{QuotesColumns[18]},
 				RefColumns: []*schema.Column{CustomersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "quotes_staff_quotes",
-				Columns:    []*schema.Column{QuotesColumns[18]},
+				Columns:    []*schema.Column{QuotesColumns[19]},
 				RefColumns: []*schema.Column{StaffColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -165,7 +169,7 @@ var (
 			{
 				Name:    "quote_status_quote_date",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[9], QuotesColumns[4]},
+				Columns: []*schema.Column{QuotesColumns[10], QuotesColumns[4]},
 			},
 			{
 				Name:    "quote_quote_date",
@@ -175,17 +179,17 @@ var (
 			{
 				Name:    "quote_customer_id",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[17]},
+				Columns: []*schema.Column{QuotesColumns[18]},
 			},
 			{
 				Name:    "quote_staff_id",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[18]},
+				Columns: []*schema.Column{QuotesColumns[19]},
 			},
 			{
 				Name:    "quote_company_profile_id",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[16]},
+				Columns: []*schema.Column{QuotesColumns[17]},
 			},
 		},
 	}
@@ -196,11 +200,15 @@ var (
 		{Name: "update_time", Type: field.TypeTime},
 		{Name: "position", Type: field.TypeInt},
 		{Name: "name", Type: field.TypeString, Size: 100},
-		{Name: "drawing_no", Type: field.TypeString, Size: 50, Default: ""},
-		{Name: "drawing_rev", Type: field.TypeString, Size: 20, Default: ""},
-		{Name: "material", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "spec", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "pricing", Type: field.TypeEnum, Enums: []string{"COUNT", "AREA", "LENGTH", "WEIGHT"}, Default: "COUNT"},
+		{Name: "width_mm", Type: field.TypeInt, Default: 0},
+		{Name: "height_mm", Type: field.TypeInt, Default: 0},
+		{Name: "length_mm", Type: field.TypeInt, Default: 0},
+		{Name: "weight_grams", Type: field.TypeInt, Default: 0},
+		{Name: "min_cai_hundredths", Type: field.TypeInt, Default: 0},
 		{Name: "unit", Type: field.TypeString, Size: 10, Default: ""},
-		{Name: "quantity", Type: field.TypeInt},
+		{Name: "quantity_hundredths", Type: field.TypeInt},
 		{Name: "unit_price_cents", Type: field.TypeInt},
 		{Name: "item_id", Type: field.TypeInt, Nullable: true},
 		{Name: "quote_id", Type: field.TypeInt},
@@ -213,13 +221,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "quote_items_items_quote_items",
-				Columns:    []*schema.Column{QuoteItemsColumns[11]},
+				Columns:    []*schema.Column{QuoteItemsColumns[15]},
 				RefColumns: []*schema.Column{ItemsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "quote_items_quotes_items",
-				Columns:    []*schema.Column{QuoteItemsColumns[12]},
+				Columns:    []*schema.Column{QuoteItemsColumns[16]},
 				RefColumns: []*schema.Column{QuotesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -228,12 +236,12 @@ var (
 			{
 				Name:    "quoteitem_quote_id_position",
 				Unique:  true,
-				Columns: []*schema.Column{QuoteItemsColumns[12], QuoteItemsColumns[3]},
+				Columns: []*schema.Column{QuoteItemsColumns[16], QuoteItemsColumns[3]},
 			},
 			{
 				Name:    "quoteitem_item_id",
 				Unique:  false,
-				Columns: []*schema.Column{QuoteItemsColumns[11]},
+				Columns: []*schema.Column{QuoteItemsColumns[15]},
 			},
 		},
 	}
@@ -326,6 +334,10 @@ func init() {
 	}
 	QuoteItemsTable.ForeignKeys[0].RefTable = ItemsTable
 	QuoteItemsTable.ForeignKeys[1].RefTable = QuotesTable
+	QuoteItemsTable.Annotation = &entsql.Annotation{}
+	QuoteItemsTable.Annotation.Checks = map[string]string{
+		"quote_items_size_filled": "CASE pricing WHEN 'AREA' THEN width_mm > 0 AND height_mm > 0 WHEN 'LENGTH' THEN length_mm > 0 WHEN 'WEIGHT' THEN weight_grams > 0 ELSE true END",
+	}
 	RefreshTokensTable.ForeignKeys[0].RefTable = StaffTable
 	StaffTable.Annotation = &entsql.Annotation{
 		Table: "staff",

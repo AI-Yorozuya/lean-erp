@@ -79,8 +79,14 @@ func init() {
 	companyprofile.DefaultTerms = companyprofileDescTerms.Default.(string)
 	// companyprofile.TermsValidator is a validator for the "terms" field. It is called by the builders before save.
 	companyprofile.TermsValidator = companyprofileDescTerms.Validators[0].(func(string) error)
+	// companyprofileDescCaiMm2 is the schema descriptor for cai_mm2 field.
+	companyprofileDescCaiMm2 := companyprofileFields[5].Descriptor()
+	// companyprofile.DefaultCaiMm2 holds the default value on creation for the cai_mm2 field.
+	companyprofile.DefaultCaiMm2 = companyprofileDescCaiMm2.Default.(int)
+	// companyprofile.CaiMm2Validator is a validator for the "cai_mm2" field. It is called by the builders before save.
+	companyprofile.CaiMm2Validator = companyprofileDescCaiMm2.Validators[0].(func(int) error)
 	// companyprofileDescStampContentType is the schema descriptor for stamp_content_type field.
-	companyprofileDescStampContentType := companyprofileFields[6].Descriptor()
+	companyprofileDescStampContentType := companyprofileFields[7].Descriptor()
 	// companyprofile.DefaultStampContentType holds the default value on creation for the stamp_content_type field.
 	companyprofile.DefaultStampContentType = companyprofileDescStampContentType.Default.(string)
 	// companyprofile.StampContentTypeValidator is a validator for the "stamp_content_type" field. It is called by the builders before save.
@@ -185,32 +191,38 @@ func init() {
 			return nil
 		}
 	}()
-	// itemDescDrawingNo is the schema descriptor for drawing_no field.
-	itemDescDrawingNo := itemFields[2].Descriptor()
-	// item.DefaultDrawingNo holds the default value on creation for the drawing_no field.
-	item.DefaultDrawingNo = itemDescDrawingNo.Default.(string)
-	// item.DrawingNoValidator is a validator for the "drawing_no" field. It is called by the builders before save.
-	item.DrawingNoValidator = itemDescDrawingNo.Validators[0].(func(string) error)
-	// itemDescDrawingRev is the schema descriptor for drawing_rev field.
-	itemDescDrawingRev := itemFields[3].Descriptor()
-	// item.DefaultDrawingRev holds the default value on creation for the drawing_rev field.
-	item.DefaultDrawingRev = itemDescDrawingRev.Default.(string)
-	// item.DrawingRevValidator is a validator for the "drawing_rev" field. It is called by the builders before save.
-	item.DrawingRevValidator = itemDescDrawingRev.Validators[0].(func(string) error)
-	// itemDescMaterial is the schema descriptor for material field.
-	itemDescMaterial := itemFields[4].Descriptor()
-	// item.DefaultMaterial holds the default value on creation for the material field.
-	item.DefaultMaterial = itemDescMaterial.Default.(string)
-	// item.MaterialValidator is a validator for the "material" field. It is called by the builders before save.
-	item.MaterialValidator = itemDescMaterial.Validators[0].(func(string) error)
+	// itemDescSpec is the schema descriptor for spec field.
+	itemDescSpec := itemFields[2].Descriptor()
+	// item.DefaultSpec holds the default value on creation for the spec field.
+	item.DefaultSpec = itemDescSpec.Default.(string)
+	// item.SpecValidator is a validator for the "spec" field. It is called by the builders before save.
+	item.SpecValidator = itemDescSpec.Validators[0].(func(string) error)
+	// itemDescCategory is the schema descriptor for category field.
+	itemDescCategory := itemFields[3].Descriptor()
+	// item.DefaultCategory holds the default value on creation for the category field.
+	item.DefaultCategory = itemDescCategory.Default.(string)
+	// item.CategoryValidator is a validator for the "category" field. It is called by the builders before save.
+	item.CategoryValidator = itemDescCategory.Validators[0].(func(string) error)
+	// itemDescMinCaiHundredths is the schema descriptor for min_cai_hundredths field.
+	itemDescMinCaiHundredths := itemFields[5].Descriptor()
+	// item.DefaultMinCaiHundredths holds the default value on creation for the min_cai_hundredths field.
+	item.DefaultMinCaiHundredths = itemDescMinCaiHundredths.Default.(int)
+	// item.MinCaiHundredthsValidator is a validator for the "min_cai_hundredths" field. It is called by the builders before save.
+	item.MinCaiHundredthsValidator = itemDescMinCaiHundredths.Validators[0].(func(int) error)
 	// itemDescUnit is the schema descriptor for unit field.
-	itemDescUnit := itemFields[5].Descriptor()
+	itemDescUnit := itemFields[6].Descriptor()
 	// item.DefaultUnit holds the default value on creation for the unit field.
 	item.DefaultUnit = itemDescUnit.Default.(string)
 	// item.UnitValidator is a validator for the "unit" field. It is called by the builders before save.
 	item.UnitValidator = itemDescUnit.Validators[0].(func(string) error)
+	// itemDescUnitPriceCents is the schema descriptor for unit_price_cents field.
+	itemDescUnitPriceCents := itemFields[7].Descriptor()
+	// item.DefaultUnitPriceCents holds the default value on creation for the unit_price_cents field.
+	item.DefaultUnitPriceCents = itemDescUnitPriceCents.Default.(int)
+	// item.UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
+	item.UnitPriceCentsValidator = itemDescUnitPriceCents.Validators[0].(func(int) error)
 	// itemDescActive is the schema descriptor for active field.
-	itemDescActive := itemFields[6].Descriptor()
+	itemDescActive := itemFields[8].Descriptor()
 	// item.DefaultActive holds the default value on creation for the active field.
 	item.DefaultActive = itemDescActive.Default.(bool)
 	numbersequenceMixin := model.NumberSequence{}.Mixin()
@@ -368,32 +380,38 @@ func init() {
 	quoteDescTaxIncluded := quoteFields[7].Descriptor()
 	// quote.DefaultTaxIncluded holds the default value on creation for the tax_included field.
 	quote.DefaultTaxIncluded = quoteDescTaxIncluded.Default.(bool)
+	// quoteDescCaiMm2 is the schema descriptor for cai_mm2 field.
+	quoteDescCaiMm2 := quoteFields[8].Descriptor()
+	// quote.DefaultCaiMm2 holds the default value on creation for the cai_mm2 field.
+	quote.DefaultCaiMm2 = quoteDescCaiMm2.Default.(int)
+	// quote.CaiMm2Validator is a validator for the "cai_mm2" field. It is called by the builders before save.
+	quote.CaiMm2Validator = quoteDescCaiMm2.Validators[0].(func(int) error)
 	// quoteDescCancelReason is the schema descriptor for cancel_reason field.
-	quoteDescCancelReason := quoteFields[9].Descriptor()
+	quoteDescCancelReason := quoteFields[10].Descriptor()
 	// quote.DefaultCancelReason holds the default value on creation for the cancel_reason field.
 	quote.DefaultCancelReason = quoteDescCancelReason.Default.(string)
 	// quote.CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
 	quote.CancelReasonValidator = quoteDescCancelReason.Validators[0].(func(string) error)
 	// quoteDescCustomerName is the schema descriptor for customer_name field.
-	quoteDescCustomerName := quoteFields[12].Descriptor()
+	quoteDescCustomerName := quoteFields[13].Descriptor()
 	// quote.DefaultCustomerName holds the default value on creation for the customer_name field.
 	quote.DefaultCustomerName = quoteDescCustomerName.Default.(string)
 	// quote.CustomerNameValidator is a validator for the "customer_name" field. It is called by the builders before save.
 	quote.CustomerNameValidator = quoteDescCustomerName.Validators[0].(func(string) error)
 	// quoteDescCustomerTaxID is the schema descriptor for customer_tax_id field.
-	quoteDescCustomerTaxID := quoteFields[13].Descriptor()
+	quoteDescCustomerTaxID := quoteFields[14].Descriptor()
 	// quote.DefaultCustomerTaxID holds the default value on creation for the customer_tax_id field.
 	quote.DefaultCustomerTaxID = quoteDescCustomerTaxID.Default.(string)
 	// quote.CustomerTaxIDValidator is a validator for the "customer_tax_id" field. It is called by the builders before save.
 	quote.CustomerTaxIDValidator = quoteDescCustomerTaxID.Validators[0].(func(string) error)
 	// quoteDescCustomerContact is the schema descriptor for customer_contact field.
-	quoteDescCustomerContact := quoteFields[14].Descriptor()
+	quoteDescCustomerContact := quoteFields[15].Descriptor()
 	// quote.DefaultCustomerContact holds the default value on creation for the customer_contact field.
 	quote.DefaultCustomerContact = quoteDescCustomerContact.Default.(string)
 	// quote.CustomerContactValidator is a validator for the "customer_contact" field. It is called by the builders before save.
 	quote.CustomerContactValidator = quoteDescCustomerContact.Validators[0].(func(string) error)
 	// quoteDescCustomerPhone is the schema descriptor for customer_phone field.
-	quoteDescCustomerPhone := quoteFields[15].Descriptor()
+	quoteDescCustomerPhone := quoteFields[16].Descriptor()
 	// quote.DefaultCustomerPhone holds the default value on creation for the customer_phone field.
 	quote.DefaultCustomerPhone = quoteDescCustomerPhone.Default.(string)
 	// quote.CustomerPhoneValidator is a validator for the "customer_phone" field. It is called by the builders before save.
@@ -435,36 +453,54 @@ func init() {
 			return nil
 		}
 	}()
-	// quoteitemDescDrawingNo is the schema descriptor for drawing_no field.
-	quoteitemDescDrawingNo := quoteitemFields[3].Descriptor()
-	// quoteitem.DefaultDrawingNo holds the default value on creation for the drawing_no field.
-	quoteitem.DefaultDrawingNo = quoteitemDescDrawingNo.Default.(string)
-	// quoteitem.DrawingNoValidator is a validator for the "drawing_no" field. It is called by the builders before save.
-	quoteitem.DrawingNoValidator = quoteitemDescDrawingNo.Validators[0].(func(string) error)
-	// quoteitemDescDrawingRev is the schema descriptor for drawing_rev field.
-	quoteitemDescDrawingRev := quoteitemFields[4].Descriptor()
-	// quoteitem.DefaultDrawingRev holds the default value on creation for the drawing_rev field.
-	quoteitem.DefaultDrawingRev = quoteitemDescDrawingRev.Default.(string)
-	// quoteitem.DrawingRevValidator is a validator for the "drawing_rev" field. It is called by the builders before save.
-	quoteitem.DrawingRevValidator = quoteitemDescDrawingRev.Validators[0].(func(string) error)
-	// quoteitemDescMaterial is the schema descriptor for material field.
-	quoteitemDescMaterial := quoteitemFields[5].Descriptor()
-	// quoteitem.DefaultMaterial holds the default value on creation for the material field.
-	quoteitem.DefaultMaterial = quoteitemDescMaterial.Default.(string)
-	// quoteitem.MaterialValidator is a validator for the "material" field. It is called by the builders before save.
-	quoteitem.MaterialValidator = quoteitemDescMaterial.Validators[0].(func(string) error)
+	// quoteitemDescSpec is the schema descriptor for spec field.
+	quoteitemDescSpec := quoteitemFields[3].Descriptor()
+	// quoteitem.DefaultSpec holds the default value on creation for the spec field.
+	quoteitem.DefaultSpec = quoteitemDescSpec.Default.(string)
+	// quoteitem.SpecValidator is a validator for the "spec" field. It is called by the builders before save.
+	quoteitem.SpecValidator = quoteitemDescSpec.Validators[0].(func(string) error)
+	// quoteitemDescWidthMm is the schema descriptor for width_mm field.
+	quoteitemDescWidthMm := quoteitemFields[5].Descriptor()
+	// quoteitem.DefaultWidthMm holds the default value on creation for the width_mm field.
+	quoteitem.DefaultWidthMm = quoteitemDescWidthMm.Default.(int)
+	// quoteitem.WidthMmValidator is a validator for the "width_mm" field. It is called by the builders before save.
+	quoteitem.WidthMmValidator = quoteitemDescWidthMm.Validators[0].(func(int) error)
+	// quoteitemDescHeightMm is the schema descriptor for height_mm field.
+	quoteitemDescHeightMm := quoteitemFields[6].Descriptor()
+	// quoteitem.DefaultHeightMm holds the default value on creation for the height_mm field.
+	quoteitem.DefaultHeightMm = quoteitemDescHeightMm.Default.(int)
+	// quoteitem.HeightMmValidator is a validator for the "height_mm" field. It is called by the builders before save.
+	quoteitem.HeightMmValidator = quoteitemDescHeightMm.Validators[0].(func(int) error)
+	// quoteitemDescLengthMm is the schema descriptor for length_mm field.
+	quoteitemDescLengthMm := quoteitemFields[7].Descriptor()
+	// quoteitem.DefaultLengthMm holds the default value on creation for the length_mm field.
+	quoteitem.DefaultLengthMm = quoteitemDescLengthMm.Default.(int)
+	// quoteitem.LengthMmValidator is a validator for the "length_mm" field. It is called by the builders before save.
+	quoteitem.LengthMmValidator = quoteitemDescLengthMm.Validators[0].(func(int) error)
+	// quoteitemDescWeightGrams is the schema descriptor for weight_grams field.
+	quoteitemDescWeightGrams := quoteitemFields[8].Descriptor()
+	// quoteitem.DefaultWeightGrams holds the default value on creation for the weight_grams field.
+	quoteitem.DefaultWeightGrams = quoteitemDescWeightGrams.Default.(int)
+	// quoteitem.WeightGramsValidator is a validator for the "weight_grams" field. It is called by the builders before save.
+	quoteitem.WeightGramsValidator = quoteitemDescWeightGrams.Validators[0].(func(int) error)
+	// quoteitemDescMinCaiHundredths is the schema descriptor for min_cai_hundredths field.
+	quoteitemDescMinCaiHundredths := quoteitemFields[9].Descriptor()
+	// quoteitem.DefaultMinCaiHundredths holds the default value on creation for the min_cai_hundredths field.
+	quoteitem.DefaultMinCaiHundredths = quoteitemDescMinCaiHundredths.Default.(int)
+	// quoteitem.MinCaiHundredthsValidator is a validator for the "min_cai_hundredths" field. It is called by the builders before save.
+	quoteitem.MinCaiHundredthsValidator = quoteitemDescMinCaiHundredths.Validators[0].(func(int) error)
 	// quoteitemDescUnit is the schema descriptor for unit field.
-	quoteitemDescUnit := quoteitemFields[6].Descriptor()
+	quoteitemDescUnit := quoteitemFields[10].Descriptor()
 	// quoteitem.DefaultUnit holds the default value on creation for the unit field.
 	quoteitem.DefaultUnit = quoteitemDescUnit.Default.(string)
 	// quoteitem.UnitValidator is a validator for the "unit" field. It is called by the builders before save.
 	quoteitem.UnitValidator = quoteitemDescUnit.Validators[0].(func(string) error)
-	// quoteitemDescQuantity is the schema descriptor for quantity field.
-	quoteitemDescQuantity := quoteitemFields[7].Descriptor()
-	// quoteitem.QuantityValidator is a validator for the "quantity" field. It is called by the builders before save.
-	quoteitem.QuantityValidator = quoteitemDescQuantity.Validators[0].(func(int) error)
+	// quoteitemDescQuantityHundredths is the schema descriptor for quantity_hundredths field.
+	quoteitemDescQuantityHundredths := quoteitemFields[11].Descriptor()
+	// quoteitem.QuantityHundredthsValidator is a validator for the "quantity_hundredths" field. It is called by the builders before save.
+	quoteitem.QuantityHundredthsValidator = quoteitemDescQuantityHundredths.Validators[0].(func(int) error)
 	// quoteitemDescUnitPriceCents is the schema descriptor for unit_price_cents field.
-	quoteitemDescUnitPriceCents := quoteitemFields[8].Descriptor()
+	quoteitemDescUnitPriceCents := quoteitemFields[12].Descriptor()
 	// quoteitem.UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
 	quoteitem.UnitPriceCentsValidator = quoteitemDescUnitPriceCents.Validators[0].(func(int) error)
 	refreshtokenMixin := model.RefreshToken{}.Mixin()

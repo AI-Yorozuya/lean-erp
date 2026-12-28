@@ -48,20 +48,20 @@ func setup(t *testing.T) (*Service, *testkit.Client) {
 
 func TestSalesManagesItems(t *testing.T) {
 	_, api := setup(t)
-	body := ItemBody{Code: " P-1 ", Name: " 支架 ", DrawingNo: "A-001", DrawingRev: "B", Material: "SUS304", Unit: "個"}
+	body := ItemBody{Code: " P-1 ", Name: " 支架 ", Spec: "SUS304 A-001", Category: " 鈑金 ", Pricing: Area, MinCaiHundredths: 150, Unit: "個", UnitPriceCents: 18050}
 	var created ItemOut
 	if status, raw := api.Do("POST", "/api/v1/items", body, &created); status != 200 {
 		t.Fatalf("業務要能新增品項：%d %s", status, raw)
 	}
-	want := ItemOut{ID: created.ID, Code: "P-1", Name: "支架", DrawingNo: "A-001", DrawingRev: "B", Material: "SUS304", Unit: "個", Active: true}
+	want := ItemOut{ID: created.ID, Code: "P-1", Name: "支架", Spec: "SUS304 A-001", Category: "鈑金", Pricing: Area, MinCaiHundredths: 150, Unit: "個", UnitPriceCents: 18050, Active: true}
 	if created != want {
 		t.Errorf("存進去的要跟填的一樣、頭尾空白去掉：%+v", created)
 	}
-	body.DrawingRev, body.Code = "C", ""
+	body.Spec, body.Code, body.Pricing = "SUS316", "", Length
 	path := fmt.Sprintf("/api/v1/items/%d", created.ID)
 	var updated ItemOut
-	if status, raw := api.Do("PUT", path, body, &updated); status != 200 || updated.DrawingRev != "C" || updated.Code != "" {
-		t.Errorf("要改得了，料號可以清空：%d %s", status, raw)
+	if status, raw := api.Do("PUT", path, body, &updated); status != 200 || updated.Spec != "SUS316" || updated.Code != "" || updated.Pricing != Length || updated.MinCaiHundredths != 0 {
+		t.Errorf("要改得了，料號可以清空，不是照才算的沒有最低才數：%d %s", status, raw)
 	}
 	for _, missing := range []struct{ method, path string }{{"PUT", ""}, {"POST", "/deactivate"}} {
 		if status, _ := api.Do(missing.method, "/api/v1/items/999"+missing.path, body, nil); status != 404 {
@@ -73,7 +73,7 @@ func TestSalesManagesItems(t *testing.T) {
 func TestItemFieldsAreChecked(t *testing.T) {
 	_, api := setup(t)
 	text := func(n int) string { return strings.Repeat("長", n) }
-	full := ItemBody{Code: text(50), Name: text(100), DrawingNo: text(50), DrawingRev: text(20), Material: text(100), Unit: text(10)}
+	full := ItemBody{Code: text(50), Name: text(100), Spec: text(200), Category: text(50), Pricing: Count, Unit: text(10)}
 	if status, raw := api.Do("POST", "/api/v1/items", full, nil); status != 200 {
 		t.Errorf("中文也要填得到上限：%d %s", status, raw)
 	}
@@ -82,11 +82,12 @@ func TestItemFieldsAreChecked(t *testing.T) {
 		status int
 		code   string
 	}{
-		{ItemBody{Name: "  "}, 400, "NAME_REQUIRED"},
-		{ItemBody{Name: text(101)}, 400, "INVALID_INPUT"},
-		{ItemBody{Name: "別的", Code: text(50)}, 409, "CODE_TAKEN"},
-		{ItemBody{Name: "沒有料號"}, 200, ""},
-		{ItemBody{Name: "也沒有料號"}, 200, ""},
+		{ItemBody{Name: "  ", Pricing: Count}, 400, "NAME_REQUIRED"},
+		{ItemBody{Name: text(101), Pricing: Count}, 400, "INVALID_INPUT"},
+		{ItemBody{Name: "沒選計價方式"}, 400, "INVALID_INPUT"},
+		{ItemBody{Name: "別的", Code: text(50), Pricing: Count}, 409, "CODE_TAKEN"},
+		{ItemBody{Name: "沒有料號", Pricing: Count}, 200, ""},
+		{ItemBody{Name: "也沒有料號", Pricing: Count}, 200, ""},
 	} {
 		var failure struct{ Code string }
 		if status, raw := api.Do("POST", "/api/v1/items", c.body, &failure); status != c.status || (c.status >= 400 && failure.Code != c.code) {
@@ -113,17 +114,32 @@ func TestDeactivatedItemsAreHidden(t *testing.T) {
 		}
 		return found.Count
 	}
-	for status, want := range map[string]int{"": 2, "active": 2, "inactive": 1, "all": 3} {
+	for status, want := range map[string]int{"": 5, "active": 5, "inactive": 1, "all": 6} {
 		if got := count(ListParams{Status: status}); got != want {
 			t.Errorf("狀態 %q 要有 %d 筆：%d", status, want, got)
 		}
 	}
-	for search, want := range map[string]int{"軸心": 1, "demo-002": 1, "d-1003": 1, "sus304": 1, "固定座": 0, "沒有這個": 0} {
+	for search, want := range map[string]int{"軸心": 1, "demo-002": 1, "5mm": 1, "鋁料": 1, "sus304": 1, "固定座": 0, "沒有這個": 0} {
 		if got := count(ListParams{Params: page.Params{Search: search}}); got != want {
 			t.Errorf("搜尋 %q 要找到 %d 筆：%d", search, want, got)
 		}
 	}
-	if status, _ := api.Do("POST", "/api/v1/items/1/activate", nil, nil); status != 200 || count(ListParams{}) != 3 {
+	if status, _ := api.Do("POST", "/api/v1/items/1/activate", nil, nil); status != 200 || count(ListParams{}) != 6 {
 		t.Errorf("要能恢復使用：%d", status)
+	}
+}
+
+func TestCategories(t *testing.T) {
+	svc, api := setup(t)
+	if err := svc.Seed(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	if status, raw := api.Do("GET", "/api/v1/items/categories", nil, &names); status != 200 || len(names) != 4 {
+		t.Errorf("用過的分類各出現一次，空的不算：%d %s", status, raw)
+	}
+	var found struct{ Results []ItemOut }
+	if status, raw := api.Do("GET", "/api/v1/items?category=%E9%9B%B6%E4%BB%B6", nil, &found); status != 200 || len(found.Results) != 2 {
+		t.Errorf("照分類只看零件：%d %s", status, raw)
 	}
 }
