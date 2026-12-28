@@ -538,7 +538,8 @@ func (s *Service) LastPrices(ctx context.Context, p LastPriceParams) ([]LastPric
 
 type ListParams struct {
 	page.Params
-	Status string
+	Status     string
+	CustomerID int
 }
 
 func (s *Service) List(ctx context.Context, p ListParams) (*QuoteList, error) {
@@ -547,13 +548,16 @@ func (s *Service) List(ctx context.Context, p ListParams) (*QuoteList, error) {
 	if err != nil {
 		return nil, err
 	}
+	if p.CustomerID != 0 {
+		found = append(found, entquote.CustomerIDEQ(p.CustomerID))
+	}
 	counts, err := s.countByStatus(ctx, found)
 	if err != nil {
 		return nil, err
 	}
 	query = query.Where(found...)
 	switch {
-	case exact:
+	case exact, p.Status == "ALL":
 	case p.Status == "" || p.Status == "ACTIVE":
 		query = query.Where(entquote.StatusNEQ(Cancelled))
 	default:

@@ -41,7 +41,7 @@ func (h *handlers) routes(api huma.API) {
 
 // 功能：建立報價單
 func (h *handlers) list(ctx context.Context, in *ListInput) (*ListOutput, error) {
-	result, err := h.svc.List(ctx, ListParams{Params: in.Params, Status: in.Status})
+	result, err := h.svc.List(ctx, ListParams{Params: in.Params, Status: in.Status, CustomerID: in.CustomerID})
 	if err != nil {
 		return nil, err
 	}

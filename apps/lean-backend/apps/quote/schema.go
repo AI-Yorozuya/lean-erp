@@ -320,7 +320,8 @@ type IDInput struct {
 
 type ListInput struct {
 	page.Params
-	Status string `query:"status" enum:"ACTIVE,DRAFT,SENT,WON,LOST,CANCELLED" default:"ACTIVE" doc:"ACTIVE 是作廢以外的全部"`
+	Status     string `query:"status" enum:"ACTIVE,ALL,DRAFT,SENT,WON,LOST,CANCELLED" default:"ACTIVE" doc:"ACTIVE 是作廢以外的全部，ALL 連作廢的也列"`
+	CustomerID int    `query:"customer_id" doc:"只列這個客戶的"`
 }
 
 type QuoteList struct {

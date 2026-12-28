@@ -467,6 +467,7 @@ func TestListQuotes(t *testing.T) {
 		"": 1, "?status=CANCELLED": 1, "?status=SENT": 0, "?status=DRAFT": 1,
 		"?search=" + first.Number: 1, "?search=" + strings.ToLower(first.Number): 1,
 		"?search=Q": 1, "?search=A-001": 0, "?search=A-001&status=CANCELLED": 1, "?search=%E5%BA%95%E6%9D%BF": 1,
+		"?status=ALL": 2, "?customer_id=1": 0, "?customer_id=1&status=ALL": 1, "?customer_id=2&status=ALL": 1, "?customer_id=3&status=ALL": 0,
 	} {
 		if got := len(f.list(query)); got != want {
 			t.Errorf("%q 要有 %d 筆：%d", query, want, got)
@@ -476,6 +477,7 @@ func TestListQuotes(t *testing.T) {
 		"":                        {"ACTIVE": 1, "DRAFT": 1, "CANCELLED": 1},
 		"?status=SENT":            {"ACTIVE": 1, "DRAFT": 1, "CANCELLED": 1},
 		"?search=A-001":           {"ACTIVE": 0, "CANCELLED": 1},
+		"?customer_id=2":          {"ACTIVE": 1, "DRAFT": 1},
 		"?search=" + first.Number: {"ACTIVE": 0, "CANCELLED": 1},
 	} {
 		var out struct{ Counts map[string]int }
