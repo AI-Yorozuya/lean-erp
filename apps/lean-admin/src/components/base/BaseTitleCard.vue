@@ -5,7 +5,7 @@ defineProps({ title: { type: String, required: true } })
 <template>
   <div class="surface flex flex-col">
     <div class="flex min-h-[52px] shrink-0 items-center justify-between border-b border-border px-[var(--spacing-card)] py-2.5">
-      <h3 class="text-[15px] font-medium text-foreground">{{ title }}</h3>
+      <h3 class="text-[17px] font-semibold text-foreground">{{ title }}</h3>
       <div v-if="$slots.actions" class="flex items-center gap-1.5">
         <slot name="actions" />
       </div>

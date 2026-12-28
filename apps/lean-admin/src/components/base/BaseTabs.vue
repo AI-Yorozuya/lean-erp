@@ -19,7 +19,7 @@ function pick(key) {
       type="button"
       role="tab"
       :aria-selected="modelValue === tab.key"
-      class="state-layer relative -mb-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 pt-3.5 pb-3 text-[15px] whitespace-nowrap"
+      class="state-layer relative -mb-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 pt-3.5 pb-3 text-base whitespace-nowrap"
       :class="[
         i === 0 ? 'pr-5 pl-[var(--spacing-card)]' : 'px-5',
         modelValue === tab.key
@@ -31,7 +31,7 @@ function pick(key) {
       {{ tab.label }}
       <span
         v-if="tab.count > 0"
-        class="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px] leading-none font-semibold tabular-nums"
+        class="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums"
         :class="
           modelValue === tab.key
             ? 'bg-[var(--nav-active-bar)] text-[var(--nav-active-bar-foreground)]'

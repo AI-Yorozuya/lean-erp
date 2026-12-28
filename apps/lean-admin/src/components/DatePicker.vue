@@ -206,7 +206,7 @@ function clearValue() {
             <span
               v-for="w in WEEKDAYS"
               :key="w"
-              class="text-muted-foreground flex h-6 items-center justify-center text-[11px] font-semibold"
+              class="text-muted-foreground flex h-6 items-center justify-center text-xs font-semibold"
               >{{ w }}</span
             >
           </div>

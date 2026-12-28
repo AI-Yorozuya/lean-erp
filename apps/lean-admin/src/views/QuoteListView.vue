@@ -25,8 +25,8 @@ const { query, list, total, loading, failed, onSearch, onPageChange, pageSize } 
 })
 
 const columns = [
-  { key: 'number', label: '單號', width: '132px', fixed: 'left' },
-  { key: 'quote_date', label: '報價日', width: '92px' },
+  { key: 'number', label: '單號', width: '150px', fixed: 'left' },
+  { key: 'quote_date', label: '報價日', width: '115px' },
   { key: 'customer_name', label: '客戶', minWidth: '140px' },
   { key: 'items_text', label: '品項', minWidth: '108px' },
   { key: 'total', label: '總計', width: '92px', align: 'right' },

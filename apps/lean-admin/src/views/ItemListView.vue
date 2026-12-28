@@ -169,7 +169,7 @@ async function setActive() {
 
     <BaseFormDialog v-model:open="dialog.open" :title="dialog.title" :loading="dialog.loading" confirm-text="儲存" width="820px" @confirm="save">
       <div class="grid gap-x-12 sm:grid-cols-2">
-        <BaseFormGrid label-width="68px" class="content-start">
+        <BaseFormGrid label-width="76px" class="content-start">
           <BaseFormItem label="品名" required :error="dialog.errors.name">
             <BaseInput v-model="dialog.form.name" name="item-name" autocomplete="off" maxlength="100" :error="!!dialog.errors.name" />
           </BaseFormItem>
@@ -182,7 +182,7 @@ async function setActive() {
             <datalist id="item-categories"><option v-for="c in categories" :key="c" :value="c" /></datalist>
           </BaseFormItem>
         </BaseFormGrid>
-        <BaseFormGrid label-width="68px" class="relative content-start sm:before:absolute sm:before:inset-y-0 sm:before:-left-6 sm:before:border-l sm:before:border-border">
+        <BaseFormGrid label-width="76px" class="relative content-start sm:before:absolute sm:before:inset-y-0 sm:before:-left-6 sm:before:border-l sm:before:border-border">
           <BaseFormItem label="計價方式"><BaseSelect v-model="dialog.form.pricing" :options="PRICING" /></BaseFormItem>
           <BaseFormItem v-if="dialog.form.pricing === 'AREA'" label="最低才數" :error="dialog.errors.min_cai">
             <BaseInput v-model="dialog.form.min_cai" name="min-cai" inputmode="decimal" placeholder="例：1，可以空著" autocomplete="off" :error="!!dialog.errors.min_cai" />

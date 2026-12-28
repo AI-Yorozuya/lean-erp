@@ -445,7 +445,7 @@ async function cancel() {
   grid-column: 1 / -1;
   gap: 8px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--color-muted-foreground);
 }
 .number :deep(input) {

@@ -512,7 +512,7 @@ function onHeaderScroll(e) {
 }
 
 .table-header-cell {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: normal;
   color: var(--muted-foreground);
@@ -551,7 +551,7 @@ function onHeaderScroll(e) {
 }
 
 .table-body-cell {
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: normal;
   color: var(--foreground);
   vertical-align: middle;
