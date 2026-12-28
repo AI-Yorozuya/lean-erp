@@ -25,11 +25,10 @@
 
 | 網址 | 是什麼 | 程式 |
 |---|---|---|
-| `/` | 轉到 `/admin/` | |
-| `/admin/` | 後台：員工用的系統（`/admin` 自動補斜線） | `apps/lean-admin`（vite 的 `base` 是 `/admin/`） |
+| `/` | 後台：員工用的系統 | `apps/lean-admin` |
 | `/api/` | 後端 | `apps/lean-backend` |
 
-正式環境由 Caddy 分（`infra/caddy/Caddyfile`，後台在 Caddy 的 image 裡 build，見 `infra/caddy/Dockerfile`）；本機由後台的 vite 分（`apps/lean-admin/vite.config.js`：`/api` 轉後端），後台在 <http://localhost:5173/admin/>。
+正式環境由 Caddy 分（`infra/caddy/Caddyfile`，後台在 Caddy 的 image 裡 build，見 `infra/caddy/Dockerfile`）；本機由後台的 vite 分（`apps/lean-admin/vite.config.js`：`/api` 轉後端），後台在 <http://localhost:5173/>。
 
 ## 第一次準備（一次性）
 

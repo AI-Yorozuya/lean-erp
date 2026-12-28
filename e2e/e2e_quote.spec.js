@@ -7,7 +7,7 @@ test('流程｜報價單', async ({ page }) => {
   let number = ''
 
   await test.step('業務登入，從側欄按「報價單」 → 看到報價單列表，還沒有報價單', async () => {
-    await page.goto('/admin/login')
+    await page.goto('/login')
     await page.getByLabel('帳號').fill(SALES.username)
     await page.getByLabel('密碼').fill(SALES.password)
     await page.getByRole('button', { name: '登入' }).click()

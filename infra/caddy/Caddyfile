@@ -2,8 +2,7 @@
 #
 # 網址怎麼分（同一個網域，登入的 cookie 同一份；本機開發的 vite 也照這樣分，見 apps/lean-admin/vite.config.js）：
 #   /api/*     後端
-#   /admin/*   後台（apps/lean-admin，build 時 vite 的 base 是 /admin/，檔案在 /srv/admin）
-#   /          轉到 /admin/
+#   其餘       後台（apps/lean-admin，檔案在 /srv/admin）
 #
 # 憑證怎麼來：填了真網域，Caddy 會自己去 Let's Encrypt 申請、到期前自己續期。
 # 不用 certbot、不用 cron、不用續期後 reload —— 這是它跟 nginx 差最多的地方。
@@ -22,20 +21,11 @@
 		reverse_proxy backend:8000
 	}
 
-	# /admin 補上斜線，後台的網址一律 /admin/…
-	redir /admin /admin/ 308
-
 	# 後台；SPA：找不到實體檔就回後台的 index.html，交給後台的 router。
-	# root 是 /srv：網址 /admin/x 對到 /srv/admin/x，不用剝前綴。
-	handle /admin/* {
-		root * /srv
-		try_files {path} /admin/index.html
-		file_server
-	}
-
-	# 其餘都轉到後台。
 	handle {
-		redir * /admin/ 302
+		root * /srv/admin
+		try_files {path} /index.html
+		file_server
 	}
 
 	# 安全標頭（OWASP A05）：

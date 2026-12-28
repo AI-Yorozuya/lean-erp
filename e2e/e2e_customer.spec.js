@@ -7,7 +7,7 @@ test('流程｜客戶', async ({ page }) => {
   const rowOf = (name) => page.getByRole('row').filter({ hasText: name })
 
   await test.step('業務登入，從側欄按「客戶」 → 看到客戶列表', async () => {
-    await page.goto('/admin/login')
+    await page.goto('/login')
     await page.getByLabel('帳號').fill(SALES.username)
     await page.getByLabel('密碼').fill(SALES.password)
     await page.getByRole('button', { name: '登入' }).click()

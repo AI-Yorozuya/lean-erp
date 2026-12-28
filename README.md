@@ -13,7 +13,7 @@
 ```
 intents/            講定的事放這裡：intent.md、feature.md、rule.md（你講定的）、frontend.md、backend.md（程式照做出來的系統寫的）
 apps/lean-backend   Go 後端：登入和員工（staff）、寄件匣（outbox）；框架在 core/，資料表在 db/
-apps/lean-admin     Vue3 + shadcn-vue 後台（網址 /admin）：登入頁、空的儀表板、員工
+apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、空的儀表板、員工
 e2e/                E2E（Playwright）：跑在自己一個資料庫的另一套，不動你本機的資料
 infra/              本機 docker compose、正式環境 compose + Caddy、Terraform
 ```

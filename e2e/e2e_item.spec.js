@@ -6,13 +6,13 @@ const NEW = { name: '測試支架', code: 'TEST-9', drawing: 'T-900', rev: 'A', 
 test('流程｜品項', async ({ page }) => {
   const rowOf = (name) => page.getByRole('row').filter({ hasText: name })
   const openQuote = async () => {
-    await page.goto('/admin/quotes/new')
+    await page.goto('/quotes/new')
     await page.getByLabel('客戶').click()
     await page.getByRole('button', { name: '範例機械有限公司' }).click()
   }
 
   await test.step('業務登入，從側欄按「品項」 → 看到品項列表', async () => {
-    await page.goto('/admin/login')
+    await page.goto('/login')
     await page.getByLabel('帳號').fill(SALES.username)
     await page.getByLabel('密碼').fill(SALES.password)
     await page.getByRole('button', { name: '登入' }).click()

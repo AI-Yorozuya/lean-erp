@@ -38,7 +38,7 @@
 ### 怎麼跑
 
 - 後端怎麼寫、有哪些指令、改完要跑什麼，看 `apps/lean-backend/AGENTS.md`；動後端之前先讀。本機要裝 go、golangci-lint、govulncheck（`brew install go golangci-lint govulncheck`）。不用 `.env` 也跑得起來；要改預設值才複製 `.env.example`。
-- 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`，打開 <http://localhost:5173/admin/> 是後台（網址怎麼分見 `infra/DEPLOY.md`「網址怎麼分」）。改了後端，同一句再跑一次才會換成新的。後端測試：`docker compose -f infra/docker-compose.local.yml run --build --rm backend-test`；E2E：`cd e2e && npm run e2e`（第一次先 `npm install && npx playwright install chromium`）。E2E 跑在專用的另一套（`infra/docker-compose.e2e.yml`，自己一個資料庫，`npm run e2e` 自己起、跑完留著，`npm run down` 關），每一支開始前只清那一套的資料庫、重灌種子資料（`lean-backend e2e-reset`，只在 E2E 那一套跑得動）；你本機開發那一套的資料不動。
+- 本機開發整套起來：`docker compose -f infra/docker-compose.local.yml up --build -d`，打開 <http://localhost:5173/> 是後台（網址怎麼分見 `infra/DEPLOY.md`「網址怎麼分」）。改了後端，同一句再跑一次才會換成新的。後端測試：`docker compose -f infra/docker-compose.local.yml run --build --rm backend-test`；E2E：`cd e2e && npm run e2e`（第一次先 `npm install && npx playwright install chromium`）。E2E 跑在專用的另一套（`infra/docker-compose.e2e.yml`，自己一個資料庫，`npm run e2e` 自己起、跑完留著，`npm run down` 關），每一支開始前只清那一套的資料庫、重灌種子資料（`lean-backend e2e-reset`，只在 E2E 那一套跑得動）；你本機開發那一套的資料不動。
 - 往外送的（LINE、寄信）一律走寄件匣：呼叫 `apps/outbox` 的 `Service.Send(ctx, outbox.SendParams{…})`，真的送出去的那一段寫在 `Deliver`。本機和測試環境（`OUTBOX_ONLY=1`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次。
 - 新功能：照 `apps/lean-backend/AGENTS.md`「新增一個 app」（app 是後端的程式資料夾，跟 `feature.md` 的模組無關）。handler 上面寫一行 `// 功能：名字`（`feature.md` 上的名字）；`db/model` 的 struct 上面寫一行 `// 資料：名字`，欄位的中文名寫在 `.Comment("…")`。
 - 前端新頁：在 `apps/lean-admin` 的 `src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上側欄（`AppShell.vue`）。畫面檔的 `<script setup>` 底下第一行寫 `// 畫面：名字`（一個檔有幾個畫面用「、」隔開）。設計 token 在 `src/assets/theme.css`。
@@ -53,7 +53,7 @@
 |---|---|
 | `intents/` | 講定的事：五個 md 檔；網頁 `知識架構.html` 是程式畫的 |
 | `docs/` | 還沒講定的設計和研究（例：`假勤設計.html`），講定的再收進 `intents/`；公開 repo，不放真實公司的資料 |
-| `apps/lean-admin` | Vue3 + shadcn-vue 後台，網址 `/admin`（登入頁、空的儀表板、員工、公司資料、客戶、品項、報價單和列印） |
+| `apps/lean-admin` | Vue3 + shadcn-vue 後台（登入頁、空的儀表板、員工、公司資料、客戶、品項、報價單和列印） |
 | `apps/lean-backend` | Go；`core/` 框架，`apps/` 各功能（staff 登入和員工、outbox 寄件匣、company 公司資料、customer 客戶、item 品項、quote 報價單、document 單據共用的發號和異動紀錄）和測試，`db/` 資料表和 migration |
 | `e2e/` | E2E（Playwright）；跑在 `infra/docker-compose.e2e.yml` 那一套（自己一個資料庫） |
 | `lint/` | lint 的規則和 `run.sh` |

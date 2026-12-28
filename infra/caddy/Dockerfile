@@ -1,6 +1,6 @@
 # Caddy image 自帶後台的 build 產物：伺服器上不需要裝 node。
 # build context 是 apps/（見 docker-compose.prod.yml）。
-# 網址怎麼分（Caddyfile）：後台 /srv/admin 在 /admin/（後台 build 時 vite 的 base 就是 /admin/）。
+# 網址怎麼分（Caddyfile）：後端在 /api/，其餘是後台（/srv/admin）。
 
 # 1) 在 node 容器裡 build 後台
 FROM node:22-alpine AS admin

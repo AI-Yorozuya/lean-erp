@@ -4,18 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: '/admin/',
-
-  plugins: [vue(), tailwindcss(), {
-    name: 'root-to-admin',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (req.url !== '/') return next()
-        res.writeHead(302, { Location: '/admin/' })
-        res.end()
-      })
-    },
-  }],
+  plugins: [vue(), tailwindcss()],
 
   resolve: {
     alias: {

@@ -4,7 +4,7 @@ const BOSS = { username: 'boss', password: 'boss1234' }
 const NEW = { name: '阿哲', username: 'azhe', password: 'azhe-pass-1234' }
 
 async function login(page, { username, password }) {
-  await page.goto('/admin/login')
+  await page.goto('/login')
   await page.getByLabel('帳號').fill(username)
   await page.getByLabel('密碼').fill(password)
   await page.getByRole('button', { name: '登入' }).click()
@@ -15,7 +15,7 @@ async function canLogin(browser, who) {
   const page = await ctx.newPage()
   await login(page, who)
   const result = await Promise.race([
-    page.waitForURL((url) => !url.pathname.startsWith('/admin/login'), { timeout: 10_000 }).then(() => 'in'),
+    page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 10_000 }).then(() => 'in'),
     page.getByText('帳號或密碼不對').waitFor({ timeout: 10_000 }).then(() => 'out'),
   ])
   await ctx.close()
@@ -37,8 +37,8 @@ const stateOf = (row) => row.getByRole('cell').nth(3)
 test('流程｜員工', async ({ page, browser }) => {
   await test.step('老闆登入 → 看到首頁，側欄有「員工」', async () => {
     await login(page, BOSS)
-    await expect(page).not.toHaveURL(/\/admin\/login/)
-    await page.goto('/admin/employees')
+    await expect(page).not.toHaveURL(/\/login/)
+    await page.goto('/employees')
     await expect(page.getByRole('heading', { name: '員工列表' })).toBeVisible()
   })
 

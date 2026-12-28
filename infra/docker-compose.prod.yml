@@ -1,5 +1,5 @@
 # 正式環境「整套」編排，跑在 terraform 開的那台 EC2 上：
-#   postgres + backend（Go）+ caddy（服務後台 /admin + 反代 /api，自動 HTTPS）
+#   postgres + backend（Go）+ caddy（服務後台 + 反代 /api，自動 HTTPS）
 # 前端在 caddy image 裡 build（infra/caddy/Dockerfile），伺服器上不需要 node。
 #
 # 正式環境由 ./ops 操作（見 infra/DEPLOY.md）。本機試跑：
@@ -61,7 +61,7 @@ services:
     restart: always
     logging: *default-logging
 
-  # 後台在 /admin/、後端在 /api/、/ 轉到 /admin/：同一個網域（登入的 cookie 同一份），見 caddy/Caddyfile、infra/DEPLOY.md「網址怎麼分」。
+  # 後端在 /api/、其餘是後台：同一個網域（登入的 cookie 同一份），見 caddy/Caddyfile、infra/DEPLOY.md「網址怎麼分」。
   caddy:
     build:
       context: ../apps

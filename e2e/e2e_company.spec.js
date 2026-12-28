@@ -9,11 +9,11 @@ const STAMP = {
 }
 
 async function login(page, { username, password }) {
-  await page.goto('/admin/login')
+  await page.goto('/login')
   await page.getByLabel('帳號').fill(username)
   await page.getByLabel('密碼').fill(password)
   await page.getByRole('button', { name: '登入' }).click()
-  await expect(page).not.toHaveURL(/\/admin\/login/)
+  await expect(page).not.toHaveURL(/\/login/)
 }
 
 test('流程｜公司資料', async ({ page, browser }) => {
@@ -75,8 +75,8 @@ test('流程｜公司資料', async ({ page, browser }) => {
     await login(other, SALES)
     await expect(other.getByRole('link', { name: '報價單' })).toBeVisible()
     await expect(other.getByRole('link', { name: '公司資料' })).toHaveCount(0)
-    await other.goto('/admin/company')
-    await expect(other).toHaveURL(/\/admin\/$/)
+    await other.goto('/company')
+    await expect(other).toHaveURL(/\/$/)
     await other.context().close()
   })
 })

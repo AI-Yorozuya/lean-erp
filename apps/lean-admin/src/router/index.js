@@ -11,6 +11,7 @@ const routes = [
   { path: '/quotes/:id(\\d+)', name: 'quote', component: () => import('@/views/QuoteEditView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/employees', name: 'employees', component: () => import('@/views/EmployeeListView.vue'), meta: { roles: ['BOSS'] } },
   { path: '/company', name: 'company', component: () => import('@/views/CompanyProfileView.vue'), meta: { roles: ['BOSS'] } },
+  { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
 const router = createRouter({

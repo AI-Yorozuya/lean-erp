@@ -9,11 +9,11 @@ const STAMP = {
 }
 
 async function login(page, { username, password }) {
-  await page.goto('/admin/login')
+  await page.goto('/login')
   await page.getByLabel('帳號').fill(username)
   await page.getByLabel('密碼').fill(password)
   await page.getByRole('button', { name: '登入' }).click()
-  await expect(page).not.toHaveURL(/\/admin\/login/)
+  await expect(page).not.toHaveURL(/\/login/)
 }
 
 test('流程｜列印報價單', async ({ page, browser }) => {
@@ -45,7 +45,7 @@ test('流程｜列印報價單', async ({ page, browser }) => {
       globalThis.print = () => { globalThis.printed += 1 }
     })
     await login(page, SALES)
-    await page.goto('/admin/quotes/new')
+    await page.goto('/quotes/new')
     await page.getByLabel('客戶', { exact: false }).click()
     await page.getByRole('button', { name: '範例機械有限公司' }).click()
     await page.getByLabel('第 1 項品名').fill('支架')

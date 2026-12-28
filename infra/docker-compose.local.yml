@@ -1,6 +1,6 @@
 # 本機開發用：一句話起整套 —— Postgres、後端（Go）、後台。
 # 跑法（repo 根目錄）：docker compose -f infra/docker-compose.local.yml up --build -d
-# 打開 http://localhost:5173/admin/ 是後台（跟正式環境同一種分法：後台 /admin、後端 /api，打開 / 轉到 /admin/）。
+# 打開 http://localhost:5173/ 是後台（跟正式環境同一種分法：後端 /api，其餘是後台）。
 # 只起 Postgres（在 apps/lean-backend 跑 go run、go test 時用）：docker compose -f infra/docker-compose.local.yml up -d postgres
 # E2E 不跑在這一套：它在 docker-compose.e2e.yml 那一套（自己一個資料庫），這一套你自己建的資料不會被 E2E 清掉。
 #
@@ -65,7 +65,7 @@ services:
       postgres:
         condition: service_healthy
 
-  # 後台：node 的 image 掛原始碼直接跑 vite dev（掛在 /admin，見 apps/lean-admin/vite.config.js 的 base），改了畫面馬上看得到。
+  # 後台：node 的 image 掛原始碼直接跑 vite dev，改了畫面馬上看得到。
   # node_modules 留在容器裡，不寫回這台電腦。
   # 它把 /api 轉給 backend：後台和後端同一個網址，登入的 cookie 同一份（跟正式環境的 Caddy 一樣）。
   admin:
