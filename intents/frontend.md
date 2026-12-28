@@ -7,7 +7,7 @@
 - 員工登入：apps/lean-admin/src/views/LoginView.vue
 - 儀表板：apps/lean-admin/src/views/DashboardView.vue
 - 客戶列表：apps/lean-admin/src/views/CustomerListView.vue
-- 客戶編輯對話框：apps/lean-admin/src/views/CustomerListView.vue
+- 客戶資料：apps/lean-admin/src/views/CustomerDetailView.vue
 - 品項列表：apps/lean-admin/src/views/ItemListView.vue
 - 品項編輯對話框：apps/lean-admin/src/views/ItemListView.vue
 - 報價單列表：apps/lean-admin/src/views/QuoteListView.vue
@@ -23,7 +23,9 @@
 
 - /login：員工登入｜不用登入
 - /：儀表板
-- /customers：客戶列表、客戶編輯對話框｜老闆、業務
+- /customers：客戶列表｜老闆、業務
+- /customers/new：客戶資料｜老闆、業務
+- /customers/:id(\\d+)：客戶資料｜老闆、業務
 - /items：品項列表、品項編輯對話框｜老闆、業務
 - /quotes：報價單列表｜老闆、業務
 - /quotes/new：報價單編輯、報價單異動紀錄、報價單作廢對話框、印出來的報價單｜老闆、業務

@@ -7,6 +7,8 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/customerbankaccount"
+	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/quote"
 	"math"
@@ -21,12 +23,14 @@ import (
 // CustomerQuery is the builder for querying Customer entities.
 type CustomerQuery struct {
 	config
-	ctx        *QueryContext
-	order      []customer.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Customer
-	withQuotes *QuoteQuery
-	modifiers  []func(*sql.Selector)
+	ctx              *QueryContext
+	order            []customer.OrderOption
+	inters           []Interceptor
+	predicates       []predicate.Customer
+	withQuotes       *QuoteQuery
+	withContacts     *CustomerContactQuery
+	withBankAccounts *CustomerBankAccountQuery
+	modifiers        []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -78,6 +82,50 @@ func (_q *CustomerQuery) QueryQuotes() *QuoteQuery {
 			sqlgraph.From(customer.Table, customer.FieldID, selector),
 			sqlgraph.To(quote.Table, quote.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, customer.QuotesTable, customer.QuotesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryContacts chains the current query on the "contacts" edge.
+func (_q *CustomerQuery) QueryContacts() *CustomerContactQuery {
+	query := (&CustomerContactClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(customer.Table, customer.FieldID, selector),
+			sqlgraph.To(customercontact.Table, customercontact.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, customer.ContactsTable, customer.ContactsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryBankAccounts chains the current query on the "bank_accounts" edge.
+func (_q *CustomerQuery) QueryBankAccounts() *CustomerBankAccountQuery {
+	query := (&CustomerBankAccountClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(customer.Table, customer.FieldID, selector),
+			sqlgraph.To(customerbankaccount.Table, customerbankaccount.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, customer.BankAccountsTable, customer.BankAccountsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -272,12 +320,14 @@ func (_q *CustomerQuery) Clone() *CustomerQuery {
 		return nil
 	}
 	return &CustomerQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]customer.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Customer{}, _q.predicates...),
-		withQuotes: _q.withQuotes.Clone(),
+		config:           _q.config,
+		ctx:              _q.ctx.Clone(),
+		order:            append([]customer.OrderOption{}, _q.order...),
+		inters:           append([]Interceptor{}, _q.inters...),
+		predicates:       append([]predicate.Customer{}, _q.predicates...),
+		withQuotes:       _q.withQuotes.Clone(),
+		withContacts:     _q.withContacts.Clone(),
+		withBankAccounts: _q.withBankAccounts.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -292,6 +342,28 @@ func (_q *CustomerQuery) WithQuotes(opts ...func(*QuoteQuery)) *CustomerQuery {
 		opt(query)
 	}
 	_q.withQuotes = query
+	return _q
+}
+
+// WithContacts tells the query-builder to eager-load the nodes that are connected to
+// the "contacts" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CustomerQuery) WithContacts(opts ...func(*CustomerContactQuery)) *CustomerQuery {
+	query := (&CustomerContactClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContacts = query
+	return _q
+}
+
+// WithBankAccounts tells the query-builder to eager-load the nodes that are connected to
+// the "bank_accounts" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CustomerQuery) WithBankAccounts(opts ...func(*CustomerBankAccountQuery)) *CustomerQuery {
+	query := (&CustomerBankAccountClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withBankAccounts = query
 	return _q
 }
 
@@ -373,8 +445,10 @@ func (_q *CustomerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cus
 	var (
 		nodes       = []*Customer{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [3]bool{
 			_q.withQuotes != nil,
+			_q.withContacts != nil,
+			_q.withBankAccounts != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -405,6 +479,20 @@ func (_q *CustomerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cus
 			return nil, err
 		}
 	}
+	if query := _q.withContacts; query != nil {
+		if err := _q.loadContacts(ctx, query, nodes,
+			func(n *Customer) { n.Edges.Contacts = []*CustomerContact{} },
+			func(n *Customer, e *CustomerContact) { n.Edges.Contacts = append(n.Edges.Contacts, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withBankAccounts; query != nil {
+		if err := _q.loadBankAccounts(ctx, query, nodes,
+			func(n *Customer) { n.Edges.BankAccounts = []*CustomerBankAccount{} },
+			func(n *Customer, e *CustomerBankAccount) { n.Edges.BankAccounts = append(n.Edges.BankAccounts, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
@@ -423,6 +511,66 @@ func (_q *CustomerQuery) loadQuotes(ctx context.Context, query *QuoteQuery, node
 	}
 	query.Where(predicate.Quote(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(customer.QuotesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CustomerID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "customer_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *CustomerQuery) loadContacts(ctx context.Context, query *CustomerContactQuery, nodes []*Customer, init func(*Customer), assign func(*Customer, *CustomerContact)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Customer)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(customercontact.FieldCustomerID)
+	}
+	query.Where(predicate.CustomerContact(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(customer.ContactsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CustomerID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "customer_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *CustomerQuery) loadBankAccounts(ctx context.Context, query *CustomerBankAccountQuery, nodes []*Customer, init func(*Customer), assign func(*Customer, *CustomerBankAccount)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Customer)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(customerbankaccount.FieldCustomerID)
+	}
+	query.Where(predicate.CustomerBankAccount(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(customer.BankAccountsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

@@ -5,6 +5,8 @@ package runtime
 import (
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/customerbankaccount"
+	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -132,24 +134,182 @@ func init() {
 	customer.DefaultTaxID = customerDescTaxID.Default.(string)
 	// customer.TaxIDValidator is a validator for the "tax_id" field. It is called by the builders before save.
 	customer.TaxIDValidator = customerDescTaxID.Validators[0].(func(string) error)
-	// customerDescContact is the schema descriptor for contact field.
-	customerDescContact := customerFields[2].Descriptor()
-	// customer.DefaultContact holds the default value on creation for the contact field.
-	customer.DefaultContact = customerDescContact.Default.(string)
-	// customer.ContactValidator is a validator for the "contact" field. It is called by the builders before save.
-	customer.ContactValidator = customerDescContact.Validators[0].(func(string) error)
 	// customerDescPhone is the schema descriptor for phone field.
-	customerDescPhone := customerFields[3].Descriptor()
+	customerDescPhone := customerFields[2].Descriptor()
 	// customer.DefaultPhone holds the default value on creation for the phone field.
 	customer.DefaultPhone = customerDescPhone.Default.(string)
 	// customer.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
 	customer.PhoneValidator = customerDescPhone.Validators[0].(func(string) error)
 	// customerDescSource is the schema descriptor for source field.
-	customerDescSource := customerFields[4].Descriptor()
+	customerDescSource := customerFields[3].Descriptor()
 	// customer.DefaultSource holds the default value on creation for the source field.
 	customer.DefaultSource = customerDescSource.Default.(string)
 	// customer.SourceValidator is a validator for the "source" field. It is called by the builders before save.
 	customer.SourceValidator = customerDescSource.Validators[0].(func(string) error)
+	// customerDescPaymentTerms is the schema descriptor for payment_terms field.
+	customerDescPaymentTerms := customerFields[4].Descriptor()
+	// customer.DefaultPaymentTerms holds the default value on creation for the payment_terms field.
+	customer.DefaultPaymentTerms = customerDescPaymentTerms.Default.(string)
+	// customer.PaymentTermsValidator is a validator for the "payment_terms" field. It is called by the builders before save.
+	customer.PaymentTermsValidator = customerDescPaymentTerms.Validators[0].(func(string) error)
+	// customerDescSettlementDay is the schema descriptor for settlement_day field.
+	customerDescSettlementDay := customerFields[5].Descriptor()
+	// customer.DefaultSettlementDay holds the default value on creation for the settlement_day field.
+	customer.DefaultSettlementDay = customerDescSettlementDay.Default.(int)
+	// customerDescNote is the schema descriptor for note field.
+	customerDescNote := customerFields[6].Descriptor()
+	// customer.DefaultNote holds the default value on creation for the note field.
+	customer.DefaultNote = customerDescNote.Default.(string)
+	// customer.NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	customer.NoteValidator = customerDescNote.Validators[0].(func(string) error)
+	// customerDescInvoiceTitle is the schema descriptor for invoice_title field.
+	customerDescInvoiceTitle := customerFields[7].Descriptor()
+	// customer.DefaultInvoiceTitle holds the default value on creation for the invoice_title field.
+	customer.DefaultInvoiceTitle = customerDescInvoiceTitle.Default.(string)
+	// customer.InvoiceTitleValidator is a validator for the "invoice_title" field. It is called by the builders before save.
+	customer.InvoiceTitleValidator = customerDescInvoiceTitle.Validators[0].(func(string) error)
+	// customerDescInvoiceEmail is the schema descriptor for invoice_email field.
+	customerDescInvoiceEmail := customerFields[8].Descriptor()
+	// customer.DefaultInvoiceEmail holds the default value on creation for the invoice_email field.
+	customer.DefaultInvoiceEmail = customerDescInvoiceEmail.Default.(string)
+	// customer.InvoiceEmailValidator is a validator for the "invoice_email" field. It is called by the builders before save.
+	customer.InvoiceEmailValidator = customerDescInvoiceEmail.Validators[0].(func(string) error)
+	// customerDescAddress is the schema descriptor for address field.
+	customerDescAddress := customerFields[9].Descriptor()
+	// customer.DefaultAddress holds the default value on creation for the address field.
+	customer.DefaultAddress = customerDescAddress.Default.(string)
+	// customer.AddressValidator is a validator for the "address" field. It is called by the builders before save.
+	customer.AddressValidator = customerDescAddress.Validators[0].(func(string) error)
+	// customerDescShipAddress is the schema descriptor for ship_address field.
+	customerDescShipAddress := customerFields[10].Descriptor()
+	// customer.DefaultShipAddress holds the default value on creation for the ship_address field.
+	customer.DefaultShipAddress = customerDescShipAddress.Default.(string)
+	// customer.ShipAddressValidator is a validator for the "ship_address" field. It is called by the builders before save.
+	customer.ShipAddressValidator = customerDescShipAddress.Validators[0].(func(string) error)
+	// customerDescActive is the schema descriptor for active field.
+	customerDescActive := customerFields[11].Descriptor()
+	// customer.DefaultActive holds the default value on creation for the active field.
+	customer.DefaultActive = customerDescActive.Default.(bool)
+	customerbankaccountMixin := model.CustomerBankAccount{}.Mixin()
+	customerbankaccountHooks := model.CustomerBankAccount{}.Hooks()
+	customerbankaccount.Hooks[0] = customerbankaccountHooks[0]
+	customerbankaccountMixinFields0 := customerbankaccountMixin[0].Fields()
+	_ = customerbankaccountMixinFields0
+	customerbankaccountFields := model.CustomerBankAccount{}.Fields()
+	_ = customerbankaccountFields
+	// customerbankaccountDescCreateTime is the schema descriptor for create_time field.
+	customerbankaccountDescCreateTime := customerbankaccountMixinFields0[0].Descriptor()
+	// customerbankaccount.DefaultCreateTime holds the default value on creation for the create_time field.
+	customerbankaccount.DefaultCreateTime = customerbankaccountDescCreateTime.Default.(func() time.Time)
+	// customerbankaccountDescUpdateTime is the schema descriptor for update_time field.
+	customerbankaccountDescUpdateTime := customerbankaccountMixinFields0[1].Descriptor()
+	// customerbankaccount.DefaultUpdateTime holds the default value on creation for the update_time field.
+	customerbankaccount.DefaultUpdateTime = customerbankaccountDescUpdateTime.Default.(func() time.Time)
+	// customerbankaccount.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	customerbankaccount.UpdateDefaultUpdateTime = customerbankaccountDescUpdateTime.UpdateDefault.(func() time.Time)
+	// customerbankaccountDescPosition is the schema descriptor for position field.
+	customerbankaccountDescPosition := customerbankaccountFields[1].Descriptor()
+	// customerbankaccount.PositionValidator is a validator for the "position" field. It is called by the builders before save.
+	customerbankaccount.PositionValidator = customerbankaccountDescPosition.Validators[0].(func(int) error)
+	// customerbankaccountDescBank is the schema descriptor for bank field.
+	customerbankaccountDescBank := customerbankaccountFields[2].Descriptor()
+	// customerbankaccount.DefaultBank holds the default value on creation for the bank field.
+	customerbankaccount.DefaultBank = customerbankaccountDescBank.Default.(string)
+	// customerbankaccount.BankValidator is a validator for the "bank" field. It is called by the builders before save.
+	customerbankaccount.BankValidator = customerbankaccountDescBank.Validators[0].(func(string) error)
+	// customerbankaccountDescBranch is the schema descriptor for branch field.
+	customerbankaccountDescBranch := customerbankaccountFields[3].Descriptor()
+	// customerbankaccount.DefaultBranch holds the default value on creation for the branch field.
+	customerbankaccount.DefaultBranch = customerbankaccountDescBranch.Default.(string)
+	// customerbankaccount.BranchValidator is a validator for the "branch" field. It is called by the builders before save.
+	customerbankaccount.BranchValidator = customerbankaccountDescBranch.Validators[0].(func(string) error)
+	// customerbankaccountDescAccount is the schema descriptor for account field.
+	customerbankaccountDescAccount := customerbankaccountFields[4].Descriptor()
+	// customerbankaccount.AccountValidator is a validator for the "account" field. It is called by the builders before save.
+	customerbankaccount.AccountValidator = func() func(string) error {
+		validators := customerbankaccountDescAccount.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(account string) error {
+			for _, fn := range fns {
+				if err := fn(account); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// customerbankaccountDescNote is the schema descriptor for note field.
+	customerbankaccountDescNote := customerbankaccountFields[5].Descriptor()
+	// customerbankaccount.DefaultNote holds the default value on creation for the note field.
+	customerbankaccount.DefaultNote = customerbankaccountDescNote.Default.(string)
+	// customerbankaccount.NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	customerbankaccount.NoteValidator = customerbankaccountDescNote.Validators[0].(func(string) error)
+	customercontactMixin := model.CustomerContact{}.Mixin()
+	customercontactHooks := model.CustomerContact{}.Hooks()
+	customercontact.Hooks[0] = customercontactHooks[0]
+	customercontactMixinFields0 := customercontactMixin[0].Fields()
+	_ = customercontactMixinFields0
+	customercontactFields := model.CustomerContact{}.Fields()
+	_ = customercontactFields
+	// customercontactDescCreateTime is the schema descriptor for create_time field.
+	customercontactDescCreateTime := customercontactMixinFields0[0].Descriptor()
+	// customercontact.DefaultCreateTime holds the default value on creation for the create_time field.
+	customercontact.DefaultCreateTime = customercontactDescCreateTime.Default.(func() time.Time)
+	// customercontactDescUpdateTime is the schema descriptor for update_time field.
+	customercontactDescUpdateTime := customercontactMixinFields0[1].Descriptor()
+	// customercontact.DefaultUpdateTime holds the default value on creation for the update_time field.
+	customercontact.DefaultUpdateTime = customercontactDescUpdateTime.Default.(func() time.Time)
+	// customercontact.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	customercontact.UpdateDefaultUpdateTime = customercontactDescUpdateTime.UpdateDefault.(func() time.Time)
+	// customercontactDescPosition is the schema descriptor for position field.
+	customercontactDescPosition := customercontactFields[1].Descriptor()
+	// customercontact.PositionValidator is a validator for the "position" field. It is called by the builders before save.
+	customercontact.PositionValidator = customercontactDescPosition.Validators[0].(func(int) error)
+	// customercontactDescName is the schema descriptor for name field.
+	customercontactDescName := customercontactFields[2].Descriptor()
+	// customercontact.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	customercontact.NameValidator = func() func(string) error {
+		validators := customercontactDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// customercontactDescTitle is the schema descriptor for title field.
+	customercontactDescTitle := customercontactFields[3].Descriptor()
+	// customercontact.DefaultTitle holds the default value on creation for the title field.
+	customercontact.DefaultTitle = customercontactDescTitle.Default.(string)
+	// customercontact.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	customercontact.TitleValidator = customercontactDescTitle.Validators[0].(func(string) error)
+	// customercontactDescPhone is the schema descriptor for phone field.
+	customercontactDescPhone := customercontactFields[4].Descriptor()
+	// customercontact.DefaultPhone holds the default value on creation for the phone field.
+	customercontact.DefaultPhone = customercontactDescPhone.Default.(string)
+	// customercontact.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
+	customercontact.PhoneValidator = customercontactDescPhone.Validators[0].(func(string) error)
+	// customercontactDescLineID is the schema descriptor for line_id field.
+	customercontactDescLineID := customercontactFields[5].Descriptor()
+	// customercontact.DefaultLineID holds the default value on creation for the line_id field.
+	customercontact.DefaultLineID = customercontactDescLineID.Default.(string)
+	// customercontact.LineIDValidator is a validator for the "line_id" field. It is called by the builders before save.
+	customercontact.LineIDValidator = customercontactDescLineID.Validators[0].(func(string) error)
+	// customercontactDescEmail is the schema descriptor for email field.
+	customercontactDescEmail := customercontactFields[6].Descriptor()
+	// customercontact.DefaultEmail holds the default value on creation for the email field.
+	customercontact.DefaultEmail = customercontactDescEmail.Default.(string)
+	// customercontact.EmailValidator is a validator for the "email" field. It is called by the builders before save.
+	customercontact.EmailValidator = customercontactDescEmail.Validators[0].(func(string) error)
 	itemMixin := model.Item{}.Mixin()
 	itemHooks := model.Item{}.Hooks()
 	item.Hooks[0] = itemHooks[0]

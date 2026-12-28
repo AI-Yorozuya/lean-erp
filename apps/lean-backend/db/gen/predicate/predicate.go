@@ -12,6 +12,12 @@ type CompanyProfile func(*sql.Selector)
 // Customer is the predicate function for customer builders.
 type Customer func(*sql.Selector)
 
+// CustomerBankAccount is the predicate function for customerbankaccount builders.
+type CustomerBankAccount func(*sql.Selector)
+
+// CustomerContact is the predicate function for customercontact builders.
+type CustomerContact func(*sql.Selector)
+
 // Item is the predicate function for item builders.
 type Item func(*sql.Selector)
 

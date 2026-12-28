@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/customerbankaccount"
+	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -81,15 +83,17 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			companyprofile.Table: companyprofile.ValidColumn,
-			customer.Table:       customer.ValidColumn,
-			item.Table:           item.ValidColumn,
-			numbersequence.Table: numbersequence.ValidColumn,
-			outboxmessage.Table:  outboxmessage.ValidColumn,
-			quote.Table:          quote.ValidColumn,
-			quoteitem.Table:      quoteitem.ValidColumn,
-			refreshtoken.Table:   refreshtoken.ValidColumn,
-			staff.Table:          staff.ValidColumn,
+			companyprofile.Table:      companyprofile.ValidColumn,
+			customer.Table:            customer.ValidColumn,
+			customerbankaccount.Table: customerbankaccount.ValidColumn,
+			customercontact.Table:     customercontact.ValidColumn,
+			item.Table:                item.ValidColumn,
+			numbersequence.Table:      numbersequence.ValidColumn,
+			outboxmessage.Table:       outboxmessage.ValidColumn,
+			quote.Table:               quote.ValidColumn,
+			quoteitem.Table:           quoteitem.ValidColumn,
+			refreshtoken.Table:        refreshtoken.ValidColumn,
+			staff.Table:               staff.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

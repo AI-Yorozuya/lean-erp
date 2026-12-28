@@ -13,6 +13,8 @@ import (
 
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/customerbankaccount"
+	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -36,6 +38,10 @@ type Client struct {
 	CompanyProfile *CompanyProfileClient
 	// Customer is the client for interacting with the Customer builders.
 	Customer *CustomerClient
+	// CustomerBankAccount is the client for interacting with the CustomerBankAccount builders.
+	CustomerBankAccount *CustomerBankAccountClient
+	// CustomerContact is the client for interacting with the CustomerContact builders.
+	CustomerContact *CustomerContactClient
 	// Item is the client for interacting with the Item builders.
 	Item *ItemClient
 	// NumberSequence is the client for interacting with the NumberSequence builders.
@@ -63,6 +69,8 @@ func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.CompanyProfile = NewCompanyProfileClient(c.config)
 	c.Customer = NewCustomerClient(c.config)
+	c.CustomerBankAccount = NewCustomerBankAccountClient(c.config)
+	c.CustomerContact = NewCustomerContactClient(c.config)
 	c.Item = NewItemClient(c.config)
 	c.NumberSequence = NewNumberSequenceClient(c.config)
 	c.OutboxMessage = NewOutboxMessageClient(c.config)
@@ -160,17 +168,19 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:            ctx,
-		config:         cfg,
-		CompanyProfile: NewCompanyProfileClient(cfg),
-		Customer:       NewCustomerClient(cfg),
-		Item:           NewItemClient(cfg),
-		NumberSequence: NewNumberSequenceClient(cfg),
-		OutboxMessage:  NewOutboxMessageClient(cfg),
-		Quote:          NewQuoteClient(cfg),
-		QuoteItem:      NewQuoteItemClient(cfg),
-		RefreshToken:   NewRefreshTokenClient(cfg),
-		Staff:          NewStaffClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		CompanyProfile:      NewCompanyProfileClient(cfg),
+		Customer:            NewCustomerClient(cfg),
+		CustomerBankAccount: NewCustomerBankAccountClient(cfg),
+		CustomerContact:     NewCustomerContactClient(cfg),
+		Item:                NewItemClient(cfg),
+		NumberSequence:      NewNumberSequenceClient(cfg),
+		OutboxMessage:       NewOutboxMessageClient(cfg),
+		Quote:               NewQuoteClient(cfg),
+		QuoteItem:           NewQuoteItemClient(cfg),
+		RefreshToken:        NewRefreshTokenClient(cfg),
+		Staff:               NewStaffClient(cfg),
 	}, nil
 }
 
@@ -188,17 +198,19 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:            ctx,
-		config:         cfg,
-		CompanyProfile: NewCompanyProfileClient(cfg),
-		Customer:       NewCustomerClient(cfg),
-		Item:           NewItemClient(cfg),
-		NumberSequence: NewNumberSequenceClient(cfg),
-		OutboxMessage:  NewOutboxMessageClient(cfg),
-		Quote:          NewQuoteClient(cfg),
-		QuoteItem:      NewQuoteItemClient(cfg),
-		RefreshToken:   NewRefreshTokenClient(cfg),
-		Staff:          NewStaffClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		CompanyProfile:      NewCompanyProfileClient(cfg),
+		Customer:            NewCustomerClient(cfg),
+		CustomerBankAccount: NewCustomerBankAccountClient(cfg),
+		CustomerContact:     NewCustomerContactClient(cfg),
+		Item:                NewItemClient(cfg),
+		NumberSequence:      NewNumberSequenceClient(cfg),
+		OutboxMessage:       NewOutboxMessageClient(cfg),
+		Quote:               NewQuoteClient(cfg),
+		QuoteItem:           NewQuoteItemClient(cfg),
+		RefreshToken:        NewRefreshTokenClient(cfg),
+		Staff:               NewStaffClient(cfg),
 	}, nil
 }
 
@@ -228,8 +240,9 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.CompanyProfile, c.Customer, c.Item, c.NumberSequence, c.OutboxMessage,
-		c.Quote, c.QuoteItem, c.RefreshToken, c.Staff,
+		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact, c.Item,
+		c.NumberSequence, c.OutboxMessage, c.Quote, c.QuoteItem, c.RefreshToken,
+		c.Staff,
 	} {
 		n.Use(hooks...)
 	}
@@ -239,8 +252,9 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.CompanyProfile, c.Customer, c.Item, c.NumberSequence, c.OutboxMessage,
-		c.Quote, c.QuoteItem, c.RefreshToken, c.Staff,
+		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact, c.Item,
+		c.NumberSequence, c.OutboxMessage, c.Quote, c.QuoteItem, c.RefreshToken,
+		c.Staff,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -253,6 +267,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CompanyProfile.mutate(ctx, m)
 	case *CustomerMutation:
 		return c.Customer.mutate(ctx, m)
+	case *CustomerBankAccountMutation:
+		return c.CustomerBankAccount.mutate(ctx, m)
+	case *CustomerContactMutation:
+		return c.CustomerContact.mutate(ctx, m)
 	case *ItemMutation:
 		return c.Item.mutate(ctx, m)
 	case *NumberSequenceMutation:
@@ -546,6 +564,38 @@ func (c *CustomerClient) QueryQuotes(_m *Customer) *QuoteQuery {
 	return query
 }
 
+// QueryContacts queries the contacts edge of a Customer.
+func (c *CustomerClient) QueryContacts(_m *Customer) *CustomerContactQuery {
+	query := (&CustomerContactClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(customer.Table, customer.FieldID, id),
+			sqlgraph.To(customercontact.Table, customercontact.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, customer.ContactsTable, customer.ContactsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryBankAccounts queries the bank_accounts edge of a Customer.
+func (c *CustomerClient) QueryBankAccounts(_m *Customer) *CustomerBankAccountQuery {
+	query := (&CustomerBankAccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(customer.Table, customer.FieldID, id),
+			sqlgraph.To(customerbankaccount.Table, customerbankaccount.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, customer.BankAccountsTable, customer.BankAccountsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CustomerClient) Hooks() []Hook {
 	hooks := c.hooks.Customer
@@ -569,6 +619,306 @@ func (c *CustomerClient) mutate(ctx context.Context, m *CustomerMutation) (Value
 		return (&CustomerDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("gen: unknown Customer mutation op: %q", m.Op())
+	}
+}
+
+// CustomerBankAccountClient is a client for the CustomerBankAccount schema.
+type CustomerBankAccountClient struct {
+	config
+}
+
+// NewCustomerBankAccountClient returns a client for the CustomerBankAccount from the given config.
+func NewCustomerBankAccountClient(c config) *CustomerBankAccountClient {
+	return &CustomerBankAccountClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `customerbankaccount.Hooks(f(g(h())))`.
+func (c *CustomerBankAccountClient) Use(hooks ...Hook) {
+	c.hooks.CustomerBankAccount = append(c.hooks.CustomerBankAccount, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `customerbankaccount.Intercept(f(g(h())))`.
+func (c *CustomerBankAccountClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CustomerBankAccount = append(c.inters.CustomerBankAccount, interceptors...)
+}
+
+// Create returns a builder for creating a CustomerBankAccount entity.
+func (c *CustomerBankAccountClient) Create() *CustomerBankAccountCreate {
+	mutation := newCustomerBankAccountMutation(c.config, OpCreate)
+	return &CustomerBankAccountCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CustomerBankAccount entities.
+func (c *CustomerBankAccountClient) CreateBulk(builders ...*CustomerBankAccountCreate) *CustomerBankAccountCreateBulk {
+	return &CustomerBankAccountCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CustomerBankAccountClient) MapCreateBulk(slice any, setFunc func(*CustomerBankAccountCreate, int)) *CustomerBankAccountCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CustomerBankAccountCreateBulk{err: fmt.Errorf("calling to CustomerBankAccountClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CustomerBankAccountCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CustomerBankAccountCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CustomerBankAccount.
+func (c *CustomerBankAccountClient) Update() *CustomerBankAccountUpdate {
+	mutation := newCustomerBankAccountMutation(c.config, OpUpdate)
+	return &CustomerBankAccountUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CustomerBankAccountClient) UpdateOne(_m *CustomerBankAccount) *CustomerBankAccountUpdateOne {
+	mutation := newCustomerBankAccountMutation(c.config, OpUpdateOne, withCustomerBankAccount(_m))
+	return &CustomerBankAccountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CustomerBankAccountClient) UpdateOneID(id int) *CustomerBankAccountUpdateOne {
+	mutation := newCustomerBankAccountMutation(c.config, OpUpdateOne, withCustomerBankAccountID(id))
+	return &CustomerBankAccountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CustomerBankAccount.
+func (c *CustomerBankAccountClient) Delete() *CustomerBankAccountDelete {
+	mutation := newCustomerBankAccountMutation(c.config, OpDelete)
+	return &CustomerBankAccountDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CustomerBankAccountClient) DeleteOne(_m *CustomerBankAccount) *CustomerBankAccountDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CustomerBankAccountClient) DeleteOneID(id int) *CustomerBankAccountDeleteOne {
+	builder := c.Delete().Where(customerbankaccount.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CustomerBankAccountDeleteOne{builder}
+}
+
+// Query returns a query builder for CustomerBankAccount.
+func (c *CustomerBankAccountClient) Query() *CustomerBankAccountQuery {
+	return &CustomerBankAccountQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCustomerBankAccount},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CustomerBankAccount entity by its id.
+func (c *CustomerBankAccountClient) Get(ctx context.Context, id int) (*CustomerBankAccount, error) {
+	return c.Query().Where(customerbankaccount.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CustomerBankAccountClient) GetX(ctx context.Context, id int) *CustomerBankAccount {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCustomer queries the customer edge of a CustomerBankAccount.
+func (c *CustomerBankAccountClient) QueryCustomer(_m *CustomerBankAccount) *CustomerQuery {
+	query := (&CustomerClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(customerbankaccount.Table, customerbankaccount.FieldID, id),
+			sqlgraph.To(customer.Table, customer.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, customerbankaccount.CustomerTable, customerbankaccount.CustomerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CustomerBankAccountClient) Hooks() []Hook {
+	hooks := c.hooks.CustomerBankAccount
+	return append(hooks[:len(hooks):len(hooks)], customerbankaccount.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *CustomerBankAccountClient) Interceptors() []Interceptor {
+	return c.inters.CustomerBankAccount
+}
+
+func (c *CustomerBankAccountClient) mutate(ctx context.Context, m *CustomerBankAccountMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CustomerBankAccountCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CustomerBankAccountUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CustomerBankAccountUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CustomerBankAccountDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown CustomerBankAccount mutation op: %q", m.Op())
+	}
+}
+
+// CustomerContactClient is a client for the CustomerContact schema.
+type CustomerContactClient struct {
+	config
+}
+
+// NewCustomerContactClient returns a client for the CustomerContact from the given config.
+func NewCustomerContactClient(c config) *CustomerContactClient {
+	return &CustomerContactClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `customercontact.Hooks(f(g(h())))`.
+func (c *CustomerContactClient) Use(hooks ...Hook) {
+	c.hooks.CustomerContact = append(c.hooks.CustomerContact, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `customercontact.Intercept(f(g(h())))`.
+func (c *CustomerContactClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CustomerContact = append(c.inters.CustomerContact, interceptors...)
+}
+
+// Create returns a builder for creating a CustomerContact entity.
+func (c *CustomerContactClient) Create() *CustomerContactCreate {
+	mutation := newCustomerContactMutation(c.config, OpCreate)
+	return &CustomerContactCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CustomerContact entities.
+func (c *CustomerContactClient) CreateBulk(builders ...*CustomerContactCreate) *CustomerContactCreateBulk {
+	return &CustomerContactCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CustomerContactClient) MapCreateBulk(slice any, setFunc func(*CustomerContactCreate, int)) *CustomerContactCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CustomerContactCreateBulk{err: fmt.Errorf("calling to CustomerContactClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CustomerContactCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CustomerContactCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CustomerContact.
+func (c *CustomerContactClient) Update() *CustomerContactUpdate {
+	mutation := newCustomerContactMutation(c.config, OpUpdate)
+	return &CustomerContactUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CustomerContactClient) UpdateOne(_m *CustomerContact) *CustomerContactUpdateOne {
+	mutation := newCustomerContactMutation(c.config, OpUpdateOne, withCustomerContact(_m))
+	return &CustomerContactUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CustomerContactClient) UpdateOneID(id int) *CustomerContactUpdateOne {
+	mutation := newCustomerContactMutation(c.config, OpUpdateOne, withCustomerContactID(id))
+	return &CustomerContactUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CustomerContact.
+func (c *CustomerContactClient) Delete() *CustomerContactDelete {
+	mutation := newCustomerContactMutation(c.config, OpDelete)
+	return &CustomerContactDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CustomerContactClient) DeleteOne(_m *CustomerContact) *CustomerContactDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CustomerContactClient) DeleteOneID(id int) *CustomerContactDeleteOne {
+	builder := c.Delete().Where(customercontact.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CustomerContactDeleteOne{builder}
+}
+
+// Query returns a query builder for CustomerContact.
+func (c *CustomerContactClient) Query() *CustomerContactQuery {
+	return &CustomerContactQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCustomerContact},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CustomerContact entity by its id.
+func (c *CustomerContactClient) Get(ctx context.Context, id int) (*CustomerContact, error) {
+	return c.Query().Where(customercontact.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CustomerContactClient) GetX(ctx context.Context, id int) *CustomerContact {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCustomer queries the customer edge of a CustomerContact.
+func (c *CustomerContactClient) QueryCustomer(_m *CustomerContact) *CustomerQuery {
+	query := (&CustomerClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(customercontact.Table, customercontact.FieldID, id),
+			sqlgraph.To(customer.Table, customer.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, customercontact.CustomerTable, customercontact.CustomerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CustomerContactClient) Hooks() []Hook {
+	hooks := c.hooks.CustomerContact
+	return append(hooks[:len(hooks):len(hooks)], customercontact.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *CustomerContactClient) Interceptors() []Interceptor {
+	return c.inters.CustomerContact
+}
+
+func (c *CustomerContactClient) mutate(ctx context.Context, m *CustomerContactMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CustomerContactCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CustomerContactUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CustomerContactUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CustomerContactDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown CustomerContact mutation op: %q", m.Op())
 	}
 }
 
@@ -1668,11 +2018,12 @@ func (c *StaffClient) mutate(ctx context.Context, m *StaffMutation) (Value, erro
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		CompanyProfile, Customer, Item, NumberSequence, OutboxMessage, Quote, QuoteItem,
-		RefreshToken, Staff []ent.Hook
+		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, Item,
+		NumberSequence, OutboxMessage, Quote, QuoteItem, RefreshToken, Staff []ent.Hook
 	}
 	inters struct {
-		CompanyProfile, Customer, Item, NumberSequence, OutboxMessage, Quote, QuoteItem,
-		RefreshToken, Staff []ent.Interceptor
+		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, Item,
+		NumberSequence, OutboxMessage, Quote, QuoteItem, RefreshToken,
+		Staff []ent.Interceptor
 	}
 )

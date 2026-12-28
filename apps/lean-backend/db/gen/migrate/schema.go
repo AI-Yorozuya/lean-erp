@@ -36,15 +36,89 @@ var (
 		{Name: "update_time", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Size: 100},
 		{Name: "tax_id", Type: field.TypeString, Size: 8, Default: ""},
-		{Name: "contact", Type: field.TypeString, Size: 50, Default: ""},
 		{Name: "phone", Type: field.TypeString, Size: 50, Default: ""},
 		{Name: "source", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "payment_terms", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "settlement_day", Type: field.TypeInt, Default: 31},
+		{Name: "note", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "invoice_title", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "invoice_email", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "address", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "ship_address", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "active", Type: field.TypeBool, Default: true},
 	}
 	// CustomersTable holds the schema information for the "customers" table.
 	CustomersTable = &schema.Table{
 		Name:       "customers",
 		Columns:    CustomersColumns,
 		PrimaryKey: []*schema.Column{CustomersColumns[0]},
+	}
+	// CustomerBankAccountsColumns holds the columns for the "customer_bank_accounts" table.
+	CustomerBankAccountsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "position", Type: field.TypeInt},
+		{Name: "bank", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "branch", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "account", Type: field.TypeString, Size: 30},
+		{Name: "note", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "customer_id", Type: field.TypeInt},
+	}
+	// CustomerBankAccountsTable holds the schema information for the "customer_bank_accounts" table.
+	CustomerBankAccountsTable = &schema.Table{
+		Name:       "customer_bank_accounts",
+		Columns:    CustomerBankAccountsColumns,
+		PrimaryKey: []*schema.Column{CustomerBankAccountsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "customer_bank_accounts_customers_bank_accounts",
+				Columns:    []*schema.Column{CustomerBankAccountsColumns[8]},
+				RefColumns: []*schema.Column{CustomersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "customerbankaccount_customer_id_position",
+				Unique:  true,
+				Columns: []*schema.Column{CustomerBankAccountsColumns[8], CustomerBankAccountsColumns[3]},
+			},
+		},
+	}
+	// CustomerContactsColumns holds the columns for the "customer_contacts" table.
+	CustomerContactsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "position", Type: field.TypeInt},
+		{Name: "name", Type: field.TypeString, Size: 50},
+		{Name: "title", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "phone", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "line_id", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "email", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "customer_id", Type: field.TypeInt},
+	}
+	// CustomerContactsTable holds the schema information for the "customer_contacts" table.
+	CustomerContactsTable = &schema.Table{
+		Name:       "customer_contacts",
+		Columns:    CustomerContactsColumns,
+		PrimaryKey: []*schema.Column{CustomerContactsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "customer_contacts_customers_contacts",
+				Columns:    []*schema.Column{CustomerContactsColumns[9]},
+				RefColumns: []*schema.Column{CustomersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "customercontact_customer_id_position",
+				Unique:  true,
+				Columns: []*schema.Column{CustomerContactsColumns[9], CustomerContactsColumns[3]},
+			},
+		},
 	}
 	// ItemsColumns holds the columns for the "items" table.
 	ItemsColumns = []*schema.Column{
@@ -309,6 +383,8 @@ var (
 	Tables = []*schema.Table{
 		CompanyProfilesTable,
 		CustomersTable,
+		CustomerBankAccountsTable,
+		CustomerContactsTable,
 		ItemsTable,
 		NumberSequencesTable,
 		OutboxMessagesTable,
@@ -324,6 +400,12 @@ func init() {
 	CompanyProfilesTable.Annotation.Checks = map[string]string{
 		"company_profiles_stamp_has_type": "(stamp_image IS NULL) = (stamp_content_type = '')",
 	}
+	CustomersTable.Annotation = &entsql.Annotation{}
+	CustomersTable.Annotation.Checks = map[string]string{
+		"customers_settlement_day_in_month": "settlement_day BETWEEN 1 AND 31",
+	}
+	CustomerBankAccountsTable.ForeignKeys[0].RefTable = CustomersTable
+	CustomerContactsTable.ForeignKeys[0].RefTable = CustomersTable
 	QuotesTable.ForeignKeys[0].RefTable = CompanyProfilesTable
 	QuotesTable.ForeignKeys[1].RefTable = CustomersTable
 	QuotesTable.ForeignKeys[2].RefTable = StaffTable

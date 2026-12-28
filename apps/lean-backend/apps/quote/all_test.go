@@ -53,7 +53,7 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	api.SetCookie(cookie)
-	if err := (&customer.Service{Ent: client}).Seed(ctx); err != nil {
+	if err := (&customer.Service{DB: db, Ent: client}).Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if err := (&company.Service{Ent: client}).Seed(ctx); err != nil {
@@ -152,6 +152,24 @@ func TestQuoteFieldsAreChecked(t *testing.T) {
 	}
 	if created, _ := f.do("POST", "", body(), 200); !strings.HasSuffix(created.Number, "-0001") {
 		t.Errorf("沒存成的不能吃掉號碼：%s", created.Number)
+	}
+}
+
+func TestInactiveCustomerCannotBePicked(t *testing.T) {
+	f := setup(t)
+	f.do("POST", "", body(), 200)
+	if _, err := (&customer.Service{DB: f.svc.DB, Ent: f.svc.Ent}).SetActive(ctx, customer.SetActiveParams{ID: 1, Active: false}); err != nil {
+		t.Fatal(err)
+	}
+	if _, code := f.do("POST", "", body(), 409); code != "CUSTOMER_INACTIVE" {
+		t.Errorf("停用的客戶不能開新報價單：%s", code)
+	}
+	f.do("PUT", "/1", body(), 200)
+	other := body()
+	other.CustomerID = 2
+	f.do("PUT", "/1", other, 200)
+	if _, code := f.do("PUT", "/1", body(), 409); code != "CUSTOMER_INACTIVE" {
+		t.Errorf("不能換成停用的客戶：%s", code)
 	}
 }
 
@@ -256,7 +274,9 @@ func (f *fixture) saveCompany(name string) {
 
 func (f *fixture) saveCustomer(name, phone string) {
 	f.t.Helper()
-	if err := f.svc.Ent.Customer.UpdateOneID(1).SetName(name).SetTaxID("12345678").SetContact("王小姐").SetPhone(phone).Exec(ctx); err != nil {
+	if _, err := (&customer.Service{DB: f.svc.DB, Ent: f.svc.Ent}).Update(ctx, customer.UpdateParams{ID: 1, CustomerBody: customer.CustomerBody{
+		Name: name, TaxID: "12345678", Phone: phone, SettlementDay: 31, Contacts: []customer.Contact{{Name: "王小姐"}, {Name: "許會計"}},
+	}}); err != nil {
 		f.t.Fatal(err)
 	}
 }

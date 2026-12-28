@@ -5,7 +5,9 @@
 ## 資料
 
 - 公司資料：CompanyProfile｜公司名稱、統編、電話、地址、固定說明、一才多大（平方公厘）、公司章、公司章的圖檔格式｜apps/lean-backend/db/model/companyprofile.go
-- 客戶：Customer｜名稱、統編、聯絡人、電話、來源｜apps/lean-backend/db/model/customer.go
+- 客戶：Customer｜名稱、統編、電話、來源、付款條件、結帳日（31 是月底）、備註、發票抬頭、收發票的 email、公司地址、送貨地址、使用中｜apps/lean-backend/db/model/customer.go
+- 客戶銀行帳號：CustomerBankAccount｜客戶、第幾個、銀行、分行、帳號、備註｜apps/lean-backend/db/model/customerbankaccount.go
+- 客戶聯絡人：CustomerContact｜客戶、第幾個、姓名、職稱、電話、LINE、email｜apps/lean-backend/db/model/customercontact.go
 - 品項：Item｜料號、品名、規格、分類、計價方式、最低才數（百分之一；0 是沒有最低）、單位、單價（分，未稅；0 是沒填）、使用中｜apps/lean-backend/db/model/item.go
 - 發號：NumberSequence｜哪種單、期間、發到第幾號｜apps/lean-backend/db/model/numbersequence.go
 - 寄件匣：OutboxMessage｜外部系統、送給誰、標題、內容、真的送出去了、沒送成的原因｜apps/lean-backend/db/model/outboxmessage.go
@@ -19,8 +21,11 @@
 - GET /api/v1/company-profile：設定公司資料｜get｜apps/lean-backend/apps/company/api.go
 - PUT /api/v1/company-profile：設定公司資料｜save｜apps/lean-backend/apps/company/api.go
 - GET /api/v1/customers：管理客戶｜list｜apps/lean-backend/apps/customer/api.go
+- GET /api/v1/customers/{id}：管理客戶｜get｜apps/lean-backend/apps/customer/api.go
 - POST /api/v1/customers：管理客戶｜create｜apps/lean-backend/apps/customer/api.go
 - PUT /api/v1/customers/{id}：管理客戶｜update｜apps/lean-backend/apps/customer/api.go
+- POST /api/v1/customers/{id}/deactivate：管理客戶｜deactivate｜apps/lean-backend/apps/customer/api.go
+- POST /api/v1/customers/{id}/activate：管理客戶｜activate｜apps/lean-backend/apps/customer/api.go
 - GET /api/v1/items：管理品項｜list｜apps/lean-backend/apps/item/api.go
 - GET /api/v1/items/categories：管理品項｜categories｜apps/lean-backend/apps/item/api.go
 - POST /api/v1/items：管理品項｜create｜apps/lean-backend/apps/item/api.go

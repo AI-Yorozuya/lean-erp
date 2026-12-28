@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"lean-backend/apps/company"
+	"lean-backend/apps/customer"
 	"lean-backend/apps/document"
 	"lean-backend/core/dbx"
 	"lean-backend/core/errs"
@@ -197,8 +198,10 @@ func (s *Service) Update(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 		if before.Status != Draft {
 			return errs.Conflict("只有草稿可以改，這張已經是「"+statusLabel(before.Status)+"」；要改請作廢後重開一張", "QUOTE_LOCKED")
 		}
-		if err := checkCustomer(ctx, client, p.CustomerID); err != nil {
-			return err
+		if p.CustomerID != before.CustomerID {
+			if err := checkCustomer(ctx, client, p.CustomerID); err != nil {
+				return err
+			}
 		}
 		update := client.Quote.UpdateOneID(p.ID).
 			SetCustomerID(p.CustomerID).SetQuoteDate(d.quote).
@@ -247,7 +250,7 @@ func keepParties(ctx context.Context, client *gen.Client, update *gen.QuoteUpdat
 	if err != nil {
 		return err
 	}
-	buyer, err := client.Customer.Get(ctx, customerID)
+	buyer, err := currentBuyer(ctx, client, customerID)
 	if err != nil {
 		return err
 	}
@@ -324,12 +327,21 @@ func currentParties(ctx context.Context, client *gen.Client, e *gen.Quote, out *
 		out.Company = company.ToProfileOut(profile)
 		out.Company.Stamp = ""
 	}
-	buyer, err := client.Customer.Get(ctx, e.CustomerID)
+	buyer, err := currentBuyer(ctx, client, e.CustomerID)
 	if err != nil {
 		return err
 	}
-	out.Customer = PrintCustomer{Name: buyer.Name, TaxID: buyer.TaxID, Contact: buyer.Contact, Phone: buyer.Phone}
+	out.Customer = *buyer
 	return nil
+}
+
+func currentBuyer(ctx context.Context, client *gen.Client, customerID int) (*PrintCustomer, error) {
+	found, err := customer.WithContacts(ctx, client, customerID)
+	if err != nil {
+		return nil, err
+	}
+	contact, phone := customer.Reach(found)
+	return &PrintCustomer{Name: found.Name, TaxID: found.TaxID, Contact: contact, Phone: phone}, nil
 }
 
 func keptParties(ctx context.Context, client *gen.Client, e *gen.Quote, out *PrintOut) error {
@@ -535,11 +547,17 @@ func rowOf(e *gen.Quote) QuoteRow {
 }
 
 func checkCustomer(ctx context.Context, client *gen.Client, id int) error {
-	exists, err := client.Customer.Query().Where(entcustomer.ID(id)).Exist(ctx)
-	if err == nil && !exists {
+	found, err := client.Customer.Get(ctx, id)
+	if gen.IsNotFound(err) {
 		return errs.BadRequest("找不到這個客戶", "CUSTOMER_NOT_FOUND")
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	if !found.Active {
+		return errs.Conflict("「"+found.Name+"」停用了，不能選；要用先到「客戶」啟用", "CUSTOMER_INACTIVE")
+	}
+	return nil
 }
 
 func insertItems(ctx context.Context, client *gen.Client, quote *gen.Quote, items []QuoteItemParams) error {

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/customerbankaccount"
+	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/quote"
 	"time"
@@ -63,20 +65,6 @@ func (_u *CustomerUpdate) SetNillableTaxID(v *string) *CustomerUpdate {
 	return _u
 }
 
-// SetContact sets the "contact" field.
-func (_u *CustomerUpdate) SetContact(v string) *CustomerUpdate {
-	_u.mutation.SetContact(v)
-	return _u
-}
-
-// SetNillableContact sets the "contact" field if the given value is not nil.
-func (_u *CustomerUpdate) SetNillableContact(v *string) *CustomerUpdate {
-	if v != nil {
-		_u.SetContact(*v)
-	}
-	return _u
-}
-
 // SetPhone sets the "phone" field.
 func (_u *CustomerUpdate) SetPhone(v string) *CustomerUpdate {
 	_u.mutation.SetPhone(v)
@@ -105,6 +93,125 @@ func (_u *CustomerUpdate) SetNillableSource(v *string) *CustomerUpdate {
 	return _u
 }
 
+// SetPaymentTerms sets the "payment_terms" field.
+func (_u *CustomerUpdate) SetPaymentTerms(v string) *CustomerUpdate {
+	_u.mutation.SetPaymentTerms(v)
+	return _u
+}
+
+// SetNillablePaymentTerms sets the "payment_terms" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillablePaymentTerms(v *string) *CustomerUpdate {
+	if v != nil {
+		_u.SetPaymentTerms(*v)
+	}
+	return _u
+}
+
+// SetSettlementDay sets the "settlement_day" field.
+func (_u *CustomerUpdate) SetSettlementDay(v int) *CustomerUpdate {
+	_u.mutation.ResetSettlementDay()
+	_u.mutation.SetSettlementDay(v)
+	return _u
+}
+
+// SetNillableSettlementDay sets the "settlement_day" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillableSettlementDay(v *int) *CustomerUpdate {
+	if v != nil {
+		_u.SetSettlementDay(*v)
+	}
+	return _u
+}
+
+// AddSettlementDay adds value to the "settlement_day" field.
+func (_u *CustomerUpdate) AddSettlementDay(v int) *CustomerUpdate {
+	_u.mutation.AddSettlementDay(v)
+	return _u
+}
+
+// SetNote sets the "note" field.
+func (_u *CustomerUpdate) SetNote(v string) *CustomerUpdate {
+	_u.mutation.SetNote(v)
+	return _u
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillableNote(v *string) *CustomerUpdate {
+	if v != nil {
+		_u.SetNote(*v)
+	}
+	return _u
+}
+
+// SetInvoiceTitle sets the "invoice_title" field.
+func (_u *CustomerUpdate) SetInvoiceTitle(v string) *CustomerUpdate {
+	_u.mutation.SetInvoiceTitle(v)
+	return _u
+}
+
+// SetNillableInvoiceTitle sets the "invoice_title" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillableInvoiceTitle(v *string) *CustomerUpdate {
+	if v != nil {
+		_u.SetInvoiceTitle(*v)
+	}
+	return _u
+}
+
+// SetInvoiceEmail sets the "invoice_email" field.
+func (_u *CustomerUpdate) SetInvoiceEmail(v string) *CustomerUpdate {
+	_u.mutation.SetInvoiceEmail(v)
+	return _u
+}
+
+// SetNillableInvoiceEmail sets the "invoice_email" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillableInvoiceEmail(v *string) *CustomerUpdate {
+	if v != nil {
+		_u.SetInvoiceEmail(*v)
+	}
+	return _u
+}
+
+// SetAddress sets the "address" field.
+func (_u *CustomerUpdate) SetAddress(v string) *CustomerUpdate {
+	_u.mutation.SetAddress(v)
+	return _u
+}
+
+// SetNillableAddress sets the "address" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillableAddress(v *string) *CustomerUpdate {
+	if v != nil {
+		_u.SetAddress(*v)
+	}
+	return _u
+}
+
+// SetShipAddress sets the "ship_address" field.
+func (_u *CustomerUpdate) SetShipAddress(v string) *CustomerUpdate {
+	_u.mutation.SetShipAddress(v)
+	return _u
+}
+
+// SetNillableShipAddress sets the "ship_address" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillableShipAddress(v *string) *CustomerUpdate {
+	if v != nil {
+		_u.SetShipAddress(*v)
+	}
+	return _u
+}
+
+// SetActive sets the "active" field.
+func (_u *CustomerUpdate) SetActive(v bool) *CustomerUpdate {
+	_u.mutation.SetActive(v)
+	return _u
+}
+
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillableActive(v *bool) *CustomerUpdate {
+	if v != nil {
+		_u.SetActive(*v)
+	}
+	return _u
+}
+
 // AddQuoteIDs adds the "quotes" edge to the Quote entity by IDs.
 func (_u *CustomerUpdate) AddQuoteIDs(ids ...int) *CustomerUpdate {
 	_u.mutation.AddQuoteIDs(ids...)
@@ -118,6 +225,36 @@ func (_u *CustomerUpdate) AddQuotes(v ...*Quote) *CustomerUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddQuoteIDs(ids...)
+}
+
+// AddContactIDs adds the "contacts" edge to the CustomerContact entity by IDs.
+func (_u *CustomerUpdate) AddContactIDs(ids ...int) *CustomerUpdate {
+	_u.mutation.AddContactIDs(ids...)
+	return _u
+}
+
+// AddContacts adds the "contacts" edges to the CustomerContact entity.
+func (_u *CustomerUpdate) AddContacts(v ...*CustomerContact) *CustomerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddContactIDs(ids...)
+}
+
+// AddBankAccountIDs adds the "bank_accounts" edge to the CustomerBankAccount entity by IDs.
+func (_u *CustomerUpdate) AddBankAccountIDs(ids ...int) *CustomerUpdate {
+	_u.mutation.AddBankAccountIDs(ids...)
+	return _u
+}
+
+// AddBankAccounts adds the "bank_accounts" edges to the CustomerBankAccount entity.
+func (_u *CustomerUpdate) AddBankAccounts(v ...*CustomerBankAccount) *CustomerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddBankAccountIDs(ids...)
 }
 
 // Mutation returns the CustomerMutation object of the builder.
@@ -144,6 +281,48 @@ func (_u *CustomerUpdate) RemoveQuotes(v ...*Quote) *CustomerUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveQuoteIDs(ids...)
+}
+
+// ClearContacts clears all "contacts" edges to the CustomerContact entity.
+func (_u *CustomerUpdate) ClearContacts() *CustomerUpdate {
+	_u.mutation.ClearContacts()
+	return _u
+}
+
+// RemoveContactIDs removes the "contacts" edge to CustomerContact entities by IDs.
+func (_u *CustomerUpdate) RemoveContactIDs(ids ...int) *CustomerUpdate {
+	_u.mutation.RemoveContactIDs(ids...)
+	return _u
+}
+
+// RemoveContacts removes "contacts" edges to CustomerContact entities.
+func (_u *CustomerUpdate) RemoveContacts(v ...*CustomerContact) *CustomerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveContactIDs(ids...)
+}
+
+// ClearBankAccounts clears all "bank_accounts" edges to the CustomerBankAccount entity.
+func (_u *CustomerUpdate) ClearBankAccounts() *CustomerUpdate {
+	_u.mutation.ClearBankAccounts()
+	return _u
+}
+
+// RemoveBankAccountIDs removes the "bank_accounts" edge to CustomerBankAccount entities by IDs.
+func (_u *CustomerUpdate) RemoveBankAccountIDs(ids ...int) *CustomerUpdate {
+	_u.mutation.RemoveBankAccountIDs(ids...)
+	return _u
+}
+
+// RemoveBankAccounts removes "bank_accounts" edges to CustomerBankAccount entities.
+func (_u *CustomerUpdate) RemoveBankAccounts(v ...*CustomerBankAccount) *CustomerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveBankAccountIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -200,11 +379,6 @@ func (_u *CustomerUpdate) check() error {
 			return &ValidationError{Name: "tax_id", err: fmt.Errorf(`gen: validator failed for field "Customer.tax_id": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Contact(); ok {
-		if err := customer.ContactValidator(v); err != nil {
-			return &ValidationError{Name: "contact", err: fmt.Errorf(`gen: validator failed for field "Customer.contact": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Phone(); ok {
 		if err := customer.PhoneValidator(v); err != nil {
 			return &ValidationError{Name: "phone", err: fmt.Errorf(`gen: validator failed for field "Customer.phone": %w`, err)}
@@ -213,6 +387,36 @@ func (_u *CustomerUpdate) check() error {
 	if v, ok := _u.mutation.Source(); ok {
 		if err := customer.SourceValidator(v); err != nil {
 			return &ValidationError{Name: "source", err: fmt.Errorf(`gen: validator failed for field "Customer.source": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.PaymentTerms(); ok {
+		if err := customer.PaymentTermsValidator(v); err != nil {
+			return &ValidationError{Name: "payment_terms", err: fmt.Errorf(`gen: validator failed for field "Customer.payment_terms": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Note(); ok {
+		if err := customer.NoteValidator(v); err != nil {
+			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "Customer.note": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.InvoiceTitle(); ok {
+		if err := customer.InvoiceTitleValidator(v); err != nil {
+			return &ValidationError{Name: "invoice_title", err: fmt.Errorf(`gen: validator failed for field "Customer.invoice_title": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.InvoiceEmail(); ok {
+		if err := customer.InvoiceEmailValidator(v); err != nil {
+			return &ValidationError{Name: "invoice_email", err: fmt.Errorf(`gen: validator failed for field "Customer.invoice_email": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Address(); ok {
+		if err := customer.AddressValidator(v); err != nil {
+			return &ValidationError{Name: "address", err: fmt.Errorf(`gen: validator failed for field "Customer.address": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ShipAddress(); ok {
+		if err := customer.ShipAddressValidator(v); err != nil {
+			return &ValidationError{Name: "ship_address", err: fmt.Errorf(`gen: validator failed for field "Customer.ship_address": %w`, err)}
 		}
 	}
 	return nil
@@ -239,14 +443,38 @@ func (_u *CustomerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.TaxID(); ok {
 		_spec.SetField(customer.FieldTaxID, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Contact(); ok {
-		_spec.SetField(customer.FieldContact, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.Phone(); ok {
 		_spec.SetField(customer.FieldPhone, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Source(); ok {
 		_spec.SetField(customer.FieldSource, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.PaymentTerms(); ok {
+		_spec.SetField(customer.FieldPaymentTerms, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.SettlementDay(); ok {
+		_spec.SetField(customer.FieldSettlementDay, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSettlementDay(); ok {
+		_spec.AddField(customer.FieldSettlementDay, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Note(); ok {
+		_spec.SetField(customer.FieldNote, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.InvoiceTitle(); ok {
+		_spec.SetField(customer.FieldInvoiceTitle, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.InvoiceEmail(); ok {
+		_spec.SetField(customer.FieldInvoiceEmail, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Address(); ok {
+		_spec.SetField(customer.FieldAddress, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ShipAddress(); ok {
+		_spec.SetField(customer.FieldShipAddress, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(customer.FieldActive, field.TypeBool, value)
 	}
 	if _u.mutation.QuotesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -286,6 +514,96 @@ func (_u *CustomerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(quote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ContactsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ContactsTable,
+			Columns: []string{customer.ContactsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customercontact.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedContactsIDs(); len(nodes) > 0 && !_u.mutation.ContactsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ContactsTable,
+			Columns: []string{customer.ContactsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customercontact.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ContactsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ContactsTable,
+			Columns: []string{customer.ContactsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customercontact.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.BankAccountsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.BankAccountsTable,
+			Columns: []string{customer.BankAccountsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customerbankaccount.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedBankAccountsIDs(); len(nodes) > 0 && !_u.mutation.BankAccountsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.BankAccountsTable,
+			Columns: []string{customer.BankAccountsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customerbankaccount.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.BankAccountsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.BankAccountsTable,
+			Columns: []string{customer.BankAccountsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customerbankaccount.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -347,20 +665,6 @@ func (_u *CustomerUpdateOne) SetNillableTaxID(v *string) *CustomerUpdateOne {
 	return _u
 }
 
-// SetContact sets the "contact" field.
-func (_u *CustomerUpdateOne) SetContact(v string) *CustomerUpdateOne {
-	_u.mutation.SetContact(v)
-	return _u
-}
-
-// SetNillableContact sets the "contact" field if the given value is not nil.
-func (_u *CustomerUpdateOne) SetNillableContact(v *string) *CustomerUpdateOne {
-	if v != nil {
-		_u.SetContact(*v)
-	}
-	return _u
-}
-
 // SetPhone sets the "phone" field.
 func (_u *CustomerUpdateOne) SetPhone(v string) *CustomerUpdateOne {
 	_u.mutation.SetPhone(v)
@@ -389,6 +693,125 @@ func (_u *CustomerUpdateOne) SetNillableSource(v *string) *CustomerUpdateOne {
 	return _u
 }
 
+// SetPaymentTerms sets the "payment_terms" field.
+func (_u *CustomerUpdateOne) SetPaymentTerms(v string) *CustomerUpdateOne {
+	_u.mutation.SetPaymentTerms(v)
+	return _u
+}
+
+// SetNillablePaymentTerms sets the "payment_terms" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillablePaymentTerms(v *string) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetPaymentTerms(*v)
+	}
+	return _u
+}
+
+// SetSettlementDay sets the "settlement_day" field.
+func (_u *CustomerUpdateOne) SetSettlementDay(v int) *CustomerUpdateOne {
+	_u.mutation.ResetSettlementDay()
+	_u.mutation.SetSettlementDay(v)
+	return _u
+}
+
+// SetNillableSettlementDay sets the "settlement_day" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillableSettlementDay(v *int) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetSettlementDay(*v)
+	}
+	return _u
+}
+
+// AddSettlementDay adds value to the "settlement_day" field.
+func (_u *CustomerUpdateOne) AddSettlementDay(v int) *CustomerUpdateOne {
+	_u.mutation.AddSettlementDay(v)
+	return _u
+}
+
+// SetNote sets the "note" field.
+func (_u *CustomerUpdateOne) SetNote(v string) *CustomerUpdateOne {
+	_u.mutation.SetNote(v)
+	return _u
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillableNote(v *string) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetNote(*v)
+	}
+	return _u
+}
+
+// SetInvoiceTitle sets the "invoice_title" field.
+func (_u *CustomerUpdateOne) SetInvoiceTitle(v string) *CustomerUpdateOne {
+	_u.mutation.SetInvoiceTitle(v)
+	return _u
+}
+
+// SetNillableInvoiceTitle sets the "invoice_title" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillableInvoiceTitle(v *string) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetInvoiceTitle(*v)
+	}
+	return _u
+}
+
+// SetInvoiceEmail sets the "invoice_email" field.
+func (_u *CustomerUpdateOne) SetInvoiceEmail(v string) *CustomerUpdateOne {
+	_u.mutation.SetInvoiceEmail(v)
+	return _u
+}
+
+// SetNillableInvoiceEmail sets the "invoice_email" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillableInvoiceEmail(v *string) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetInvoiceEmail(*v)
+	}
+	return _u
+}
+
+// SetAddress sets the "address" field.
+func (_u *CustomerUpdateOne) SetAddress(v string) *CustomerUpdateOne {
+	_u.mutation.SetAddress(v)
+	return _u
+}
+
+// SetNillableAddress sets the "address" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillableAddress(v *string) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetAddress(*v)
+	}
+	return _u
+}
+
+// SetShipAddress sets the "ship_address" field.
+func (_u *CustomerUpdateOne) SetShipAddress(v string) *CustomerUpdateOne {
+	_u.mutation.SetShipAddress(v)
+	return _u
+}
+
+// SetNillableShipAddress sets the "ship_address" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillableShipAddress(v *string) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetShipAddress(*v)
+	}
+	return _u
+}
+
+// SetActive sets the "active" field.
+func (_u *CustomerUpdateOne) SetActive(v bool) *CustomerUpdateOne {
+	_u.mutation.SetActive(v)
+	return _u
+}
+
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillableActive(v *bool) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetActive(*v)
+	}
+	return _u
+}
+
 // AddQuoteIDs adds the "quotes" edge to the Quote entity by IDs.
 func (_u *CustomerUpdateOne) AddQuoteIDs(ids ...int) *CustomerUpdateOne {
 	_u.mutation.AddQuoteIDs(ids...)
@@ -402,6 +825,36 @@ func (_u *CustomerUpdateOne) AddQuotes(v ...*Quote) *CustomerUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.AddQuoteIDs(ids...)
+}
+
+// AddContactIDs adds the "contacts" edge to the CustomerContact entity by IDs.
+func (_u *CustomerUpdateOne) AddContactIDs(ids ...int) *CustomerUpdateOne {
+	_u.mutation.AddContactIDs(ids...)
+	return _u
+}
+
+// AddContacts adds the "contacts" edges to the CustomerContact entity.
+func (_u *CustomerUpdateOne) AddContacts(v ...*CustomerContact) *CustomerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddContactIDs(ids...)
+}
+
+// AddBankAccountIDs adds the "bank_accounts" edge to the CustomerBankAccount entity by IDs.
+func (_u *CustomerUpdateOne) AddBankAccountIDs(ids ...int) *CustomerUpdateOne {
+	_u.mutation.AddBankAccountIDs(ids...)
+	return _u
+}
+
+// AddBankAccounts adds the "bank_accounts" edges to the CustomerBankAccount entity.
+func (_u *CustomerUpdateOne) AddBankAccounts(v ...*CustomerBankAccount) *CustomerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddBankAccountIDs(ids...)
 }
 
 // Mutation returns the CustomerMutation object of the builder.
@@ -428,6 +881,48 @@ func (_u *CustomerUpdateOne) RemoveQuotes(v ...*Quote) *CustomerUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveQuoteIDs(ids...)
+}
+
+// ClearContacts clears all "contacts" edges to the CustomerContact entity.
+func (_u *CustomerUpdateOne) ClearContacts() *CustomerUpdateOne {
+	_u.mutation.ClearContacts()
+	return _u
+}
+
+// RemoveContactIDs removes the "contacts" edge to CustomerContact entities by IDs.
+func (_u *CustomerUpdateOne) RemoveContactIDs(ids ...int) *CustomerUpdateOne {
+	_u.mutation.RemoveContactIDs(ids...)
+	return _u
+}
+
+// RemoveContacts removes "contacts" edges to CustomerContact entities.
+func (_u *CustomerUpdateOne) RemoveContacts(v ...*CustomerContact) *CustomerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveContactIDs(ids...)
+}
+
+// ClearBankAccounts clears all "bank_accounts" edges to the CustomerBankAccount entity.
+func (_u *CustomerUpdateOne) ClearBankAccounts() *CustomerUpdateOne {
+	_u.mutation.ClearBankAccounts()
+	return _u
+}
+
+// RemoveBankAccountIDs removes the "bank_accounts" edge to CustomerBankAccount entities by IDs.
+func (_u *CustomerUpdateOne) RemoveBankAccountIDs(ids ...int) *CustomerUpdateOne {
+	_u.mutation.RemoveBankAccountIDs(ids...)
+	return _u
+}
+
+// RemoveBankAccounts removes "bank_accounts" edges to CustomerBankAccount entities.
+func (_u *CustomerUpdateOne) RemoveBankAccounts(v ...*CustomerBankAccount) *CustomerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveBankAccountIDs(ids...)
 }
 
 // Where appends a list predicates to the CustomerUpdate builder.
@@ -497,11 +992,6 @@ func (_u *CustomerUpdateOne) check() error {
 			return &ValidationError{Name: "tax_id", err: fmt.Errorf(`gen: validator failed for field "Customer.tax_id": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Contact(); ok {
-		if err := customer.ContactValidator(v); err != nil {
-			return &ValidationError{Name: "contact", err: fmt.Errorf(`gen: validator failed for field "Customer.contact": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Phone(); ok {
 		if err := customer.PhoneValidator(v); err != nil {
 			return &ValidationError{Name: "phone", err: fmt.Errorf(`gen: validator failed for field "Customer.phone": %w`, err)}
@@ -510,6 +1000,36 @@ func (_u *CustomerUpdateOne) check() error {
 	if v, ok := _u.mutation.Source(); ok {
 		if err := customer.SourceValidator(v); err != nil {
 			return &ValidationError{Name: "source", err: fmt.Errorf(`gen: validator failed for field "Customer.source": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.PaymentTerms(); ok {
+		if err := customer.PaymentTermsValidator(v); err != nil {
+			return &ValidationError{Name: "payment_terms", err: fmt.Errorf(`gen: validator failed for field "Customer.payment_terms": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Note(); ok {
+		if err := customer.NoteValidator(v); err != nil {
+			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "Customer.note": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.InvoiceTitle(); ok {
+		if err := customer.InvoiceTitleValidator(v); err != nil {
+			return &ValidationError{Name: "invoice_title", err: fmt.Errorf(`gen: validator failed for field "Customer.invoice_title": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.InvoiceEmail(); ok {
+		if err := customer.InvoiceEmailValidator(v); err != nil {
+			return &ValidationError{Name: "invoice_email", err: fmt.Errorf(`gen: validator failed for field "Customer.invoice_email": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Address(); ok {
+		if err := customer.AddressValidator(v); err != nil {
+			return &ValidationError{Name: "address", err: fmt.Errorf(`gen: validator failed for field "Customer.address": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ShipAddress(); ok {
+		if err := customer.ShipAddressValidator(v); err != nil {
+			return &ValidationError{Name: "ship_address", err: fmt.Errorf(`gen: validator failed for field "Customer.ship_address": %w`, err)}
 		}
 	}
 	return nil
@@ -553,14 +1073,38 @@ func (_u *CustomerUpdateOne) sqlSave(ctx context.Context) (_node *Customer, err 
 	if value, ok := _u.mutation.TaxID(); ok {
 		_spec.SetField(customer.FieldTaxID, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Contact(); ok {
-		_spec.SetField(customer.FieldContact, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.Phone(); ok {
 		_spec.SetField(customer.FieldPhone, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Source(); ok {
 		_spec.SetField(customer.FieldSource, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.PaymentTerms(); ok {
+		_spec.SetField(customer.FieldPaymentTerms, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.SettlementDay(); ok {
+		_spec.SetField(customer.FieldSettlementDay, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSettlementDay(); ok {
+		_spec.AddField(customer.FieldSettlementDay, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Note(); ok {
+		_spec.SetField(customer.FieldNote, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.InvoiceTitle(); ok {
+		_spec.SetField(customer.FieldInvoiceTitle, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.InvoiceEmail(); ok {
+		_spec.SetField(customer.FieldInvoiceEmail, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Address(); ok {
+		_spec.SetField(customer.FieldAddress, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ShipAddress(); ok {
+		_spec.SetField(customer.FieldShipAddress, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(customer.FieldActive, field.TypeBool, value)
 	}
 	if _u.mutation.QuotesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -600,6 +1144,96 @@ func (_u *CustomerUpdateOne) sqlSave(ctx context.Context) (_node *Customer, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(quote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ContactsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ContactsTable,
+			Columns: []string{customer.ContactsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customercontact.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedContactsIDs(); len(nodes) > 0 && !_u.mutation.ContactsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ContactsTable,
+			Columns: []string{customer.ContactsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customercontact.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ContactsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ContactsTable,
+			Columns: []string{customer.ContactsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customercontact.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.BankAccountsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.BankAccountsTable,
+			Columns: []string{customer.BankAccountsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customerbankaccount.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedBankAccountsIDs(); len(nodes) > 0 && !_u.mutation.BankAccountsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.BankAccountsTable,
+			Columns: []string{customer.BankAccountsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customerbankaccount.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.BankAccountsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.BankAccountsTable,
+			Columns: []string{customer.BankAccountsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customerbankaccount.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

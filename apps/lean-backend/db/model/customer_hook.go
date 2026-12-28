@@ -7,5 +7,7 @@ import (
 )
 
 func (Customer) Hooks() []ent.Hook {
-	return []ent.Hook{entx.Trim("name", "tax_id", "contact", "phone", "source")}
+	return []ent.Hook{entx.Trim(
+		"name", "tax_id", "phone", "source", "payment_terms", "note", "invoice_title", "invoice_email", "address", "ship_address",
+	)}
 }

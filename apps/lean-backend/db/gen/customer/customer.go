@@ -23,14 +23,32 @@ const (
 	FieldName = "name"
 	// FieldTaxID holds the string denoting the tax_id field in the database.
 	FieldTaxID = "tax_id"
-	// FieldContact holds the string denoting the contact field in the database.
-	FieldContact = "contact"
 	// FieldPhone holds the string denoting the phone field in the database.
 	FieldPhone = "phone"
 	// FieldSource holds the string denoting the source field in the database.
 	FieldSource = "source"
+	// FieldPaymentTerms holds the string denoting the payment_terms field in the database.
+	FieldPaymentTerms = "payment_terms"
+	// FieldSettlementDay holds the string denoting the settlement_day field in the database.
+	FieldSettlementDay = "settlement_day"
+	// FieldNote holds the string denoting the note field in the database.
+	FieldNote = "note"
+	// FieldInvoiceTitle holds the string denoting the invoice_title field in the database.
+	FieldInvoiceTitle = "invoice_title"
+	// FieldInvoiceEmail holds the string denoting the invoice_email field in the database.
+	FieldInvoiceEmail = "invoice_email"
+	// FieldAddress holds the string denoting the address field in the database.
+	FieldAddress = "address"
+	// FieldShipAddress holds the string denoting the ship_address field in the database.
+	FieldShipAddress = "ship_address"
+	// FieldActive holds the string denoting the active field in the database.
+	FieldActive = "active"
 	// EdgeQuotes holds the string denoting the quotes edge name in mutations.
 	EdgeQuotes = "quotes"
+	// EdgeContacts holds the string denoting the contacts edge name in mutations.
+	EdgeContacts = "contacts"
+	// EdgeBankAccounts holds the string denoting the bank_accounts edge name in mutations.
+	EdgeBankAccounts = "bank_accounts"
 	// Table holds the table name of the customer in the database.
 	Table = "customers"
 	// QuotesTable is the table that holds the quotes relation/edge.
@@ -40,6 +58,20 @@ const (
 	QuotesInverseTable = "quotes"
 	// QuotesColumn is the table column denoting the quotes relation/edge.
 	QuotesColumn = "customer_id"
+	// ContactsTable is the table that holds the contacts relation/edge.
+	ContactsTable = "customer_contacts"
+	// ContactsInverseTable is the table name for the CustomerContact entity.
+	// It exists in this package in order to avoid circular dependency with the "customercontact" package.
+	ContactsInverseTable = "customer_contacts"
+	// ContactsColumn is the table column denoting the contacts relation/edge.
+	ContactsColumn = "customer_id"
+	// BankAccountsTable is the table that holds the bank_accounts relation/edge.
+	BankAccountsTable = "customer_bank_accounts"
+	// BankAccountsInverseTable is the table name for the CustomerBankAccount entity.
+	// It exists in this package in order to avoid circular dependency with the "customerbankaccount" package.
+	BankAccountsInverseTable = "customer_bank_accounts"
+	// BankAccountsColumn is the table column denoting the bank_accounts relation/edge.
+	BankAccountsColumn = "customer_id"
 )
 
 // Columns holds all SQL columns for customer fields.
@@ -49,9 +81,16 @@ var Columns = []string{
 	FieldUpdateTime,
 	FieldName,
 	FieldTaxID,
-	FieldContact,
 	FieldPhone,
 	FieldSource,
+	FieldPaymentTerms,
+	FieldSettlementDay,
+	FieldNote,
+	FieldInvoiceTitle,
+	FieldInvoiceEmail,
+	FieldAddress,
+	FieldShipAddress,
+	FieldActive,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -83,10 +122,6 @@ var (
 	DefaultTaxID string
 	// TaxIDValidator is a validator for the "tax_id" field. It is called by the builders before save.
 	TaxIDValidator func(string) error
-	// DefaultContact holds the default value on creation for the "contact" field.
-	DefaultContact string
-	// ContactValidator is a validator for the "contact" field. It is called by the builders before save.
-	ContactValidator func(string) error
 	// DefaultPhone holds the default value on creation for the "phone" field.
 	DefaultPhone string
 	// PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
@@ -95,6 +130,34 @@ var (
 	DefaultSource string
 	// SourceValidator is a validator for the "source" field. It is called by the builders before save.
 	SourceValidator func(string) error
+	// DefaultPaymentTerms holds the default value on creation for the "payment_terms" field.
+	DefaultPaymentTerms string
+	// PaymentTermsValidator is a validator for the "payment_terms" field. It is called by the builders before save.
+	PaymentTermsValidator func(string) error
+	// DefaultSettlementDay holds the default value on creation for the "settlement_day" field.
+	DefaultSettlementDay int
+	// DefaultNote holds the default value on creation for the "note" field.
+	DefaultNote string
+	// NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	NoteValidator func(string) error
+	// DefaultInvoiceTitle holds the default value on creation for the "invoice_title" field.
+	DefaultInvoiceTitle string
+	// InvoiceTitleValidator is a validator for the "invoice_title" field. It is called by the builders before save.
+	InvoiceTitleValidator func(string) error
+	// DefaultInvoiceEmail holds the default value on creation for the "invoice_email" field.
+	DefaultInvoiceEmail string
+	// InvoiceEmailValidator is a validator for the "invoice_email" field. It is called by the builders before save.
+	InvoiceEmailValidator func(string) error
+	// DefaultAddress holds the default value on creation for the "address" field.
+	DefaultAddress string
+	// AddressValidator is a validator for the "address" field. It is called by the builders before save.
+	AddressValidator func(string) error
+	// DefaultShipAddress holds the default value on creation for the "ship_address" field.
+	DefaultShipAddress string
+	// ShipAddressValidator is a validator for the "ship_address" field. It is called by the builders before save.
+	ShipAddressValidator func(string) error
+	// DefaultActive holds the default value on creation for the "active" field.
+	DefaultActive bool
 )
 
 // OrderOption defines the ordering options for the Customer queries.
@@ -125,11 +188,6 @@ func ByTaxID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTaxID, opts...).ToFunc()
 }
 
-// ByContact orders the results by the contact field.
-func ByContact(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldContact, opts...).ToFunc()
-}
-
 // ByPhone orders the results by the phone field.
 func ByPhone(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPhone, opts...).ToFunc()
@@ -138,6 +196,46 @@ func ByPhone(opts ...sql.OrderTermOption) OrderOption {
 // BySource orders the results by the source field.
 func BySource(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSource, opts...).ToFunc()
+}
+
+// ByPaymentTerms orders the results by the payment_terms field.
+func ByPaymentTerms(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPaymentTerms, opts...).ToFunc()
+}
+
+// BySettlementDay orders the results by the settlement_day field.
+func BySettlementDay(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSettlementDay, opts...).ToFunc()
+}
+
+// ByNote orders the results by the note field.
+func ByNote(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNote, opts...).ToFunc()
+}
+
+// ByInvoiceTitle orders the results by the invoice_title field.
+func ByInvoiceTitle(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldInvoiceTitle, opts...).ToFunc()
+}
+
+// ByInvoiceEmail orders the results by the invoice_email field.
+func ByInvoiceEmail(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldInvoiceEmail, opts...).ToFunc()
+}
+
+// ByAddress orders the results by the address field.
+func ByAddress(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAddress, opts...).ToFunc()
+}
+
+// ByShipAddress orders the results by the ship_address field.
+func ByShipAddress(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShipAddress, opts...).ToFunc()
+}
+
+// ByActive orders the results by the active field.
+func ByActive(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActive, opts...).ToFunc()
 }
 
 // ByQuotesCount orders the results by quotes count.
@@ -153,10 +251,52 @@ func ByQuotes(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newQuotesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByContactsCount orders the results by contacts count.
+func ByContactsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newContactsStep(), opts...)
+	}
+}
+
+// ByContacts orders the results by contacts terms.
+func ByContacts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newContactsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByBankAccountsCount orders the results by bank_accounts count.
+func ByBankAccountsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newBankAccountsStep(), opts...)
+	}
+}
+
+// ByBankAccounts orders the results by bank_accounts terms.
+func ByBankAccounts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newBankAccountsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newQuotesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(QuotesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, QuotesTable, QuotesColumn),
+	)
+}
+func newContactsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ContactsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ContactsTable, ContactsColumn),
+	)
+}
+func newBankAccountsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(BankAccountsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, BankAccountsTable, BankAccountsColumn),
 	)
 }

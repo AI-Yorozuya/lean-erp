@@ -60,7 +60,7 @@ func main() {
 		Apps: []app.App{
 			staff.App(people, tokens),
 			company.App(&company.Service{Ent: client}, boss),
-			customer.App(&customer.Service{Ent: client}, sales),
+			customer.App(&customer.Service{DB: db, Ent: client}, sales),
 			item.App(&item.Service{Ent: client}, sales),
 			quote.App(&quote.Service{DB: db, Ent: client}, sales),
 			outbox.App(&outbox.Service{Ent: client, RecordOnly: outboxOnly}, boss),

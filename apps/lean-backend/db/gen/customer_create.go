@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/customerbankaccount"
+	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/quote"
 	"time"
 
@@ -69,20 +71,6 @@ func (_c *CustomerCreate) SetNillableTaxID(v *string) *CustomerCreate {
 	return _c
 }
 
-// SetContact sets the "contact" field.
-func (_c *CustomerCreate) SetContact(v string) *CustomerCreate {
-	_c.mutation.SetContact(v)
-	return _c
-}
-
-// SetNillableContact sets the "contact" field if the given value is not nil.
-func (_c *CustomerCreate) SetNillableContact(v *string) *CustomerCreate {
-	if v != nil {
-		_c.SetContact(*v)
-	}
-	return _c
-}
-
 // SetPhone sets the "phone" field.
 func (_c *CustomerCreate) SetPhone(v string) *CustomerCreate {
 	_c.mutation.SetPhone(v)
@@ -111,6 +99,118 @@ func (_c *CustomerCreate) SetNillableSource(v *string) *CustomerCreate {
 	return _c
 }
 
+// SetPaymentTerms sets the "payment_terms" field.
+func (_c *CustomerCreate) SetPaymentTerms(v string) *CustomerCreate {
+	_c.mutation.SetPaymentTerms(v)
+	return _c
+}
+
+// SetNillablePaymentTerms sets the "payment_terms" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillablePaymentTerms(v *string) *CustomerCreate {
+	if v != nil {
+		_c.SetPaymentTerms(*v)
+	}
+	return _c
+}
+
+// SetSettlementDay sets the "settlement_day" field.
+func (_c *CustomerCreate) SetSettlementDay(v int) *CustomerCreate {
+	_c.mutation.SetSettlementDay(v)
+	return _c
+}
+
+// SetNillableSettlementDay sets the "settlement_day" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillableSettlementDay(v *int) *CustomerCreate {
+	if v != nil {
+		_c.SetSettlementDay(*v)
+	}
+	return _c
+}
+
+// SetNote sets the "note" field.
+func (_c *CustomerCreate) SetNote(v string) *CustomerCreate {
+	_c.mutation.SetNote(v)
+	return _c
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillableNote(v *string) *CustomerCreate {
+	if v != nil {
+		_c.SetNote(*v)
+	}
+	return _c
+}
+
+// SetInvoiceTitle sets the "invoice_title" field.
+func (_c *CustomerCreate) SetInvoiceTitle(v string) *CustomerCreate {
+	_c.mutation.SetInvoiceTitle(v)
+	return _c
+}
+
+// SetNillableInvoiceTitle sets the "invoice_title" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillableInvoiceTitle(v *string) *CustomerCreate {
+	if v != nil {
+		_c.SetInvoiceTitle(*v)
+	}
+	return _c
+}
+
+// SetInvoiceEmail sets the "invoice_email" field.
+func (_c *CustomerCreate) SetInvoiceEmail(v string) *CustomerCreate {
+	_c.mutation.SetInvoiceEmail(v)
+	return _c
+}
+
+// SetNillableInvoiceEmail sets the "invoice_email" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillableInvoiceEmail(v *string) *CustomerCreate {
+	if v != nil {
+		_c.SetInvoiceEmail(*v)
+	}
+	return _c
+}
+
+// SetAddress sets the "address" field.
+func (_c *CustomerCreate) SetAddress(v string) *CustomerCreate {
+	_c.mutation.SetAddress(v)
+	return _c
+}
+
+// SetNillableAddress sets the "address" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillableAddress(v *string) *CustomerCreate {
+	if v != nil {
+		_c.SetAddress(*v)
+	}
+	return _c
+}
+
+// SetShipAddress sets the "ship_address" field.
+func (_c *CustomerCreate) SetShipAddress(v string) *CustomerCreate {
+	_c.mutation.SetShipAddress(v)
+	return _c
+}
+
+// SetNillableShipAddress sets the "ship_address" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillableShipAddress(v *string) *CustomerCreate {
+	if v != nil {
+		_c.SetShipAddress(*v)
+	}
+	return _c
+}
+
+// SetActive sets the "active" field.
+func (_c *CustomerCreate) SetActive(v bool) *CustomerCreate {
+	_c.mutation.SetActive(v)
+	return _c
+}
+
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillableActive(v *bool) *CustomerCreate {
+	if v != nil {
+		_c.SetActive(*v)
+	}
+	return _c
+}
+
 // AddQuoteIDs adds the "quotes" edge to the Quote entity by IDs.
 func (_c *CustomerCreate) AddQuoteIDs(ids ...int) *CustomerCreate {
 	_c.mutation.AddQuoteIDs(ids...)
@@ -124,6 +224,36 @@ func (_c *CustomerCreate) AddQuotes(v ...*Quote) *CustomerCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddQuoteIDs(ids...)
+}
+
+// AddContactIDs adds the "contacts" edge to the CustomerContact entity by IDs.
+func (_c *CustomerCreate) AddContactIDs(ids ...int) *CustomerCreate {
+	_c.mutation.AddContactIDs(ids...)
+	return _c
+}
+
+// AddContacts adds the "contacts" edges to the CustomerContact entity.
+func (_c *CustomerCreate) AddContacts(v ...*CustomerContact) *CustomerCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddContactIDs(ids...)
+}
+
+// AddBankAccountIDs adds the "bank_accounts" edge to the CustomerBankAccount entity by IDs.
+func (_c *CustomerCreate) AddBankAccountIDs(ids ...int) *CustomerCreate {
+	_c.mutation.AddBankAccountIDs(ids...)
+	return _c
+}
+
+// AddBankAccounts adds the "bank_accounts" edges to the CustomerBankAccount entity.
+func (_c *CustomerCreate) AddBankAccounts(v ...*CustomerBankAccount) *CustomerCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddBankAccountIDs(ids...)
 }
 
 // Mutation returns the CustomerMutation object of the builder.
@@ -181,10 +311,6 @@ func (_c *CustomerCreate) defaults() error {
 		v := customer.DefaultTaxID
 		_c.mutation.SetTaxID(v)
 	}
-	if _, ok := _c.mutation.Contact(); !ok {
-		v := customer.DefaultContact
-		_c.mutation.SetContact(v)
-	}
 	if _, ok := _c.mutation.Phone(); !ok {
 		v := customer.DefaultPhone
 		_c.mutation.SetPhone(v)
@@ -192,6 +318,38 @@ func (_c *CustomerCreate) defaults() error {
 	if _, ok := _c.mutation.Source(); !ok {
 		v := customer.DefaultSource
 		_c.mutation.SetSource(v)
+	}
+	if _, ok := _c.mutation.PaymentTerms(); !ok {
+		v := customer.DefaultPaymentTerms
+		_c.mutation.SetPaymentTerms(v)
+	}
+	if _, ok := _c.mutation.SettlementDay(); !ok {
+		v := customer.DefaultSettlementDay
+		_c.mutation.SetSettlementDay(v)
+	}
+	if _, ok := _c.mutation.Note(); !ok {
+		v := customer.DefaultNote
+		_c.mutation.SetNote(v)
+	}
+	if _, ok := _c.mutation.InvoiceTitle(); !ok {
+		v := customer.DefaultInvoiceTitle
+		_c.mutation.SetInvoiceTitle(v)
+	}
+	if _, ok := _c.mutation.InvoiceEmail(); !ok {
+		v := customer.DefaultInvoiceEmail
+		_c.mutation.SetInvoiceEmail(v)
+	}
+	if _, ok := _c.mutation.Address(); !ok {
+		v := customer.DefaultAddress
+		_c.mutation.SetAddress(v)
+	}
+	if _, ok := _c.mutation.ShipAddress(); !ok {
+		v := customer.DefaultShipAddress
+		_c.mutation.SetShipAddress(v)
+	}
+	if _, ok := _c.mutation.Active(); !ok {
+		v := customer.DefaultActive
+		_c.mutation.SetActive(v)
 	}
 	return nil
 }
@@ -220,14 +378,6 @@ func (_c *CustomerCreate) check() error {
 			return &ValidationError{Name: "tax_id", err: fmt.Errorf(`gen: validator failed for field "Customer.tax_id": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Contact(); !ok {
-		return &ValidationError{Name: "contact", err: errors.New(`gen: missing required field "Customer.contact"`)}
-	}
-	if v, ok := _c.mutation.Contact(); ok {
-		if err := customer.ContactValidator(v); err != nil {
-			return &ValidationError{Name: "contact", err: fmt.Errorf(`gen: validator failed for field "Customer.contact": %w`, err)}
-		}
-	}
 	if _, ok := _c.mutation.Phone(); !ok {
 		return &ValidationError{Name: "phone", err: errors.New(`gen: missing required field "Customer.phone"`)}
 	}
@@ -243,6 +393,60 @@ func (_c *CustomerCreate) check() error {
 		if err := customer.SourceValidator(v); err != nil {
 			return &ValidationError{Name: "source", err: fmt.Errorf(`gen: validator failed for field "Customer.source": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.PaymentTerms(); !ok {
+		return &ValidationError{Name: "payment_terms", err: errors.New(`gen: missing required field "Customer.payment_terms"`)}
+	}
+	if v, ok := _c.mutation.PaymentTerms(); ok {
+		if err := customer.PaymentTermsValidator(v); err != nil {
+			return &ValidationError{Name: "payment_terms", err: fmt.Errorf(`gen: validator failed for field "Customer.payment_terms": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.SettlementDay(); !ok {
+		return &ValidationError{Name: "settlement_day", err: errors.New(`gen: missing required field "Customer.settlement_day"`)}
+	}
+	if _, ok := _c.mutation.Note(); !ok {
+		return &ValidationError{Name: "note", err: errors.New(`gen: missing required field "Customer.note"`)}
+	}
+	if v, ok := _c.mutation.Note(); ok {
+		if err := customer.NoteValidator(v); err != nil {
+			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "Customer.note": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.InvoiceTitle(); !ok {
+		return &ValidationError{Name: "invoice_title", err: errors.New(`gen: missing required field "Customer.invoice_title"`)}
+	}
+	if v, ok := _c.mutation.InvoiceTitle(); ok {
+		if err := customer.InvoiceTitleValidator(v); err != nil {
+			return &ValidationError{Name: "invoice_title", err: fmt.Errorf(`gen: validator failed for field "Customer.invoice_title": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.InvoiceEmail(); !ok {
+		return &ValidationError{Name: "invoice_email", err: errors.New(`gen: missing required field "Customer.invoice_email"`)}
+	}
+	if v, ok := _c.mutation.InvoiceEmail(); ok {
+		if err := customer.InvoiceEmailValidator(v); err != nil {
+			return &ValidationError{Name: "invoice_email", err: fmt.Errorf(`gen: validator failed for field "Customer.invoice_email": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Address(); !ok {
+		return &ValidationError{Name: "address", err: errors.New(`gen: missing required field "Customer.address"`)}
+	}
+	if v, ok := _c.mutation.Address(); ok {
+		if err := customer.AddressValidator(v); err != nil {
+			return &ValidationError{Name: "address", err: fmt.Errorf(`gen: validator failed for field "Customer.address": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ShipAddress(); !ok {
+		return &ValidationError{Name: "ship_address", err: errors.New(`gen: missing required field "Customer.ship_address"`)}
+	}
+	if v, ok := _c.mutation.ShipAddress(); ok {
+		if err := customer.ShipAddressValidator(v); err != nil {
+			return &ValidationError{Name: "ship_address", err: fmt.Errorf(`gen: validator failed for field "Customer.ship_address": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Active(); !ok {
+		return &ValidationError{Name: "active", err: errors.New(`gen: missing required field "Customer.active"`)}
 	}
 	return nil
 }
@@ -286,10 +490,6 @@ func (_c *CustomerCreate) createSpec() (*Customer, *sqlgraph.CreateSpec) {
 		_spec.SetField(customer.FieldTaxID, field.TypeString, value)
 		_node.TaxID = value
 	}
-	if value, ok := _c.mutation.Contact(); ok {
-		_spec.SetField(customer.FieldContact, field.TypeString, value)
-		_node.Contact = value
-	}
 	if value, ok := _c.mutation.Phone(); ok {
 		_spec.SetField(customer.FieldPhone, field.TypeString, value)
 		_node.Phone = value
@@ -297,6 +497,38 @@ func (_c *CustomerCreate) createSpec() (*Customer, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Source(); ok {
 		_spec.SetField(customer.FieldSource, field.TypeString, value)
 		_node.Source = value
+	}
+	if value, ok := _c.mutation.PaymentTerms(); ok {
+		_spec.SetField(customer.FieldPaymentTerms, field.TypeString, value)
+		_node.PaymentTerms = value
+	}
+	if value, ok := _c.mutation.SettlementDay(); ok {
+		_spec.SetField(customer.FieldSettlementDay, field.TypeInt, value)
+		_node.SettlementDay = value
+	}
+	if value, ok := _c.mutation.Note(); ok {
+		_spec.SetField(customer.FieldNote, field.TypeString, value)
+		_node.Note = value
+	}
+	if value, ok := _c.mutation.InvoiceTitle(); ok {
+		_spec.SetField(customer.FieldInvoiceTitle, field.TypeString, value)
+		_node.InvoiceTitle = value
+	}
+	if value, ok := _c.mutation.InvoiceEmail(); ok {
+		_spec.SetField(customer.FieldInvoiceEmail, field.TypeString, value)
+		_node.InvoiceEmail = value
+	}
+	if value, ok := _c.mutation.Address(); ok {
+		_spec.SetField(customer.FieldAddress, field.TypeString, value)
+		_node.Address = value
+	}
+	if value, ok := _c.mutation.ShipAddress(); ok {
+		_spec.SetField(customer.FieldShipAddress, field.TypeString, value)
+		_node.ShipAddress = value
+	}
+	if value, ok := _c.mutation.Active(); ok {
+		_spec.SetField(customer.FieldActive, field.TypeBool, value)
+		_node.Active = value
 	}
 	if nodes := _c.mutation.QuotesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -307,6 +539,38 @@ func (_c *CustomerCreate) createSpec() (*Customer, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(quote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ContactsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ContactsTable,
+			Columns: []string{customer.ContactsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customercontact.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.BankAccountsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.BankAccountsTable,
+			Columns: []string{customer.BankAccountsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(customerbankaccount.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

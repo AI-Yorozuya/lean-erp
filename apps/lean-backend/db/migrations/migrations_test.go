@@ -2,6 +2,7 @@ package migrations
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"testing"
 
@@ -12,25 +13,61 @@ func TestMigrationsApplyFromScratch(t *testing.T) {
 	testkit.DB(t, FS)
 }
 
-func TestItemSimpleKeepsOldData(t *testing.T) {
-	ctx := context.Background()
-	pool := testkit.DB(t, FS).Pool()
-	run := func(sql string) {
+func sections(t *testing.T, name string) (up, down string) {
+	t.Helper()
+	file, err := FS.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	up, down, _ = strings.Cut(string(file), "-- +goose Down\n")
+	return up, down
+}
+
+func runner(t *testing.T, pool *sql.DB) func(statements string) {
+	return func(statements string) {
 		t.Helper()
-		for statement := range strings.SplitSeq(sql, ";\n") {
+		for statement := range strings.SplitSeq(statements, ";\n") {
 			if strings.TrimSpace(statement) == "" {
 				continue
 			}
-			if _, err := pool.ExecContext(ctx, statement); err != nil {
+			if _, err := pool.ExecContext(context.Background(), statement); err != nil {
 				t.Fatalf("%v\n%s", err, statement)
 			}
 		}
 	}
-	file, err := FS.ReadFile("20261228070744_item_simple.sql")
-	if err != nil {
+}
+
+func TestCustomerPageKeepsOldContact(t *testing.T) {
+	pool := testkit.DB(t, FS).Pool()
+	run := runner(t, pool)
+	up, down := sections(t, "20261228073749_customer_page.sql")
+	run(down)
+	run(`INSERT INTO customers (id, create_time, update_time, name, contact) VALUES (1, now(), now(), '甲', '王小姐'), (2, now(), now(), '乙', '');
+`)
+	run(up)
+	var got string
+	if err := pool.QueryRowContext(context.Background(), `SELECT string_agg(customer_id || '/' || position || '/' || name, ',') FROM customer_contacts`).Scan(&got); err != nil {
 		t.Fatal(err)
 	}
-	up, down, _ := strings.Cut(string(file), "-- +goose Down\n")
+	if got != "1/1/王小姐" {
+		t.Errorf("原本的聯絡人要變成第一位，沒填的不建：%s", got)
+	}
+	run(down)
+	if err := pool.QueryRowContext(context.Background(), `SELECT string_agg(contact, ',' ORDER BY id) FROM customers`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got != "王小姐," {
+		t.Errorf("退回去聯絡人還在：%s", got)
+	}
+}
+
+func TestItemSimpleKeepsOldData(t *testing.T) {
+	ctx := context.Background()
+	pool := testkit.DB(t, FS).Pool()
+	run := runner(t, pool)
+	_, customerDown := sections(t, "20261228073749_customer_page.sql")
+	run(customerDown)
+	up, down := sections(t, "20261228070744_item_simple.sql")
 	run(down)
 	run(`INSERT INTO items (create_time, update_time, code, name, drawing_no, drawing_rev, material) VALUES (now(), now(), 'P-1', '支架', 'A-001', 'B', 'SUS304'), (now(), now(), 'P-2', '墊片', '', '', '');
 INSERT INTO staff (id, create_time, update_time, username, password_hash, display_name, role) VALUES (1, now(), now(), 'a', 'x', '甲', 'BOSS');

@@ -32,6 +32,30 @@ func (f CustomerFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.CustomerMutation", m)
 }
 
+// The CustomerBankAccountFunc type is an adapter to allow the use of ordinary
+// function as CustomerBankAccount mutator.
+type CustomerBankAccountFunc func(context.Context, *gen.CustomerBankAccountMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CustomerBankAccountFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.CustomerBankAccountMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.CustomerBankAccountMutation", m)
+}
+
+// The CustomerContactFunc type is an adapter to allow the use of ordinary
+// function as CustomerContact mutator.
+type CustomerContactFunc func(context.Context, *gen.CustomerContactMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CustomerContactFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.CustomerContactMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.CustomerContactMutation", m)
+}
+
 // The ItemFunc type is an adapter to allow the use of ordinary
 // function as Item mutator.
 type ItemFunc func(context.Context, *gen.ItemMutation) (gen.Value, error)
