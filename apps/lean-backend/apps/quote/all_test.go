@@ -204,14 +204,17 @@ func TestOnlyDraftsCanBeEditedOrDeleted(t *testing.T) {
 
 	var logs []document.LogOut
 	f.api.Do("GET", "/api/v1/quotes/1/history", nil, &logs)
-	if len(logs) != 3 || logs[0].ActionLabel != "改狀態" || logs[1].ActionLabel != "修改" || logs[2].ActionLabel != "新增" || logs[0].StaffName != "小美" {
+	if len(logs) != 3 || logs[0].ActionLabel != "變更狀態" || logs[1].ActionLabel != "修改" || logs[2].ActionLabel != "新增" || logs[0].StaffName != "小美" {
 		t.Fatalf("新的在前面；沒改到東西的存檔不記：%+v", logs)
 	}
-	if got := fmt.Sprint(logs[0].Changes); got != "[{狀態 草稿 已送出}]" {
+	if got := fmt.Sprint(logs[0].Changes); got != "[{EDIT  狀態 草稿 已送出}]" {
 		t.Errorf("要記改前和改後：%s", got)
 	}
-	if got := fmt.Sprint(logs[1].Changes); !strings.Contains(got, "{第 1 項 單價 12.50 20.00}") || !strings.Contains(got, "{第 2 項 品名 底板 }") {
+	if got := fmt.Sprint(logs[1].Changes); !strings.Contains(got, "{EDIT 支架 單價 12.5 20}") || !strings.Contains(got, "{REMOVE 底板  100，單價 33.33 }") || strings.Contains(got, "ADD") {
 		t.Errorf("改單價、拿掉品項都要記：%s", got)
+	}
+	if edited := logs[1]; *edited.Total != updated.Total || *edited.TotalBefore != *logs[2].Total || *logs[0].Total != updated.Total || logs[2].TotalBefore != nil {
+		t.Errorf("要記改前和改後的總計：%+v", logs)
 	}
 	deleted, err := f.svc.History(ctx, 2)
 	if err != nil || len(deleted) != 2 || deleted[0].ActionLabel != "刪除" {
@@ -328,8 +331,8 @@ func TestPrintDraft(t *testing.T) {
 	for i, log := range logs {
 		labels[i] = log.ActionLabel
 	}
-	if got := strings.Join(labels, " "); got != "作廢 列印 列印 新增" || logs[1].StaffName != "小美" {
-		t.Errorf("每次列印都要記、記得是誰印的：%s %+v", got, logs)
+	if got := strings.Join(labels, " "); got != "作廢 新增" || logs[0].StaffName != "小美" {
+		t.Errorf("列印沒有改到內容，不列在異動紀錄：%s %+v", got, logs)
 	}
 }
 
@@ -522,6 +525,92 @@ func TestQuoteKeepsItsCai(t *testing.T) {
 	}
 	var now SettingsOut
 	if status, raw := f.api.Do("GET", "/api/v1/quotes/settings", nil, &now); status != 200 || now.CaiMM2 != 91809 {
-		t.Errorf("業務開單前要拿得到一才多大：%d %s", status, raw)
+		t.Errorf("業務開單前要拿得到每才尺寸：%d %s", status, raw)
+	}
+}
+
+func TestHistoryFollowsItems(t *testing.T) {
+	f := setup(t)
+	glass := func(width, cents int) QuoteItemBody {
+		return QuoteItemBody{Name: "清玻", Spec: "5mm", Pricing: Area, WidthMM: width, HeightMM: 600, Unit: "片", QuantityHundredths: 200, UnitPriceCents: cents}
+	}
+	rail := QuoteItemBody{Name: "上軌", Pricing: Length, LengthMM: 3500, Unit: "支", QuantityHundredths: 400, UnitPriceCents: 15000}
+	in := body()
+	in.Items = []QuoteItemBody{in.Items[0], glass(300, 18000), glass(900, 18000), rail}
+	f.do("POST", "", in, 200)
+	in.Items = in.Items[1:]
+	f.do("PUT", "/1", in, 200)
+	f.wantLastChanges("拿掉第一項，後面的不算有改", "[{REMOVE 支架  SUS304 A-001，3，單價 12.5 }]")
+	in.Items = []QuoteItemBody{glass(300, 18000), glass(900, 17000), rail}
+	f.do("PUT", "/1", in, 200)
+	f.wantLastChanges("同名的品項要分得出是哪一個", "[{EDIT 清玻 900 × 600 公厘 計價 180 170}]")
+	in.Items = []QuoteItemBody{glass(300, 18000), glass(1200, 17000), rail}
+	f.do("PUT", "/1", in, 200)
+	f.wantLastChanges("改尺寸還是同一個品項", "[{EDIT 清玻 900 × 600 公厘 尺寸 900 × 600 公厘 1200 × 600 公厘}]")
+	in.Items = []QuoteItemBody{rail, glass(300, 18000)}
+	f.do("PUT", "/1", in, 200)
+	f.wantLastChanges("換順序不算有改", "[{REMOVE 清玻  5mm 1200 × 600 公厘，2 片，計價 170 }]")
+	in.Items = append(in.Items, glass(600, 18000))
+	f.do("PUT", "/1", in, 200)
+	f.wantLastChanges("加品項", "[{ADD 清玻   5mm 600 × 600 公厘，2 片，計價 180}]")
+}
+
+func TestCompareTwoVersions(t *testing.T) {
+	f := setup(t)
+	count := func(name string, cents int) QuoteItemBody {
+		return QuoteItemBody{Name: name, Pricing: Count, Unit: "個", QuantityHundredths: 200, UnitPriceCents: cents}
+	}
+	in := body()
+	in.Items = []QuoteItemBody{count("甲", 10000), count("乙", 20000), count("丙", 30000)}
+	f.do("POST", "", in, 200)
+	in.Items = []QuoteItemBody{count("丁", 5000), count("甲", 11000), count("丙", 30000)}
+	f.do("PUT", "/1", in, 200)
+	in.Items[1] = count("甲", 12000)
+	in.Delivery = "21 天"
+	f.do("PUT", "/1", in, 200)
+	f.do("POST", "", in, 200)
+
+	logs, err := f.svc.History(ctx, 1)
+	if err != nil || len(logs) != 3 || !logs[0].Comparable {
+		t.Fatalf("三次存檔都要能比對：%+v %v", logs, err)
+	}
+	newest, oldest := logs[0].ID, logs[2].ID
+	compare := func(id, a, b, want int) CompareOut {
+		t.Helper()
+		var out CompareOut
+		if status, raw := f.api.Do("GET", fmt.Sprintf("/api/v1/quotes/%d/compare?a=%d&b=%d", id, a, b), nil, &out); status != want {
+			t.Fatalf("要 %d，拿到 %d %s", want, status, raw)
+		}
+		return out
+	}
+	out := compare(1, newest, oldest, 200)
+	if out.Before.Quote.Items[0].UnitPriceCents != 10000 || out.After.Quote.Items[1].UnitPriceCents != 12000 || out.After.Quote.Delivery != "21 天" || out.Before.StaffName == "" {
+		t.Errorf("先勾新的也要從舊的比到新的，內容是當時的：%+v", out)
+	}
+	if got := fmt.Sprint(out.Items); got != "[{-1 0} {0 1} {1 -1} {2 2}]" {
+		t.Errorf("同一個品項要對齊，刪除的留在原本的位置：%s", got)
+	}
+	compare(1, newest, newest, 404)
+	compare(2, newest, oldest, 404)
+	if _, err := f.svc.DB.Q().ExecContext(ctx, `
+		INSERT INTO audit_logs (doc_type, doc_id, action, staff_id, changes)
+		SELECT doc_type, doc_id, action, staff_id, changes FROM audit_logs WHERE id = $1`, newest); err != nil {
+		t.Fatal(err)
+	}
+	logs, err = f.svc.History(ctx, 1)
+	if err != nil || len(logs) != 4 || logs[0].Comparable {
+		t.Fatalf("以前沒存完整內容的要看得出不能比對：%+v %v", logs, err)
+	}
+	compare(1, logs[0].ID, oldest, 404)
+}
+
+func (f *fixture) wantLastChanges(name, want string) {
+	f.t.Helper()
+	logs, err := f.svc.History(ctx, 1)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	if got := fmt.Sprint(logs[0].Changes); got != want {
+		f.t.Errorf("%s：要 %s，拿到 %s", name, want, got)
 	}
 }

@@ -29,7 +29,7 @@ func (QuoteItem) Fields() []ent.Field {
 		field.Int("width_mm").Default(0).NonNegative().Comment("寬（公厘）"),
 		field.Int("height_mm").Default(0).NonNegative().Comment("高（公厘）"),
 		field.Int("length_mm").Default(0).NonNegative().Comment("長（公厘）"),
-		field.Int("weight_grams").Default(0).NonNegative().Comment("一件多重（公克）"),
+		field.Int("weight_grams").Default(0).NonNegative().Comment("單件重量（公克）"),
 		field.Int("min_cai_hundredths").Default(0).NonNegative().Comment("最低才數（百分之一；0 是沒有最低）"),
 		field.String("unit").Default("").MaxRuneLen(10).Comment("單位"),
 		field.Int("quantity_hundredths").Positive().Comment("數量（百分之一）"),

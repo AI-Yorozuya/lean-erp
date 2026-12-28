@@ -1,4 +1,4 @@
-h1:2Lrs97IACjp0fJRJaANT622mjLezMGuMhmZiVl30vM0=
+h1:d31WwMtB/wVyegh5Av4DO8ln1gLutGC/922t0MmyTUI=
 20261215040338_init.sql h1:YXuIT4RaW5mGeXHtlquHPMUxtbEY1YwmWCTDkGoBy14=
 20261224063201_customer.sql h1:JoJGU0QaciF6OWGBQweWYXrEPQUSRVUIGb3vAohVfSM=
 20261224064040_quote.sql h1:/DMtid+efnDRE95u8uDev7X4ov2S+tScJ/yIABw6/iI=
@@ -9,3 +9,5 @@ h1:2Lrs97IACjp0fJRJaANT622mjLezMGuMhmZiVl30vM0=
 20261228070744_item_simple.sql h1:q1cPakuiP++LsEMiUf/00RATjnE/scmOM92qhqxyJfA=
 20261228073749_customer_page.sql h1:HDq3cyYzikE/uzRb8dtHenebIA3TNAW0+jz4SIpMc7M=
 20261228090104_quote_note.sql h1:X+PhpamD87ibf7LSlcv22GOjuz66JjNbg8t7KJFCC00=
+20261228100206_audit_log_total.sql h1:IYKfDrtl+xDNtS+sYEdB47TT7pYKf8nQuFB0kp3S81Q=
+20261228102717_audit_log_snapshot.sql h1:tWI8XxeJSQ9TencrxLCHXpZFeCsr9oEEQyaFhqGkCG0=

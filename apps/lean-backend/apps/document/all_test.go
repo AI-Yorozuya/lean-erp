@@ -72,7 +72,7 @@ func TestHistoryIsAppendOnly(t *testing.T) {
 	if err != nil || len(logs) != 3 {
 		t.Fatalf("要有三筆：%+v %v", logs, err)
 	}
-	if logs[1].Changes[0] != (Change{Field: "客戶", Before: "甲", After: "乙"}) || logs[0].ActionLabel != "作廢" || logs[0].StaffName != "小美" {
+	if logs[1].Changes[0] != (Change{Kind: Edited, Field: "客戶", Before: "甲", After: "乙"}) || logs[0].ActionLabel != "作廢" || logs[0].StaffName != "小美" {
 		t.Errorf("要記誰、做什麼、改前改後：%+v", logs)
 	}
 	for _, query := range []string{"UPDATE audit_logs SET doc_id = 8", "DELETE FROM audit_logs"} {
@@ -82,5 +82,43 @@ func TestHistoryIsAppendOnly(t *testing.T) {
 	}
 	if label := actionLabel("OTHER"); label != "OTHER" {
 		t.Errorf("不認得的動作照原樣顯示：%s", label)
+	}
+}
+
+func TestVersionsReturnOlderFirst(t *testing.T) {
+	db := testkit.DB(t, migrations.FS)
+	who, err := (&staff.Service{DB: db, Ent: store.Client(db)}).Create(ctx, staff.CreateParams{Username: "a", Password: "pass-1234", DisplayName: "小美", Role: staff.Sales})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []RecordParams{
+		{Action: Created, Snapshot: map[string]int{"total": 100}},
+		{Action: Cancelled},
+		{Action: Moved, Snapshot: map[string]int{"total": 250}},
+	} {
+		p.DocType, p.DocID, p.StaffID = Quote, 7, who.ID
+		if err := db.WithTx(ctx, func(tx *sql.Tx) error { return Record(ctx, tx, p) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	logs, err := History(ctx, db.Q(), Quote, 7)
+	if err != nil || len(logs) != 3 || !logs[0].Comparable || logs[1].Comparable || !logs[2].Comparable {
+		t.Fatalf("有存完整內容的才能比對：%+v %v", logs, err)
+	}
+	newest, empty, oldest := logs[0].ID, logs[1].ID, logs[2].ID
+	older, newer, err := Versions(ctx, db.Q(), VersionsParams{DocType: Quote, DocID: 7, LogIDs: [2]int{newest, oldest}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if older.ID != oldest || string(older.Snapshot) != `{"total": 100}` || newer.ID != newest || string(newer.Snapshot) != `{"total": 250}` || newer.StaffName != "小美" {
+		t.Errorf("不管先給哪一筆，舊的在前：%+v %+v", older, newer)
+	}
+	for name, p := range map[string]VersionsParams{
+		"沒存完整內容的": {DocType: Quote, DocID: 7, LogIDs: [2]int{empty, oldest}},
+		"別張單的":    {DocType: Quote, DocID: 8, LogIDs: [2]int{newest, oldest}},
+	} {
+		if _, _, err := Versions(ctx, db.Q(), p); err == nil {
+			t.Errorf("%s不能比對", name)
+		}
 	}
 }

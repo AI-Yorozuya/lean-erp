@@ -39,7 +39,7 @@ type QuoteItem struct {
 	HeightMm int `json:"height_mm,omitempty"`
 	// 長（公厘）
 	LengthMm int `json:"length_mm,omitempty"`
-	// 一件多重（公克）
+	// 單件重量（公克）
 	WeightGrams int `json:"weight_grams,omitempty"`
 	// 最低才數（百分之一；0 是沒有最低）
 	MinCaiHundredths int `json:"min_cai_hundredths,omitempty"`

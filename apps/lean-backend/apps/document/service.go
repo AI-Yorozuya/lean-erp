@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"lean-backend/core/dbx"
+	"lean-backend/core/errs"
 )
 
 func Today() time.Time {
@@ -34,16 +36,20 @@ func NextNumber(ctx context.Context, tx *sql.Tx, p NumberParams) (string, error)
 }
 
 type RecordParams struct {
-	DocType DocType
-	DocID   int
-	Action  Action
-	StaffID int
-	Before  []Field
-	After   []Field
+	DocType     DocType
+	DocID       int
+	Action      Action
+	StaffID     int
+	Before      []Field
+	After       []Field
+	BeforeItems []Item
+	AfterItems  []Item
+	Total       *int
+	Snapshot    any
 }
 
 func Record(ctx context.Context, tx *sql.Tx, p RecordParams) error {
-	changes := diff(p.Before, p.After)
+	changes := append(diff(p.Before, p.After), diffItems(p.BeforeItems, p.AfterItems)...)
 	if len(changes) == 0 && p.Action == Updated {
 		return nil
 	}
@@ -51,7 +57,52 @@ func Record(ctx context.Context, tx *sql.Tx, p RecordParams) error {
 	if err != nil {
 		return err
 	}
-	return insertLog(ctx, tx, p, string(encoded))
+	var snapshot *string
+	if p.Snapshot != nil {
+		full, err := json.Marshal(p.Snapshot)
+		if err != nil {
+			return err
+		}
+		text := string(full)
+		snapshot = &text
+	}
+	return insertLog(ctx, tx, p, string(encoded), snapshot)
+}
+
+type VersionsParams struct {
+	DocType DocType
+	DocID   int
+	LogIDs  [2]int
+}
+
+func Versions(ctx context.Context, q dbx.Querier, p VersionsParams) (older, newer *Version, err error) {
+	found, err := selectVersions(ctx, q, p)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(found) != 2 {
+		return nil, nil, errs.NotFound("找不到這兩個版本，或其中一個沒有完整內容")
+	}
+	return &found[0], &found[1], nil
+}
+
+func Pairs(before, after []Item) []Pair {
+	matched, used := pairItems(before, after)
+	out := make([]Pair, len(after))
+	for i, old := range matched {
+		out[i] = Pair{Before: old, After: i}
+	}
+	for i := range before {
+		if used[i] {
+			continue
+		}
+		at := 0
+		if i > 0 {
+			at = 1 + slices.IndexFunc(out, func(p Pair) bool { return p.Before == i-1 })
+		}
+		out = slices.Insert(out, at, Pair{Before: i, After: -1})
+	}
+	return out
 }
 
 func History(ctx context.Context, q dbx.Querier, docType DocType, docID int) ([]LogOut, error) {
@@ -61,7 +112,7 @@ func History(ctx context.Context, q dbx.Querier, docType DocType, docID int) ([]
 	}
 	out := make([]LogOut, len(rows))
 	for i, row := range rows {
-		out[i] = LogOut{ID: row.ID, Time: row.Time, Action: row.Action, ActionLabel: actionLabel(row.Action), StaffName: row.StaffName}
+		out[i] = LogOut{ID: row.ID, Time: row.Time, Action: row.Action, ActionLabel: actionLabel(row.Action), StaffName: row.StaffName, Total: row.Total, TotalBefore: row.Before, Comparable: row.Comparable}
 		if err := json.Unmarshal(row.Changes, &out[i].Changes); err != nil {
 			return nil, err
 		}
@@ -79,13 +130,88 @@ func diff(before, after []Field) []Change {
 	for _, f := range after {
 		seen[f.Name] = true
 		if old[f.Name] != f.Value {
-			changes = append(changes, Change{Field: f.Name, Before: old[f.Name], After: f.Value})
+			changes = append(changes, Change{Kind: Edited, Field: f.Name, Before: old[f.Name], After: f.Value})
 		}
 	}
 	for _, f := range before {
 		if !seen[f.Name] && f.Value != "" {
-			changes = append(changes, Change{Field: f.Name, Before: f.Value})
+			changes = append(changes, Change{Kind: Edited, Field: f.Name, Before: f.Value})
 		}
 	}
 	return changes
+}
+
+func diffItems(before, after []Item) []Change {
+	pairs, used := pairItems(before, after)
+	names := repeated(before, after)
+	changes := []Change{}
+	for i, item := range after {
+		if pairs[i] < 0 {
+			changes = append(changes, Change{Kind: Added, Item: item.Name, After: item.Summary})
+			continue
+		}
+		old := before[pairs[i]]
+		for _, change := range diff(old.Fields, item.Fields) {
+			change.Item = old.Name
+			if names[old.Name] && old.Detail != "" {
+				change.Item += " " + old.Detail
+			}
+			changes = append(changes, change)
+		}
+	}
+	for i, item := range before {
+		if !used[i] {
+			changes = append(changes, Change{Kind: Removed, Item: item.Name, Before: item.Summary})
+		}
+	}
+	return changes
+}
+
+func pairItems(before, after []Item) (pairs []int, used []bool) {
+	pairs, used = make([]int, len(after)), make([]bool, len(before))
+	for i := range pairs {
+		pairs[i] = -1
+	}
+	for level := 0; ; level++ {
+		waiting := map[string][]int{}
+		for i, item := range before {
+			if key, ok := item.key(level); ok && !used[i] {
+				waiting[key] = append(waiting[key], i)
+			}
+		}
+		if len(waiting) == 0 {
+			return pairs, used
+		}
+		for i, item := range after {
+			key, ok := item.key(level)
+			if !ok || pairs[i] >= 0 || len(waiting[key]) == 0 {
+				continue
+			}
+			pairs[i] = waiting[key][0]
+			waiting[key] = waiting[key][1:]
+			used[pairs[i]] = true
+		}
+	}
+}
+
+func (item Item) key(level int) (string, bool) {
+	if level == 0 {
+		return fmt.Sprintf("%q", item.Fields), true
+	}
+	if level > len(item.Keys) {
+		return "", false
+	}
+	return item.Keys[level-1], true
+}
+
+func repeated(lists ...[]Item) map[string]bool {
+	out := map[string]bool{}
+	for _, items := range lists {
+		seen := map[string]bool{}
+		for _, item := range items {
+			out[item.Name] = out[item.Name] || seen[item.Name]
+			seen[item.Name] = true
+		}
+	}
+	return out
 }

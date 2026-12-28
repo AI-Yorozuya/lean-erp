@@ -182,7 +182,8 @@ func (s *Service) Create(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 			return err
 		}
 		return document.Record(ctx, tx, document.RecordParams{
-			DocType: document.Quote, DocID: created.ID, Action: document.Created, StaffID: p.ByID, After: auditFields(*out),
+			DocType: document.Quote, DocID: created.ID, Action: document.Created, StaffID: p.ByID,
+			After: auditFields(*out), AfterItems: auditItems(*out), Total: &out.Total, Snapshot: out,
 		})
 	})
 	if err != nil {
@@ -383,9 +384,30 @@ func (s *Service) Delete(ctx context.Context, p DeleteParams) error {
 		}
 		return document.Record(ctx, tx, document.RecordParams{
 			DocType: document.Quote, DocID: p.ID, Action: document.Deleted, StaffID: p.ByID,
-			Before: append([]document.Field{{Name: "單號", Value: before.Number}}, auditFields(*before)...),
+			Before: append([]document.Field{{Name: "單號", Value: before.Number}}, auditFields(*before)...), BeforeItems: auditItems(*before),
 		})
 	})
+}
+
+type CompareParams struct {
+	ID     int
+	LogIDs [2]int
+}
+
+func (s *Service) Compare(ctx context.Context, p CompareParams) (*CompareOut, error) {
+	older, newer, err := document.Versions(ctx, s.DB.Q(), document.VersionsParams{DocType: document.Quote, DocID: p.ID, LogIDs: p.LogIDs})
+	if err != nil {
+		return nil, err
+	}
+	before, err := toVersionOut(older)
+	if err != nil {
+		return nil, err
+	}
+	after, err := toVersionOut(newer)
+	if err != nil {
+		return nil, err
+	}
+	return &CompareOut{Before: *before, After: *after, Items: document.Pairs(auditItems(before.Quote), auditItems(after.Quote))}, nil
 }
 
 type changeParams struct {
@@ -413,7 +435,8 @@ func (s *Service) change(ctx context.Context, p changeParams, apply func(client 
 			return err
 		}
 		return document.Record(ctx, tx, document.RecordParams{
-			DocType: document.Quote, DocID: p.ID, Action: p.Action, StaffID: p.ByID, Before: auditFields(*before), After: auditFields(*after),
+			DocType: document.Quote, DocID: p.ID, Action: p.Action, StaffID: p.ByID,
+			Before: auditFields(*before), After: auditFields(*after), BeforeItems: auditItems(*before), AfterItems: auditItems(*after), Total: &after.Total, Snapshot: after,
 		})
 	})
 	if err != nil {

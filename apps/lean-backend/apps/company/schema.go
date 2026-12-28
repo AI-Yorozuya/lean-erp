@@ -14,7 +14,7 @@ type ProfileOut struct {
 	Phone   string `json:"phone"`
 	Address string `json:"address"`
 	Terms   string `json:"terms"`
-	CaiMM2  int    `json:"cai_mm2" doc:"一才多大，單位是平方公厘"`
+	CaiMM2  int    `json:"cai_mm2" doc:"每才尺寸，單位是平方公厘"`
 	Stamp   string `json:"stamp" doc:"公司章的圖，data URL；沒有章是空字串"`
 }
 
@@ -32,7 +32,7 @@ type ProfileBody struct {
 	Phone   string `json:"phone" maxLength:"50"`
 	Address string `json:"address" maxLength:"200"`
 	Terms   string `json:"terms" maxLength:"500" doc:"印在單子最下面的固定說明"`
-	CaiMM2  int    `json:"cai_mm2" enum:"90000,91809" doc:"一才多大：90000 是 30 × 30 公分，91809 是 30.3 × 30.3 公分"`
+	CaiMM2  int    `json:"cai_mm2" enum:"90000,91809" doc:"每才尺寸：90000 是 30 × 30 公分，91809 是 30.3 × 30.3 公分"`
 	Stamp   string `json:"stamp" doc:"公司章的圖，data URL，PNG 或 JPG，最大 500 KB；空字串是不放章"`
 }
 

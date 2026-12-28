@@ -30,7 +30,7 @@ type CreateParams struct {
 
 func (s *Service) Create(ctx context.Context, p CreateParams) (*StaffOut, error) {
 	if strings.TrimSpace(p.DisplayName) == "" {
-		return nil, errs.BadRequest("名字要填", "NAME_REQUIRED")
+		return nil, errs.BadRequest("姓名要填", "NAME_REQUIRED")
 	}
 	if strings.TrimSpace(p.Username) == "" {
 		return nil, errs.BadRequest("帳號要填", "USERNAME_REQUIRED")
@@ -145,7 +145,7 @@ type UpdateParams struct {
 
 func (s *Service) Update(ctx context.Context, p UpdateParams) (*StaffOut, error) {
 	if strings.TrimSpace(p.DisplayName) == "" {
-		return nil, errs.BadRequest("名字要填", "NAME_REQUIRED")
+		return nil, errs.BadRequest("姓名要填", "NAME_REQUIRED")
 	}
 	updated, err := s.Ent.Staff.UpdateOneID(p.ID).
 		Where(entstaff.RoleNEQ(Admin)).

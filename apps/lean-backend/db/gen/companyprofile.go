@@ -31,7 +31,7 @@ type CompanyProfile struct {
 	Address string `json:"address,omitempty"`
 	// 固定說明
 	Terms string `json:"terms,omitempty"`
-	// 一才多大（平方公厘）
+	// 每才尺寸（平方公厘）
 	CaiMm2 int `json:"cai_mm2,omitempty"`
 	// 公司章
 	StampImage []byte `json:"stamp_image,omitempty"`

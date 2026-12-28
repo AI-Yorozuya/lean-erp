@@ -140,7 +140,7 @@ func TestProfileFieldsAreChecked(t *testing.T) {
 		"章沒有內容":      {ProfileBody{Name: "甲", CaiMM2: CaiDefault, Stamp: "stamp"}, "STAMP_INVALID"},
 		"章太大":        {ProfileBody{Name: "甲", CaiMM2: CaiDefault, Stamp: dataURL("image/png", tooLarge)}, "STAMP_TOO_LARGE"},
 		"名稱超過上限":     {ProfileBody{Name: strings.Repeat("長", 101), CaiMM2: CaiDefault}, "INVALID_INPUT"},
-		"一才多大亂填":     {ProfileBody{Name: "甲", CaiMM2: 1}, "INVALID_INPUT"},
+		"每才尺寸亂填":     {ProfileBody{Name: "甲", CaiMM2: 1}, "INVALID_INPUT"},
 	} {
 		var failure struct{ Code string }
 		if status, _ := api.Do("PUT", path, c.body, &failure); status != 400 || failure.Code != c.code {

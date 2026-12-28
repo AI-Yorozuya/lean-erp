@@ -42,7 +42,7 @@ func createAdminCmd(svc *Service) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&username, "username", "", "帳號；沒給會問")
-	cmd.Flags().StringVar(&displayName, "display-name", "管理員", "名字")
+	cmd.Flags().StringVar(&displayName, "display-name", "管理員", "姓名")
 	return cmd
 }
 func readPassword(stdin io.Reader, in *bufio.Reader, out io.Writer) (string, error) {

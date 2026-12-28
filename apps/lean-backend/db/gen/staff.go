@@ -25,7 +25,7 @@ type Staff struct {
 	Username string `json:"username,omitempty"`
 	// 密碼的雜湊
 	PasswordHash string `json:"-"`
-	// 名字
+	// 姓名
 	DisplayName string `json:"display_name,omitempty"`
 	// 角色
 	Role staff.Role `json:"role,omitempty"`

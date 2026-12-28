@@ -1,8 +1,10 @@
 package quote
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"lean-backend/apps/company"
@@ -34,7 +36,7 @@ func statusLabel(status Status) string {
 	case Won:
 		return "成交"
 	case Lost:
-		return "沒成交"
+		return "未成交"
 	case Cancelled:
 		return "作廢"
 	}
@@ -94,7 +96,7 @@ type QuoteOut struct {
 	PaymentTerms string         `json:"payment_terms"`
 	Note         string         `json:"note"`
 	TaxIncluded  bool           `json:"tax_included"`
-	CaiMM2       int            `json:"cai_mm2" doc:"一才多大，單位是平方公厘"`
+	CaiMM2       int            `json:"cai_mm2" doc:"每才尺寸，單位是平方公厘"`
 	Status       Status         `json:"status"`
 	StatusLabel  string         `json:"status_label"`
 	CancelReason string         `json:"cancel_reason"`
@@ -180,25 +182,42 @@ func auditFields(q QuoteOut) []document.Field {
 	if q.TaxIncluded {
 		tax = "含稅"
 	}
-	fields := []document.Field{
+	return []document.Field{
 		{Name: "狀態", Value: q.StatusLabel}, {Name: "作廢原因", Value: q.CancelReason},
 		{Name: "客戶", Value: q.CustomerName}, {Name: "報價日", Value: q.QuoteDate}, {Name: "有效期", Value: q.ValidUntil},
 		{Name: "交期", Value: q.Delivery}, {Name: "付款條件", Value: q.PaymentTerms}, {Name: "備註", Value: q.Note}, {Name: "單價含稅", Value: tax},
 	}
+}
+
+func auditItems(q QuoteOut) []document.Item {
+	out := make([]document.Item, len(q.Items))
 	for i, item := range q.Items {
-		prefix := fmt.Sprintf("第 %d 項 ", i+1)
-		fields = append(fields,
-			document.Field{Name: prefix + "品名", Value: item.Name},
-			document.Field{Name: prefix + "規格", Value: item.Spec},
-			document.Field{Name: prefix + "計價方式", Value: pricingLabel(item.Pricing)},
-			document.Field{Name: prefix + "尺寸", Value: sizeText(item)},
-			document.Field{Name: prefix + "最低才數", Value: minCaiText(item.MinCaiHundredths)},
-			document.Field{Name: prefix + "單位", Value: item.Unit},
-			document.Field{Name: prefix + "數量", Value: decimal(item.QuantityHundredths, 100)},
-			document.Field{Name: prefix + rateLabel(item.Pricing), Value: fmt.Sprintf("%d.%02d", item.UnitPriceCents/100, item.UnitPriceCents%100)},
-		)
+		size, quantity, rate := sizeText(item), decimal(item.QuantityHundredths, 100), decimal(item.UnitPriceCents, 100)
+		detail := size
+		if detail == "" {
+			detail = item.Spec
+		}
+		out[i] = document.Item{
+			Name: item.Name, Detail: detail,
+			Summary: strings.TrimPrefix(fmt.Sprintf("%s，%s，%s %s", strings.TrimSpace(item.Spec+" "+size), strings.TrimSpace(quantity+" "+item.Unit), rateLabel(item.Pricing), rate), "，"),
+			Keys: []string{
+				fmt.Sprintf("%q", []string{item.Name, item.Spec, size}),
+				fmt.Sprintf("%q", []string{item.Name, item.Spec}),
+				item.Name,
+			},
+			Fields: []document.Field{
+				{Name: "品名", Value: item.Name},
+				{Name: "規格", Value: item.Spec},
+				{Name: "計價方式", Value: pricingLabel(item.Pricing)},
+				{Name: "尺寸", Value: size},
+				{Name: "最低才數", Value: minCaiText(item.MinCaiHundredths)},
+				{Name: "單位", Value: item.Unit},
+				{Name: "數量", Value: quantity},
+				{Name: rateLabel(item.Pricing), Value: rate},
+			},
+		}
 	}
-	return fields
+	return out
 }
 
 type QuoteRow struct {
@@ -232,7 +251,7 @@ type QuoteItemBody struct {
 	WidthMM            int     `json:"width_mm" minimum:"0" maximum:"20000" doc:"照才算的要填"`
 	HeightMM           int     `json:"height_mm" minimum:"0" maximum:"20000" doc:"照才算的要填"`
 	LengthMM           int     `json:"length_mm" minimum:"0" maximum:"100000" doc:"照長度算的要填"`
-	WeightGrams        int     `json:"weight_grams" minimum:"0" maximum:"100000000" doc:"一件多重，照重量算的要填"`
+	WeightGrams        int     `json:"weight_grams" minimum:"0" maximum:"100000000" doc:"單件重量，照重量算的要填"`
 	MinCaiHundredths   int     `json:"min_cai_hundredths" minimum:"0" maximum:"1000000" doc:"最低才數乘 100；0 是沒有最低"`
 	Unit               string  `json:"unit" maxLength:"10" doc:"例：個、組、片"`
 	QuantityHundredths int     `json:"quantity_hundredths" minimum:"1" maximum:"100000000" doc:"數量乘 100：2.5 填 250"`
@@ -288,7 +307,7 @@ type LastPriceOutput struct {
 }
 
 type SettingsOut struct {
-	CaiMM2 int `json:"cai_mm2" doc:"新開的報價單一才多大，單位是平方公厘"`
+	CaiMM2 int `json:"cai_mm2" doc:"新開的報價單每才尺寸，單位是平方公厘"`
 }
 
 type SettingsOutput struct {
@@ -339,4 +358,34 @@ type PrintOutput struct {
 
 type HistoryOutput struct {
 	Body []document.LogOut
+}
+
+type VersionOut struct {
+	Time      time.Time `json:"time"`
+	StaffName string    `json:"staff_name"`
+	Quote     QuoteOut  `json:"quote"`
+}
+
+func toVersionOut(v *document.Version) (*VersionOut, error) {
+	out := VersionOut{Time: v.Time, StaffName: v.StaffName}
+	if err := json.Unmarshal(v.Snapshot, &out.Quote); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+type CompareOut struct {
+	Before VersionOut      `json:"before" doc:"比較早的那一版"`
+	After  VersionOut      `json:"after" doc:"比較晚的那一版"`
+	Items  []document.Pair `json:"items" doc:"兩版的品項怎麼對齊，照畫面上由上到下的順序"`
+}
+
+type CompareInput struct {
+	IDInput
+	A int `query:"a" required:"true" minimum:"1" doc:"異動紀錄的 id；兩個誰先誰後都可以"`
+	B int `query:"b" required:"true" minimum:"1" doc:"異動紀錄的 id"`
+}
+
+type CompareOutput struct {
+	Body CompareOut
 }

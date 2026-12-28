@@ -42,7 +42,7 @@ type Quote struct {
 	Note string `json:"note,omitempty"`
 	// 單價含稅
 	TaxIncluded bool `json:"tax_included,omitempty"`
-	// 一才多大（平方公厘）
+	// 每才尺寸（平方公厘）
 	CaiMm2 int `json:"cai_mm2,omitempty"`
 	// 狀態
 	Status quote.Status `json:"status,omitempty"`

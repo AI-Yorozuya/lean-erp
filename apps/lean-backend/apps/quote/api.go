@@ -31,6 +31,7 @@ func (h *handlers) routes(api huma.API) {
 	huma.Put(sales, "/quotes/{id}", h.update)
 	huma.Delete(sales, "/quotes/{id}", h.delete)
 	huma.Get(sales, "/quotes/{id}/history", h.history)
+	huma.Get(sales, "/quotes/{id}/compare", h.compare)
 	huma.Post(sales, "/quotes/{id}/send", h.send)
 	huma.Post(sales, "/quotes/{id}/win", h.win)
 	huma.Post(sales, "/quotes/{id}/lose", h.lose)
@@ -87,6 +88,15 @@ func (h *handlers) history(ctx context.Context, in *IDInput) (*HistoryOutput, er
 		return nil, err
 	}
 	return &HistoryOutput{Body: found}, nil
+}
+
+// 功能：建立報價單
+func (h *handlers) compare(ctx context.Context, in *CompareInput) (*CompareOutput, error) {
+	found, err := h.svc.Compare(ctx, CompareParams{ID: in.ID, LogIDs: [2]int{in.A, in.B}})
+	if err != nil {
+		return nil, err
+	}
+	return &CompareOutput{Body: *found}, nil
 }
 
 // 功能：建立報價單

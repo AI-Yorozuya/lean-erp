@@ -371,7 +371,7 @@ func TestDisplayNameLimitCountsCharacters(t *testing.T) {
 	f, _ := setup(t)
 	name := strings.Repeat("長", 50)
 	if created, err := f.svc.Create(ctx, CreateParams{Username: "long", Password: "pass-1234", DisplayName: name, Role: Sales}); err != nil || created.DisplayName != name {
-		t.Errorf("中文名字也要填得到 50 個字：%v", err)
+		t.Errorf("中文姓名也要填得到 50 個字：%v", err)
 	}
 }
 
@@ -674,7 +674,7 @@ func TestMeSaysNameAndRole(t *testing.T) {
 			t.Fatalf("登入後要拿得到自己：%d %s", status, raw)
 		}
 		if me.Username != want.Username || me.DisplayName != want.DisplayName || me.Role != want.Role || me.RoleLabel != want.RoleLabel {
-			t.Errorf("名字和角色要對：要 %+v，得到 %+v", want, me)
+			t.Errorf("姓名和角色要對：要 %+v，得到 %+v", want, me)
 		}
 	}
 }
@@ -785,7 +785,7 @@ func TestCreateStaffThenLogIn(t *testing.T) {
 		{"lin", "pass-5678", "同帳號", "SALES", 409, "這個帳號已經有人用了"},
 		{" lin ", "pass-5678", "同帳號", "SALES", 409, "這個帳號已經有人用了"},
 		{"new", "short", "小林", "SALES", 400, "密碼至少要 8 個字"},
-		{"new", "pass-5678", "  ", "SALES", 400, "名字要填"},
+		{"new", "pass-5678", "  ", "SALES", 400, "姓名要填"},
 		{"  ", "pass-5678", "小林", "SALES", 400, "帳號要填"},
 		{"new", "pass-5678", "小林", "ACCOUNTANT", 400, "送出的資料格式不對"},
 	} {
@@ -804,14 +804,14 @@ func TestUpdateStaff(t *testing.T) {
 	path := fmt.Sprintf("/api/v1/staff/%d", bob.ID)
 	var updated StaffOut
 	if status, raw := client.Do("PUT", path, map[string]string{"display_name": " 大明 ", "role": "BOSS"}, &updated); status != 200 || updated.DisplayName != "大明" || updated.Role != Boss || updated.Username != "bob" {
-		t.Errorf("改名字、角色要成功，帳號不變：%d %s", status, raw)
+		t.Errorf("改姓名、角色要成功，帳號不變：%d %s", status, raw)
 	}
 	if status, _ := as(t, f, "bob", "pass-1234").Do("GET", "/api/v1/staff", nil, nil); status != 200 {
 		t.Errorf("改成老闆就看得到員工：%d", status)
 	}
 	var failure struct{ Detail string }
-	if status, _ := client.Do("PUT", path, map[string]string{"display_name": " ", "role": "BOSS"}, &failure); status != 400 || failure.Detail != "名字要填" {
-		t.Errorf("名字不能改成空的：%d %+v", status, failure)
+	if status, _ := client.Do("PUT", path, map[string]string{"display_name": " ", "role": "BOSS"}, &failure); status != 400 || failure.Detail != "姓名要填" {
+		t.Errorf("姓名不能改成空的：%d %+v", status, failure)
 	}
 	if status, _ := client.Do("PUT", "/api/v1/staff/99999", map[string]string{"display_name": "x", "role": "SALES"}, nil); status != 404 {
 		t.Errorf("改不存在的員工要回 404：%d", status)

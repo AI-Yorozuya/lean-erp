@@ -4,17 +4,17 @@
 
 ## 資料
 
-- 公司資料：CompanyProfile｜公司名稱、統編、電話、地址、固定說明、一才多大（平方公厘）、公司章、公司章的圖檔格式｜apps/lean-backend/db/model/companyprofile.go
+- 公司資料：CompanyProfile｜公司名稱、統編、電話、地址、固定說明、每才尺寸（平方公厘）、公司章、公司章的圖檔格式｜apps/lean-backend/db/model/companyprofile.go
 - 客戶：Customer｜名稱、統編、電話、來源、付款條件、結帳日（31 是月底）、備註、發票抬頭、收發票的 email、公司地址、送貨地址、使用中｜apps/lean-backend/db/model/customer.go
 - 客戶銀行帳號：CustomerBankAccount｜客戶、第幾個、銀行、分行、帳號、備註｜apps/lean-backend/db/model/customerbankaccount.go
 - 客戶聯絡人：CustomerContact｜客戶、第幾個、姓名、職稱、電話、LINE、email｜apps/lean-backend/db/model/customercontact.go
 - 品項：Item｜料號、品名、規格、分類、計價方式、最低才數（百分之一；0 是沒有最低）、單位、單價（分，未稅；0 是沒填）、使用中｜apps/lean-backend/db/model/item.go
 - 發號：NumberSequence｜哪種單、期間、發到第幾號｜apps/lean-backend/db/model/numbersequence.go
 - 寄件匣：OutboxMessage｜外部系統、送給誰、標題、內容、真的送出去了、沒送成的原因｜apps/lean-backend/db/model/outboxmessage.go
-- 報價單：Quote｜單號、客戶、業務、報價日、有效期、交期、付款條件、備註、單價含稅、一才多大（平方公厘）、狀態、作廢原因、第一次列印的時間、送出時的公司資料、送出時的客戶名稱、送出時的客戶統編、送出時的客戶聯絡人、送出時的客戶電話｜apps/lean-backend/db/model/quote.go
-- 報價單品項：QuoteItem｜報價單、第幾項、品名、規格、計價方式、寬（公厘）、高（公厘）、長（公厘）、一件多重（公克）、最低才數（百分之一；0 是沒有最低）、單位、數量（百分之一）、單價（分）、對到的品項｜apps/lean-backend/db/model/quoteitem.go
+- 報價單：Quote｜單號、客戶、業務、報價日、有效期、交期、付款條件、備註、單價含稅、每才尺寸（平方公厘）、狀態、作廢原因、第一次列印的時間、送出時的公司資料、送出時的客戶名稱、送出時的客戶統編、送出時的客戶聯絡人、送出時的客戶電話｜apps/lean-backend/db/model/quote.go
+- 報價單品項：QuoteItem｜報價單、第幾項、品名、規格、計價方式、寬（公厘）、高（公厘）、長（公厘）、單件重量（公克）、最低才數（百分之一；0 是沒有最低）、單位、數量（百分之一）、單價（分）、對到的品項｜apps/lean-backend/db/model/quoteitem.go
 - 登入中的裝置：RefreshToken｜員工、token 的雜湊、同一次登入的編號、登入時間、過期時間、用過的時間｜apps/lean-backend/db/model/refreshtoken.go
-- 員工：Staff｜帳號、密碼的雜湊、名字、角色、在職｜apps/lean-backend/db/model/staff.go
+- 員工：Staff｜帳號、密碼的雜湊、姓名、角色、在職｜apps/lean-backend/db/model/staff.go
 
 ## API
 
@@ -41,6 +41,7 @@
 - PUT /api/v1/quotes/{id}：建立報價單｜update｜apps/lean-backend/apps/quote/api.go
 - DELETE /api/v1/quotes/{id}：作廢報價單｜delete｜apps/lean-backend/apps/quote/api.go
 - GET /api/v1/quotes/{id}/history：建立報價單｜history｜apps/lean-backend/apps/quote/api.go
+- GET /api/v1/quotes/{id}/compare：建立報價單｜compare｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/quotes/{id}/send：建立報價單｜send｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/quotes/{id}/win：建立報價單｜win｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/quotes/{id}/lose：建立報價單｜lose｜apps/lean-backend/apps/quote/api.go

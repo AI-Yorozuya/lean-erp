@@ -22,7 +22,7 @@ func (Staff) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("username").Unique().NotEmpty().MaxRuneLen(150).Comment("帳號"),
 		field.String("password_hash").Sensitive().Comment("密碼的雜湊"),
-		field.String("display_name").NotEmpty().MaxRuneLen(50).Comment("名字"),
+		field.String("display_name").NotEmpty().MaxRuneLen(50).Comment("姓名"),
 		field.Enum("role").Values("ADMIN", "BOSS", "SALES").Comment("角色"),
 		field.Bool("active").Default(true).Comment("在職"),
 	}
