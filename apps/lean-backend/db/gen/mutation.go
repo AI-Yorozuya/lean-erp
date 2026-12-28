@@ -6298,6 +6298,7 @@ type QuoteMutation struct {
 	valid_until            *time.Time
 	delivery               *string
 	payment_terms          *string
+	note                   *string
 	tax_included           *bool
 	cai_mm2                *int
 	addcai_mm2             *int
@@ -6756,6 +6757,42 @@ func (m *QuoteMutation) OldPaymentTerms(ctx context.Context) (v string, err erro
 // ResetPaymentTerms resets all changes to the "payment_terms" field.
 func (m *QuoteMutation) ResetPaymentTerms() {
 	m.payment_terms = nil
+}
+
+// SetNote sets the "note" field.
+func (m *QuoteMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *QuoteMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the Quote entity.
+// If the Quote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuoteMutation) OldNote(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *QuoteMutation) ResetNote() {
+	m.note = nil
 }
 
 // SetTaxIncluded sets the "tax_included" field.
@@ -7333,7 +7370,7 @@ func (m *QuoteMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *QuoteMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.create_time != nil {
 		fields = append(fields, quote.FieldCreateTime)
 	}
@@ -7360,6 +7397,9 @@ func (m *QuoteMutation) Fields() []string {
 	}
 	if m.payment_terms != nil {
 		fields = append(fields, quote.FieldPaymentTerms)
+	}
+	if m.note != nil {
+		fields = append(fields, quote.FieldNote)
 	}
 	if m.tax_included != nil {
 		fields = append(fields, quote.FieldTaxIncluded)
@@ -7417,6 +7457,8 @@ func (m *QuoteMutation) Field(name string) (ent.Value, bool) {
 		return m.Delivery()
 	case quote.FieldPaymentTerms:
 		return m.PaymentTerms()
+	case quote.FieldNote:
+		return m.Note()
 	case quote.FieldTaxIncluded:
 		return m.TaxIncluded()
 	case quote.FieldCaiMm2:
@@ -7464,6 +7506,8 @@ func (m *QuoteMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldDelivery(ctx)
 	case quote.FieldPaymentTerms:
 		return m.OldPaymentTerms(ctx)
+	case quote.FieldNote:
+		return m.OldNote(ctx)
 	case quote.FieldTaxIncluded:
 		return m.OldTaxIncluded(ctx)
 	case quote.FieldCaiMm2:
@@ -7555,6 +7599,13 @@ func (m *QuoteMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPaymentTerms(v)
+		return nil
+	case quote.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
 		return nil
 	case quote.FieldTaxIncluded:
 		v, ok := value.(bool)
@@ -7737,6 +7788,9 @@ func (m *QuoteMutation) ResetField(name string) error {
 		return nil
 	case quote.FieldPaymentTerms:
 		m.ResetPaymentTerms()
+		return nil
+	case quote.FieldNote:
+		m.ResetNote()
 		return nil
 	case quote.FieldTaxIncluded:
 		m.ResetTaxIncluded()

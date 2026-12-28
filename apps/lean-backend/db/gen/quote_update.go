@@ -113,6 +113,20 @@ func (_u *QuoteUpdate) SetNillablePaymentTerms(v *string) *QuoteUpdate {
 	return _u
 }
 
+// SetNote sets the "note" field.
+func (_u *QuoteUpdate) SetNote(v string) *QuoteUpdate {
+	_u.mutation.SetNote(v)
+	return _u
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_u *QuoteUpdate) SetNillableNote(v *string) *QuoteUpdate {
+	if v != nil {
+		_u.SetNote(*v)
+	}
+	return _u
+}
+
 // SetTaxIncluded sets the "tax_included" field.
 func (_u *QuoteUpdate) SetTaxIncluded(v bool) *QuoteUpdate {
 	_u.mutation.SetTaxIncluded(v)
@@ -362,6 +376,11 @@ func (_u *QuoteUpdate) check() error {
 			return &ValidationError{Name: "payment_terms", err: fmt.Errorf(`gen: validator failed for field "Quote.payment_terms": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Note(); ok {
+		if err := quote.NoteValidator(v); err != nil {
+			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "Quote.note": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := quote.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`gen: validator failed for field "Quote.status": %w`, err)}
@@ -430,6 +449,9 @@ func (_u *QuoteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.PaymentTerms(); ok {
 		_spec.SetField(quote.FieldPaymentTerms, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Note(); ok {
+		_spec.SetField(quote.FieldNote, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.TaxIncluded(); ok {
 		_spec.SetField(quote.FieldTaxIncluded, field.TypeBool, value)
@@ -659,6 +681,20 @@ func (_u *QuoteUpdateOne) SetPaymentTerms(v string) *QuoteUpdateOne {
 func (_u *QuoteUpdateOne) SetNillablePaymentTerms(v *string) *QuoteUpdateOne {
 	if v != nil {
 		_u.SetPaymentTerms(*v)
+	}
+	return _u
+}
+
+// SetNote sets the "note" field.
+func (_u *QuoteUpdateOne) SetNote(v string) *QuoteUpdateOne {
+	_u.mutation.SetNote(v)
+	return _u
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_u *QuoteUpdateOne) SetNillableNote(v *string) *QuoteUpdateOne {
+	if v != nil {
+		_u.SetNote(*v)
 	}
 	return _u
 }
@@ -925,6 +961,11 @@ func (_u *QuoteUpdateOne) check() error {
 			return &ValidationError{Name: "payment_terms", err: fmt.Errorf(`gen: validator failed for field "Quote.payment_terms": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Note(); ok {
+		if err := quote.NoteValidator(v); err != nil {
+			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "Quote.note": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := quote.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`gen: validator failed for field "Quote.status": %w`, err)}
@@ -1010,6 +1051,9 @@ func (_u *QuoteUpdateOne) sqlSave(ctx context.Context) (_node *Quote, err error)
 	}
 	if value, ok := _u.mutation.PaymentTerms(); ok {
 		_spec.SetField(quote.FieldPaymentTerms, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Note(); ok {
+		_spec.SetField(quote.FieldNote, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.TaxIncluded(); ok {
 		_spec.SetField(quote.FieldTaxIncluded, field.TypeBool, value)

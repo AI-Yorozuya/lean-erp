@@ -536,42 +536,48 @@ func init() {
 	quote.DefaultPaymentTerms = quoteDescPaymentTerms.Default.(string)
 	// quote.PaymentTermsValidator is a validator for the "payment_terms" field. It is called by the builders before save.
 	quote.PaymentTermsValidator = quoteDescPaymentTerms.Validators[0].(func(string) error)
+	// quoteDescNote is the schema descriptor for note field.
+	quoteDescNote := quoteFields[7].Descriptor()
+	// quote.DefaultNote holds the default value on creation for the note field.
+	quote.DefaultNote = quoteDescNote.Default.(string)
+	// quote.NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	quote.NoteValidator = quoteDescNote.Validators[0].(func(string) error)
 	// quoteDescTaxIncluded is the schema descriptor for tax_included field.
-	quoteDescTaxIncluded := quoteFields[7].Descriptor()
+	quoteDescTaxIncluded := quoteFields[8].Descriptor()
 	// quote.DefaultTaxIncluded holds the default value on creation for the tax_included field.
 	quote.DefaultTaxIncluded = quoteDescTaxIncluded.Default.(bool)
 	// quoteDescCaiMm2 is the schema descriptor for cai_mm2 field.
-	quoteDescCaiMm2 := quoteFields[8].Descriptor()
+	quoteDescCaiMm2 := quoteFields[9].Descriptor()
 	// quote.DefaultCaiMm2 holds the default value on creation for the cai_mm2 field.
 	quote.DefaultCaiMm2 = quoteDescCaiMm2.Default.(int)
 	// quote.CaiMm2Validator is a validator for the "cai_mm2" field. It is called by the builders before save.
 	quote.CaiMm2Validator = quoteDescCaiMm2.Validators[0].(func(int) error)
 	// quoteDescCancelReason is the schema descriptor for cancel_reason field.
-	quoteDescCancelReason := quoteFields[10].Descriptor()
+	quoteDescCancelReason := quoteFields[11].Descriptor()
 	// quote.DefaultCancelReason holds the default value on creation for the cancel_reason field.
 	quote.DefaultCancelReason = quoteDescCancelReason.Default.(string)
 	// quote.CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
 	quote.CancelReasonValidator = quoteDescCancelReason.Validators[0].(func(string) error)
 	// quoteDescCustomerName is the schema descriptor for customer_name field.
-	quoteDescCustomerName := quoteFields[13].Descriptor()
+	quoteDescCustomerName := quoteFields[14].Descriptor()
 	// quote.DefaultCustomerName holds the default value on creation for the customer_name field.
 	quote.DefaultCustomerName = quoteDescCustomerName.Default.(string)
 	// quote.CustomerNameValidator is a validator for the "customer_name" field. It is called by the builders before save.
 	quote.CustomerNameValidator = quoteDescCustomerName.Validators[0].(func(string) error)
 	// quoteDescCustomerTaxID is the schema descriptor for customer_tax_id field.
-	quoteDescCustomerTaxID := quoteFields[14].Descriptor()
+	quoteDescCustomerTaxID := quoteFields[15].Descriptor()
 	// quote.DefaultCustomerTaxID holds the default value on creation for the customer_tax_id field.
 	quote.DefaultCustomerTaxID = quoteDescCustomerTaxID.Default.(string)
 	// quote.CustomerTaxIDValidator is a validator for the "customer_tax_id" field. It is called by the builders before save.
 	quote.CustomerTaxIDValidator = quoteDescCustomerTaxID.Validators[0].(func(string) error)
 	// quoteDescCustomerContact is the schema descriptor for customer_contact field.
-	quoteDescCustomerContact := quoteFields[15].Descriptor()
+	quoteDescCustomerContact := quoteFields[16].Descriptor()
 	// quote.DefaultCustomerContact holds the default value on creation for the customer_contact field.
 	quote.DefaultCustomerContact = quoteDescCustomerContact.Default.(string)
 	// quote.CustomerContactValidator is a validator for the "customer_contact" field. It is called by the builders before save.
 	quote.CustomerContactValidator = quoteDescCustomerContact.Validators[0].(func(string) error)
 	// quoteDescCustomerPhone is the schema descriptor for customer_phone field.
-	quoteDescCustomerPhone := quoteFields[16].Descriptor()
+	quoteDescCustomerPhone := quoteFields[17].Descriptor()
 	// quote.DefaultCustomerPhone holds the default value on creation for the customer_phone field.
 	quote.DefaultCustomerPhone = quoteDescCustomerPhone.Default.(string)
 	// quote.CustomerPhoneValidator is a validator for the "customer_phone" field. It is called by the builders before save.

@@ -33,6 +33,8 @@ const (
 	FieldDelivery = "delivery"
 	// FieldPaymentTerms holds the string denoting the payment_terms field in the database.
 	FieldPaymentTerms = "payment_terms"
+	// FieldNote holds the string denoting the note field in the database.
+	FieldNote = "note"
 	// FieldTaxIncluded holds the string denoting the tax_included field in the database.
 	FieldTaxIncluded = "tax_included"
 	// FieldCaiMm2 holds the string denoting the cai_mm2 field in the database.
@@ -105,6 +107,7 @@ var Columns = []string{
 	FieldValidUntil,
 	FieldDelivery,
 	FieldPaymentTerms,
+	FieldNote,
 	FieldTaxIncluded,
 	FieldCaiMm2,
 	FieldStatus,
@@ -144,6 +147,10 @@ var (
 	DefaultPaymentTerms string
 	// PaymentTermsValidator is a validator for the "payment_terms" field. It is called by the builders before save.
 	PaymentTermsValidator func(string) error
+	// DefaultNote holds the default value on creation for the "note" field.
+	DefaultNote string
+	// NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	NoteValidator func(string) error
 	// DefaultTaxIncluded holds the default value on creation for the "tax_included" field.
 	DefaultTaxIncluded bool
 	// DefaultCaiMm2 holds the default value on creation for the "cai_mm2" field.
@@ -252,6 +259,11 @@ func ByDelivery(opts ...sql.OrderTermOption) OrderOption {
 // ByPaymentTerms orders the results by the payment_terms field.
 func ByPaymentTerms(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPaymentTerms, opts...).ToFunc()
+}
+
+// ByNote orders the results by the note field.
+func ByNote(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNote, opts...).ToFunc()
 }
 
 // ByTaxIncluded orders the results by the tax_included field.

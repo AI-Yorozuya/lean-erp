@@ -201,6 +201,7 @@ var (
 		{Name: "valid_until", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "delivery", Type: field.TypeString, Size: 100, Default: ""},
 		{Name: "payment_terms", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "note", Type: field.TypeString, Size: 500, Default: ""},
 		{Name: "tax_included", Type: field.TypeBool, Default: false},
 		{Name: "cai_mm2", Type: field.TypeInt, Default: 90000},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"DRAFT", "SENT", "WON", "LOST", "CANCELLED"}, Default: "DRAFT"},
@@ -222,19 +223,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "quotes_company_profiles_quotes",
-				Columns:    []*schema.Column{QuotesColumns[17]},
+				Columns:    []*schema.Column{QuotesColumns[18]},
 				RefColumns: []*schema.Column{CompanyProfilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "quotes_customers_quotes",
-				Columns:    []*schema.Column{QuotesColumns[18]},
+				Columns:    []*schema.Column{QuotesColumns[19]},
 				RefColumns: []*schema.Column{CustomersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "quotes_staff_quotes",
-				Columns:    []*schema.Column{QuotesColumns[19]},
+				Columns:    []*schema.Column{QuotesColumns[20]},
 				RefColumns: []*schema.Column{StaffColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -243,7 +244,7 @@ var (
 			{
 				Name:    "quote_status_quote_date",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[10], QuotesColumns[4]},
+				Columns: []*schema.Column{QuotesColumns[11], QuotesColumns[4]},
 			},
 			{
 				Name:    "quote_quote_date",
@@ -253,17 +254,17 @@ var (
 			{
 				Name:    "quote_customer_id",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[18]},
+				Columns: []*schema.Column{QuotesColumns[19]},
 			},
 			{
 				Name:    "quote_staff_id",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[19]},
+				Columns: []*schema.Column{QuotesColumns[20]},
 			},
 			{
 				Name:    "quote_company_profile_id",
 				Unique:  false,
-				Columns: []*schema.Column{QuotesColumns[17]},
+				Columns: []*schema.Column{QuotesColumns[18]},
 			},
 		},
 	}

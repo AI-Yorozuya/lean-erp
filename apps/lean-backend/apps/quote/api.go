@@ -133,7 +133,7 @@ func output(found *QuoteOut, err error) (*QuoteOutput, error) {
 func saveParams(ctx context.Context, id int, b QuoteBody) SaveParams {
 	out := SaveParams{
 		ID: id, ByID: auth.ID(ctx, staff.Kind), CustomerID: b.CustomerID, QuoteDate: b.QuoteDate, ValidUntil: b.ValidUntil,
-		Delivery: b.Delivery, PaymentTerms: b.PaymentTerms, TaxIncluded: b.TaxIncluded, Items: make([]QuoteItemParams, len(b.Items)),
+		Delivery: b.Delivery, PaymentTerms: b.PaymentTerms, Note: b.Note, TaxIncluded: b.TaxIncluded, Items: make([]QuoteItemParams, len(b.Items)),
 	}
 	for i, item := range b.Items {
 		out.Items[i] = QuoteItemParams(item)

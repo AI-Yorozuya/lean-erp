@@ -118,6 +118,20 @@ func (_c *QuoteCreate) SetNillablePaymentTerms(v *string) *QuoteCreate {
 	return _c
 }
 
+// SetNote sets the "note" field.
+func (_c *QuoteCreate) SetNote(v string) *QuoteCreate {
+	_c.mutation.SetNote(v)
+	return _c
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_c *QuoteCreate) SetNillableNote(v *string) *QuoteCreate {
+	if v != nil {
+		_c.SetNote(*v)
+	}
+	return _c
+}
+
 // SetTaxIncluded sets the "tax_included" field.
 func (_c *QuoteCreate) SetTaxIncluded(v bool) *QuoteCreate {
 	_c.mutation.SetTaxIncluded(v)
@@ -339,6 +353,10 @@ func (_c *QuoteCreate) defaults() {
 		v := quote.DefaultPaymentTerms
 		_c.mutation.SetPaymentTerms(v)
 	}
+	if _, ok := _c.mutation.Note(); !ok {
+		v := quote.DefaultNote
+		_c.mutation.SetNote(v)
+	}
 	if _, ok := _c.mutation.TaxIncluded(); !ok {
 		v := quote.DefaultTaxIncluded
 		_c.mutation.SetTaxIncluded(v)
@@ -412,6 +430,14 @@ func (_c *QuoteCreate) check() error {
 	if v, ok := _c.mutation.PaymentTerms(); ok {
 		if err := quote.PaymentTermsValidator(v); err != nil {
 			return &ValidationError{Name: "payment_terms", err: fmt.Errorf(`gen: validator failed for field "Quote.payment_terms": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Note(); !ok {
+		return &ValidationError{Name: "note", err: errors.New(`gen: missing required field "Quote.note"`)}
+	}
+	if v, ok := _c.mutation.Note(); ok {
+		if err := quote.NoteValidator(v); err != nil {
+			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "Quote.note": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.TaxIncluded(); !ok {
@@ -532,6 +558,10 @@ func (_c *QuoteCreate) createSpec() (*Quote, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.PaymentTerms(); ok {
 		_spec.SetField(quote.FieldPaymentTerms, field.TypeString, value)
 		_node.PaymentTerms = value
+	}
+	if value, ok := _c.mutation.Note(); ok {
+		_spec.SetField(quote.FieldNote, field.TypeString, value)
+		_node.Note = value
 	}
 	if value, ok := _c.mutation.TaxIncluded(); ok {
 		_spec.SetField(quote.FieldTaxIncluded, field.TypeBool, value)

@@ -38,6 +38,8 @@ type Quote struct {
 	Delivery string `json:"delivery,omitempty"`
 	// 付款條件
 	PaymentTerms string `json:"payment_terms,omitempty"`
+	// 備註
+	Note string `json:"note,omitempty"`
 	// 單價含稅
 	TaxIncluded bool `json:"tax_included,omitempty"`
 	// 一才多大（平方公厘）
@@ -130,7 +132,7 @@ func (*Quote) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case quote.FieldID, quote.FieldCustomerID, quote.FieldStaffID, quote.FieldCaiMm2, quote.FieldCompanyProfileID:
 			values[i] = new(sql.NullInt64)
-		case quote.FieldNumber, quote.FieldDelivery, quote.FieldPaymentTerms, quote.FieldStatus, quote.FieldCancelReason, quote.FieldCustomerName, quote.FieldCustomerTaxID, quote.FieldCustomerContact, quote.FieldCustomerPhone:
+		case quote.FieldNumber, quote.FieldDelivery, quote.FieldPaymentTerms, quote.FieldNote, quote.FieldStatus, quote.FieldCancelReason, quote.FieldCustomerName, quote.FieldCustomerTaxID, quote.FieldCustomerContact, quote.FieldCustomerPhone:
 			values[i] = new(sql.NullString)
 		case quote.FieldCreateTime, quote.FieldUpdateTime, quote.FieldQuoteDate, quote.FieldValidUntil, quote.FieldPrintTime:
 			values[i] = new(sql.NullTime)
@@ -209,6 +211,12 @@ func (_m *Quote) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field payment_terms", values[i])
 			} else if value.Valid {
 				_m.PaymentTerms = value.String
+			}
+		case quote.FieldNote:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field note", values[i])
+			} else if value.Valid {
+				_m.Note = value.String
 			}
 		case quote.FieldTaxIncluded:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -356,6 +364,9 @@ func (_m *Quote) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("payment_terms=")
 	builder.WriteString(_m.PaymentTerms)
+	builder.WriteString(", ")
+	builder.WriteString("note=")
+	builder.WriteString(_m.Note)
 	builder.WriteString(", ")
 	builder.WriteString("tax_included=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TaxIncluded))

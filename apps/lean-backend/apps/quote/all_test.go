@@ -65,7 +65,7 @@ func setup(t *testing.T) *fixture {
 
 func body() QuoteBody {
 	return QuoteBody{
-		CustomerID: 1, QuoteDate: "2026-12-24", ValidUntil: "2027-01-23", Delivery: "30 天", PaymentTerms: "月結 30 天",
+		CustomerID: 1, QuoteDate: "2026-12-24", ValidUntil: "2027-01-23", Delivery: "30 天", PaymentTerms: "月結 30 天", Note: "不含安裝\n運費另計",
 		Items: []QuoteItemBody{
 			{Name: "支架", Spec: "SUS304 A-001", Pricing: Count, QuantityHundredths: 300, UnitPriceCents: 1250},
 			{Name: "底板", Pricing: Count, QuantityHundredths: 10000, UnitPriceCents: 3333},
@@ -296,6 +296,9 @@ func TestPrintDraft(t *testing.T) {
 	if want := (PrintCustomer{Name: "乙客戶", TaxID: "12345678", Contact: "王小姐", Phone: "02-1111"}); draft.Customer != want {
 		t.Errorf("要印客戶資料：%+v", draft.Customer)
 	}
+	if draft.Quote.Note != "不含安裝\n運費另計" {
+		t.Errorf("備註要印出來，換行留著：%q", draft.Quote.Note)
+	}
 	if !draft.Quote.Printed || draft.Quote.Status != Draft || draft.Quote.Total != 3540 || len(draft.Quote.Items) != 2 {
 		t.Errorf("印的就是這張：%+v", draft.Quote)
 	}
@@ -368,9 +371,9 @@ func TestQuoteLimitsCountCharacters(t *testing.T) {
 	f := setup(t)
 	text := func(n int) string { return strings.Repeat("長", n) }
 	in := body()
-	in.Delivery, in.PaymentTerms = text(100), text(100)
+	in.Delivery, in.PaymentTerms, in.Note = text(100), text(100), text(500)
 	in.Items[0] = QuoteItemBody{Name: text(100), Spec: text(200), Pricing: Count, Unit: text(10), QuantityHundredths: 100}
-	if created, _ := f.do("POST", "", in, 200); created.Delivery != in.Delivery || created.Items[0].Name != in.Items[0].Name {
+	if created, _ := f.do("POST", "", in, 200); created.Delivery != in.Delivery || created.Note != in.Note || created.Items[0].Name != in.Items[0].Name {
 		t.Errorf("中文也要填得到上限：%+v", created)
 	}
 	f.do("POST", "/1/cancel", map[string]string{"reason": text(200)}, 200)

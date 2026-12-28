@@ -29,6 +29,7 @@ func (Quote) Fields() []ent.Field {
 		field.Time("valid_until").Optional().Nillable().SchemaType(map[string]string{dialect.Postgres: "date"}).Comment("有效期"),
 		field.String("delivery").Default("").MaxRuneLen(100).Comment("交期"),
 		field.String("payment_terms").Default("").MaxRuneLen(100).Comment("付款條件"),
+		field.String("note").Default("").MaxRuneLen(500).Comment("備註"),
 		field.Bool("tax_included").Default(false).Comment("單價含稅"),
 		field.Int("cai_mm2").Immutable().Default(90000).Positive().Comment("一才多大（平方公厘）"),
 		field.Enum("status").Values("DRAFT", "SENT", "WON", "LOST", "CANCELLED").Default("DRAFT").Comment("狀態"),

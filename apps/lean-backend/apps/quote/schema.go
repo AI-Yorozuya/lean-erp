@@ -92,6 +92,7 @@ type QuoteOut struct {
 	ValidUntil   string         `json:"valid_until"`
 	Delivery     string         `json:"delivery"`
 	PaymentTerms string         `json:"payment_terms"`
+	Note         string         `json:"note"`
 	TaxIncluded  bool           `json:"tax_included"`
 	CaiMM2       int            `json:"cai_mm2" doc:"一才多大，單位是平方公厘"`
 	Status       Status         `json:"status"`
@@ -107,7 +108,7 @@ type QuoteOut struct {
 func toQuoteOut(e *gen.Quote, t totals) QuoteOut {
 	out := QuoteOut{
 		ID: e.ID, Number: e.Number, CustomerID: e.CustomerID, CustomerName: e.Edges.Customer.Name, StaffName: e.Edges.Staff.DisplayName,
-		QuoteDate: e.QuoteDate.Format(dateFormat), ValidUntil: dateText(e.ValidUntil), Delivery: e.Delivery, PaymentTerms: e.PaymentTerms,
+		QuoteDate: e.QuoteDate.Format(dateFormat), ValidUntil: dateText(e.ValidUntil), Delivery: e.Delivery, PaymentTerms: e.PaymentTerms, Note: e.Note,
 		TaxIncluded: e.TaxIncluded, CaiMM2: e.CaiMm2, Status: e.Status, StatusLabel: statusLabel(e.Status), CancelReason: e.CancelReason, Printed: e.PrintTime != nil,
 		Items: make([]QuoteItemOut, len(e.Edges.Items)), Subtotal: t.subtotal, Tax: t.tax, Total: t.subtotal + t.tax,
 	}
@@ -167,6 +168,13 @@ func minCaiText(hundredths int) string {
 	return decimal(hundredths, 100)
 }
 
+func rateLabel(pricing Pricing) string {
+	if pricing == Count {
+		return "單價"
+	}
+	return "計價"
+}
+
 func auditFields(q QuoteOut) []document.Field {
 	tax := "未稅"
 	if q.TaxIncluded {
@@ -175,7 +183,7 @@ func auditFields(q QuoteOut) []document.Field {
 	fields := []document.Field{
 		{Name: "狀態", Value: q.StatusLabel}, {Name: "作廢原因", Value: q.CancelReason},
 		{Name: "客戶", Value: q.CustomerName}, {Name: "報價日", Value: q.QuoteDate}, {Name: "有效期", Value: q.ValidUntil},
-		{Name: "交期", Value: q.Delivery}, {Name: "付款條件", Value: q.PaymentTerms}, {Name: "單價含稅", Value: tax},
+		{Name: "交期", Value: q.Delivery}, {Name: "付款條件", Value: q.PaymentTerms}, {Name: "備註", Value: q.Note}, {Name: "單價含稅", Value: tax},
 	}
 	for i, item := range q.Items {
 		prefix := fmt.Sprintf("第 %d 項 ", i+1)
@@ -187,7 +195,7 @@ func auditFields(q QuoteOut) []document.Field {
 			document.Field{Name: prefix + "最低才數", Value: minCaiText(item.MinCaiHundredths)},
 			document.Field{Name: prefix + "單位", Value: item.Unit},
 			document.Field{Name: prefix + "數量", Value: decimal(item.QuantityHundredths, 100)},
-			document.Field{Name: prefix + "單價", Value: fmt.Sprintf("%d.%02d", item.UnitPriceCents/100, item.UnitPriceCents%100)},
+			document.Field{Name: prefix + rateLabel(item.Pricing), Value: fmt.Sprintf("%d.%02d", item.UnitPriceCents/100, item.UnitPriceCents%100)},
 		)
 	}
 	return fields
@@ -238,6 +246,7 @@ type QuoteBody struct {
 	ValidUntil   string          `json:"valid_until" doc:"YYYY-MM-DD，可以空著"`
 	Delivery     string          `json:"delivery" maxLength:"100"`
 	PaymentTerms string          `json:"payment_terms" maxLength:"100"`
+	Note         string          `json:"note" maxLength:"500" doc:"印在報價單上"`
 	TaxIncluded  bool            `json:"tax_included"`
 	Items        []QuoteItemBody `json:"items" maxItems:"100"`
 }

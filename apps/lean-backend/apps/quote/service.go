@@ -105,6 +105,7 @@ type SaveParams struct {
 	ValidUntil   string
 	Delivery     string
 	PaymentTerms string
+	Note         string
 	TaxIncluded  bool
 	Items        []QuoteItemParams
 }
@@ -169,7 +170,7 @@ func (s *Service) Create(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 		created, err := client.Quote.Create().SetCaiMm2(current.CaiMM2).
 			SetNumber(number).SetCustomerID(p.CustomerID).SetStaffID(p.ByID).
 			SetQuoteDate(d.quote).SetNillableValidUntil(d.validUntil).
-			SetDelivery(strings.TrimSpace(p.Delivery)).SetPaymentTerms(strings.TrimSpace(p.PaymentTerms)).SetTaxIncluded(p.TaxIncluded).
+			SetDelivery(strings.TrimSpace(p.Delivery)).SetPaymentTerms(strings.TrimSpace(p.PaymentTerms)).SetNote(strings.TrimSpace(p.Note)).SetTaxIncluded(p.TaxIncluded).
 			Save(ctx)
 		if err != nil {
 			return err
@@ -206,7 +207,7 @@ func (s *Service) Update(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 		}
 		update := client.Quote.UpdateOneID(p.ID).
 			SetCustomerID(p.CustomerID).SetQuoteDate(d.quote).
-			SetDelivery(strings.TrimSpace(p.Delivery)).SetPaymentTerms(strings.TrimSpace(p.PaymentTerms)).SetTaxIncluded(p.TaxIncluded)
+			SetDelivery(strings.TrimSpace(p.Delivery)).SetPaymentTerms(strings.TrimSpace(p.PaymentTerms)).SetNote(strings.TrimSpace(p.Note)).SetTaxIncluded(p.TaxIncluded)
 		if d.validUntil == nil {
 			update.ClearValidUntil()
 		} else {

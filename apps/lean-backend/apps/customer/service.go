@@ -42,7 +42,7 @@ func (b CustomerBody) check() error {
 		return errs.BadRequest("統編是 8 個數字", "TAX_ID_INVALID")
 	}
 	if !emailOK(b.InvoiceEmail) {
-		return errs.BadRequest("收發票的 email 不對", "EMAIL_INVALID")
+		return errs.BadRequest("發票信箱不對", "EMAIL_INVALID")
 	}
 	for i, c := range b.Contacts {
 		if strings.TrimSpace(c.Name) == "" {
