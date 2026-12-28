@@ -140,7 +140,7 @@ function save(again = false) {
       <span class="flex shrink-0 items-baseline gap-3 font-semibold">金額<span class="text-lg tabular-nums" data-testid="amount">{{ money(line?.amount) || '-' }}</span></span>
     </div>
     <template #footer>
-      <Button v-if="!draft.item_id && draft.name.trim()" type="button" variant="outline" class="mr-auto h-control" :disabled="keeping" @click="keep">存成品項</Button>
+      <Button v-if="!draft.item_id && draft.name.trim()" type="button" variant="outline" class="mr-auto h-control w-btn" :disabled="keeping" @click="keep">存成品項</Button>
       <BaseCancelButton @click="emit('update:open', false)">取消</BaseCancelButton>
       <Button v-if="!editing" type="button" variant="outline" class="h-control" @click="save(true)">加入，再加一項</Button>
       <BaseConfirmButton @click="save()">{{ editing ? '確定' : '加入' }}</BaseConfirmButton>

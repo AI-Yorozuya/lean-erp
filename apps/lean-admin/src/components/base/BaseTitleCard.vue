@@ -10,7 +10,7 @@ defineProps({ title: { type: String, required: true } })
         <slot name="actions" />
       </div>
     </div>
-    <div class="card-body min-h-0 flex-1 px-[var(--spacing-card)] py-5">
+    <div class="card-body min-h-0 flex-1 p-card">
       <slot />
     </div>
   </div>

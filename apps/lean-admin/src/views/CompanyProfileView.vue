@@ -101,13 +101,13 @@ async function save() {
               @update:model-value="pickStamp"
             >
               <template #actions>
-                <Button v-if="form.stamp" type="button" variant="outline" size="sm" class="text-destructive" @click="removeStamp">刪除</Button>
+                <Button v-if="form.stamp" type="button" variant="outline" class="h-control w-btn text-destructive" @click="removeStamp">刪除</Button>
               </template>
             </BaseImageUpload>
           </BaseFormItem>
         </BaseFormGrid>
         <div class="flex justify-end">
-          <Button type="submit" :disabled="!dirty" :loading="saving">儲存</Button>
+          <Button type="submit" class="w-btn" :disabled="!dirty" :loading="saving">儲存</Button>
         </div>
       </form>
     </BasePageCard>

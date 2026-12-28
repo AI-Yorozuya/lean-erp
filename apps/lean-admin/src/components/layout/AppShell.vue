@@ -251,7 +251,7 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <main ref="mainRef" class="main-content min-w-0 flex-1 overflow-auto px-6 pt-5 pb-6">
+      <main ref="mainRef" class="main-content min-w-0 flex-1 scroll-pt-16 overflow-auto px-6 pt-5 pb-6">
         <slot />
       </main>
     </div>

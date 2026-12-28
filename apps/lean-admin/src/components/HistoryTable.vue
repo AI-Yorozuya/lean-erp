@@ -97,7 +97,7 @@ const facts = computed(() => [
 </script>
 
 <template>
-  <div class="-mt-1.5 mb-3 flex items-center justify-end gap-3 text-sm">
+  <div class="mb-3 flex items-center justify-end gap-3 text-sm">
     <span class="text-muted-foreground">{{ guide }}</span>
     <Button variant="outline" size="sm" :disabled="picked.length !== 2 || comparing" @click="emit('compare', picked)">比對版本</Button>
   </div>

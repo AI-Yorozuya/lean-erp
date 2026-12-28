@@ -20,7 +20,7 @@ export const buttonVariants = cva(
       },
       size: {
         xs: "h-control-xs rounded-md gap-1 px-2.5 text-xs has-[>svg]:px-2",
-        sm: "h-control-sm rounded-md gap-1.5 px-3 text-[14px] has-[>svg]:px-2.5",
+        sm: "h-control-sm min-w-17 rounded-md gap-1.5 px-3 text-[14px] has-[>svg]:px-2.5",
         default: "h-control px-4 has-[>svg]:px-3",
         md: "h-control px-4 has-[>svg]:px-3",
         lg: "h-11 rounded-md px-6 text-base has-[>svg]:px-4",

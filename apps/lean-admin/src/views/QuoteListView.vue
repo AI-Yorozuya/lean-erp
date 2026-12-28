@@ -63,7 +63,7 @@ async function remove() {
     <BasePageTitle title="報價單列表" />
 
     <BasePageCard class="pt-0 pb-[13px]">
-      <BaseTabs v-model="query.status" :tabs="tabs" aria-label="報價單狀態" class="-mx-[var(--spacing-card)] mb-4" @change="onSearch" />
+      <BaseTabs v-model="query.status" :tabs="tabs" aria-label="報價單狀態" class="-mx-[var(--spacing-card)] mb-[var(--spacing-card)]" @change="onSearch" />
       <div class="mb-4 flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2">
           <BaseSearchInput v-model="query.search" placeholder="單號、客戶、品名、規格" class="w-80 min-w-0" @search="onSearch" />

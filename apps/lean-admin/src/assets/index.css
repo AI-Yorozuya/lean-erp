@@ -258,7 +258,7 @@ pre,
 }
 
 :root {
-  --spacing-card: 24px;
+  --spacing-card: 20px;
   --spacing-xs: 12px;
   --height-control: 36px;
   --height-control-sm: 32px;
@@ -352,6 +352,14 @@ pre,
   box-shadow:
     0 1px 2px rgb(16 24 40 / 0.04),
     0 2px 8px -2px rgb(16 24 40 / 0.06);
+}
+@utility w-btn-add {
+  min-width: 118px;
+}
+@utility card-stack {
+  display: grid;
+  gap: var(--spacing-card);
+  padding: var(--spacing-card);
 }
 @utility scroll-x {
   overflow-x: auto;

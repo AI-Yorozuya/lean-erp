@@ -46,7 +46,7 @@ function onChange(e) {
     </div>
     <div class="flex min-w-0 flex-col gap-1">
       <div class="flex items-center gap-1">
-        <Button type="button" variant="outline" class="h-control" @click="input?.click()">{{
+        <Button type="button" variant="outline" class="h-control w-btn" @click="input?.click()">{{
           preview ? '換一張' : '選擇圖片'
         }}</Button>
         <slot name="actions" />

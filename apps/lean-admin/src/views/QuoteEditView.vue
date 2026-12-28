@@ -20,6 +20,7 @@ import { CAI_DEFAULT, lineOf, measureText, perText, perUnit, sizeText } from '@/
 import { STATUS_VARIANT, price, totalsOf } from '@/lib/quote'
 import { itemErrors, itemForm, itemPayload } from '@/lib/quoteItem'
 import { openPrint } from '@/lib/print'
+import { showFirstError } from '@/lib/scroll'
 import { toast } from '@/lib/toast'
 
 const TAX = [
@@ -144,7 +145,10 @@ function check() {
   if (rowErrors.value.some((row) => Object.keys(row).length)) e.rows = true
   errors.value = e
   const ok = !Object.keys(e).length
-  if (!ok) tab.value = 'detail'
+  if (!ok) {
+    tab.value = 'detail'
+    showFirstError()
+  }
   return ok
 }
 async function run(action, message) {
@@ -309,7 +313,7 @@ async function cancel() {
       <div class="surface">
         <BaseTabs v-model="tab" :tabs="tabs" aria-label="報價單內容" />
         <div v-if="tab === 'history'" class="p-card"><HistoryTable :logs="history" doc-name="報價單" :comparing="compareDialog.busy" @compare="compare" /></div>
-        <div v-else class="sections">
+        <div v-else class="card-stack">
           <BaseTitleCard title="基本資料">
             <BaseFormGrid :columns="3">
               <BaseFormItem label="客戶" required :error="errors.customer">
@@ -330,11 +334,11 @@ async function cancel() {
             </BaseFormGrid>
           </BaseTitleCard>
           <BaseTitleCard title="品項">
-            <div v-if="editable" class="-mt-1.5 mb-3 flex justify-end">
-              <Button variant="outline" size="sm" :disabled="form.items.length >= 100" @click="openItem()"><Plus class="size-4" />新增品項</Button>
+            <div v-if="editable" class="mb-3 flex justify-end">
+              <Button variant="outline" size="sm" class="w-btn-add" :disabled="form.items.length >= 100" @click="openItem()"><Plus class="size-4" />新增品項</Button>
             </div>
-            <BaseTable ref="itemTable" class="item-table" max-height="490px" :columns="columns" :data="rows">
-              <template #empty><span :class="{ 'text-destructive': errors.items }">{{ errors.items || '還沒有品項，按「新增品項」' }}</span></template>
+            <BaseTable ref="itemTable" class="item-table" grid max-height="490px" :columns="columns" :data="rows">
+              <template #empty><span :class="{ 'text-destructive': errors.items }" :role="errors.items ? 'alert' : undefined">{{ errors.items || '還沒有品項，按「新增品項」' }}</span></template>
               <template #no="{ index }"><span class="text-muted-foreground tabular-nums">{{ index + 1 }}</span></template>
               <template #name="{ value }"><span class="font-medium">{{ value }}</span></template>
               <template #size="{ value }"><span class="whitespace-nowrap tabular-nums">{{ value || '-' }}</span></template>
@@ -364,12 +368,12 @@ async function cancel() {
               </template>
             </BaseTable>
             <ul v-if="wrongRows.length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in wrongRows" :key="text">{{ text }}</li></ul>
-            <div class="-mx-[var(--spacing-card)] mt-5 -mb-5 grid border-t border-border sm:grid-cols-[1fr_360px]">
-              <label v-if="editable" class="flex items-center px-[var(--spacing-card)] py-3.5 text-sm">
+            <div class="-mx-[var(--spacing-card)] mt-[var(--spacing-card)] -mb-[var(--spacing-card)] grid border-t border-border sm:grid-cols-[1fr_360px]">
+              <label v-if="editable" class="flex items-center p-card text-sm">
                 <span class="shrink-0 pr-3">備註</span>
                 <BaseTextarea v-model="form.note" aria-label="備註" class="h-full min-w-0 flex-1 resize-none" :rows="3" maxlength="500" placeholder="例：不含安裝、運費另計" />
               </label>
-              <div v-else class="flex items-center px-[var(--spacing-card)] py-3.5 text-sm">
+              <div v-else class="flex items-center p-card text-sm">
                 <p class="shrink-0 pr-3">備註</p>
                 <p class="min-w-0 flex-1 break-words whitespace-pre-line">{{ form.note || '-' }}</p>
               </div>
@@ -430,25 +434,6 @@ async function cancel() {
 </template>
 
 <style scoped>
-.sections {
-  --spacing-card: 16px;
-
-  display: grid;
-  gap: 14px;
-  padding: 14px;
-}
-.item-table :deep(:is(th, td):not(:last-child)) {
-  border-right: 1px solid var(--row-line);
-}
-.item-table :deep(:is(th, td)) {
-  padding-inline: 8px !important;
-}
-.item-table :deep(.table-thumb) {
-  opacity: 1;
-}
-.item-table :deep(th) {
-  border-right-color: var(--tab-strip) !important;
-}
 .cell-input :deep(input) {
   height: 30px;
   padding-inline: 6px;
@@ -466,7 +451,7 @@ async function cancel() {
   gap: 8px 12px;
   align-content: center;
   align-items: center;
-  padding: 14px var(--spacing-card);
+  padding: var(--spacing-card);
   font-size: var(--text-sm);
   border-top: 1px solid var(--border);
 }

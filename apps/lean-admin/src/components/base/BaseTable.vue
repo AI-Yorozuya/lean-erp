@@ -14,6 +14,7 @@ const props = defineProps({
     validator: (v) => ['sm', 'default'].includes(v)
   },
   border: { type: Boolean, default: true },
+  grid: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   emptyText: { type: String, default: '沒有資料' },
   loadingText: { type: String, default: '載入中...' },
@@ -57,8 +58,8 @@ const displayData = computed(() => {
   })
 })
 
-const cellPadding = computed(() => (props.size === 'sm' ? '4px 12px' : '16px 16px'))
-const headerPadding = computed(() => (props.size === 'sm' ? '8px 12px' : '10px 16px'))
+const cellPadding = computed(() => (props.grid ? '4px 8px' : props.size === 'sm' ? '4px 12px' : '16px 16px'))
+const headerPadding = computed(() => (props.grid ? '8px' : props.size === 'sm' ? '8px 12px' : '10px 16px'))
 
 const rootRef = ref(null)
 const autoHeightPx = ref(null)
@@ -248,6 +249,7 @@ function getFixedRightOffset(col) {
 }
 
 function getGapStyle(col) {
+  if (props.grid) return {}
   const next = props.columns[props.columns.indexOf(col) + 1]
   return col.align === 'right' && next && (next.align || 'left') === 'left' ? { paddingRight: '36px' } : {}
 }
@@ -335,7 +337,7 @@ function onHeaderScroll(e) {
 </script>
 
 <template>
-  <div ref="rootRef" class="base-table" :class="[{ 'has-border': border, 'has-overflow': hasOverflow }]" :style="containerStyle">
+  <div ref="rootRef" class="base-table" :class="[{ 'has-border': border, 'has-grid': grid, 'has-overflow': hasOverflow }]" :style="containerStyle">
     <div class="table-header-wrap">
       <div ref="headerWrapRef" class="table-header-scroll" @scroll="onHeaderScroll">
         <table :style="{ minWidth: tableMinWidth }">
@@ -574,6 +576,16 @@ function onHeaderScroll(e) {
   .table-row:hover .table-body-cell {
     background-color: var(--row-hover);
   }
+}
+
+.has-grid .table-body-cell:not(:last-child) {
+  border-right: 1px solid var(--row-line);
+}
+.has-grid .table-header-cell:not(:last-child) {
+  border-right: 1px solid var(--tab-strip);
+}
+.has-grid .table-thumb {
+  opacity: 1;
 }
 
 .table-cell-empty {

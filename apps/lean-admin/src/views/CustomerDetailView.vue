@@ -6,11 +6,29 @@ import { Plus, Trash2 } from '@lucide/vue'
 import { createCustomer, getCustomer, updateCustomer } from '@/api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { BaseBackHeader, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseInput, BaseSelect, BaseTextarea } from '@/components/base'
+import { BaseBackHeader, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseInput, BaseSelect, BaseTable, BaseTabs, BaseTextarea } from '@/components/base'
+import CustomerQuotes from '@/components/CustomerQuotes.vue'
 import { SETTLEMENT, blankAccount, blankContact, blankCustomer, customerErrors, customerPayload } from '@/lib/customer'
+import { showFirstError } from '@/lib/scroll'
 import { toast } from '@/lib/toast'
 
 const MAX_ROWS = 20
+const CONTACT_COLUMNS = [
+  { key: 'name', label: '姓名', width: '150px' },
+  { key: 'title', label: '職稱', width: '130px' },
+  { key: 'phone', label: '電話', width: '170px' },
+  { key: 'line_id', label: 'LINE', width: '160px' },
+  { key: 'email', label: 'Email', minWidth: '200px', grow: true },
+  { key: 'primary', label: '主要聯絡人', width: '100px', align: 'center' },
+  { key: 'actions', label: '操作', width: '56px', align: 'center' },
+]
+const ACCOUNT_COLUMNS = [
+  { key: 'bank', label: '銀行', width: '190px' },
+  { key: 'branch', label: '分行', width: '190px' },
+  { key: 'account', label: '帳號', width: '230px' },
+  { key: 'note', label: '備註', minWidth: '200px', grow: true },
+  { key: 'actions', label: '操作', width: '56px', align: 'center' },
+]
 const route = useRoute()
 const router = useRouter()
 const isNew = computed(() => route.name === 'customer-new')
@@ -43,6 +61,14 @@ function show(found) {
   fill(found)
 }
 
+const tabs = computed(() => [{ key: 'detail', label: '客戶資料' }, ...(customer.value ? [{ key: 'quotes', label: '報價紀錄' }] : [])])
+const tab = computed({
+  get: () => (customer.value && route.query.tab === 'quotes' ? 'quotes' : 'detail'),
+  set: (key) => router.replace({ query: key === 'quotes' ? { tab: key } : {} }),
+})
+const contactRows = computed(() => form.value.contacts.map((row) => ({ id: row.key })))
+const accountRows = computed(() => form.value.bank_accounts.map((row) => ({ id: row.key })))
+
 let seq = 0
 watch(
   () => route.fullPath,
@@ -73,7 +99,11 @@ const rowErrors = (kind) => Object.entries(errors.value).filter(([k]) => k.start
 
 async function save() {
   errors.value = customerErrors(payload.value)
-  if (Object.keys(errors.value).length) return
+  if (Object.keys(errors.value).length) {
+    tab.value = 'detail'
+    showFirstError()
+    return
+  }
   saving.value = true
   try {
     const id = customer.value?.id
@@ -97,87 +127,80 @@ async function save() {
     </BaseBackHeader>
 
     <p v-if="!customer && !isNew" class="py-12 text-center text-sm text-muted-foreground">{{ failed || '載入中...' }}</p>
-    <template v-else>
-      <BaseTitleCard title="基本資料">
-        <BaseFormGrid :columns="3">
-          <BaseFormItem label="名稱" required :error="errors.name"><BaseInput v-model="form.name" autocomplete="off" maxlength="100" :error="!!errors.name" /></BaseFormItem>
-          <BaseFormItem label="電話"><BaseInput v-model="form.phone" autocomplete="off" maxlength="50" /></BaseFormItem>
-          <BaseFormItem label="來源"><BaseInput v-model="form.source" placeholder="例：展覽、客戶介紹" autocomplete="off" maxlength="50" /></BaseFormItem>
-          <BaseFormItem label="付款條件"><BaseInput v-model="form.payment_terms" placeholder="例：月結 30 天" autocomplete="off" maxlength="100" /></BaseFormItem>
-          <BaseFormItem label="結帳日"><BaseSelect v-model="form.settlement_day" :options="SETTLEMENT" /></BaseFormItem>
-          <BaseFormItem label="備註"><BaseTextarea v-model="form.note" :rows="1" placeholder="例：早上不收貨" maxlength="500" /></BaseFormItem>
-        </BaseFormGrid>
-      </BaseTitleCard>
+    <div v-else class="surface">
+      <BaseTabs v-model="tab" :tabs="tabs" aria-label="客戶頁籤" />
+      <CustomerQuotes v-if="tab === 'quotes'" :key="customer.id" :customer-id="customer.id" :unsaved="dirty" class="p-card pb-[13px]" />
+      <div v-else class="card-stack">
+        <BaseTitleCard title="基本資料">
+          <BaseFormGrid :columns="3" label-width="72px">
+            <BaseFormItem label="名稱" required :error="errors.name"><BaseInput v-model="form.name" autocomplete="off" maxlength="100" :error="!!errors.name" /></BaseFormItem>
+            <BaseFormItem label="電話"><BaseInput v-model="form.phone" autocomplete="off" maxlength="50" /></BaseFormItem>
+            <BaseFormItem label="來源"><BaseInput v-model="form.source" placeholder="例：展覽、客戶介紹" autocomplete="off" maxlength="50" /></BaseFormItem>
+            <BaseFormItem label="公司地址"><BaseInput v-model="form.address" autocomplete="off" maxlength="200" /></BaseFormItem>
+            <BaseFormItem label="送貨地址"><BaseInput v-model="form.ship_address" placeholder="空著就用公司地址" autocomplete="off" maxlength="200" /></BaseFormItem>
+            <BaseFormItem label="付款條件"><BaseInput v-model="form.payment_terms" placeholder="例：月結 30 天" autocomplete="off" maxlength="100" /></BaseFormItem>
+            <BaseFormItem label="結帳日"><BaseSelect v-model="form.settlement_day" :options="SETTLEMENT" /></BaseFormItem>
+            <BaseFormItem label="備註" class="wide"><BaseTextarea v-model="form.note" :rows="1" class="h-control py-1.5" placeholder="例：早上不收貨" maxlength="500" /></BaseFormItem>
+          </BaseFormGrid>
+        </BaseTitleCard>
 
-      <BaseTitleCard title="發票">
-        <BaseFormGrid :columns="2">
-          <BaseFormItem label="統編" :error="errors.tax_id"><BaseInput v-model="form.tax_id" placeholder="8 個數字" inputmode="numeric" autocomplete="off" maxlength="8" :error="!!errors.tax_id" /></BaseFormItem>
-          <BaseFormItem label="發票抬頭"><BaseInput v-model="form.invoice_title" :placeholder="form.name ? `空著就用「${form.name}」` : ''" autocomplete="off" maxlength="100" /></BaseFormItem>
-          <BaseFormItem label="公司地址"><BaseInput v-model="form.address" autocomplete="off" maxlength="200" /></BaseFormItem>
-          <BaseFormItem label="發票信箱" :error="errors.invoice_email"><BaseInput v-model="form.invoice_email" inputmode="email" autocomplete="off" maxlength="100" :error="!!errors.invoice_email" /></BaseFormItem>
-        </BaseFormGrid>
-      </BaseTitleCard>
+        <BaseTitleCard title="發票">
+          <BaseFormGrid :columns="3" label-width="72px">
+            <BaseFormItem label="統編" :error="errors.tax_id"><BaseInput v-model="form.tax_id" placeholder="8 個數字" inputmode="numeric" autocomplete="off" maxlength="8" :error="!!errors.tax_id" /></BaseFormItem>
+            <BaseFormItem label="發票抬頭"><BaseInput v-model="form.invoice_title" :placeholder="form.name ? `空著就用「${form.name}」` : ''" autocomplete="off" maxlength="100" /></BaseFormItem>
+            <BaseFormItem label="發票信箱" :error="errors.invoice_email"><BaseInput v-model="form.invoice_email" inputmode="email" autocomplete="off" maxlength="100" :error="!!errors.invoice_email" /></BaseFormItem>
+          </BaseFormGrid>
+        </BaseTitleCard>
 
-      <BaseTitleCard title="聯絡人和送貨">
-        <template #actions>
-          <Button variant="outline" size="sm" :disabled="form.contacts.length >= MAX_ROWS" @click="form.contacts.push(keyed(blankContact()))"><Plus class="size-4" />新增聯絡人</Button>
-        </template>
-        <div class="scroll-x">
-          <div class="min-w-[760px] space-y-2">
-            <div class="contact-row text-xs font-medium text-muted-foreground"><span>姓名</span><span>職稱</span><span>電話</span><span>LINE</span><span>email</span><span /><span /></div>
-            <div v-for="(contact, i) in form.contacts" :key="contact.key" class="contact-row">
-              <BaseInput v-model="contact.name" :aria-label="`第 ${i + 1} 位姓名`" autocomplete="off" maxlength="50" />
-              <BaseInput v-model="contact.title" :aria-label="`第 ${i + 1} 位職稱`" autocomplete="off" maxlength="50" />
-              <BaseInput v-model="contact.phone" :aria-label="`第 ${i + 1} 位電話`" autocomplete="off" maxlength="50" />
-              <BaseInput v-model="contact.line_id" :aria-label="`第 ${i + 1} 位 LINE`" autocomplete="off" maxlength="50" />
-              <BaseInput v-model="contact.email" :aria-label="`第 ${i + 1} 位 email`" inputmode="email" autocomplete="off" maxlength="100" />
-              <Badge v-if="i === 0" variant="outline" class="justify-self-center">主要</Badge>
-              <Button v-else variant="link" size="xs" class="px-0" :aria-label="`把第 ${i + 1} 位改成主要`" @click="makePrimary(i)">改成主要</Button>
-              <Button variant="ghost" size="icon" class="size-8" :aria-label="`移除第 ${i + 1} 位聯絡人`" @click="form.contacts.splice(i, 1)"><Trash2 class="size-4" /></Button>
-            </div>
-            <p v-if="!form.contacts.length" class="py-2 text-sm text-muted-foreground">還沒有聯絡人</p>
+        <BaseTitleCard title="聯絡人">
+          <div class="mb-3 flex justify-end">
+            <Button variant="outline" size="sm" class="w-btn-add" :disabled="form.contacts.length >= MAX_ROWS" @click="form.contacts.push(keyed(blankContact()))"><Plus class="size-4" />新增聯絡人</Button>
           </div>
-        </div>
-        <ul v-if="rowErrors('contact').length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in rowErrors('contact')" :key="text">{{ text }}</li></ul>
-        <BaseFormGrid class="mt-5">
-          <BaseFormItem label="送貨地址"><BaseInput v-model="form.ship_address" placeholder="空著就用公司地址" autocomplete="off" maxlength="200" /></BaseFormItem>
-        </BaseFormGrid>
-      </BaseTitleCard>
+          <BaseTable grid max-height="490px" :columns="CONTACT_COLUMNS" :data="contactRows" empty-text="還沒有聯絡人">
+            <template #name="{ index }"><BaseInput v-model="form.contacts[index].name" :aria-label="`第 ${index + 1} 位姓名`" autocomplete="off" maxlength="50" /></template>
+            <template #title="{ index }"><BaseInput v-model="form.contacts[index].title" :aria-label="`第 ${index + 1} 位職稱`" autocomplete="off" maxlength="50" /></template>
+            <template #phone="{ index }"><BaseInput v-model="form.contacts[index].phone" :aria-label="`第 ${index + 1} 位電話`" autocomplete="off" maxlength="50" /></template>
+            <template #line_id="{ index }"><BaseInput v-model="form.contacts[index].line_id" :aria-label="`第 ${index + 1} 位 LINE`" autocomplete="off" maxlength="50" /></template>
+            <template #email="{ index }"><BaseInput v-model="form.contacts[index].email" :aria-label="`第 ${index + 1} 位 email`" inputmode="email" autocomplete="off" maxlength="100" /></template>
+            <template #primary="{ index }">
+              <Badge v-if="index === 0" variant="outline">主要</Badge>
+              <Button v-else variant="link" size="xs" class="px-0" :aria-label="`把第 ${index + 1} 位改成主要`" @click="makePrimary(index)">改成主要</Button>
+            </template>
+            <template #actions="{ index }">
+              <Button variant="ghost" size="icon" class="size-7.5 text-destructive" title="刪除" :aria-label="`移除第 ${index + 1} 位聯絡人`" @click="form.contacts.splice(index, 1)"><Trash2 class="size-4" /></Button>
+            </template>
+          </BaseTable>
+          <ul v-if="rowErrors('contact').length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in rowErrors('contact')" :key="text">{{ text }}</li></ul>
+        </BaseTitleCard>
 
-      <BaseTitleCard title="銀行帳號">
-        <template #actions>
-          <Button variant="outline" size="sm" :disabled="form.bank_accounts.length >= MAX_ROWS" @click="form.bank_accounts.push(keyed(blankAccount()))"><Plus class="size-4" />新增帳號</Button>
-        </template>
-        <p v-if="!form.bank_accounts.length" class="text-sm text-muted-foreground">還沒有帳號。記下客戶匯款用的帳號，收款時才認得出是誰匯的。</p>
-        <div v-else class="scroll-x">
-          <div class="min-w-[640px] space-y-2">
-            <div class="account-row text-xs font-medium text-muted-foreground"><span>銀行</span><span>分行</span><span>帳號</span><span>備註</span><span /></div>
-            <div v-for="(account, i) in form.bank_accounts" :key="account.key" class="account-row">
-              <BaseInput v-model="account.bank" :aria-label="`第 ${i + 1} 個銀行`" autocomplete="off" maxlength="50" />
-              <BaseInput v-model="account.branch" :aria-label="`第 ${i + 1} 個分行`" autocomplete="off" maxlength="50" />
-              <BaseInput v-model="account.account" :aria-label="`第 ${i + 1} 個帳號`" autocomplete="off" maxlength="30" />
-              <BaseInput v-model="account.note" :aria-label="`第 ${i + 1} 個備註`" autocomplete="off" maxlength="100" />
-              <Button variant="ghost" size="icon" class="size-8" :aria-label="`移除第 ${i + 1} 個帳號`" @click="form.bank_accounts.splice(i, 1)"><Trash2 class="size-4" /></Button>
-            </div>
+        <BaseTitleCard title="銀行帳號">
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <p class="text-sm text-muted-foreground">客戶匯款用的帳號，收款時用來認是誰匯的</p>
+            <Button variant="outline" size="sm" class="w-btn-add" :disabled="form.bank_accounts.length >= MAX_ROWS" @click="form.bank_accounts.push(keyed(blankAccount()))"><Plus class="size-4" />新增帳號</Button>
           </div>
-        </div>
-        <ul v-if="rowErrors('account').length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in rowErrors('account')" :key="text">{{ text }}</li></ul>
-      </BaseTitleCard>
-    </template>
+          <BaseTable grid max-height="490px" :columns="ACCOUNT_COLUMNS" :data="accountRows" empty-text="還沒有銀行帳號">
+            <template #bank="{ index }"><BaseInput v-model="form.bank_accounts[index].bank" :aria-label="`第 ${index + 1} 個銀行`" autocomplete="off" maxlength="50" /></template>
+            <template #branch="{ index }"><BaseInput v-model="form.bank_accounts[index].branch" :aria-label="`第 ${index + 1} 個分行`" autocomplete="off" maxlength="50" /></template>
+            <template #account="{ index }"><BaseInput v-model="form.bank_accounts[index].account" :aria-label="`第 ${index + 1} 個帳號`" autocomplete="off" maxlength="30" /></template>
+            <template #note="{ index }"><BaseInput v-model="form.bank_accounts[index].note" :aria-label="`第 ${index + 1} 個備註`" autocomplete="off" maxlength="100" /></template>
+            <template #actions="{ index }">
+              <Button variant="ghost" size="icon" class="size-7.5 text-destructive" title="刪除" :aria-label="`移除第 ${index + 1} 個帳號`" @click="form.bank_accounts.splice(index, 1)"><Trash2 class="size-4" /></Button>
+            </template>
+          </BaseTable>
+          <ul v-if="rowErrors('account').length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in rowErrors('account')" :key="text">{{ text }}</li></ul>
+        </BaseTitleCard>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.contact-row,
-.account-row {
-  display: grid;
-  gap: 8px;
-  align-items: center;
-}
-.contact-row {
-  grid-template-columns: 1fr 0.8fr 1.2fr 1fr 1.6fr 64px 32px;
-}
-.account-row {
-  grid-template-columns: 1fr 1fr 1.6fr 1.2fr 32px;
+@media (width >= 640px) {
+  .wide {
+    grid-column: span 4;
+  }
+  .wide > :deep(div) {
+    grid-column: 2 / -1;
+  }
 }
 </style>

@@ -20,8 +20,10 @@ test('流程｜客戶', async ({ page }) => {
     await expect(page.getByRole('heading', { name: '新增客戶' })).toBeVisible()
     await page.getByLabel('名稱').fill(NEW.name)
     await page.getByLabel('統編').fill('123')
+    await page.getByRole('button', { name: '新增帳號' }).scrollIntoViewIfNeeded()
+    await expect(page.getByRole('button', { name: '儲存' })).toBeInViewport()
     await page.getByRole('button', { name: '儲存' }).click()
-    await expect(page.getByText('統編是 8 個數字')).toBeVisible()
+    await expect(page.getByText('統編是 8 個數字')).toBeInViewport()
     await expect(page).toHaveURL(/customers\/new$/)
   })
 
@@ -99,6 +101,27 @@ test('流程｜客戶', async ({ page }) => {
     await page.getByRole('button', { name: '範例機械有限公司' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByLabel('付款條件')).toHaveValue('現金')
+  })
+
+  await test.step(`替 ${NEW.name} 開一張報價單，回到他的客戶頁按「報價紀錄」 → 看到那一張；按那一列打開，回上一頁還在「報價紀錄」`, async () => {
+    await page.goto('/customers')
+    await rowOf(NEW.name).click()
+    await page.getByRole('tab', { name: '報價紀錄' }).click()
+    await expect(page.getByText('這個客戶還沒有報價單')).toBeVisible()
+    const customerId = Number(page.url().match(/customers\/(\d+)/)[1])
+    const res = await page.request.post('/api/v1/quotes', {
+      data: { customer_id: customerId, quote_date: '2026-12-28', valid_until: '', delivery: '', payment_terms: '', note: '', tax_included: false, items: [{ name: '示範支架', spec: '', pricing: 'COUNT', width_mm: 0, height_mm: 0, length_mm: 0, weight_grams: 0, min_cai_hundredths: 0, unit: '個', item_id: 0, quantity_hundredths: 200, unit_price_cents: 50000 }] },
+    })
+    expect(res.ok(), await res.text()).toBe(true)
+    await page.reload()
+    await expect(rowOf('示範支架')).toContainText('$1,050')
+    await rowOf('示範支架').click()
+    await expect(page.getByRole('heading', { name: /^報價單 Q/ })).toBeVisible()
+    await page.getByRole('button', { name: '回上一頁' }).click()
+    await expect(rowOf('示範支架')).toBeVisible()
+    await page.getByRole('tab', { name: '客戶資料' }).click()
+    await expect(page.getByLabel('統編')).toHaveValue(NEW.taxId)
+    await page.goto('/quotes/new')
   })
 
   await test.step('選客戶時搜尋「臨時客戶」找不到，按「新增客戶」 → 名稱已經帶好；按「取消」回到搜尋，字還在；再新增、儲存後直接選到它', async () => {
