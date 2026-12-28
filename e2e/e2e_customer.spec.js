@@ -52,13 +52,13 @@ test('流程｜客戶', async ({ page }) => {
     await expect(page.getByRole('button', { name: '儲存' })).toBeDisabled()
   })
 
-  await test.step('填發票抬頭、結帳日選 25 日，加聯絡人只填電話、加銀行帳號只填銀行，按「儲存」 → 看到姓名和帳號要填', async () => {
+  await test.step('填發票抬頭、結帳日選 25 日，新增聯絡人只填電話、新增銀行帳號只填銀行，按「儲存」 → 看到姓名和帳號要填', async () => {
     await page.getByLabel('發票抬頭').fill('虛構精密工業股份有限公司')
     await page.getByLabel('結帳日').click()
     await page.getByRole('option', { name: '每月 25 日' }).click()
-    await page.getByRole('button', { name: '加聯絡人' }).click()
+    await page.getByRole('button', { name: '新增聯絡人' }).click()
     await page.getByLabel('第 2 位電話').fill('0900-000-009')
-    await page.getByRole('button', { name: '加帳號' }).click()
+    await page.getByRole('button', { name: '新增帳號' }).click()
     await page.getByLabel('第 1 個銀行').fill('示範銀行')
     await page.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByText('第 2 位聯絡人的姓名要填')).toBeVisible()
@@ -92,10 +92,12 @@ test('流程｜客戶', async ({ page }) => {
     await page.goto('/quotes/new')
     await page.getByLabel('客戶').click()
     await page.getByRole('button', { name: NEW.name }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByLabel('付款條件')).toHaveValue('月結 60 天')
     await page.getByLabel('付款條件').fill('現金')
     await page.getByLabel('客戶').click()
     await page.getByRole('button', { name: '範例機械有限公司' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByLabel('付款條件')).toHaveValue('現金')
   })
 

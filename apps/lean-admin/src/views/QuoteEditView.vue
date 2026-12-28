@@ -305,7 +305,6 @@ async function cancel() {
         <BaseFormGrid label-position="top" class="grid gap-x-6 sm:grid-cols-3">
           <BaseFormItem label="客戶" required :error="errors.customer">
             <CustomerSelect
-              :model-value="form.customer_id"
               :name="form.customer_name"
               :disabled="!editable"
               :error="!!errors.customer"
@@ -324,9 +323,9 @@ async function cancel() {
 
       <BaseTitleCard title="品項">
         <template v-if="editable" #actions>
-          <Button variant="outline" size="sm" :disabled="form.items.length >= 100" @click="form.items.push(blankItem())"><Plus class="size-4" />加品項</Button>
+          <Button variant="outline" size="sm" :disabled="form.items.length >= 100" @click="form.items.push(blankItem())"><Plus class="size-4" />新增品項</Button>
         </template>
-        <div class="overflow-x-auto pb-1">
+        <div class="scroll-x">
           <div class="min-w-[880px] space-y-2">
             <div class="item-row text-xs font-medium text-muted-foreground">
               <span>品名</span><span>規格</span><span>計價方式</span><span>尺寸</span><span class="text-right">數量</span><span>單位</span><span class="text-right">單價</span><span class="text-right">金額</span><span />
@@ -335,6 +334,8 @@ async function cancel() {
               <ItemNameInput
                 :model-value="item.name"
                 :aria-label="`第 ${i + 1} 項品名`"
+                :picked="!!item.item_id"
+                :pick-label="`挑第 ${i + 1} 項的品項`"
                 maxlength="100"
                 :disabled="!editable"
                 :error="!!errors[`name-${item.key}`]"

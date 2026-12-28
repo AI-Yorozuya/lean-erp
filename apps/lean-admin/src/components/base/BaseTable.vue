@@ -13,7 +13,6 @@ const props = defineProps({
     default: 'sm',
     validator: (v) => ['sm', 'default'].includes(v)
   },
-  stripe: { type: Boolean, default: false },
   border: { type: Boolean, default: true },
   loading: { type: Boolean, default: false },
   emptyText: { type: String, default: '沒有資料' },
@@ -58,7 +57,7 @@ const displayData = computed(() => {
   })
 })
 
-const cellPadding = computed(() => (props.size === 'sm' ? '12px 12px' : '16px 16px'))
+const cellPadding = computed(() => (props.size === 'sm' ? '4px 12px' : '16px 16px'))
 const headerPadding = computed(() => (props.size === 'sm' ? '8px 12px' : '10px 16px'))
 
 const rootRef = ref(null)
@@ -247,9 +246,15 @@ function getFixedRightOffset(col) {
   return offset
 }
 
+function getGapStyle(col) {
+  const next = props.columns[props.columns.indexOf(col) + 1]
+  return col.align === 'right' && next && (next.align || 'left') === 'left' ? { paddingRight: '36px' } : {}
+}
+
 function getHeaderCellStyle(col) {
   const style = {
     padding: headerPadding.value,
+    ...getGapStyle(col),
     textAlign: col.headerAlign || col.align || 'left'
   }
   if (col.fixed === 'left') {
@@ -267,6 +272,7 @@ function getHeaderCellStyle(col) {
 function getBodyCellStyle(col) {
   const style = {
     padding: cellPadding.value,
+    ...getGapStyle(col),
     textAlign: col.align || 'left'
   }
   if (col.fixed === 'left') {
@@ -284,7 +290,6 @@ function getBodyCellStyle(col) {
 function getRowClass(row, index) {
   const classes = ['table-row']
   if (props.rowClick) classes.push('cursor-pointer')
-  if (props.stripe) classes.push(index % 2 === 0 ? 'bg-muted/40' : '')
   if (typeof props.rowClassName === 'function') {
     const custom = props.rowClassName({ row, rowIndex: index })
     if (custom) classes.push(custom)
@@ -430,7 +435,7 @@ function onHeaderScroll(e) {
 
 .base-table.has-border {
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
 }
 
 .table-header-wrap {
@@ -478,7 +483,7 @@ function onHeaderScroll(e) {
   z-index: 5;
   width: 6px;
   border-radius: 9999px;
-  background-color: color-mix(in srgb, var(--foreground) 20%, transparent);
+  background-color: color-mix(in srgb, var(--scroll-thumb) 45%, transparent);
   opacity: 0;
   cursor: default;
   transition:
@@ -493,10 +498,10 @@ function onHeaderScroll(e) {
 .table-thumb:hover,
 .table-thumb.dragging {
   width: 8px;
-  background-color: color-mix(in srgb, var(--foreground) 40%, transparent);
+  background-color: color-mix(in srgb, var(--scroll-thumb) 70%, transparent);
 }
 .table-thumb.dragging {
-  background-color: color-mix(in srgb, var(--foreground) 55%, transparent);
+  background-color: color-mix(in srgb, var(--scroll-thumb) 90%, transparent);
 }
 .table-scroll {
   flex: 1;
@@ -515,7 +520,7 @@ function onHeaderScroll(e) {
   font-size: 14px;
   font-weight: 600;
   line-height: normal;
-  color: var(--muted-foreground);
+  color: var(--foreground);
   white-space: nowrap;
   background: var(--table-head);
   border-bottom: 1px solid var(--border);
@@ -551,6 +556,7 @@ function onHeaderScroll(e) {
 }
 
 .table-body-cell {
+  height: 41px;
   font-size: var(--text-sm);
   line-height: normal;
   color: var(--foreground);
@@ -560,12 +566,12 @@ function onHeaderScroll(e) {
 }
 
 .table-row:not(:last-child) .table-body-cell {
-  border-bottom: 1px solid #edf0f4;
+  border-bottom: 1px solid var(--row-line);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .table-row:hover .table-body-cell {
-    background-color: color-mix(in srgb, var(--foreground) calc(var(--hover-opacity) * 100%), var(--card));
+    background-color: var(--row-hover);
   }
 }
 
@@ -585,7 +591,7 @@ function onHeaderScroll(e) {
   cursor: pointer;
 }
 .table-row:focus-visible .table-body-cell {
-  background-color: color-mix(in srgb, var(--foreground) calc(var(--focus-opacity) * 100%), var(--card));
+  background-color: var(--row-hover);
 }
 .table-row:focus-visible {
   outline: 2px solid var(--ring);

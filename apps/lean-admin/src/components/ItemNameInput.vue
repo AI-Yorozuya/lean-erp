@@ -1,11 +1,16 @@
 <script setup>
+// 畫面：選品項對話框
 import { computed, nextTick, onUnmounted, ref } from 'vue'
+import { Search } from '@lucide/vue'
 import { AutocompleteAnchor, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompletePortal, AutocompleteRoot } from 'reka-ui'
-import { listItems } from '@/api'
-import { BaseInput } from '@/components/base'
+import { listItemCategories, listItems } from '@/api'
+import { BaseInput, BaseSelect } from '@/components/base'
+import PickerDialog from '@/components/PickerDialog.vue'
+import { perText } from '@/lib/pricing'
+import { price } from '@/lib/quote'
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps({ modelValue: { type: String, default: '' }, disabled: Boolean, error: Boolean })
+const props = defineProps({ modelValue: { type: String, default: '' }, pickLabel: { type: String, default: '挑品項' }, picked: Boolean, disabled: Boolean, error: Boolean })
 const emit = defineEmits(['update:modelValue', 'select'])
 
 const root = ref(null)
@@ -68,15 +73,34 @@ function pick(event, item) {
   emit('select', item)
   leave()
 }
+const columns = [
+  { key: 'name', label: '品名', minWidth: '170px' },
+  { key: 'code', label: '料號', width: '120px' },
+  { key: 'spec', label: '規格', minWidth: '160px' },
+  { key: 'category', label: '分類', width: '100px' },
+  { key: 'unit_price_cents', label: '單價', width: '154px', align: 'right' },
+  { key: 'unit', label: '單位', width: '70px' },
+]
+const picking = ref(false)
+const filters = ref({ category: '' })
+const categories = ref([])
+async function openPicker() {
+  leave()
+  filters.value = { category: '' }
+  picking.value = true
+  categories.value = await listItemCategories().catch(() => [])
+}
+const categoryOptions = computed(() => [{ value: '', label: '全部分類' }, ...categories.value.map((c) => ({ value: c, label: c }))])
 const detail = (item) => [item.code, item.category, item.spec].filter(Boolean).join('・')
 </script>
 
 <template>
   <AutocompleteRoot ref="root" :open="open" :model-value="modelValue" :disabled="disabled" ignore-filter class="min-w-0" @update:open="(v) => (wanted = v)">
-    <AutocompleteAnchor>
+    <AutocompleteAnchor class="relative">
       <AutocompleteInput as-child>
         <BaseInput
           v-bind="$attrs"
+          :class="{ '[&_input]:pr-9': !disabled }"
           :model-value="modelValue"
           :disabled="disabled"
           :error="error"
@@ -88,6 +112,17 @@ const detail = (item) => [item.code, item.category, item.spec].filter(Boolean).j
           @compositionend="compose(false)"
         />
       </AutocompleteInput>
+      <button
+        v-if="!disabled"
+        v-ripple
+        type="button"
+        :aria-label="pickLabel"
+        title="搜尋品項"
+        class="state-layer absolute top-1/2 right-1.5 -translate-y-1/2 cursor-pointer rounded-full p-1.5 text-muted-foreground"
+        @click="openPicker"
+      >
+        <Search class="size-4" />
+      </button>
     </AutocompleteAnchor>
     <AutocompletePortal>
       <AutocompleteContent
@@ -112,4 +147,24 @@ const detail = (item) => [item.code, item.category, item.spec].filter(Boolean).j
       </AutocompleteContent>
     </AutocompletePortal>
   </AutocompleteRoot>
+  <PickerDialog
+    v-model:open="picking"
+    title="選品項"
+    search-label="搜尋品項"
+    placeholder="品名、料號、規格、分類"
+    empty-text="找不到品項"
+    :initial-search="picked ? '' : text"
+    :columns="columns"
+    :fetcher="listItems"
+    :filters="filters"
+    @select="emit('select', $event)"
+  >
+    <template v-if="categories.length" #filters>
+      <BaseSelect v-model="filters.category" :options="categoryOptions" aria-label="品項分類" class="w-32 shrink-0" />
+    </template>
+    <template #unit_price_cents="{ row }">
+      <span v-if="row.unit_price_cents" class="tabular-nums"><span class="text-muted-foreground">{{ perText(row.pricing) }}</span> {{ price(row.unit_price_cents) }}</span>
+      <span v-else class="text-muted-foreground">-</span>
+    </template>
+  </PickerDialog>
 </template>

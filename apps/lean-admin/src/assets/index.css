@@ -53,14 +53,14 @@
   background-clip: padding-box;
 }
 :hover::-webkit-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--foreground) 20%, transparent);
+  background-color: color-mix(in srgb, var(--scroll-thumb) 45%, transparent);
 }
 ::-webkit-scrollbar-thumb:hover {
   border-width: 2px;
-  background-color: color-mix(in srgb, var(--foreground) 40%, transparent);
+  background-color: color-mix(in srgb, var(--scroll-thumb) 70%, transparent);
 }
 ::-webkit-scrollbar-thumb:active {
-  background-color: color-mix(in srgb, var(--foreground) 55%, transparent);
+  background-color: color-mix(in srgb, var(--scroll-thumb) 90%, transparent);
 }
 .scroll-hidden {
   scrollbar-width: none;
@@ -74,7 +74,7 @@
     scrollbar-color: transparent transparent;
   }
   *:hover {
-    scrollbar-color: color-mix(in srgb, var(--foreground) 25%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--scroll-thumb) 45%, transparent) transparent;
   }
 }
 
@@ -246,19 +246,25 @@ pre,
 :root {
   --spacing-card: 24px;
   --spacing-xs: 12px;
-  --height-row: 36px;
   --height-control: 36px;
   --height-control-sm: 32px;
   --height-control-xs: 28px;
   --width-btn: 100px;
-  --table-head: #f7f9fc;
-  --card-border: #e1e7ef;
-  --nav-active: #f0f4f9;
+  --table-head: #e6eef7;
+  --row-hover: #f5f9fe;
+  --row-line: #e9eff6;
+  --scroll-thumb: #7ba3d4;
+  --tab-strip: #dae5f1;
+  --tab-text: #4f5b6b;
+  --tab-count: #e5484d;
+  --tab-count-foreground: #ffffff;
+  --card-border: #dde6f0;
+  --nav-active: #e6eef7;
   --nav-active-foreground: #1d3a5c;
   --nav-active-bar: #3a6596;
   --nav-active-bar-foreground: #ffffff;
   --scrim: rgb(0 0 0 / 0.4);
-  --nav-hover: #f6f8fb;
+  --nav-hover: #f5f9fe;
 
   --hover-opacity: 0.04;
   --focus-opacity: 0.12;
@@ -328,6 +334,11 @@ pre,
   box-shadow:
     0 1px 2px rgb(16 24 40 / 0.04),
     0 2px 8px -2px rgb(16 24 40 / 0.06);
+}
+@utility scroll-x {
+  overflow-x: auto;
+  margin-inline: -4px;
+  padding: 0 4px 4px;
 }
 @utility p-card {
   padding: var(--spacing-card);

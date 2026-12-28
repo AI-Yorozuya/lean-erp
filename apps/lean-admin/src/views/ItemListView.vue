@@ -27,7 +27,7 @@ const columns = [
   { key: 'name', label: '品名', minWidth: '160px', fixed: 'left' },
   { key: 'code', label: '料號', width: '120px' },
   { key: 'spec', label: '規格', minWidth: '150px' },
-  { key: 'unit_price_cents', label: '單價', width: '130px', align: 'right' },
+  { key: 'unit_price_cents', label: '單價', width: '154px', align: 'right' },
   { key: 'category', label: '分類', width: '100px' },
   { key: 'unit', label: '單位', width: '70px' },
   { key: 'active', label: '狀態', width: '80px' },
@@ -116,11 +116,11 @@ async function setActive() {
     <BasePageTitle title="品項列表" />
 
     <BasePageCard class="pb-[13px]">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <div class="flex min-w-0 items-center gap-2">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
+        <div class="contents min-w-0 items-center gap-2 sm:flex">
           <BaseSelect v-model="query.status" :options="STATUS" aria-label="品項狀態" class="w-28 shrink-0" @change="onSearch" />
           <BaseSelect v-if="categories.length" v-model="query.category" :options="categoryOptions" aria-label="品項分類" class="w-32 shrink-0" @change="onSearch" />
-          <BaseSearchInput v-model="query.search" placeholder="品名、料號、規格、分類" class="w-72 min-w-0" @search="onSearch" />
+          <BaseSearchInput v-model="query.search" placeholder="品名、料號、規格、分類" class="order-last w-full min-w-0 sm:order-none sm:w-80" @search="onSearch" />
         </div>
         <Button class="h-control shrink-0" @click="openDialog()"><Plus class="size-4" />新增品項</Button>
       </div>
@@ -138,9 +138,7 @@ async function setActive() {
           <span v-if="row.unit_price_cents" class="tabular-nums"><span class="text-muted-foreground">{{ perText(row.pricing) }}</span> {{ price(row.unit_price_cents) }}</span>
           <span v-else class="text-muted-foreground">{{ row.pricing === 'COUNT' ? '-' : `照${pricingLabel(row.pricing)}算` }}</span>
         </template>
-        <template #active="{ value }">
-          <span :class="value ? 'font-medium' : 'text-muted-foreground'">{{ value ? '使用中' : '停用' }}</span>
-        </template>
+        <template #active="{ value }">{{ value ? '使用中' : '停用' }}</template>
         <template #actions="{ row }">
           <div class="flex items-center justify-center gap-3">
             <Button variant="ghost" size="icon" class="hit-44 size-8" title="編輯" aria-label="編輯" @click="openDialog(row)">

@@ -84,12 +84,12 @@ test('流程｜照才、長度、重量算錢', async ({ page, browser }) => {
   })
 
   await test.step('加「示範上軌」長 3500、4 支，加「示範角鐵架」一件 2.5 公斤、10 件 → 總計 $11,849', async () => {
-    await page.getByRole('button', { name: '加品項' }).click()
+    await page.getByRole('button', { name: '新增品項' }).click()
     await pick(2, '示範上軌')
     await field(2, '長').fill('3500')
     await field(2, '數量').fill('4')
     await expect(page.getByText('一支 3.5 公尺 × 150 = 525 元')).toBeVisible()
-    await page.getByRole('button', { name: '加品項' }).click()
+    await page.getByRole('button', { name: '新增品項' }).click()
     await pick(3, '示範角鐵架')
     await field(3, '重量').fill('2.5')
     await field(3, '數量').fill('10')
@@ -98,7 +98,7 @@ test('流程｜照才、長度、重量算錢', async ({ page, browser }) => {
   })
 
   await test.step('直接打「臨時小玻璃」，計價方式選「才」，寬 300、高 600、每才 100 → 不用建檔也算得出 2 才；總計 $12,059', async () => {
-    await page.getByRole('button', { name: '加品項' }).click()
+    await page.getByRole('button', { name: '新增品項' }).click()
     await field(4, '品名').fill('臨時小玻璃')
     await choose(field(4, '計價方式'), '才')
     await field(4, '寬').fill('300')

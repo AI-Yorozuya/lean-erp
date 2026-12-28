@@ -55,10 +55,10 @@ async function setActive() {
     <BasePageTitle title="客戶列表" />
 
     <BasePageCard class="pb-[13px]">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <div class="flex min-w-0 items-center gap-2">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
+        <div class="contents min-w-0 items-center gap-2 sm:flex">
           <BaseSelect v-model="query.status" :options="STATUS" aria-label="客戶狀態" class="w-28 shrink-0" @change="onSearch" />
-          <BaseSearchInput v-model="query.search" placeholder="名稱、統編、聯絡人、電話" class="w-72 min-w-0" @search="onSearch" />
+          <BaseSearchInput v-model="query.search" placeholder="名稱、統編、聯絡人、電話" class="order-last w-full min-w-0 sm:order-none sm:w-80" @search="onSearch" />
         </div>
         <Button class="h-control shrink-0" @click="router.push('/customers/new')"><Plus class="size-4" />新增客戶</Button>
       </div>

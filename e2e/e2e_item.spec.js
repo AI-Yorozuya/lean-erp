@@ -59,6 +59,20 @@ test('流程｜品項', async ({ page }) => {
     await expect(page.getByText('已送出', { exact: true }).first()).toBeVisible()
   })
 
+  await test.step('品名旁邊按放大鏡 → 打開對話框；選分類「鋁料」只剩示範上軌，按那一列 → 品名和規格帶出來', async () => {
+    await openQuote()
+    await page.getByRole('button', { name: '挑第 1 項的品項' }).click()
+    const dlg = page.getByRole('dialog', { name: '選品項' })
+    await expect(dlg.getByRole('row').filter({ hasText: '示範清玻' })).toBeVisible()
+    await dlg.getByLabel('品項分類').click()
+    await page.getByRole('option', { name: '鋁料' }).click()
+    await expect(dlg.getByRole('row').filter({ hasText: '示範清玻' })).toHaveCount(0)
+    await dlg.getByRole('row').filter({ hasText: '示範上軌' }).click()
+    await expect(dlg).toHaveCount(0)
+    await expect(page.getByLabel('第 1 項品名')).toHaveValue('示範上軌')
+    await expect(page.getByLabel('第 1 項規格')).toHaveValue('鋁本色')
+  })
+
   await test.step(`同一個客戶再開一張，品名打料號 ${NEW.code}，按 Enter → 看到上次報 45.5 元、100 組；單價還是空的`, async () => {
     await openQuote()
     await page.getByLabel('第 1 項品名').fill(NEW.code)
@@ -74,8 +88,8 @@ test('流程｜品項', async ({ page }) => {
     await expect(page.getByLabel('第 1 項單價')).toHaveValue('45.50')
   })
 
-  await test.step('加一項，品名直接打「臨時墊片」 → 不用建檔也能填；按「存成品項」 → 看到「已存成品項」', async () => {
-    await page.getByRole('button', { name: '加品項' }).click()
+  await test.step('新增一項，品名直接打「臨時墊片」 → 不用建檔也能填；按「存成品項」 → 看到「已存成品項」', async () => {
+    await page.getByRole('button', { name: '新增品項' }).click()
     await page.getByLabel('第 2 項品名').fill('臨時墊片')
     await page.getByLabel('第 2 項規格').fill('T-901')
     await page.getByRole('button', { name: '把第 2 項存成品項' }).click()

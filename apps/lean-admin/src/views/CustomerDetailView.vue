@@ -120,9 +120,9 @@ async function save() {
 
       <BaseTitleCard title="聯絡人和送貨">
         <template #actions>
-          <Button variant="outline" size="sm" :disabled="form.contacts.length >= MAX_ROWS" @click="form.contacts.push(keyed(blankContact()))"><Plus class="size-4" />加聯絡人</Button>
+          <Button variant="outline" size="sm" :disabled="form.contacts.length >= MAX_ROWS" @click="form.contacts.push(keyed(blankContact()))"><Plus class="size-4" />新增聯絡人</Button>
         </template>
-        <div class="overflow-x-auto pb-1">
+        <div class="scroll-x">
           <div class="min-w-[760px] space-y-2">
             <div class="contact-row text-xs font-medium text-muted-foreground"><span>姓名</span><span>職稱</span><span>電話</span><span>LINE</span><span>email</span><span /><span /></div>
             <div v-for="(contact, i) in form.contacts" :key="contact.key" class="contact-row">
@@ -146,10 +146,10 @@ async function save() {
 
       <BaseTitleCard title="銀行帳號">
         <template #actions>
-          <Button variant="outline" size="sm" :disabled="form.bank_accounts.length >= MAX_ROWS" @click="form.bank_accounts.push(keyed(blankAccount()))"><Plus class="size-4" />加帳號</Button>
+          <Button variant="outline" size="sm" :disabled="form.bank_accounts.length >= MAX_ROWS" @click="form.bank_accounts.push(keyed(blankAccount()))"><Plus class="size-4" />新增帳號</Button>
         </template>
         <p v-if="!form.bank_accounts.length" class="text-sm text-muted-foreground">還沒有帳號。記下客戶匯款用的帳號，收款時才認得出是誰匯的。</p>
-        <div v-else class="overflow-x-auto pb-1">
+        <div v-else class="scroll-x">
           <div class="min-w-[640px] space-y-2">
             <div class="account-row text-xs font-medium text-muted-foreground"><span>銀行</span><span>分行</span><span>帳號</span><span>備註</span><span /></div>
             <div v-for="(account, i) in form.bank_accounts" :key="account.key" class="account-row">

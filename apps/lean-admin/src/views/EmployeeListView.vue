@@ -96,10 +96,10 @@ const isSelf = (row) => row.username === session.user.value?.username
     <BasePageTitle title="員工列表" />
 
     <BasePageCard class="pb-[13px]">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <div class="flex min-w-0 items-center gap-2">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
+        <div class="contents min-w-0 items-center gap-2 sm:flex">
           <BaseSelect v-model="query.status" :options="STATUS" aria-label="在職狀態" class="w-28 shrink-0" @change="onSearch" />
-          <BaseSearchInput v-model="query.search" placeholder="名字或帳號" class="w-72" @search="onSearch" />
+          <BaseSearchInput v-model="query.search" placeholder="名字或帳號" class="order-last w-full min-w-0 sm:order-none sm:w-80" @search="onSearch" />
         </div>
         <Button class="h-control shrink-0" @click="openDialog()"><Plus class="size-4" />新增員工</Button>
       </div>
@@ -114,9 +114,7 @@ const isSelf = (row) => row.username === session.user.value?.username
       >
         <template #display_name="{ value }"><span class="font-medium">{{ value }}</span></template>
         <template #username="{ value }"><span class="font-mono text-muted-foreground">{{ value }}</span></template>
-        <template #active="{ value }">
-          <span :class="value ? 'font-medium' : 'text-muted-foreground'">{{ value ? '在職' : '離職' }}</span>
-        </template>
+        <template #active="{ value }">{{ value ? '在職' : '離職' }}</template>
         <template #actions="{ row }">
           <div class="flex items-center justify-center gap-3">
             <Button variant="ghost" size="icon" class="hit-44 size-8" title="編輯" aria-label="編輯" @click="openDialog(row)">

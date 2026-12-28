@@ -20,7 +20,7 @@ function goBack() {
   <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
     <Button type="button" size="sm" shape="pill" class="px-5" @click="goBack"><ArrowLeft class="size-4" />{{ backText }}</Button>
     <span class="text-border">|</span>
-    <h1 class="whitespace-nowrap text-xl font-semibold">{{ title }}</h1>
+    <h1 class="whitespace-nowrap text-xl font-bold">{{ title }}</h1>
     <div class="flex min-w-0 flex-1 basis-[32rem] flex-wrap items-center gap-3"><slot /></div>
   </div>
 </template>
