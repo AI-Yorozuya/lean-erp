@@ -64,7 +64,7 @@ for (let q = 0; q < QUOTES; q++) {
   const customer = customers[(q * 7) % customers.length]
   const ago = QUOTES - q
   const { id } = await api('POST', '/quotes', {
-    customer_id: customer.id, quote_date: day(ago), valid_until: day(ago - 30), delivery: '下單後 14 天', payment_terms: customer.payment_terms, tax_included: false,
+    customer_id: customer.id, quote_date: day(ago), valid_until: day(ago - 30), delivery: '下單後 14 天', payment_terms: customer.payment_terms, note: '', tax_included: false,
     items: Array.from({ length: (q % 4) + 1 }, (_, i) => {
       const item = items[(q * 5 + i * 13) % items.length]
       return {
