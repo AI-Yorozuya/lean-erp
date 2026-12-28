@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>標準版流程圖</title>
+<meta name="claude:search" content="訂製工廠 ERP 標準版的介紹頁。上面是一排循環開關和單據流程圖，分成銷售及收款、生產、採購及付款、人事薪資四條循環，每條可以開關，電子發票、領料、庫存、排班是循環裡的選項，圖的下面用假資料一步一步看一張單從報價走到收款。功能表分出標準、設定、可關閉；最後一張表列出各模組可以客製的欄位、狀態、流程、計算，和格式、通知、串接。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14161b);--ink:light-dark(#17191f,#f5f5f1);--soft:light-dark(#565b64,#b0b5be);--rule:light-dark(#d9dce1,#3a3e47);--field:light-dark(#f5f7fa,#1b1e25);--paper:light-dark(#fff,#282c34);
+--sell:light-dark(#1f5fd0,#86b1ff);--make:light-dark(#0d7f69,#5fd0b5);--buy:light-dark(#b8560b,#ffb27a);--stock:var(--buy);--sell-t:light-dark(#e8f0fe,#1a2640);--make-t:light-dark(#e3f5f0,#152f29);--buy-t:light-dark(#fdefe2,#36261a);--hr:light-dark(#7446c4,#c3a5ff);--hr-t:light-dark(#f1ebfd,#2a2140);--bonus:light-dark(#b52f63,#ff9fbe);--bonus-t:light-dark(#fdebf1,#3a1e2a);--line:light-dark(#444c5a,#c3c8d1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+.field{background:var(--field)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,4.2vw,48px);line-height:1.15;font-weight:900}h2{font-size:clamp(26px,3vw,34px);line-height:1.2;font-weight:900}h3{font-size:20px}
+.lead{font-size:clamp(15px,1.4vw,18px)}
+header.band{padding-block:28px 40px}.logo{display:block;height:20px;margin-left:-2px}.top0{margin-bottom:24px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:focus-visible,g:focus-visible{outline:3px solid var(--sell);outline-offset:2px}
+.hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 32px}
+.sw{display:flex;margin-top:24px;background:var(--field);border:1px solid var(--rule);border-radius:10px;padding:4px 0}.sw>div{flex:auto;display:flex;align-items:center;gap:0 18px;padding:0 20px}.sw>div+div{border-left:1px solid var(--rule)}
+.sw button{display:flex;align-items:center;gap:8px;border:0;padding:0;white-space:nowrap;font-size:15px}.sw .lp{font-size:16px;font-weight:700}.sw small{font-size:13px;color:var(--soft)}
+.sw i{width:28px;height:16px;border-radius:8px;background:light-dark(#b4bac4,#5a606c);position:relative;flex:none}.sw i::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;top:2px;left:2px}.sw .lp i{width:36px;height:20px;border-radius:10px}.sw .lp i::after{width:16px;height:16px}
+.sw [aria-checked=true] i{background:var(--c)}.sw [aria-checked=true] i::after{left:14px;background:var(--bg)}.sw .lp[aria-checked=true] i::after{left:18px}.sw button:disabled{opacity:.55;cursor:default}
+#map{display:block;width:100%;height:auto;margin-top:24px}#map g[role]{cursor:pointer}
+.demo{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;margin-top:22px;align-items:start}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.tabs [aria-pressed=true]{color:var(--bg);background:var(--c);border-color:var(--c);font-weight:700}
+ol{list-style:none;margin:0;padding:0;position:relative}ol::before{content:"";position:absolute;left:13px;top:22px;bottom:22px;width:6px;background:var(--c)}
+ol button{border:0;width:100%;text-align:left;padding:8px 8px 8px 44px;position:relative}ol button::before{content:"";position:absolute;left:6px;top:12px;width:20px;height:20px;border-radius:50%;background:var(--field);border:5px solid var(--c)}
+ol [aria-current=step]{font-weight:700;background:var(--bg)}ol [aria-current=step]::before{background:var(--c)}
+.doc{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:clamp(16px,2.4vw,28px)}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:4px solid var(--c);padding-bottom:10px}
+.top span{font-weight:700;color:var(--c);white-space:nowrap}
+.meta{display:flex;flex-wrap:wrap;gap:4px 22px;margin:12px 0;font-size:15px}.meta b{font-weight:500;color:var(--soft);margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--soft);font-weight:500;font-size:14px}td,th{padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.doc td:not(:first-child),.doc th:not(:first-child){text-align:right;padding-right:0;padding-left:10px}
+.sum{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:flex-end;margin-top:16px}.sum div{text-align:right;font-size:14px;color:var(--soft)}.sum b{display:block;font-size:22px;line-height:1.3;color:var(--ink);font-weight:800}
+.say{margin-top:16px}.say b{color:var(--c)}
+.go{display:flex;gap:8px;margin-top:16px}.go button:last-child{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}.go button:disabled{opacity:.35;cursor:default}
+.who{--c:var(--sell);table-layout:fixed}.who td span{display:inline-block}.who+.who{margin-top:32px}.who th:first-child{width:6em}.std th:nth-child(2){width:46%}.who{margin-top:20px;font-size:16px}.who td{padding-block:11px;padding-right:18px}.who thead th{color:var(--ink);font-weight:700;font-size:16px;border-bottom:3px solid var(--ink)}.who td:first-child{font-weight:900;color:var(--c);white-space:nowrap}
+
+
+#docs,#map2{display:none}
+@media(max-width:1080px){.sw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0}.sw>div:nth-child(odd){border-left:0}.sw>div:nth-child(n+3){border-top:1px solid var(--rule)}}
+@media(max-width:680px){.sw{grid-template-columns:minmax(0,1fr)}.sw>div{border-left:0!important;padding:0 14px;justify-content:space-between}.sw>div+div{border-top:1px solid var(--rule)}.sw button:not(.lp){flex-direction:row-reverse}}
+@media(max-width:760px){.demo{grid-template-columns:minmax(0,1fr)}#view{order:-1}}
+@media screen and (max-width:860px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--soft)}.stack td:first-child{padding:0;font-size:20px}.stack td:first-child::before,.stack td:empty{display:none}}
+@media print{.hero{display:block}header.band{padding:0!important}@page{size:A4 landscape;margin:11mm}:root{color-scheme:light!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{font-size:13px}.band{padding:0 0 14px}.field{background:none}h1{font-size:30px}h2{font-size:23px}.logo{margin-bottom:0}.top0{margin-bottom:12px}.sw,#run,#map{display:none!important}#map2{display:block;width:100%;height:auto;margin-top:14px}.lead{font-size:14px;margin-top:6px!important}
+#docs{display:block}#docs,#who{break-before:page}#cust{padding-top:8px!important}.who+.who{margin-top:10px!important}.who td,.who th{padding-block:2px!important;line-height:1.3}#who h2{margin-bottom:0}#who{padding-top:14px!important}#all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px}#all .doc{padding:7px 9px;break-inside:avoid}#all h3{font-size:15px}#all table,#all .meta,#all .say{font-size:11.5px}#docs{padding:0!important}#all td,#all th{padding-block:2px;font-size:11.5px}#all .meta,#all .say{margin:5px 0 0}#all .sum{margin-top:7px;gap:4px 14px}#all .sum div{font-size:11px}#all .sum b{font-size:13px;display:inline;margin-left:5px}#all .top{padding-bottom:4px;border-width:3px}.who{font-size:13px;margin-top:10px}.who thead th{font-size:13px}.who td{padding-block:5px}#who{padding:22px 0 0}#who td{padding-block:4px}}
+</style></head><body>
+<header class="band">
+<div class="top0"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="-10 0 809.36 92.75" role="img" aria-label="UNCAPPED LABS"><path d="M6.03 10V53.31A30.42 30.42 0 0 0 36.45 83.73A30.42 30.42 0 0 0 66.87 53.31V35.19H50.57V53.31A14.12 14.12 0 0 1 36.45 67.43A14.12 14.12 0 0 1 22.33 53.31V10ZM50.57 10H66.87V26.3H50.57Z" fill="currentColor"/><path d="M72.99 82.75V10H91.02L112.37 44.46Q114.27 47.54 116.12 50.97Q117.98 54.39 119.84 58.56Q121.71 62.73 123.59 68.07H122.01Q121.71 64.03 121.4 59.28Q121.09 54.53 120.87 50.07Q120.66 45.62 120.66 42.55V10H137.35V82.75H119.3L99.79 51.32Q97.36 47.33 95.36 43.68Q93.37 40.04 91.3 35.72Q89.24 31.4 86.43 25.51H88.36Q88.71 30.73 89.02 35.65Q89.33 40.57 89.51 44.61Q89.7 48.65 89.7 51.29V82.75ZM175.83 83.73Q166.08 83.73 158.35 79.36Q150.63 74.99 146.16 66.65Q141.69 58.31 141.69 46.43Q141.69 34.46 146.21 26.1Q150.73 17.74 158.47 13.38Q166.21 9.02 175.83 9.02Q182.2 9.02 187.67 10.78Q193.13 12.54 197.34 15.92Q201.54 19.3 204.2 24.2Q206.86 29.09 207.64 35.36H191.14Q190.69 32.55 189.43 30.34Q188.18 28.14 186.24 26.58Q184.3 25.02 181.77 24.2Q179.23 23.39 176.23 23.39Q170.77 23.39 166.72 26.11Q162.68 28.82 160.49 33.96Q158.3 39.1 158.3 46.43Q158.3 53.93 160.53 59.06Q162.76 64.18 166.77 66.77Q170.78 69.36 176.16 69.36Q179.17 69.36 181.68 68.54Q184.2 67.72 186.17 66.17Q188.14 64.62 189.43 62.4Q190.72 60.18 191.21 57.39H207.71Q207.17 62.34 204.82 67.03Q202.47 71.72 198.42 75.5Q194.36 79.28 188.7 81.5Q183.04 83.73 175.83 83.73ZM205.13 82.75 229.64 10H251.28L276.49 82.75H258.26L247.52 49.63Q245.22 42.15 243 33.54Q240.77 24.94 238.45 15.33H242.04Q239.8 24.97 237.76 33.61Q235.71 42.24 233.52 49.63L223.19 82.75ZM221.23 66.71V54.14H260.39V66.71ZM278.9 82.75V10H308.14Q316.37 10 322.26 13.17Q328.14 16.33 331.3 21.95Q334.45 27.57 334.45 34.92Q334.45 42.3 331.25 47.85Q328.05 53.4 322.05 56.51Q316.06 59.62 307.69 59.62H289.31V46.64H304.86Q309.11 46.64 311.94 45.16Q314.76 43.67 316.17 41.03Q317.58 38.39 317.58 34.92Q317.58 31.37 316.17 28.77Q314.76 26.16 311.93 24.73Q309.1 23.31 304.83 23.31H295.2V82.75ZM338 82.75V10H367.24Q375.47 10 381.36 13.17Q387.24 16.33 390.4 21.95Q393.55 27.57 393.55 34.92Q393.55 42.3 390.35 47.85Q387.15 53.4 381.15 56.51Q375.16 59.62 366.79 59.62H348.41V46.64H363.96Q368.21 46.64 371.04 45.16Q373.86 43.67 375.27 41.03Q376.68 38.39 376.68 34.92Q376.68 31.37 375.27 28.77Q373.86 26.16 371.03 24.73Q368.19 23.31 363.93 23.31H354.3V82.75ZM397.1 82.75V10H446.88V23.39H413.4V39.44H444.26V52.56H413.4V69.37H446.9V82.75ZM478.33 82.75H459.18V68.78H477.61Q484.17 68.78 488.66 66.51Q493.15 64.25 495.44 59.3Q497.73 54.35 497.73 46.36Q497.73 38.38 495.42 33.45Q493.1 28.52 488.61 26.25Q484.12 23.98 477.51 23.98H458.85V10H478.44Q489.48 10 497.43 14.36Q505.39 18.72 509.69 26.87Q514 35.02 514 46.36Q514 57.71 509.7 65.87Q505.4 74.03 497.41 78.39Q489.42 82.75 478.33 82.75ZM468.35 10V82.75H452.05V10Z" fill="currentColor"/><path d="M552.02 82.75V10H561.3V74.55H594.99V82.75ZM599.32 82.75 625.73 10H636.47L663.23 82.75H653.47L638.04 39.59Q636.62 35.59 634.74 29.6Q632.86 23.62 630.18 14.35H631.93Q629.3 23.72 627.37 29.8Q625.44 35.88 624.17 39.59L609.18 82.75ZM612.6 62.44V54.34H649.95V62.44ZM671.56 82.75V10H697.34Q704.96 10 709.92 12.61Q714.87 15.22 717.29 19.59Q719.71 23.96 719.71 29.29Q719.71 33.97 718.05 37.03Q716.38 40.08 713.67 41.88Q710.96 43.69 707.79 44.57V45.25Q711.21 45.45 714.6 47.6Q718 49.75 720.27 53.7Q722.54 57.66 722.54 63.37Q722.54 68.84 720.02 73.23Q717.51 77.63 712.14 80.19Q706.77 82.75 698.17 82.75ZM680.84 74.55H697.93Q706.42 74.55 710.01 71.28Q713.6 68.01 713.6 63.27Q713.6 59.61 711.75 56.53Q709.89 53.46 706.5 51.6Q703.1 49.75 698.42 49.75H680.84ZM680.84 41.93H696.85Q700.76 41.93 703.93 40.4Q707.11 38.86 708.96 36.05Q710.82 33.24 710.82 29.48Q710.82 24.75 707.52 21.47Q704.23 18.2 697.15 18.2H680.84ZM757.28 84.02Q749.42 84.02 743.63 81.48Q737.85 78.95 734.58 74.38Q731.3 69.81 730.87 63.71H740.39Q740.78 67.81 743.17 70.47Q745.56 73.13 749.3 74.43Q753.03 75.72 757.28 75.72Q762.21 75.72 766.14 74.11Q770.07 72.5 772.37 69.57Q774.66 66.64 774.66 62.78Q774.66 59.27 772.69 57.07Q770.71 54.87 767.44 53.46Q764.17 52.04 760.26 50.97L751.47 48.48Q742.68 45.99 737.8 41.35Q732.92 36.71 732.92 29.48Q732.92 23.33 736.24 18.72Q739.56 14.1 745.22 11.56Q750.88 9.02 757.92 9.02Q765.09 9.02 770.61 11.56Q776.13 14.1 779.33 18.47Q782.53 22.84 782.72 28.36H773.64Q773 23.04 768.56 20.13Q764.12 17.23 757.62 17.23Q752.94 17.23 749.4 18.76Q745.86 20.3 743.9 22.96Q741.95 25.62 741.95 29.04Q741.95 32.85 744.32 35.17Q746.69 37.49 749.93 38.78Q753.18 40.08 755.82 40.81L763.09 42.81Q766.02 43.59 769.56 44.96Q773.1 46.33 776.32 48.6Q779.55 50.87 781.62 54.36Q783.7 57.85 783.7 62.93Q783.7 68.89 780.6 73.67Q777.5 78.46 771.59 81.24Q765.68 84.02 757.28 84.02Z" fill="currentColor"/></svg></div>
+<div class="hero">
+<h1>訂製工廠的標準版 ERP</h1>
+<p class="lead">畫面簡潔，操作容易，人人皆可上手。<br>欄位、狀態、流程皆可客製，為客戶量身打造。</p>
+</div>
+<div class="sw" id="sw" role="group" aria-label="選擇循環"></div>
+<svg id="map" role="group" aria-label="標準版流程圖"></svg>
+<svg id="map2" aria-hidden="true"></svg>
+</header>
+<section class="band field" id="run">
+<h2>範例單據（假資料）</h2>
+<div class="tabs" id="tabs"></div>
+<div class="demo"><ol id="steps"></ol><div id="view" aria-live="polite"></div></div>
+</section>
+<section class="band" id="who">
+<h2>功能表</h2>
+<table class="who stack std"><thead><tr><th>模組</th><th>標準</th><th>設定</th><th>可關閉</th></tr></thead><tbody id="mods"></tbody></table>
+</section>
+<section class="band field" id="cust">
+<h2>可客製項目</h2>
+<table class="who stack"><thead><tr><th>模組</th><th>欄位</th><th>狀態</th><th>流程</th><th>計算</th></tr></thead><tbody id="cmods"></tbody></table>
+<table class="who stack six"><thead><tr><th></th><th>單據格式</th><th>報表</th><th>權限</th><th>通知</th><th>串接</th></tr></thead><tbody id="cshare"></tbody></table>
+</section>
+<section class="band" id="docs"><h2>範例單據（假資料）</h2><div id="all"></div></section>
+<script>{
+const $=i=>document.getElementById(i),on={sell:true,make:true,buy:true,hr:true,stock:true,pick:true,einv:true,bonus:true,roster:false};
+const S=[['sell','銷售及收款','einv','電子發票'],['make','生產','pick','領料'],['buy','採購及付款','stock','庫存'],['hr','人事薪資','roster','排班']];
+const L={sell:['銷售及收款',0],make:['生產',1],stock:['庫存',2],buy:['採購及付款',3],hr:['人事薪資',4],bonus:['獎金',5]};
+const stock=()=>on.stock&&on.buy,einv=()=>on.einv&&on.sell,pick=()=>on.pick&&on.make&&stock(),bonus=()=>on.bonus&&(on.sell||on.make),ok=i=>has(by[i][1])&&(i!='take'||pick())&&(i!='shift'||on.roster)&&(i!='sbonus'||bonus()&&on.sell)&&(i!='mbonus'||bonus()&&on.make),has=l=>l=='stock'?stock():l=='bonus'?bonus():on[l];
+const n=x=>x.toLocaleString('en-US');
+const doc=(t,st,meta,head,rows,sum=[])=>({t,st,meta,head,rows,sum});
+// id, 線, 位置, 圖上的名字, 誰做, 說明, 單據
+const N=[
+['quote','sell',0,'報價單','業務','選客戶和品項、填單價，顯示上次報給這個客戶的價格。',()=>doc('報價單 Q202612-0001','成交',[['客戶','範例機械'],['日期','2026/12/28']],['品項','數量','單價','金額'],[['支架',100,320,n(32000)],['護蓋',20,450,n(9000)]],[['未稅',n(41000)],['稅 5%',n(2050)],['總計',n(43050)]])],
+['order','sell',1,'訂單','業務','從成交的報價單轉入，填每項交期。訂金記在訂單上。',()=>doc('訂單','已確認',[['客戶','範例機械'],['來自','Q202612-0001'],['訂金','12,000']],['品項','數量','交期','未出'],[['支架',100,'1/20',100],['護蓋',20,'1/15',20]],[['總計',n(43050)]])],
+['ship','sell',4,'銷貨單','業務','可分批出貨，自動算每項未出數量。',()=>doc('銷貨單 第一批','已出貨',[['客戶','範例機械'],['出貨日','2027/1/15']],['品項','訂購','本次出貨','未出'],[['支架',100,60,40],['護蓋',20,20,0]],[['第二批 1/20','支架 40，出完']])],
+['sret','sell',4.5,'銷貨退回','業務',()=>`記退回的品項、數量、原因。${on.make?'重做補貨':'補貨'}加回未出，不補的沖減應收。`,()=>doc('銷貨退回','已收回',[['客戶','範例機械'],['日期','2027/1/25']],['品項','退回','原因','處理'],[['護蓋',1,'刮傷','補貨']],[['補出 1/28','護蓋 1']])],
+['bill','sell',5,'對帳單','會計','把一個客戶的出貨合成一張。寄出後應收金額固定。',()=>doc('對帳單 1 月','已寄出',[['客戶','範例機械'],['寄出','2027/1/31']],['出貨','內容','未稅'],[['1/15','支架 60、護蓋 20',n(28200)],['1/20','支架 40',n(12800)]],[['稅 5%',n(2050)],['應收',n(43050)]])],
+['deal','sell',6,'議價','業務、會計','記減少的金額、原因、議價人。',()=>doc('議價','已記錄',[['客戶','範例機械'],['日期','2027/2/3']],['原因','議價人','減少金額'],[['第一次合作，去尾數','業務',n(1050)]],[['應收',n(43050)],['實收',n(42000)]])],
+['inv','sell',7,'發票','會計',()=>einv()?'開立、作廢、折讓電子發票。':'帶出買方、統編、品項、稅額，填發票號碼。',()=>doc('發票',einv()?'已開立':'已登記',[['買方','範例機械'],['日期','2027/2/5']],['來自','未稅','稅','含稅'],[['1 月對帳單',n(40000),n(2000),n(42000)]])],
+['ar','sell',7.5,'應收帳款','會計、老闆','每個客戶的待請款、應收、實收、已收、未收，標出過期天數。',()=>doc('應收帳款 範例機械','未到期',[['到期','2027/2/28']],['對帳單','實收','已收','未收'],[['1 月',n(42000),n(12000),n(30000)]],[['應收',n(43050)],['議價','−1,050']])],
+['pay','sell',8,'收款','會計','選匯款、現金或支票，支票兌現才算已收。一筆可沖多張對帳單，匯費差額選原因結清。',()=>doc('收款','結清',[['客戶','範例機械'],['日期','2027/2/26']],['項目','金額'],[['訂金',n(12000)],['匯款',n(29970)],['匯費差額',30]],[['實收',n(42000)],['已收',n(41970)],['未收','0']])],
+['loss','sell',null,'損失','老闆','議價、匯費、重做自動列入，其他手動新增。',()=>{const r=[['議價','客戶',1050],['匯費','客戶',30]];if(on.make)r.splice(0,0,['焊接重做 2 個','員工甲',800]);return doc('訂單損失','',[['客戶','範例機械']],['原因','責任歸屬','金額'],r.map(x=>[x[0],x[1],n(x[2])]),[['合計',n(r.reduce((a,x)=>a+x[2],0))]])}],
+['lock','sell',9,'帳務關帳','會計','鎖住當月的銷貨、收款、進貨、付款，之後不能再改。',()=>doc('帳務關帳','已關帳',[['關帳日','2027/2/5']],['月份','狀態'],[['2026/12','已關帳'],['2027/1','已關帳'],['2027/2','未關帳']])],
+['work','make',1,'工單','生管','選擇站別，列印附 QR 碼的工單。',()=>doc('工單 支架','生產中',[['數量','100'],['交期','1/20']],['站別','加工方式'],[['雷射','廠內'],['折彎','廠內'],['焊接','廠內'],['烤漆','委外']],pick()?[['用料','鋼板 14 張']]:[])],
+['take','make',1.5,'領料','現場','照工單領料，自動扣庫存。',()=>doc('領料 支架','已領料',[['工單','支架'],['日期','2027/1/8']],['品項','數量'],[['鋼板 2mm','14 張']])],
+['done','make',2,'報工','師傅','手機掃工單，回報完成數量。',()=>doc('生產進度 支架','焊接中',[['交期','1/20']],['站別','完成','總數'],[['雷射',100,100],['折彎',80,100],['焊接',60,100],['烤漆',0,100]],pick()?[['已領料','鋼板 14 張']]:[])],
+['redo','make',2.5,'重做','現場','退回重做，自動記一筆損失。',()=>doc('重做 支架','重做中',[['站別','焊接']],['原因','數量','損失'],[['焊道不合格',2,800]])],
+['out','make',3,'委外','生管','記廠商和預計交回日。交回後列入該廠商的待對帳。',()=>doc('委外 烤漆','已送出',[['廠商','範例烤漆廠'],['預計交回','2027/1/12']],['品項','數量','單價','金額'],[['支架烤漆',100,25,n(2500)]])],
+['fin','make',4,'完工','生管',()=>'所有站完成後可出貨。'+(stock()?'成品自動加進庫存。':''),()=>doc('工單 支架','完工',[['完成','2027/1/14']],['品項','數量'],[['支架',100]],stock()?[['成品庫存','+100']]:[])],
+['low','stock',1,'補貨通知','師傅','庫存不足時通知採購。',()=>doc('補貨通知','待採購',[],['品項','通知人','時間'],[['鋼板 2mm','現場','1/4 09:20']])],
+['po','buy',1,'採購單','採購','選廠商、品項、數量。可不開，直接登記進貨。',()=>doc('採購單','已送出',[['廠商','範例鋼材'],['日期','2027/1/4']],['品項','數量','單價','金額'],[['鋼板 2mm',10,n(1800),n(18000)]],[['上次單價',n(1750)]])],
+['in','buy',2,'進貨','採購',()=>'記到貨數量和單價，可從採購單帶入。'+(stock()?'自動加庫存。':''),()=>doc('進貨','已到齊',[['廠商','範例鋼材'],['日期','2027/1/6']],['品項','訂購','到貨','未到'],[['鋼板 2mm',10,10,0]])],
+['pret','buy',2.5,'進貨退出','採購',()=>'記退給廠商的品項、數量、原因。補貨加回未到，不補的沖減應付。',()=>doc('進貨退出','已補齊',[['廠商','範例鋼材'],['日期','2027/1/7']],['品項','退出','原因','處理'],[['鋼板 2mm',1,'生鏽','補貨']],[['補到 1/8','鋼板 1 張']])],
+['have','stock',2,'庫存','倉管',()=>pick()?'領料、入庫自動加減，顯示目前數量。':'顯示上次盤點和之後的進貨。不用登記領料。',()=>pick()?doc('庫存 鋼板 2mm','',[],['日期','動作','數量'],[['1/2','盤點',12],['1/6','進貨','+10'],['1/8','領料','−14']],[['目前庫存','8 張']]):doc('庫存 鋼板 2mm','',[['上次盤點','2027/1/2']],['日期','動作','數量'],[['1/2','盤點',12],['1/6','進貨','+10']])],
+['count','stock',3,'盤點','倉管',()=>pick()?'輸入實際數量，算出差異。':'輸入實際數量，算出本期用量。',()=>doc('盤點 鋼板 2mm','完成',[['日期','2027/1/30']],['項目','張'],[['上次盤點',12],['進貨','+10'],...(pick()?[['領料','−14']]:[]),['本次盤點',8]],[pick()?['差異','0 張']:['本期用量','14 張']])],
+['vbill','buy',5,'廠商帳單','會計',()=>'勾選對應的進貨'+(on.make?'和委外':'')+'。對帳後應付金額固定。',()=>doc('對廠商帳單','已對帳',[],['廠商','內容','含稅'],[['範例鋼材','鋼板 10 張',n(18900)],...(on.make?[['範例烤漆廠','支架烤漆 100 個',n(2625)]]:[])],[['應付',n(on.make?21525:18900)]])],
+['ap','buy',5.5,'應付帳款','會計、老闆','每家廠商未付多少、付款日。',()=>doc('應付帳款','未付',[],['廠商','付款日','未付'],[['範例鋼材','2027/2/26',n(18900)],...(on.make?[['範例烤漆廠','2027/2/28',n(2625)]]:[])],[['合計',n(on.make?21525:18900)]])],
+['vpay','buy',6,'付款','會計','一筆可付多張帳單，顯示每家未付金額和付款日。',()=>doc('付款','已付',[['日期','2027/2/26']],['廠商','方式','金額'],[['範例鋼材','匯款',n(18900)]],[['其他未付',on.make?n(2625):'0']])],
+['emp','hr',0,'員工','人事','記到職日、部門、班別、本薪、投保級距。特休、出勤、薪資都從這裡帶。',()=>doc('員工甲','在職',[['部門','現場'],['到職','2024/3/1']],['項目','內容'],[['班別','日班 08:00–17:00'],['本薪',n(36000)],['投保級距',n(36300)],['健保眷屬','0 人']])],
+['shift','hr',1,'排班','人事','排每個人每天上哪個班。沒開排班時，照固定班別和行事曆。',()=>doc('班表 1 月第 3 週','已排定',[['部門','現場']],['員工','班別','時間'],[['員工甲','日班','08:00–17:00'],['員工乙','日班','08:00–17:00']])],
+['punch','hr',2,'打卡','員工','手機在公司打卡機打卡，忘記打可申請補打卡。',()=>doc('出勤 員工甲','正常',[['日期','2027/1/20']],['項目','時間'],[['上班','07:56'],['下班','19:03']],[['加班','2 小時']])],
+['leave','hr',3,'請假加班','員工','手機申請請假、加班、補休，顯示假別餘額。',()=>doc('請假 員工甲','簽核中',[['假別','事假'],['日期','2027/1/22']],['時間','時數'],[['13:00–17:00',4]],[['事假剩餘','13.5 天']])],
+['sign','hr',4,'簽核','主管','列出待簽的單，同意或退回。',()=>doc('待我簽核','待簽',[],['單據','員工','內容'],[['加班','員工甲','1/20，2 小時'],['請假','員工甲','1/22，4 小時']])],
+['month','hr',5,'月統計','人事','自動統計每人出勤、請假、加班時數。',()=>doc('月統計 1 月','已確認',[],['員工','請假','加班'],[['員工甲','4 小時','2 小時'],['員工乙','0','0']])],
+['close','hr',5.5,'關帳','人事','鎖住當月出勤，再算薪資。關帳後的補打卡、撤假記到下個月。',()=>doc('出勤關帳','已關帳',[['關帳日','2027/2/2']],['月份','狀態'],[['2026/12','已關帳'],['2027/1','已關帳'],['2027/2','未關帳']])],
+['sbonus','bonus',5.6,'業績獎金','人事','訂單出貨金額 × 比率，扣掉責任是這個業務的損失，最少 0。',()=>doc('業績獎金 業務甲 1 月','已確認',[],['項目','金額'],[['訂單出貨（未稅）',n(41000)],['比率','2%'],['扣損失','0']],[['獎金','820']])],
+['mbonus','bonus',5.7,'生產獎金','人事','工單完成數量 × 每件獎金，扣掉責任是這個師傅的損失，最少 0。',()=>doc('生產獎金 員工甲 1 月','已確認',[],['項目','金額'],[['焊接 100 個 × 10',n(1000)],['扣損失：焊接重做','−800']],[['獎金','200']])],
+['wage','hr',6,'薪資','人事',()=>`從月統計帶入請假和加班，${bonus()?'加上獎金，':''}扣掉勞保、健保、所得稅。員工用手機看薪資單。`,()=>doc('薪資 員工甲 1 月','已確認',[],['項目','金額'],[['本薪',n(36000)],['加班費 2 小時',n(400)],['事假 4 小時','−600'],...(bonus()&&on.make?[['生產獎金',200]]:[]),['勞保自付','−944'],['健保自付','−563'],['代扣所得稅','0']],[['應發',n(bonus()&&on.make?36000:35800)],['實發',n(bonus()&&on.make?34493:34293)]])]];
+const by=Object.fromEntries(N.map(x=>[x[0],x]));
+const T=[['sell','銷售及收款',['quote','order','ship','sret','bill','deal','inv','ar','pay','loss','lock']],['make','生產',['work','take','done','redo','out','fin']],['buy','採購及付款',['have','count','low','po','in','pret','vbill','ap','vpay']],['hr','人事薪資',['emp','shift','punch','leave','sign','month','close','wage']],['bonus','獎金',['sbonus','mbonus']]];
+let cur='quote';
+const f=x=>typeof x=='function'?x():x,col=l=>`var(--${l})`;
+const html=id=>{const [,l,,,who,say,d]=by[id],o=d();return `<div class="doc" style="--c:${col(l)}"><div class="top"><h3>${o.t}</h3><span>${o.st}</span></div><div class="meta">${o.meta.map(m=>`<div><b>${m[0]}</b>${m[1]}</div>`).join('')}</div><table><thead><tr>${o.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>${o.sum.length?`<div class="sum">${o.sum.map(s=>`<div>${s[0]}<b>${s[1]}</b></div>`).join('')}</div>`:''}<p class="say"><b>${who}</b>：${f(say)}</p></div>`};
+const steps=t=>t[2].filter(ok);
+const cloud=(x,y,w,h,z)=>`<path transform="translate(${x} ${y}) scale(${w/100} ${h/60})" d="M22 58C8 58 2 50 2 41C2 32 9 26 18 26C19 13 30 4 44 4C55 4 64 9 68 18C82 15 91 23 90 34C95 36 98 41 98 46C98 53 92 58 84 58Z" fill="var(--paper)" stroke="var(--sell)" stroke-width="1.5" vector-effect="non-scaling-stroke"/><text x="${x+w/2}" y="${y+h*.6}" font-size="${z}" font-weight="700" fill="var(--ink)" text-anchor="middle">電子發票</text><text x="${x+w/2}" y="${y+h*.6+z+2}" font-size="${z}" font-weight="700" fill="var(--ink)" text-anchor="middle">平台</text>`;
+const LN=v=>[['銷售及收款','sell',!on.sell?[]:[...(v?[['ask','客戶詢價']]:[]),['quote','報價單'],['order','訂單'],['ship','銷貨單',v&&'銷貨退回'],['bill','對帳單'],['inv','發票'],['ar','應收帳款'],['pay','收款']]],
+['生產','make',on.make?[['work','工單'],...(pick()?[['take','領料']]:[]),['done','報工'],['out','委外'],['fin','完工',stock()&&'成品入庫']]:[]],
+['採購及付款','buy',!on.buy?[]:[...(stock()?[['have','庫存'],['low','補貨通知']]:[]),['po','採購單'],['in','進貨',v&&'進貨退出'],['vbill','廠商帳單'],['ap','應付帳款'],['vpay','付款']]],
+['人事薪資','hr',!on.hr?[]:[['emp','員工'],...(on.roster?[['shift','排班']]:[]),['punch','打卡'],['leave','請假加班','簽核'],['month','月統計'],['close','關帳'],['wage','薪資']]]];
+function map(el=$('map'),W=el.clientWidth||1100){
+ const v=W<880,m=el.id,ls=LN(v),T0=v?0:134,g=v?26:W*.03,w=v?(W-20-2*g)/3:(W-T0-13-6*g)/7,h=v?48:56,pad=12,rh=v?72:122,U=v||!on.sell?0:104,r=44;
+ el.style.marginTop=U&&m=='map2'?'-72px':'';
+ const H0=h,B3=stock()?24:0,X=(l,i)=>v?4+(l<3?l:i%6<3?i%6:5-i%6)*(w+g):T0+i*(w+g),Y=(l,i)=>v?(l<3?36+i*rh:36+8*rh+24+(i/3|0)*rh):U+pad+2+(l<3?l*rh:on.buy?2*rh+h+2*pad+B3+24+r+24:3*rh);
+ const P={};ls.forEach(([,,b],l)=>b.forEach(([id],i)=>P[id]={x:X(l,i),y:Y(l,i),i}));
+ const arr=(d,k='line')=>`<path d="${d}" fill="none" stroke="var(--${k})" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#${m}-${k})"/>`,tx=(x,y,t,z,wt=700,c='var(--ink)',an='middle')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="${wt}" fill="${c}" text-anchor="${an}">${t}</text>`,lab=(x,y,t,an='start')=>v?'':tx(x,y,t,13,500,'var(--soft)',an);
+ let s='<defs>'+['line','sell','make','buy','hr'].map(k=>`<marker id="${m}-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--${k})"/></marker>`).join('')+'</defs>';
+ const back=P.have&&P.in,H=Y(3,on.hr?6:0)+h+(v?10:pad+4),ex=l=>l==2&&back?24:0;
+ ls.forEach(([t,k,b],l)=>{const n=b.length,off=!n;
+  if(v)s+=tx(X(l,0)+w/2,Y(l,0)-16,t,14,900,off?'var(--soft)':`var(--${k})`)+(off?tx(X(l,0)+w/2,Y(l,0)+30,'未啟用',13,500,'var(--soft)'):'');
+  else s+=`<rect x="1" y="${Y(l,0)-pad}" width="${X(l,6)+w+pad-1}" height="${h+2*pad+ex(l)}" rx="12" fill="${off?'none':`var(--${k}-t)`}"  ${off?'stroke="var(--rule)" stroke-width="1.5"':''}/>`+`<rect x="1" y="${Y(l,0)-pad}" width="121" height="${h+2*pad+ex(l)}" rx="12" fill="${off?'none':`var(--${k})`}"/>`+tx(61.5,Y(l,0)+h/2+5+ex(l)/2,t+'循環',15,900,off?'var(--soft)':'var(--bg)')+(off?tx(X(l,0),Y(l,0)+h/2+5,'未啟用',14,500,'var(--soft)','start'):'');
+  for(let i=0;i<n-1;i++)s+=v&&l==3&&i%3!=2?arr(`M${X(l,i)+(i<2?w:0)} ${Y(l,i)+h/2}H${X(l,i+1)+(i<2?-2:w+2)}`,k):v?arr(`M${X(l,i)+w/2} ${Y(l,i)+h}V${Y(l,i+1)-2}`,k):arr(`M${X(l,i)+w} ${Y(l,i)+h/2}H${X(l,i+1)-2}`,k)});
+ // 跨循環的線：a 走到 b；d=1 往下一條，d=-1 往上一條
+ const link=(a,b,d,t,an)=>{const A=P[a],B=P[b];if(!A||!B)return;
+  if(v){const x1=d>0?A.x+w:A.x,x2=d>0?B.x-2:B.x+w+2,xm=d>0?A.x+w+g/2:A.x-g/2,y1=A.y+h/2,y2=B.y+h/2;s+=arr(y1==y2?`M${x1} ${y1}H${x2}`:`M${x1} ${y1}H${xm}V${y2}H${x2}`)}
+  else{const y1=d>0?A.y+h:A.y,y2=d>0?B.y-2:B.y+h+2,ym=(y1+y2)/2,x1=A.x+w/2,x2=B.x+w/2;s+=arr(x1==x2?`M${x1} ${y1}V${y2}`:`M${x1} ${y1}V${ym}H${x2}V${y2}`);if(t)s+=lab((x1+x2)/2,ym-7,t,'middle')}};
+ link('order','work',1);link('fin','ship',-1);link('out','vbill',1);link('have','take',-1,'出庫');
+ if(back){const a=P.in,b=P.have;s+=v?arr(`M${a.x+w} ${a.y+h/2}H${a.x+w+11}V${b.y+h/2}H${b.x+w+2}`,'buy'):arr(`M${a.x+w/2-14} ${a.y+h}V${a.y+h+20}H${b.x+w/2}V${b.y+h+2}`,'buy')+lab((a.x+b.x+w)/2,a.y+h+15,'入庫','middle')}
+ if(!v&&on.sell){const a=P.ship,b=P.bill;P.sret={x:a.x,y:20};
+  s+=arr(`M${a.x+w/2} ${a.y}V${20+r+2}`,'sell')+arr(`M${a.x+w} ${20+r/2}H${b.x+w/2}V${b.y-2}`,'sell')+lab((a.x+w+b.x+w/2)/2,20+r/2-7,'沖減應收','middle')}
+ if(!v&&on.buy){const c=P.in,d=P.vbill,y=c.y+h+pad+(back?24:0)+24;P.pret={x:c.x,y};
+  s+=arr(`M${c.x+w/2+14} ${c.y+h}V${y-2}`,'buy')+arr(`M${c.x+w} ${y+r/2}H${d.x+w/2}V${d.y+h+2}`,'buy')+lab((c.x+w+d.x+w/2)/2,y+r/2-7,'沖減應付','middle')}
+ if(P.have&&P.low){const a=P.have,b=P.low;s+=v?tx(a.x+w/2+8,(a.y+h+b.y)/2+3,'盤點',12,500,'var(--soft)','start'):tx((a.x+w+b.x)/2,a.y+h/2-9,'盤點',b.x-a.x-w<30?11:13,500,'var(--soft)')}
+ if(einv()){const q=P.inv;if(v){const x=X(1,0),y=q.y;s+=arr(`M${q.x+w} ${y+14}H${x+3}`)+arr(`M${x+4} ${y+h-12}H${q.x+w+2}`)+cloud(x,y-6,w,h+10,12)}
+  else{const c=q.x+w/2,y=(64+q.y-pad)/2+4;s+=arr(`M${c-14} ${q.y}V65`)+arr(`M${c+14} 63V${q.y-2}`)+lab(c-22,y,'開立','end')+lab(c+22,y,'發票號碼')+cloud(q.x,0,w,64,w<96?12:14)}}
+ [...ls,['','sell',P.sret?[['sret','銷貨退回']]:[]],['','buy',P.pret?[['pret','進貨退出']]:[]]].forEach(([,k,b])=>b.forEach(([id,t,sub])=>{const {x,y}=P[id],h=id=='sret'||id=='pret'?r:H0,ask=id=='ask',me=id==cur&&m=='map';
+  s+=`<g ${ask?'':`role="button" tabindex="0" data-id="${id}"`} aria-label="${t}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="var(--paper)" stroke="${ask?'var(--rule)':`var(--${k})`}" stroke-width="${me?3.5:1.5}"/>${tx(x+w/2,y+(sub?h/2-3:h/2+6),t,v?15:17)}${sub?tx(x+w/2,y+h/2+16,sub,13,500,'var(--soft)'):''}</g>`}));
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.innerHTML=s}
+function draw(){
+ if(!ok(cur)){const t=T.find(t=>t[2].includes(cur));cur=(steps(t)[0]?t:T.find(t=>steps(t)[0]))[2].find(i=>steps(t).concat(T.flatMap(steps)).includes(i))}
+ const last=S.filter(x=>on[x[0]]).length==1,bt=(k,t,c,o,dis,why)=>`<button id="sw-${k}" class="${c}" role="switch" aria-checked="${o}" ${dis?'disabled':''}><i></i><span>${t}${why?` <small>${why}</small>`:''}</span></button>`;
+ $('sw').innerHTML=S.map(([k,t,k2,t2])=>`<div style="--c:var(--${k})">${bt(k,t+'循環','lp',on[k],on[k]&&last)}${k2?bt(k2,t2,'',k2=='pick'?pick():on[k2]&&on[k],!on[k]||k2=='pick'&&!stock(),k2=='pick'&&on.make&&!stock()?'需開庫存':''):''}</div>`).join('');
+ const tab=T.find(t=>t[2].includes(cur)),ids=steps(tab),i=ids.indexOf(cur);
+ $('tabs').innerHTML=T.filter(t=>steps(t).length).map(t=>`<button id="tab-${t[0]}" aria-pressed="${t==tab}" style="--c:${col(t[0])}">${t[1]}</button>`).join('');
+ $('steps').style.setProperty('--c',col(tab[0]));
+ $('steps').innerHTML=ids.map(k=>`<li><button data-id="${k}" ${k==cur?'aria-current="step"':''}>${by[k][3]}</button></li>`).join('');
+ $('view').innerHTML=html(cur)+`<div class="go"><button id="prev" ${i?'':'disabled'}>上一步</button><button id="next" ${i<ids.length-1?'':'disabled'}>${i<ids.length-1?'下一步：'+by[ids[i+1]][3]:'最後一步'}</button></div>`;
+ $('all').innerHTML=T.flatMap(steps).map(html).join('');map();map($('map2'),1120)}
+const nw=x=>x&&x.split('、').map((q,i,a)=>`<span>${q}${i<a.length-1?'、':''}</span>`).join('<wbr>');
+const M=[['sell','銷售','客戶、品項、報價單、訂單、銷貨單、分批出貨、銷貨退回','公司資料、公司章','銷售及收款循環'],['sell','帳務','對帳單、議價、發票、收款、支票、應收帳款、損失、帳務關帳','客戶付款期限','電子發票'],['make','生產','工單、報工、委外、重做、進度','站別','生產循環、領料'],['stock','庫存','補貨通知、查看庫存、盤點、完工入庫','','庫存'],['buy','採購','廠商、採購單、進貨、進貨退出、對廠商帳單、付款、應付帳款','廠商付款條件','採購及付款循環'],['hr','人事薪資','員工資料、打卡、請假、加班、特休、補休、簽核、月統計、關帳、薪資、薪資單、法規比對','班別、假別、行事曆、簽核流程、投保級距','人事薪資循環、排班'],['bonus','獎金','業績獎金、生產獎金','業績比率、每件獎金','獎金'],['ink','系統','員工帳號、權限、異動紀錄、匯入舊資料','角色',''],['ink','AI 助理','手機查資料、辦事情，重要動作由本人確認','','']];
+const hd=['模組','標準','設定','可關閉'];
+$('mods').innerHTML=M.map(([c,...r])=>`<tr style="--c:var(--${c})">${r.map((x,i)=>`<td data-l="${hd[i]}">${nw(x)}</td>`).join('')}</tr>`).join('');
+const Q=[['銷售','顏色、表面處理、客戶料號、附圖','待主管確認、打樣中、待客戶回簽','報價簽核、打樣後轉訂單、訂單變更留版次、出貨前逐件點料','材料加工時計價、面積或長度計價、數量級距價、客戶折數、最低收費'],
+['帳務','專案、部門','待客戶確認、有爭議、票據託收','分期請款、折讓簽核、超過信用額度停止出貨','結帳日和票期、外幣匯率'],
+['生產','機台、模具、爐號、不良原因','待料、暫停、待檢驗','首件檢驗、前一站完成才能開工、急單插隊、機台排程','計件工資、每日產能、預估和實際工時、尺寸換算用料'],
+['庫存','批號、儲位、客戶帶料、餘料尺寸','待驗、保留、報廢','進料檢驗、領料簽核、倉庫調撥、借出和歸還','安全存量、庫存成本、裁切損耗'],
+['採購','請購人、用途、材質證明、附圖','待簽核、待驗收','請購、詢價比價、依金額簽核、驗收','廠商級距價、委外最低收費、運費分攤'],
+['人事薪資','薪資項目、證照到期日','待會辦、待代理人確認','加簽、會簽、代理簽核','全勤獎金、輪班津貼、年終獎金'],
+['獎金','','','','達標門檻、職位分數、多人分配']],
+G=[['單據格式','客戶指定格式、中英文、分段小計、隱藏尺寸或金額'],['報表','訂單毛利、報價成交率、業務業績、交期達成率、機台稼動率'],['權限','隱藏成本和售價、依部門分權限、限制匯出'],['通知','LINE、Email、簡訊、逾期提醒、客戶查進度'],['串接','會計軟體、網路銀行、電商、客戶訂單匯入、CAD 和拆圖軟體、機台、條碼機']];
+const rows=(d,h,c=[])=>d.map((r,j)=>`<tr style="--c:var(--${c[j]||'ink'})">${r.map((x,i)=>`<td data-l="${h[i]}">${nw(x)}</td>`).join('')}</tr>`).join('');
+$('cmods').innerHTML=rows(Q,['','欄位','狀態','流程','計算'],M.map(m=>m[0]));$('cshare').innerHTML=rows([['共用',...G.map(g=>g[1])]],['',...G.map(g=>g[0])]);
+document.addEventListener('click',e=>{const b=e.target.closest('button,g[data-id]');if(!b)return;const id=b.id;
+ if(id.startsWith('sw-')){const k=id.slice(3);on[k]=!on[k]}
+ else if(id.startsWith('tab-'))cur=steps(T.find(t=>t[0]==id.slice(4)))[0];
+ else if(id=='prev'||id=='next'){const ids=steps(T.find(t=>t[2].includes(cur)));cur=ids[ids.indexOf(cur)+(id=='next'?1:-1)]}
+ else if(b.dataset.id){cur=b.dataset.id;if(b.tagName=='g')$('run').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+ draw();if(id)$(id)?.focus({preventScroll:true})});
+$('map').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+draw();let w0=0;const ro=new ResizeObserver(()=>{const w=$('map').clientWidth;if(w!=w0){w0=w;map()}});ro.observe($('map'));
+}</script></body></html>

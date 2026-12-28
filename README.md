@@ -1,6 +1,6 @@
 # lean-erp — 商業系統的基礎骨架
 
-一個商業系統起手就該有、但跟你的業務邏輯無關的東西，先做好放在這裡：**登入、員工、部署**。你的資料與頁面從這裡長出來。
+一個商業系統起手就該有、但跟你的業務邏輯無關的東西，先做好放在這裡：**登入、員工、部署**。業務的資料與頁面從這裡長出來。
 
 這個 repo 同時是一份教材。平常照你習慣的方式跟 AI 聊、請它做；講定的事收進 `intents/` 的 md 檔，要記的只有三句話：討論完說「把剛剛講定的收進 intent.md」，要做、要改說「照 intent.md 做這一條」，做完說「照 intent.md 一條一條跑給我看」。想看整份打 `/to-arch`，AI 把這些檔畫成網頁。
 
@@ -12,9 +12,10 @@
 
 ```
 intents/            講定的事放這裡：intent.md、feature.md、rule.md（你講定的）、frontend.md、backend.md（程式照做出來的系統寫的）
-apps/lean-backend   Go 後端：登入和員工（staff）、寄件匣（outbox）；框架在 core/，資料表在 db/
-apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、空的儀表板、員工
+apps/lean-backend   Go 後端：登入和員工（staff）、寄件匣（outbox）、公司資料、客戶、品項、報價單；框架在 core/，資料表在 db/
+apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、空的儀表板、員工、公司資料、客戶、品項、報價單和列印
 e2e/                E2E（Playwright）：跑在自己一個資料庫的另一套，不動你本機的資料
+docs/               還沒講定的設計和研究，先看 ERP總覽.md
 infra/              本機 docker compose、正式環境 compose + Caddy、Terraform
 ```
 
@@ -25,7 +26,7 @@ infra/              本機 docker compose、正式環境 compose + Caddy、Terra
 - 寄件匣：往外送的信都記一筆；本機和測試環境只記不送
 - 部署：本機一個指令全起；正式環境 Caddy 自動 HTTPS；Terraform 開機器
 
-**骨架裡沒有的**：任何業務的資料與頁面。客戶、商品、報價單這些，是你跟 AI 聊出來、它做出來的。想看做好的樣子，切到分支 `course/final`（課程的跟進報價系統，從這個骨架長出來的）。
+**業務做到哪**：做好的是客戶、品項、報價單、公司資料；講定了還沒做的看 `intents/feature.md`。另一個從同一個骨架做出來的例子，切到分支 `course/final`（課程的跟進報價系統）。
 
 ## 紅線
 
