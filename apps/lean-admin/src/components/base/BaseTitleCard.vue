@@ -10,8 +10,14 @@ defineProps({ title: { type: String, required: true } })
         <slot name="actions" />
       </div>
     </div>
-    <div class="card-body min-h-0 flex-1 px-[var(--spacing-card)] pt-3.5 pb-[var(--spacing-card)]">
+    <div class="card-body min-h-0 flex-1 px-[var(--spacing-card)] py-5">
       <slot />
     </div>
   </div>
 </template>
+
+<style scoped>
+.card-body > :slotted(.form-grid:last-child) {
+  margin-bottom: -18px;
+}
+</style>

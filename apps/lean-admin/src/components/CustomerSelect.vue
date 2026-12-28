@@ -18,10 +18,26 @@ const columns = [
   { key: 'phone', label: '電話', width: '160px' },
 ]
 const open = ref(false)
+const lastSearch = ref('')
 const creating = ref({ open: false, name: '' })
+function choose() {
+  lastSearch.value = ''
+  open.value = true
+}
 function create(name) {
   open.value = false
   creating.value = { open: true, name }
+}
+function backToList() {
+  if (!creating.value.open) return
+  lastSearch.value = creating.value.name
+  creating.value.open = false
+  open.value = true
+}
+function created(customer) {
+  creating.value.open = false
+  open.value = false
+  emit('select', customer)
 }
 </script>
 
@@ -33,7 +49,7 @@ function create(name) {
     :aria-describedby="item?.describedBy.value"
     class="w-full justify-between px-3 font-normal"
     :class="[error ? 'border-destructive' : 'border-input', !name && 'text-muted-foreground']"
-    @click="open = true"
+    @click="choose"
   >
     <span class="truncate">{{ name || '選客戶' }}</span>
     <Search class="size-4 shrink-0 opacity-60" />
@@ -44,6 +60,7 @@ function create(name) {
     search-label="搜尋客戶"
     placeholder="名稱、統編、聯絡人、電話"
     empty-text="找不到客戶"
+    :initial-search="lastSearch"
     :columns="columns"
     :fetcher="listCustomers"
     @select="emit('select', $event)"
@@ -52,5 +69,5 @@ function create(name) {
       <Button variant="outline" class="h-control" @click="create(search)"><Plus class="size-4" />新增客戶</Button>
     </template>
   </PickerDialog>
-  <CustomerCreateDialog v-model:open="creating.open" :name="creating.name" @created="emit('select', $event)" />
+  <CustomerCreateDialog :open="creating.open" :name="creating.name" @update:open="backToList" @created="created" />
 </template>

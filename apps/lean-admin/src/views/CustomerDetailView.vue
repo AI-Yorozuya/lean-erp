@@ -90,16 +90,16 @@ async function save() {
 
 <template>
   <div class="space-y-4">
-    <BaseBackHeader :title="customer?.name || (isNew ? '新增客戶' : '客戶')" back-text="回列表" fallback="/customers">
-      <Badge v-if="customer && !customer.active" variant="outline">停用</Badge>
+    <BaseBackHeader :title="customer?.name || (isNew ? '新增客戶' : '客戶')" fallback="/customers">
+      <Badge v-if="customer && !customer.active" variant="neutral">停用</Badge>
       <span v-if="customer && dirty" class="text-sm text-muted-foreground">有改動還沒儲存</span>
-      <Button v-if="customer || isNew" class="ml-auto h-control" :disabled="!!customer && !dirty" :loading="saving" @click="save">儲存</Button>
+      <Button v-if="customer || isNew" size="sm" class="ml-auto" :disabled="!!customer && !dirty" :loading="saving" @click="save">儲存</Button>
     </BaseBackHeader>
 
     <p v-if="!customer && !isNew" class="py-12 text-center text-sm text-muted-foreground">{{ failed || '載入中...' }}</p>
     <template v-else>
       <BaseTitleCard title="基本資料">
-        <BaseFormGrid label-position="top" class="grid gap-x-6 sm:grid-cols-3">
+        <BaseFormGrid :columns="3">
           <BaseFormItem label="名稱" required :error="errors.name"><BaseInput v-model="form.name" autocomplete="off" maxlength="100" :error="!!errors.name" /></BaseFormItem>
           <BaseFormItem label="電話"><BaseInput v-model="form.phone" autocomplete="off" maxlength="50" /></BaseFormItem>
           <BaseFormItem label="來源"><BaseInput v-model="form.source" placeholder="例：展覽、客戶介紹" autocomplete="off" maxlength="50" /></BaseFormItem>
@@ -110,11 +110,11 @@ async function save() {
       </BaseTitleCard>
 
       <BaseTitleCard title="發票">
-        <BaseFormGrid label-position="top" class="grid gap-x-6 sm:grid-cols-2">
+        <BaseFormGrid :columns="2">
           <BaseFormItem label="統編" :error="errors.tax_id"><BaseInput v-model="form.tax_id" placeholder="8 個數字" inputmode="numeric" autocomplete="off" maxlength="8" :error="!!errors.tax_id" /></BaseFormItem>
           <BaseFormItem label="發票抬頭"><BaseInput v-model="form.invoice_title" :placeholder="form.name ? `空著就用「${form.name}」` : ''" autocomplete="off" maxlength="100" /></BaseFormItem>
           <BaseFormItem label="公司地址"><BaseInput v-model="form.address" autocomplete="off" maxlength="200" /></BaseFormItem>
-          <BaseFormItem label="收發票的 email" :error="errors.invoice_email"><BaseInput v-model="form.invoice_email" inputmode="email" autocomplete="off" maxlength="100" :error="!!errors.invoice_email" /></BaseFormItem>
+          <BaseFormItem label="發票信箱" :error="errors.invoice_email"><BaseInput v-model="form.invoice_email" inputmode="email" autocomplete="off" maxlength="100" :error="!!errors.invoice_email" /></BaseFormItem>
         </BaseFormGrid>
       </BaseTitleCard>
 
@@ -139,7 +139,7 @@ async function save() {
           </div>
         </div>
         <ul v-if="rowErrors('contact').length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in rowErrors('contact')" :key="text">{{ text }}</li></ul>
-        <BaseFormGrid label-position="top" class="mt-5">
+        <BaseFormGrid class="mt-5">
           <BaseFormItem label="送貨地址"><BaseInput v-model="form.ship_address" placeholder="空著就用公司地址" autocomplete="off" maxlength="200" /></BaseFormItem>
         </BaseFormGrid>
       </BaseTitleCard>

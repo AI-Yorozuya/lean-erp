@@ -12,7 +12,7 @@ const side = computed(() => position.value !== 'top')
 </script>
 
 <template>
-  <div class="mb-[18px]" :class="side && 'col-span-2 grid grid-cols-subgrid'">
+  <div class="mb-[18px]" :class="side && 'col-span-2 grid grid-cols-subgrid gap-x-0'">
     <label
       v-if="label"
       :for="id"

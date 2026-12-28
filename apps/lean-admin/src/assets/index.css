@@ -202,11 +202,25 @@
 .print-doc .pd-end {
   break-inside: avoid;
 }
+.print-doc .pd-sum {
+  display: flex;
+  gap: 24px;
+  margin: 10px 8px 0 0;
+}
+.print-doc .pd-note {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.print-doc .pd-note-title {
+  font-weight: 600;
+}
 .print-doc .pd-totals {
   display: grid;
   grid-template-columns: 1fr minmax(110px, max-content);
   gap: 2px 16px;
-  margin: 10px 8px 0 0;
+  align-content: start;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -258,6 +272,10 @@ pre,
   --tab-text: #4f5b6b;
   --tab-count: #e5484d;
   --tab-count-foreground: #ffffff;
+  --tag-info: #d6e6fa;
+  --tag-warning: #fdedc3;
+  --tag-success: #d3eedf;
+  --tag-danger: #fbdcd8;
   --card-border: #dde6f0;
   --nav-active: #e6eef7;
   --nav-active-foreground: #1d3a5c;

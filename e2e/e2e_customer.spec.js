@@ -37,7 +37,7 @@ test('流程｜客戶', async ({ page }) => {
     await page.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByText('已儲存')).toBeVisible()
     await expect(page.getByRole('heading', { name: NEW.name })).toBeVisible()
-    await page.getByRole('button', { name: '回列表' }).click()
+    await page.getByRole('button', { name: '回上一頁' }).click()
     for (const text of Object.values(NEW)) await expect(rowOf(NEW.name)).toContainText(text)
   })
 
@@ -77,7 +77,7 @@ test('流程｜客戶', async ({ page }) => {
     await expect(page.getByLabel('發票抬頭')).toHaveValue('虛構精密工業股份有限公司')
     await expect(page.getByLabel('結帳日')).toContainText('每月 25 日')
     await expect(page.getByLabel('第 1 個帳號', { exact: true })).toHaveValue('000-0000-0009')
-    await page.getByRole('button', { name: '回列表' }).click()
+    await page.getByRole('button', { name: '回上一頁' }).click()
     await expect(rowOf(NEW.name)).toContainText('吳先生')
   })
 
@@ -101,13 +101,17 @@ test('流程｜客戶', async ({ page }) => {
     await expect(page.getByLabel('付款條件')).toHaveValue('現金')
   })
 
-  await test.step('選客戶時搜尋「臨時客戶」找不到，按「新增客戶」 → 名稱已經帶好；儲存後直接選到它', async () => {
+  await test.step('選客戶時搜尋「臨時客戶」找不到，按「新增客戶」 → 名稱已經帶好；按「取消」回到搜尋，字還在；再新增、儲存後直接選到它', async () => {
     await page.getByLabel('客戶').click()
     await page.getByLabel('搜尋客戶').fill('臨時客戶')
     await expect(page.getByText('找不到客戶')).toBeVisible()
     await page.getByRole('button', { name: '新增客戶' }).click()
     const dlg = page.getByRole('dialog', { name: '新增客戶' })
     await expect(dlg.getByLabel('名稱')).toHaveValue('臨時客戶')
+    await dlg.getByRole('button', { name: '取消' }).click()
+    await expect(dlg).toHaveCount(0)
+    await expect(page.getByLabel('搜尋客戶')).toHaveValue('臨時客戶')
+    await page.getByRole('button', { name: '新增客戶' }).click()
     await dlg.getByRole('button', { name: '儲存' }).click()
     await expect(dlg).toHaveCount(0)
     await expect(page.getByLabel('客戶')).toContainText('臨時客戶')

@@ -1,4 +1,4 @@
-import { test, expect } from './base.js'
+import { test, expect, addItem } from './base.js'
 
 const BOSS = { username: 'boss', password: 'boss1234' }
 const SALES = { username: 'xiaomei', password: 'xiaomei1234' }
@@ -48,9 +48,7 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     await page.goto('/quotes/new')
     await page.getByLabel('客戶', { exact: false }).click()
     await page.getByRole('button', { name: '範例機械有限公司' }).click()
-    await page.getByLabel('第 1 項品名').fill('支架')
-    await page.getByLabel('第 1 項數量').fill('3')
-    await page.getByLabel('第 1 項單價').fill('12.5')
+    await addItem(page, { 品名: '支架', 數量: '3', 單價: '12.5' })
     await expect(page.getByRole('button', { name: '列印' })).toHaveCount(0)
     await page.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByRole('button', { name: '列印' })).toBeVisible()
@@ -81,6 +79,14 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     await page.emulateMedia({ media: 'screen' })
     await expect(page.getByText('有改動還沒儲存')).toHaveCount(0)
     await expect(page.getByText('第 1 項 單價：12.50 → 1000.00')).toBeVisible()
+  })
+
+  await test.step('備註填「不含安裝」「運費另計」兩行，按「列印」 → 紙上有備註；異動紀錄也有', async () => {
+    await page.getByLabel('備註').fill('不含安裝\n運費另計')
+    await print()
+    await expect(paper.getByText('不含安裝 運費另計')).toBeVisible()
+    await page.emulateMedia({ media: 'screen' })
+    await expect(page.getByText('備註：空白 → 不含安裝 運費另計')).toBeVisible()
   })
 
   await test.step('按「送出」再按「列印」 → 紙上有公司章，沒有「草稿」', async () => {

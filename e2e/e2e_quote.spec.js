@@ -1,4 +1,4 @@
-import { test, expect } from './base.js'
+import { test, expect, addItem } from './base.js'
 
 const SALES = { username: 'xiaomei', password: 'xiaomei1234' }
 
@@ -16,25 +16,28 @@ test('流程｜報價單', async ({ page }) => {
     await expect(page.getByText('還沒有報價單')).toBeVisible()
   })
 
-  await test.step('按「新增報價單」，什麼都不填就按「儲存」 → 看到要選客戶、品名要填、單價要是數字', async () => {
+  await test.step('按「新增報價單」，什麼都不填就按「儲存」 → 看到要選客戶、至少要有一個品項', async () => {
     await page.getByRole('button', { name: '新增報價單' }).click()
     await page.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByText('要選客戶')).toBeVisible()
-    await expect(page.getByText('第 1 項的品名要填')).toBeVisible()
-    await expect(page.getByText('第 1 項的單價要是數字，最多兩位小數')).toBeVisible()
+    await expect(page.getByText('至少要有一個品項')).toBeVisible()
+  })
+
+  await test.step('按「新增品項」，空著就按「加入」 → 看到品名要填、單價要是數字', async () => {
+    await page.getByRole('button', { name: '新增品項' }).click()
+    const dlg = page.getByRole('dialog', { name: '新增品項' })
+    await dlg.getByRole('button', { name: '加入', exact: true }).click()
+    await expect(dlg.getByText('品名要填')).toBeVisible()
+    await expect(dlg.getByText('單價要是數字，最多兩位小數')).toBeVisible()
+    await dlg.getByRole('button', { name: '取消' }).click()
   })
 
   await test.step('選「範例機械有限公司」，填兩個品項：支架 3 個、單價 12.5；底板 100 個、單價 33.33 → 總計 $3,540（小計 3,371 加稅 169）', async () => {
     await page.getByLabel('客戶', { exact: false }).click()
     await page.getByLabel('搜尋客戶').fill('範例')
     await page.getByRole('button', { name: '範例機械有限公司' }).click()
-    await page.getByLabel('第 1 項品名').fill('支架')
-    await page.getByLabel('第 1 項數量').fill('3')
-    await page.getByLabel('第 1 項單價').fill('12.5')
-    await page.getByRole('button', { name: '新增品項' }).click()
-    await page.getByLabel('第 2 項品名').fill('底板')
-    await page.getByLabel('第 2 項數量').fill('100')
-    await page.getByLabel('第 2 項單價').fill('33.33')
+    await addItem(page, { 品名: '支架', 數量: '3', 單價: '12.5' })
+    await addItem(page, { 品名: '底板', 數量: '100', 單價: '33.33' })
     await expect(total).toHaveText('$3,540')
   })
 
@@ -51,7 +54,8 @@ test('流程｜報價單', async ({ page }) => {
     await page.getByLabel('第 1 項單價').fill('20')
     await page.getByRole('button', { name: '送出' }).click()
     await page.getByRole('dialog', { name: '送出報價單' }).getByRole('button', { name: '送出' }).click()
-    await expect(page.getByLabel('第 1 項單價')).toBeDisabled()
+    await expect(page.getByLabel('第 1 項單價')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '編輯第 1 項' })).toHaveCount(0)
     await expect(total).toHaveText('$3,563')
     await expect(page.getByRole('button', { name: '儲存' })).toHaveCount(0)
   })
@@ -89,8 +93,7 @@ test('流程｜報價單', async ({ page }) => {
     await page.getByRole('button', { name: '新增報價單' }).click()
     await page.getByLabel('客戶', { exact: false }).click()
     await page.getByRole('button', { name: '假想設備行' }).click()
-    await page.getByLabel('第 1 項品名').fill('打錯的')
-    await page.getByLabel('第 1 項單價').fill('1')
+    await addItem(page, { 品名: '打錯的', 單價: '1' })
     await page.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByRole('heading', { name: /-0002/ })).toBeVisible()
     await page.getByRole('button', { name: '刪除' }).click()
@@ -102,11 +105,10 @@ test('流程｜報價單', async ({ page }) => {
     await page.getByRole('button', { name: '新增報價單' }).click()
     await page.getByLabel('客戶', { exact: false }).click()
     await page.getByRole('button', { name: '假想設備行' }).click()
-    await page.getByLabel('第 1 項品名').fill('又打錯的')
-    await page.getByLabel('第 1 項單價').fill('1')
+    await addItem(page, { 品名: '又打錯的', 單價: '1' })
     await page.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByRole('heading', { name: /-0003/ })).toBeVisible()
-    await page.getByRole('button', { name: '回列表' }).click()
+    await page.getByRole('button', { name: '回上一頁' }).click()
     await page.getByRole('row').filter({ hasText: '-0003' }).getByRole('button', { name: '刪除' }).click()
     await page.getByRole('dialog', { name: '刪除草稿' }).getByRole('button', { name: '刪除' }).click()
     await expect(page.getByText('已刪除')).toBeVisible()

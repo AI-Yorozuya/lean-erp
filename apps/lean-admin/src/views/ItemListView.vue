@@ -9,7 +9,7 @@ import {
   BaseFormGrid, BaseFormItem, BaseInput, BaseSearchInput, BaseSelect,
 } from '@/components/base'
 import { useListQuery } from '@/composables/useListQuery'
-import { PRICING, fromScaled, perText, pricingLabel, toScaled } from '@/lib/pricing'
+import { PRICING, fromScaled, perText, perUnit, pricingLabel, rateLabel, toScaled } from '@/lib/pricing'
 import { fromCents, price, toCents } from '@/lib/quote'
 import { toast } from '@/lib/toast'
 
@@ -27,7 +27,7 @@ const columns = [
   { key: 'name', label: '品名', minWidth: '160px', fixed: 'left' },
   { key: 'code', label: '料號', width: '120px' },
   { key: 'spec', label: '規格', minWidth: '150px' },
-  { key: 'unit_price_cents', label: '單價', width: '154px', align: 'right' },
+  { key: 'unit_price_cents', label: '價錢', width: '154px', align: 'right' },
   { key: 'category', label: '分類', width: '100px' },
   { key: 'unit', label: '單位', width: '70px' },
   { key: 'active', label: '狀態', width: '80px' },
@@ -74,7 +74,7 @@ async function save() {
   const e = {}
   if (!payload.name) e.name = '品名要填'
   if (payload.min_cai_hundredths === null) e.min_cai = '最低才數要是大於 0 的數字，最多兩位小數'
-  if (payload.unit_price_cents === null) e.unit_price = '單價要是數字，最多兩位小數'
+  if (payload.unit_price_cents === null) e.unit_price = `${rateLabel(form.pricing)}要是數字，最多兩位小數`
   dialog.value.errors = e
   if (Object.keys(e).length) return
   dialog.value.loading = true
@@ -135,7 +135,7 @@ async function setActive() {
       >
         <template #name="{ value }"><span class="font-medium">{{ value }}</span></template>
         <template #unit_price_cents="{ row }">
-          <span v-if="row.unit_price_cents" class="tabular-nums"><span class="text-muted-foreground">{{ perText(row.pricing) }}</span> {{ price(row.unit_price_cents) }}</span>
+          <span v-if="row.unit_price_cents" class="tabular-nums">{{ price(row.unit_price_cents) }}<span class="text-muted-foreground">{{ perText(row.pricing) }}</span></span>
           <span v-else class="text-muted-foreground">{{ row.pricing === 'COUNT' ? '-' : `照${pricingLabel(row.pricing)}算` }}</span>
         </template>
         <template #active="{ value }">{{ value ? '使用中' : '停用' }}</template>
@@ -167,7 +167,7 @@ async function setActive() {
 
     <BaseFormDialog v-model:open="dialog.open" :title="dialog.title" :loading="dialog.loading" confirm-text="儲存" width="820px" @confirm="save">
       <div class="grid gap-x-12 sm:grid-cols-2">
-        <BaseFormGrid label-width="76px" class="content-start">
+        <BaseFormGrid label-width="68px" class="content-start">
           <BaseFormItem label="品名" required :error="dialog.errors.name">
             <BaseInput v-model="dialog.form.name" name="item-name" autocomplete="off" maxlength="100" :error="!!dialog.errors.name" />
           </BaseFormItem>
@@ -180,14 +180,14 @@ async function setActive() {
             <datalist id="item-categories"><option v-for="c in categories" :key="c" :value="c" /></datalist>
           </BaseFormItem>
         </BaseFormGrid>
-        <BaseFormGrid label-width="76px" class="relative content-start sm:before:absolute sm:before:inset-y-0 sm:before:-left-6 sm:before:border-l sm:before:border-border">
+        <BaseFormGrid label-width="68px" class="relative content-start sm:before:absolute sm:before:inset-y-0 sm:before:-left-6 sm:before:border-l sm:before:border-border">
           <BaseFormItem label="計價方式"><BaseSelect v-model="dialog.form.pricing" :options="PRICING" /></BaseFormItem>
           <BaseFormItem v-if="dialog.form.pricing === 'AREA'" label="最低才數" :error="dialog.errors.min_cai">
             <BaseInput v-model="dialog.form.min_cai" name="min-cai" inputmode="decimal" placeholder="例：1，可以空著" autocomplete="off" :error="!!dialog.errors.min_cai" />
           </BaseFormItem>
-          <BaseFormItem label="單價" :error="dialog.errors.unit_price">
+          <BaseFormItem :label="rateLabel(dialog.form.pricing)" :error="dialog.errors.unit_price">
             <BaseInput v-model="dialog.form.unit_price" name="unit-price" inputmode="decimal" placeholder="未稅，可以空著" autocomplete="off" :error="!!dialog.errors.unit_price">
-              <template v-if="perText(dialog.form.pricing)" #append>{{ perText(dialog.form.pricing) }}</template>
+              <template v-if="perUnit(dialog.form.pricing)" #append>{{ perUnit(dialog.form.pricing) }}</template>
             </BaseInput>
           </BaseFormItem>
           <BaseFormItem label="單位"><BaseInput v-model="dialog.form.unit" name="unit" placeholder="例：個、組、片" autocomplete="off" maxlength="10" /></BaseFormItem>

@@ -9,7 +9,9 @@ export const PRICING = [
 ]
 const PER = { COUNT: '', AREA: '才', LENGTH: '公尺', WEIGHT: '公斤' }
 export const pricingLabel = (pricing) => PRICING.find((p) => p.value === pricing)?.label ?? ''
-export const perText = (pricing) => (PER[pricing] ? `每${PER[pricing]}` : '')
+export const perUnit = (pricing) => PER[pricing] ?? ''
+export const perText = (pricing) => (PER[pricing] ? `/${PER[pricing]}` : '')
+export const rateLabel = (pricing) => (PER[pricing] ? '計價' : '單價')
 
 export function toWhole(text, max) {
   const t = String(text).trim()
@@ -45,11 +47,12 @@ export function lineOf(item, caiMm2) {
 }
 
 export function sizeText(item) {
-  if (item.pricing === 'AREA') return `${item.width_mm} × ${item.height_mm} 公厘`
-  if (item.pricing === 'LENGTH') return `${item.length_mm} 公厘`
+  if (item.pricing === 'AREA') return `${item.width_mm} × ${item.height_mm}`
+  if (item.pricing === 'LENGTH') return String(item.length_mm)
   return ''
 }
 export function measureText(item, line) {
+  if (!line) return ''
   if (item.pricing === 'AREA') return `${line.cai_hundredths / 100} 才`
   if (item.pricing === 'LENGTH') return `${item.length_mm / 1000} 公尺`
   if (item.pricing === 'WEIGHT') return `${item.weight_grams / 1000} 公斤`

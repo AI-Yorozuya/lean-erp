@@ -40,18 +40,29 @@ test('流程｜品項', async ({ page }) => {
     for (const text of Object.values(NEW)) await expect(rowOf(NEW.name)).toContainText(text)
   })
 
-  await test.step('新增報價單，品名打「測試」，選跳出來的品項 → 規格、單位都帶出來', async () => {
+  const openItem = async () => {
     await openQuote()
-    await page.getByLabel('第 1 項品名').fill('測試')
+    await page.getByRole('button', { name: '新增品項' }).click()
+  }
+  const dlg = page.getByRole('dialog', { name: '新增品項' })
+  const lineOf = (i) => page.locator('.item-table .table-body').getByRole('row').nth(i - 1)
+
+  await test.step('新增報價單，按「新增品項」，品名打「測試」，選跳出來的品項 → 規格、單位都帶出來，游標跳到數量', async () => {
+    await openItem()
+    await expect(dlg.getByLabel('品名')).toBeFocused()
+    await dlg.getByLabel('品名').fill('測試')
     await page.getByRole('option', { name: NEW.name }).click()
-    await expect(page.getByLabel('第 1 項品名')).toHaveValue(NEW.name)
-    await expect(page.getByLabel('第 1 項規格')).toHaveValue(NEW.spec)
-    await expect(page.getByLabel('第 1 項單位')).toHaveValue(NEW.unit)
+    await expect(dlg.getByLabel('品名')).toHaveValue(NEW.name)
+    await expect(dlg.getByLabel('規格')).toHaveValue(NEW.spec)
+    await expect(dlg.getByLabel('單位')).toHaveValue(NEW.unit)
+    await expect(dlg.getByLabel('數量')).toBeFocused()
   })
 
-  await test.step('數量填 100、單價填 45.5，儲存、送出 → 狀態變「已送出」', async () => {
+  await test.step('單價填 45.5 加入，在表格上把數量改成 100，儲存、送出 → 狀態變「已送出」', async () => {
+    await dlg.getByLabel('單價').fill('45.5')
+    await dlg.getByRole('button', { name: '加入', exact: true }).click()
     await page.getByLabel('第 1 項數量').fill('100')
-    await page.getByLabel('第 1 項單價').fill('45.5')
+    await expect(lineOf(1)).toContainText('$4,550')
     await page.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByText('已儲存')).toBeVisible()
     await page.getByRole('button', { name: '送出' }).click()
@@ -59,42 +70,57 @@ test('流程｜品項', async ({ page }) => {
     await expect(page.getByText('已送出', { exact: true }).first()).toBeVisible()
   })
 
-  await test.step('品名旁邊按放大鏡 → 打開對話框；選分類「鋁料」只剩示範上軌，按那一列 → 品名和規格帶出來', async () => {
-    await openQuote()
-    await page.getByRole('button', { name: '挑第 1 項的品項' }).click()
-    const dlg = page.getByRole('dialog', { name: '選品項' })
-    await expect(dlg.getByRole('row').filter({ hasText: '示範清玻' })).toBeVisible()
-    await dlg.getByLabel('品項分類').click()
-    await page.getByRole('option', { name: '鋁料' }).click()
-    await expect(dlg.getByRole('row').filter({ hasText: '示範清玻' })).toHaveCount(0)
-    await dlg.getByRole('row').filter({ hasText: '示範上軌' }).click()
-    await expect(dlg).toHaveCount(0)
-    await expect(page.getByLabel('第 1 項品名')).toHaveValue('示範上軌')
-    await expect(page.getByLabel('第 1 項規格')).toHaveValue('鋁本色')
+  await test.step('品名打分類「鋁料」 → 選得到示範上軌，沒有示範清玻；選了 → 品名和規格帶出來，游標在長度', async () => {
+    await openItem()
+    await dlg.getByLabel('品名').fill('鋁料')
+    await expect(page.getByRole('option').filter({ hasText: '示範上軌' })).toBeVisible()
+    await expect(page.getByRole('option').filter({ hasText: '示範清玻' })).toHaveCount(0)
+    await page.getByRole('option').filter({ hasText: '示範上軌' }).click()
+    await expect(dlg.getByLabel('品名')).toHaveValue('示範上軌')
+    await expect(dlg.getByLabel('規格')).toHaveValue('鋁本色')
+    await expect(dlg.getByLabel('長', { exact: true })).toBeFocused()
+  })
+
+  await test.step('加入後按「編輯」，改選示範固定座 → 那一列換成示範固定座，還是只有一項', async () => {
+    await dlg.getByLabel('長', { exact: true }).fill('1000')
+    await dlg.getByRole('button', { name: '加入', exact: true }).click()
+    await expect(lineOf(1)).toContainText('示範上軌')
+    await page.getByRole('button', { name: '編輯第 1 項' }).click()
+    const edit = page.getByRole('dialog', { name: '編輯品項' })
+    await edit.getByLabel('品名').fill('示範固定座')
+    await page.getByRole('option', { name: '示範固定座' }).click()
+    await edit.getByLabel('單價').fill('450')
+    await edit.getByRole('button', { name: '確定' }).click()
+    await expect(lineOf(1)).toContainText('示範固定座')
+    await expect(lineOf(2)).toHaveCount(0)
   })
 
   await test.step(`同一個客戶再開一張，品名打料號 ${NEW.code}，按 Enter → 看到上次報 45.5 元、100 組；單價還是空的`, async () => {
-    await openQuote()
-    await page.getByLabel('第 1 項品名').fill(NEW.code)
+    await openItem()
+    await dlg.getByLabel('品名').fill(NEW.code)
     await expect(page.getByRole('option', { name: NEW.name })).toBeVisible()
-    await page.getByLabel('第 1 項品名').press('Enter')
-    await expect(page.getByLabel('第 1 項品名')).toHaveValue(NEW.name)
-    await expect(page.getByText('上次報這個客戶 45.50 元，100 組')).toBeVisible()
-    await expect(page.getByLabel('第 1 項單價')).toHaveValue('')
+    await dlg.getByLabel('品名').press('Enter')
+    await expect(dlg.getByLabel('品名')).toHaveValue(NEW.name)
+    await expect(dlg.getByText('上次報這個客戶 45.50 元，100 組')).toBeVisible()
+    await expect(dlg.getByLabel('單價')).toHaveValue('')
   })
 
   await test.step('按「帶入」 → 單價變成 45.50', async () => {
-    await page.getByRole('button', { name: '帶入第 1 項上次報的價' }).click()
-    await expect(page.getByLabel('第 1 項單價')).toHaveValue('45.50')
+    await dlg.getByRole('button', { name: '帶入' }).click()
+    await expect(dlg.getByLabel('單價')).toHaveValue('45.50')
   })
 
-  await test.step('新增一項，品名直接打「臨時墊片」 → 不用建檔也能填；按「存成品項」 → 看到「已存成品項」', async () => {
-    await page.getByRole('button', { name: '新增品項' }).click()
-    await page.getByLabel('第 2 項品名').fill('臨時墊片')
-    await page.getByLabel('第 2 項規格').fill('T-901')
-    await page.getByRole('button', { name: '把第 2 項存成品項' }).click()
+  await test.step('按「加入，再加一項」 → 表格有一項，對話框清空；直接打「臨時墊片」不用建檔也能填，按「存成品項」 → 看到「已存成品項」', async () => {
+    await dlg.getByRole('button', { name: '加入，再加一項' }).click()
+    await expect(dlg.getByLabel('品名')).toHaveValue('')
+    await expect(dlg.getByLabel('品名')).toBeFocused()
+    await dlg.getByLabel('品名').fill('臨時墊片')
+    await dlg.getByLabel('規格').fill('T-901')
+    await dlg.getByRole('button', { name: '存成品項' }).click()
     await expect(page.getByText('已存成品項')).toBeVisible()
-    await expect(page.getByRole('button', { name: '把第 2 項存成品項' })).toHaveCount(0)
+    await expect(dlg.getByRole('button', { name: '存成品項' })).toHaveCount(0)
+    await dlg.getByRole('button', { name: '取消' }).click()
+    await expect(lineOf(1)).toContainText(NEW.name)
   })
 
   await test.step(`回品項列表，看得到「臨時墊片」；把 ${NEW.name} 停用 → 列表上不見了`, async () => {
@@ -107,8 +133,8 @@ test('流程｜品項', async ({ page }) => {
   })
 
   await test.step(`再開一張報價單，品名打「T-90」 → 只跳出「臨時墊片」，選不到 ${NEW.name}`, async () => {
-    await openQuote()
-    await page.getByLabel('第 1 項品名').fill('T-90')
+    await openItem()
+    await dlg.getByLabel('品名').fill('T-90')
     await expect(page.getByRole('option')).toHaveCount(1)
     await expect(page.getByRole('option')).toContainText('臨時墊片')
   })

@@ -17,10 +17,9 @@ function goBack() {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-    <Button type="button" size="sm" shape="pill" class="px-5" @click="goBack"><ArrowLeft class="size-4" />{{ backText }}</Button>
-    <span class="text-border">|</span>
-    <h1 class="whitespace-nowrap text-xl font-bold">{{ title }}</h1>
+  <div class="-mt-1 mb-3 flex min-h-[var(--height-control-sm)] flex-wrap items-center gap-x-2.5 gap-y-2">
+    <Button type="button" size="xs" shape="pill" class="px-3" @click="goBack"><ArrowLeft class="size-3.5" />{{ backText }}</Button>
+    <h1 class="whitespace-nowrap text-lg font-bold">{{ title }}</h1>
     <div class="flex min-w-0 flex-1 basis-[32rem] flex-wrap items-center gap-3"><slot /></div>
   </div>
 </template>
