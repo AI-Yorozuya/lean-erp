@@ -12,8 +12,8 @@
 
 ```
 intents/            講定的事放這裡：intent.md、feature.md、rule.md（你講定的）、frontend.md、backend.md（程式照做出來的系統寫的）
-apps/lean-backend   Go 後端：登入和員工（staff）、寄件匣（outbox）、公司資料、客戶、品項、報價單；框架在 core/，資料表在 db/
-apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、空的儀表板、員工、公司資料、客戶、品項、報價單和列印
+apps/lean-backend   Go 後端：登入和員工（staff）、寄件匣（outbox）、公司資料、客戶、品項、報價單、訂單；框架在 core/，資料表在 db/
+apps/lean-admin     Vue3 + shadcn-vue 後台：登入頁、空的儀表板、員工、公司資料、客戶、品項、報價單和列印、訂單
 e2e/                E2E（Playwright）：跑在自己一個資料庫的另一套，不動你本機的資料
 docs/               還沒講定的設計和研究，先看 ERP總覽.md
 infra/              本機 docker compose、正式環境 compose + Caddy、Terraform
@@ -26,7 +26,7 @@ infra/              本機 docker compose、正式環境 compose + Caddy、Terra
 - 寄件匣：往外送的信都記一筆；本機和測試環境只記不送
 - 部署：本機一個指令全起；正式環境 Caddy 自動 HTTPS；Terraform 開機器
 
-**業務做到哪**：做好的是客戶、品項、報價單、公司資料；講定了還沒做的看 `intents/feature.md`。另一個從同一個骨架做出來的例子，切到分支 `course/final`（課程的跟進報價系統）。
+**業務做到哪**：做好的是客戶、品項、報價單、訂單、公司資料；講定了還沒做的看 `intents/feature.md`。另一個從同一個骨架做出來的例子，切到分支 `course/final`（課程的跟進報價系統）。
 
 ## 紅線
 

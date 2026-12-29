@@ -2,7 +2,7 @@
 
 > 這份是所有 AI（Claude Code、Codex…）共讀的正本。`CLAUDE.md` 只是引用這份。
 
-商業系統的基礎骨架：**登入、員工、部署**（Go + Vue3 後台）。業務的資料與頁面是人跟你聊出來、你做出來的；做好的有公司資料、客戶、品項、報價單。
+商業系統的基礎骨架：**登入、員工、部署**（Go + Vue3 後台）。業務的資料與頁面是人跟你聊出來、你做出來的；做好的有公司資料、客戶、品項、報價單、訂單。
 
 ## 講定的事收在五個檔
 
@@ -53,8 +53,8 @@
 |---|---|
 | `intents/` | 講定的事：五個 md 檔；網頁 `知識架構.html` 是程式畫的 |
 | `docs/` | 還沒講定的設計和研究（從 `ERP總覽.md` 找），講定的再收進 `intents/`；公開 repo，不放真實公司的資料 |
-| `apps/lean-admin` | Vue3 + shadcn-vue 後台（登入頁、空的儀表板、員工、公司資料、客戶、品項、報價單和列印） |
-| `apps/lean-backend` | Go；`core/` 框架，`apps/` 各功能（staff 登入和員工、outbox 寄件匣、company 公司資料、customer 客戶、item 品項、quote 報價單、document 單據共用的發號和異動紀錄）和測試，`db/` 資料表和 migration |
+| `apps/lean-admin` | Vue3 + shadcn-vue 後台（登入頁、空的儀表板、員工、公司資料、客戶、品項、報價單和列印、訂單） |
+| `apps/lean-backend` | Go；`core/` 框架，`apps/` 各功能（staff 登入和員工、outbox 寄件匣、company 公司資料、customer 客戶、item 品項、quote 報價單、salesorder 訂單、document 單據共用的發號、品項計算和異動紀錄）和測試，`db/` 資料表和 migration |
 | `e2e/` | E2E（Playwright）；跑在 `infra/docker-compose.e2e.yml` 那一套（自己一個資料庫） |
 | `lint/` | lint 的規則和 `run.sh` |
 | `infra/`、`ops` | 部署：terraform、compose、伺服器端 script；`ops` 是維運唯一入口 |
