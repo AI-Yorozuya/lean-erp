@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/deliverynoteitem"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/salesorder"
@@ -253,6 +254,27 @@ func (_u *SalesOrderItemUpdate) AddQuantityHundredths(v int) *SalesOrderItemUpda
 	return _u
 }
 
+// SetShippedHundredths sets the "shipped_hundredths" field.
+func (_u *SalesOrderItemUpdate) SetShippedHundredths(v int) *SalesOrderItemUpdate {
+	_u.mutation.ResetShippedHundredths()
+	_u.mutation.SetShippedHundredths(v)
+	return _u
+}
+
+// SetNillableShippedHundredths sets the "shipped_hundredths" field if the given value is not nil.
+func (_u *SalesOrderItemUpdate) SetNillableShippedHundredths(v *int) *SalesOrderItemUpdate {
+	if v != nil {
+		_u.SetShippedHundredths(*v)
+	}
+	return _u
+}
+
+// AddShippedHundredths adds value to the "shipped_hundredths" field.
+func (_u *SalesOrderItemUpdate) AddShippedHundredths(v int) *SalesOrderItemUpdate {
+	_u.mutation.AddShippedHundredths(v)
+	return _u
+}
+
 // SetUnitPriceCents sets the "unit_price_cents" field.
 func (_u *SalesOrderItemUpdate) SetUnitPriceCents(v int) *SalesOrderItemUpdate {
 	_u.mutation.ResetUnitPriceCents()
@@ -324,6 +346,21 @@ func (_u *SalesOrderItemUpdate) SetItem(v *Item) *SalesOrderItemUpdate {
 	return _u.SetItemID(v.ID)
 }
 
+// AddDeliveryNoteItemIDs adds the "delivery_note_items" edge to the DeliveryNoteItem entity by IDs.
+func (_u *SalesOrderItemUpdate) AddDeliveryNoteItemIDs(ids ...int) *SalesOrderItemUpdate {
+	_u.mutation.AddDeliveryNoteItemIDs(ids...)
+	return _u
+}
+
+// AddDeliveryNoteItems adds the "delivery_note_items" edges to the DeliveryNoteItem entity.
+func (_u *SalesOrderItemUpdate) AddDeliveryNoteItems(v ...*DeliveryNoteItem) *SalesOrderItemUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeliveryNoteItemIDs(ids...)
+}
+
 // Mutation returns the SalesOrderItemMutation object of the builder.
 func (_u *SalesOrderItemUpdate) Mutation() *SalesOrderItemMutation {
 	return _u.mutation
@@ -339,6 +376,27 @@ func (_u *SalesOrderItemUpdate) ClearSalesOrder() *SalesOrderItemUpdate {
 func (_u *SalesOrderItemUpdate) ClearItem() *SalesOrderItemUpdate {
 	_u.mutation.ClearItem()
 	return _u
+}
+
+// ClearDeliveryNoteItems clears all "delivery_note_items" edges to the DeliveryNoteItem entity.
+func (_u *SalesOrderItemUpdate) ClearDeliveryNoteItems() *SalesOrderItemUpdate {
+	_u.mutation.ClearDeliveryNoteItems()
+	return _u
+}
+
+// RemoveDeliveryNoteItemIDs removes the "delivery_note_items" edge to DeliveryNoteItem entities by IDs.
+func (_u *SalesOrderItemUpdate) RemoveDeliveryNoteItemIDs(ids ...int) *SalesOrderItemUpdate {
+	_u.mutation.RemoveDeliveryNoteItemIDs(ids...)
+	return _u
+}
+
+// RemoveDeliveryNoteItems removes "delivery_note_items" edges to DeliveryNoteItem entities.
+func (_u *SalesOrderItemUpdate) RemoveDeliveryNoteItems(v ...*DeliveryNoteItem) *SalesOrderItemUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeliveryNoteItemIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -434,6 +492,11 @@ func (_u *SalesOrderItemUpdate) check() error {
 			return &ValidationError{Name: "quantity_hundredths", err: fmt.Errorf(`gen: validator failed for field "SalesOrderItem.quantity_hundredths": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ShippedHundredths(); ok {
+		if err := salesorderitem.ShippedHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "shipped_hundredths", err: fmt.Errorf(`gen: validator failed for field "SalesOrderItem.shipped_hundredths": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.UnitPriceCents(); ok {
 		if err := salesorderitem.UnitPriceCentsValidator(v); err != nil {
 			return &ValidationError{Name: "unit_price_cents", err: fmt.Errorf(`gen: validator failed for field "SalesOrderItem.unit_price_cents": %w`, err)}
@@ -514,6 +577,12 @@ func (_u *SalesOrderItemUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.AddedQuantityHundredths(); ok {
 		_spec.AddField(salesorderitem.FieldQuantityHundredths, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.ShippedHundredths(); ok {
+		_spec.SetField(salesorderitem.FieldShippedHundredths, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedShippedHundredths(); ok {
+		_spec.AddField(salesorderitem.FieldShippedHundredths, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.UnitPriceCents(); ok {
 		_spec.SetField(salesorderitem.FieldUnitPriceCents, field.TypeInt, value)
 	}
@@ -577,6 +646,51 @@ func (_u *SalesOrderItemUpdate) sqlSave(ctx context.Context) (_node int, err err
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(item.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeliveryNoteItemsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorderitem.DeliveryNoteItemsTable,
+			Columns: []string{salesorderitem.DeliveryNoteItemsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeliveryNoteItemsIDs(); len(nodes) > 0 && !_u.mutation.DeliveryNoteItemsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorderitem.DeliveryNoteItemsTable,
+			Columns: []string{salesorderitem.DeliveryNoteItemsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeliveryNoteItemsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorderitem.DeliveryNoteItemsTable,
+			Columns: []string{salesorderitem.DeliveryNoteItemsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -827,6 +941,27 @@ func (_u *SalesOrderItemUpdateOne) AddQuantityHundredths(v int) *SalesOrderItemU
 	return _u
 }
 
+// SetShippedHundredths sets the "shipped_hundredths" field.
+func (_u *SalesOrderItemUpdateOne) SetShippedHundredths(v int) *SalesOrderItemUpdateOne {
+	_u.mutation.ResetShippedHundredths()
+	_u.mutation.SetShippedHundredths(v)
+	return _u
+}
+
+// SetNillableShippedHundredths sets the "shipped_hundredths" field if the given value is not nil.
+func (_u *SalesOrderItemUpdateOne) SetNillableShippedHundredths(v *int) *SalesOrderItemUpdateOne {
+	if v != nil {
+		_u.SetShippedHundredths(*v)
+	}
+	return _u
+}
+
+// AddShippedHundredths adds value to the "shipped_hundredths" field.
+func (_u *SalesOrderItemUpdateOne) AddShippedHundredths(v int) *SalesOrderItemUpdateOne {
+	_u.mutation.AddShippedHundredths(v)
+	return _u
+}
+
 // SetUnitPriceCents sets the "unit_price_cents" field.
 func (_u *SalesOrderItemUpdateOne) SetUnitPriceCents(v int) *SalesOrderItemUpdateOne {
 	_u.mutation.ResetUnitPriceCents()
@@ -898,6 +1033,21 @@ func (_u *SalesOrderItemUpdateOne) SetItem(v *Item) *SalesOrderItemUpdateOne {
 	return _u.SetItemID(v.ID)
 }
 
+// AddDeliveryNoteItemIDs adds the "delivery_note_items" edge to the DeliveryNoteItem entity by IDs.
+func (_u *SalesOrderItemUpdateOne) AddDeliveryNoteItemIDs(ids ...int) *SalesOrderItemUpdateOne {
+	_u.mutation.AddDeliveryNoteItemIDs(ids...)
+	return _u
+}
+
+// AddDeliveryNoteItems adds the "delivery_note_items" edges to the DeliveryNoteItem entity.
+func (_u *SalesOrderItemUpdateOne) AddDeliveryNoteItems(v ...*DeliveryNoteItem) *SalesOrderItemUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeliveryNoteItemIDs(ids...)
+}
+
 // Mutation returns the SalesOrderItemMutation object of the builder.
 func (_u *SalesOrderItemUpdateOne) Mutation() *SalesOrderItemMutation {
 	return _u.mutation
@@ -913,6 +1063,27 @@ func (_u *SalesOrderItemUpdateOne) ClearSalesOrder() *SalesOrderItemUpdateOne {
 func (_u *SalesOrderItemUpdateOne) ClearItem() *SalesOrderItemUpdateOne {
 	_u.mutation.ClearItem()
 	return _u
+}
+
+// ClearDeliveryNoteItems clears all "delivery_note_items" edges to the DeliveryNoteItem entity.
+func (_u *SalesOrderItemUpdateOne) ClearDeliveryNoteItems() *SalesOrderItemUpdateOne {
+	_u.mutation.ClearDeliveryNoteItems()
+	return _u
+}
+
+// RemoveDeliveryNoteItemIDs removes the "delivery_note_items" edge to DeliveryNoteItem entities by IDs.
+func (_u *SalesOrderItemUpdateOne) RemoveDeliveryNoteItemIDs(ids ...int) *SalesOrderItemUpdateOne {
+	_u.mutation.RemoveDeliveryNoteItemIDs(ids...)
+	return _u
+}
+
+// RemoveDeliveryNoteItems removes "delivery_note_items" edges to DeliveryNoteItem entities.
+func (_u *SalesOrderItemUpdateOne) RemoveDeliveryNoteItems(v ...*DeliveryNoteItem) *SalesOrderItemUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeliveryNoteItemIDs(ids...)
 }
 
 // Where appends a list predicates to the SalesOrderItemUpdate builder.
@@ -1021,6 +1192,11 @@ func (_u *SalesOrderItemUpdateOne) check() error {
 			return &ValidationError{Name: "quantity_hundredths", err: fmt.Errorf(`gen: validator failed for field "SalesOrderItem.quantity_hundredths": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ShippedHundredths(); ok {
+		if err := salesorderitem.ShippedHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "shipped_hundredths", err: fmt.Errorf(`gen: validator failed for field "SalesOrderItem.shipped_hundredths": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.UnitPriceCents(); ok {
 		if err := salesorderitem.UnitPriceCentsValidator(v); err != nil {
 			return &ValidationError{Name: "unit_price_cents", err: fmt.Errorf(`gen: validator failed for field "SalesOrderItem.unit_price_cents": %w`, err)}
@@ -1118,6 +1294,12 @@ func (_u *SalesOrderItemUpdateOne) sqlSave(ctx context.Context) (_node *SalesOrd
 	if value, ok := _u.mutation.AddedQuantityHundredths(); ok {
 		_spec.AddField(salesorderitem.FieldQuantityHundredths, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.ShippedHundredths(); ok {
+		_spec.SetField(salesorderitem.FieldShippedHundredths, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedShippedHundredths(); ok {
+		_spec.AddField(salesorderitem.FieldShippedHundredths, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.UnitPriceCents(); ok {
 		_spec.SetField(salesorderitem.FieldUnitPriceCents, field.TypeInt, value)
 	}
@@ -1181,6 +1363,51 @@ func (_u *SalesOrderItemUpdateOne) sqlSave(ctx context.Context) (_node *SalesOrd
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(item.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeliveryNoteItemsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorderitem.DeliveryNoteItemsTable,
+			Columns: []string{salesorderitem.DeliveryNoteItemsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeliveryNoteItemsIDs(); len(nodes) > 0 && !_u.mutation.DeliveryNoteItemsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorderitem.DeliveryNoteItemsTable,
+			Columns: []string{salesorderitem.DeliveryNoteItemsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeliveryNoteItemsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorderitem.DeliveryNoteItemsTable,
+			Columns: []string{salesorderitem.DeliveryNoteItemsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

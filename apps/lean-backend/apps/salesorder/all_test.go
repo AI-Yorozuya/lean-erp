@@ -310,7 +310,7 @@ func TestConfirmedOrder(t *testing.T) {
 		t.Errorf("草稿直接改：%s", code)
 	}
 	confirmed, _ := f.do("POST", "/1/confirm", nil, 200)
-	if want := "SO" + document.Today().Format("200601") + "-0001"; confirmed.Number != want || confirmed.StatusLabel != "已確認" {
+	if want := "SO" + document.Today().Format("200601") + "-0001"; confirmed.Number != want || confirmed.StatusLabel != "已確認" || confirmed.StageLabel != "未出貨" {
 		t.Errorf("確認後才給正式單號 %s：%+v", want, confirmed)
 	}
 	for _, step := range []struct {
@@ -331,10 +331,14 @@ func TestConfirmedOrder(t *testing.T) {
 	if cleared, _ := f.do("POST", "/1/adjust", adjust(AdjustItemBody{QuantityHundredths: 500}, AdjustItemBody{QuantityHundredths: 10000}), 200); cleared.Items[0].DueDate != "" {
 		t.Errorf("交期可以清掉：%+v", cleared.Items[0])
 	}
+	if dropped, _ := f.do("POST", "/1/adjust", adjust(AdjustItemBody{QuantityHundredths: 500}, AdjustItemBody{QuantityHundredths: 0}), 200); dropped.Items[1].Amount != 0 || dropped.Subtotal != 63 {
+		t.Errorf("整項不要可以改成 0：%+v", dropped)
+	}
 	for code, items := range map[string][]AdjustItemBody{
-		"ITEMS_MISMATCH":   {{QuantityHundredths: 100}},
-		"DUE_DATE_INVALID": {{QuantityHundredths: 100, DueDate: "x"}, {QuantityHundredths: 100}},
-		"INVALID_INPUT":    {{QuantityHundredths: 0}, {QuantityHundredths: 100}},
+		"ITEMS_MISMATCH":    {{QuantityHundredths: 100}},
+		"DUE_DATE_INVALID":  {{QuantityHundredths: 100, DueDate: "x"}, {QuantityHundredths: 100}},
+		"INVALID_INPUT":     {{QuantityHundredths: -1}, {QuantityHundredths: 100}},
+		"QUANTITY_REQUIRED": {{QuantityHundredths: 0}, {QuantityHundredths: 0}},
 	} {
 		if _, got := f.do("POST", "/1/adjust", adjust(items...), 400); got != code {
 			t.Errorf("要回 %s：%s", code, got)
@@ -410,7 +414,7 @@ func TestListOrders(t *testing.T) {
 		return out.Results, out.Counts
 	}
 	for query, want := range map[string]int{
-		"": 3, "?status=ALL": 4, "?status=DRAFT": 2, "?status=CONFIRMED": 1, "?status=CANCELLED": 1,
+		"": 3, "?status=ALL": 4, "?status=DRAFT": 2, "?status=WAITING": 1, "?status=PARTIAL": 0, "?status=DONE": 0, "?status=CANCELLED": 1,
 		"?search=" + confirmed.Number: 1, "?search=" + dropped.Number: 1, "?search=" + strings.ToLower(draftNumber(2)): 1, "?search=" + draftNumber(1): 1, "?search=" + draftNumber(9): 0, "?search=TSO": 2,
 		"?search=po-778": 2, "?search=" + source.Number: 1, "?search=%E6%B8%85%E7%8E%BB": 1,
 		fmt.Sprintf("?quote_id=%d", source.ID): 1, "?customer_id=2": 0, "?customer_id=2&status=ALL": 1,
@@ -420,7 +424,7 @@ func TestListOrders(t *testing.T) {
 		}
 	}
 	rows, counts := list("?status=ALL")
-	if want := map[string]int{"ACTIVE": 3, "DRAFT": 2, "CONFIRMED": 1, "CANCELLED": 1}; !maps.Equal(counts, want) {
+	if want := map[string]int{"ACTIVE": 3, "DRAFT": 2, "WAITING": 1, "PARTIAL": 0, "DONE": 0, "CANCELLED": 1}; !maps.Equal(counts, want) {
 		t.Errorf("每個狀態的張數：%v", counts)
 	}
 	for _, row := range rows {

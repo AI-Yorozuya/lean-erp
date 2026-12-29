@@ -7,6 +7,8 @@ import (
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/customerbankaccount"
 	"lean-backend/db/gen/customercontact"
+	"lean-backend/db/gen/deliverynote"
+	"lean-backend/db/gen/deliverynoteitem"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -312,6 +314,112 @@ func init() {
 	customercontact.DefaultEmail = customercontactDescEmail.Default.(string)
 	// customercontact.EmailValidator is a validator for the "email" field. It is called by the builders before save.
 	customercontact.EmailValidator = customercontactDescEmail.Validators[0].(func(string) error)
+	deliverynoteMixin := model.DeliveryNote{}.Mixin()
+	deliverynoteMixinFields0 := deliverynoteMixin[0].Fields()
+	_ = deliverynoteMixinFields0
+	deliverynoteFields := model.DeliveryNote{}.Fields()
+	_ = deliverynoteFields
+	// deliverynoteDescCreateTime is the schema descriptor for create_time field.
+	deliverynoteDescCreateTime := deliverynoteMixinFields0[0].Descriptor()
+	// deliverynote.DefaultCreateTime holds the default value on creation for the create_time field.
+	deliverynote.DefaultCreateTime = deliverynoteDescCreateTime.Default.(func() time.Time)
+	// deliverynoteDescUpdateTime is the schema descriptor for update_time field.
+	deliverynoteDescUpdateTime := deliverynoteMixinFields0[1].Descriptor()
+	// deliverynote.DefaultUpdateTime holds the default value on creation for the update_time field.
+	deliverynote.DefaultUpdateTime = deliverynoteDescUpdateTime.Default.(func() time.Time)
+	// deliverynote.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	deliverynote.UpdateDefaultUpdateTime = deliverynoteDescUpdateTime.UpdateDefault.(func() time.Time)
+	// deliverynoteDescNumber is the schema descriptor for number field.
+	deliverynoteDescNumber := deliverynoteFields[0].Descriptor()
+	// deliverynote.NumberValidator is a validator for the "number" field. It is called by the builders before save.
+	deliverynote.NumberValidator = func() func(string) error {
+		validators := deliverynoteDescNumber.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(number string) error {
+			for _, fn := range fns {
+				if err := fn(number); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// deliverynoteDescShipAddress is the schema descriptor for ship_address field.
+	deliverynoteDescShipAddress := deliverynoteFields[3].Descriptor()
+	// deliverynote.DefaultShipAddress holds the default value on creation for the ship_address field.
+	deliverynote.DefaultShipAddress = deliverynoteDescShipAddress.Default.(string)
+	// deliverynote.ShipAddressValidator is a validator for the "ship_address" field. It is called by the builders before save.
+	deliverynote.ShipAddressValidator = deliverynoteDescShipAddress.Validators[0].(func(string) error)
+	// deliverynoteDescContact is the schema descriptor for contact field.
+	deliverynoteDescContact := deliverynoteFields[4].Descriptor()
+	// deliverynote.DefaultContact holds the default value on creation for the contact field.
+	deliverynote.DefaultContact = deliverynoteDescContact.Default.(string)
+	// deliverynote.ContactValidator is a validator for the "contact" field. It is called by the builders before save.
+	deliverynote.ContactValidator = deliverynoteDescContact.Validators[0].(func(string) error)
+	// deliverynoteDescPhone is the schema descriptor for phone field.
+	deliverynoteDescPhone := deliverynoteFields[5].Descriptor()
+	// deliverynote.DefaultPhone holds the default value on creation for the phone field.
+	deliverynote.DefaultPhone = deliverynoteDescPhone.Default.(string)
+	// deliverynote.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
+	deliverynote.PhoneValidator = deliverynoteDescPhone.Validators[0].(func(string) error)
+	// deliverynoteDescNote is the schema descriptor for note field.
+	deliverynoteDescNote := deliverynoteFields[6].Descriptor()
+	// deliverynote.DefaultNote holds the default value on creation for the note field.
+	deliverynote.DefaultNote = deliverynoteDescNote.Default.(string)
+	// deliverynote.NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	deliverynote.NoteValidator = deliverynoteDescNote.Validators[0].(func(string) error)
+	// deliverynoteDescCustomerName is the schema descriptor for customer_name field.
+	deliverynoteDescCustomerName := deliverynoteFields[7].Descriptor()
+	// deliverynote.CustomerNameValidator is a validator for the "customer_name" field. It is called by the builders before save.
+	deliverynote.CustomerNameValidator = func() func(string) error {
+		validators := deliverynoteDescCustomerName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(customer_name string) error {
+			for _, fn := range fns {
+				if err := fn(customer_name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// deliverynoteDescCustomerTaxID is the schema descriptor for customer_tax_id field.
+	deliverynoteDescCustomerTaxID := deliverynoteFields[8].Descriptor()
+	// deliverynote.DefaultCustomerTaxID holds the default value on creation for the customer_tax_id field.
+	deliverynote.DefaultCustomerTaxID = deliverynoteDescCustomerTaxID.Default.(string)
+	// deliverynote.CustomerTaxIDValidator is a validator for the "customer_tax_id" field. It is called by the builders before save.
+	deliverynote.CustomerTaxIDValidator = deliverynoteDescCustomerTaxID.Validators[0].(func(string) error)
+	// deliverynoteDescCancelReason is the schema descriptor for cancel_reason field.
+	deliverynoteDescCancelReason := deliverynoteFields[10].Descriptor()
+	// deliverynote.DefaultCancelReason holds the default value on creation for the cancel_reason field.
+	deliverynote.DefaultCancelReason = deliverynoteDescCancelReason.Default.(string)
+	// deliverynote.CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
+	deliverynote.CancelReasonValidator = deliverynoteDescCancelReason.Validators[0].(func(string) error)
+	deliverynoteitemMixin := model.DeliveryNoteItem{}.Mixin()
+	deliverynoteitemMixinFields0 := deliverynoteitemMixin[0].Fields()
+	_ = deliverynoteitemMixinFields0
+	deliverynoteitemFields := model.DeliveryNoteItem{}.Fields()
+	_ = deliverynoteitemFields
+	// deliverynoteitemDescCreateTime is the schema descriptor for create_time field.
+	deliverynoteitemDescCreateTime := deliverynoteitemMixinFields0[0].Descriptor()
+	// deliverynoteitem.DefaultCreateTime holds the default value on creation for the create_time field.
+	deliverynoteitem.DefaultCreateTime = deliverynoteitemDescCreateTime.Default.(func() time.Time)
+	// deliverynoteitemDescUpdateTime is the schema descriptor for update_time field.
+	deliverynoteitemDescUpdateTime := deliverynoteitemMixinFields0[1].Descriptor()
+	// deliverynoteitem.DefaultUpdateTime holds the default value on creation for the update_time field.
+	deliverynoteitem.DefaultUpdateTime = deliverynoteitemDescUpdateTime.Default.(func() time.Time)
+	// deliverynoteitem.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	deliverynoteitem.UpdateDefaultUpdateTime = deliverynoteitemDescUpdateTime.UpdateDefault.(func() time.Time)
+	// deliverynoteitemDescQuantityHundredths is the schema descriptor for quantity_hundredths field.
+	deliverynoteitemDescQuantityHundredths := deliverynoteitemFields[2].Descriptor()
+	// deliverynoteitem.QuantityHundredthsValidator is a validator for the "quantity_hundredths" field. It is called by the builders before save.
+	deliverynoteitem.QuantityHundredthsValidator = deliverynoteitemDescQuantityHundredths.Validators[0].(func(int) error)
 	itemMixin := model.Item{}.Mixin()
 	itemHooks := model.Item{}.Hooks()
 	item.Hooks[0] = itemHooks[0]
@@ -840,8 +948,14 @@ func init() {
 	salesorderitemDescQuantityHundredths := salesorderitemFields[11].Descriptor()
 	// salesorderitem.QuantityHundredthsValidator is a validator for the "quantity_hundredths" field. It is called by the builders before save.
 	salesorderitem.QuantityHundredthsValidator = salesorderitemDescQuantityHundredths.Validators[0].(func(int) error)
+	// salesorderitemDescShippedHundredths is the schema descriptor for shipped_hundredths field.
+	salesorderitemDescShippedHundredths := salesorderitemFields[12].Descriptor()
+	// salesorderitem.DefaultShippedHundredths holds the default value on creation for the shipped_hundredths field.
+	salesorderitem.DefaultShippedHundredths = salesorderitemDescShippedHundredths.Default.(int)
+	// salesorderitem.ShippedHundredthsValidator is a validator for the "shipped_hundredths" field. It is called by the builders before save.
+	salesorderitem.ShippedHundredthsValidator = salesorderitemDescShippedHundredths.Validators[0].(func(int) error)
 	// salesorderitemDescUnitPriceCents is the schema descriptor for unit_price_cents field.
-	salesorderitemDescUnitPriceCents := salesorderitemFields[12].Descriptor()
+	salesorderitemDescUnitPriceCents := salesorderitemFields[13].Descriptor()
 	// salesorderitem.UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
 	salesorderitem.UnitPriceCentsValidator = salesorderitemDescUnitPriceCents.Validators[0].(func(int) error)
 	staffMixin := model.Staff{}.Mixin()

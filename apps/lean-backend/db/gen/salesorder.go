@@ -66,9 +66,11 @@ type SalesOrderEdges struct {
 	Staff *Staff `json:"staff,omitempty"`
 	// Items holds the value of the items edge.
 	Items []*SalesOrderItem `json:"items,omitempty"`
+	// DeliveryNotes holds the value of the delivery_notes edge.
+	DeliveryNotes []*DeliveryNote `json:"delivery_notes,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // QuoteOrErr returns the Quote value or an error if the edge
@@ -111,6 +113,15 @@ func (e SalesOrderEdges) ItemsOrErr() ([]*SalesOrderItem, error) {
 		return e.Items, nil
 	}
 	return nil, &NotLoadedError{edge: "items"}
+}
+
+// DeliveryNotesOrErr returns the DeliveryNotes value or an error if the edge
+// was not loaded in eager-loading.
+func (e SalesOrderEdges) DeliveryNotesOrErr() ([]*DeliveryNote, error) {
+	if e.loadedTypes[4] {
+		return e.DeliveryNotes, nil
+	}
+	return nil, &NotLoadedError{edge: "delivery_notes"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -270,6 +281,11 @@ func (_m *SalesOrder) QueryStaff() *StaffQuery {
 // QueryItems queries the "items" edge of the SalesOrder entity.
 func (_m *SalesOrder) QueryItems() *SalesOrderItemQuery {
 	return NewSalesOrderClient(_m.config).QueryItems(_m)
+}
+
+// QueryDeliveryNotes queries the "delivery_notes" edge of the SalesOrder entity.
+func (_m *SalesOrder) QueryDeliveryNotes() *DeliveryNoteQuery {
+	return NewSalesOrderClient(_m.config).QueryDeliveryNotes(_m)
 }
 
 // Update returns a builder for updating this SalesOrder.

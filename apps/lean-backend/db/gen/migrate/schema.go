@@ -120,6 +120,95 @@ var (
 			},
 		},
 	}
+	// DeliveryNotesColumns holds the columns for the "delivery_notes" table.
+	DeliveryNotesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "number", Type: field.TypeString, Unique: true, Size: 30},
+		{Name: "ship_date", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "ship_address", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "contact", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "phone", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "note", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "customer_name", Type: field.TypeString, Size: 100},
+		{Name: "customer_tax_id", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"SHIPPED", "CANCELLED"}, Default: "SHIPPED"},
+		{Name: "cancel_reason", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "sales_order_id", Type: field.TypeInt},
+	}
+	// DeliveryNotesTable holds the schema information for the "delivery_notes" table.
+	DeliveryNotesTable = &schema.Table{
+		Name:       "delivery_notes",
+		Columns:    DeliveryNotesColumns,
+		PrimaryKey: []*schema.Column{DeliveryNotesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "delivery_notes_sales_orders_delivery_notes",
+				Columns:    []*schema.Column{DeliveryNotesColumns[13]},
+				RefColumns: []*schema.Column{SalesOrdersColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "deliverynote_status_ship_date",
+				Unique:  false,
+				Columns: []*schema.Column{DeliveryNotesColumns[11], DeliveryNotesColumns[4]},
+			},
+			{
+				Name:    "deliverynote_ship_date",
+				Unique:  false,
+				Columns: []*schema.Column{DeliveryNotesColumns[4]},
+			},
+			{
+				Name:    "deliverynote_sales_order_id",
+				Unique:  false,
+				Columns: []*schema.Column{DeliveryNotesColumns[13]},
+			},
+		},
+	}
+	// DeliveryNoteItemsColumns holds the columns for the "delivery_note_items" table.
+	DeliveryNoteItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "quantity_hundredths", Type: field.TypeInt},
+		{Name: "delivery_note_id", Type: field.TypeInt},
+		{Name: "sales_order_item_id", Type: field.TypeInt},
+	}
+	// DeliveryNoteItemsTable holds the schema information for the "delivery_note_items" table.
+	DeliveryNoteItemsTable = &schema.Table{
+		Name:       "delivery_note_items",
+		Columns:    DeliveryNoteItemsColumns,
+		PrimaryKey: []*schema.Column{DeliveryNoteItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "delivery_note_items_delivery_notes_items",
+				Columns:    []*schema.Column{DeliveryNoteItemsColumns[4]},
+				RefColumns: []*schema.Column{DeliveryNotesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "delivery_note_items_sales_order_items_delivery_note_items",
+				Columns:    []*schema.Column{DeliveryNoteItemsColumns[5]},
+				RefColumns: []*schema.Column{SalesOrderItemsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "deliverynoteitem_delivery_note_id_sales_order_item_id",
+				Unique:  true,
+				Columns: []*schema.Column{DeliveryNoteItemsColumns[4], DeliveryNoteItemsColumns[5]},
+			},
+			{
+				Name:    "deliverynoteitem_sales_order_item_id",
+				Unique:  false,
+				Columns: []*schema.Column{DeliveryNoteItemsColumns[5]},
+			},
+		},
+	}
 	// ItemsColumns holds the columns for the "items" table.
 	ItemsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -451,6 +540,7 @@ var (
 		{Name: "min_cai_hundredths", Type: field.TypeInt, Default: 0},
 		{Name: "unit", Type: field.TypeString, Size: 10, Default: ""},
 		{Name: "quantity_hundredths", Type: field.TypeInt},
+		{Name: "shipped_hundredths", Type: field.TypeInt, Default: 0},
 		{Name: "unit_price_cents", Type: field.TypeInt},
 		{Name: "due_date", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "item_id", Type: field.TypeInt, Nullable: true},
@@ -464,13 +554,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "sales_order_items_items_sales_order_items",
-				Columns:    []*schema.Column{SalesOrderItemsColumns[16]},
+				Columns:    []*schema.Column{SalesOrderItemsColumns[17]},
 				RefColumns: []*schema.Column{ItemsColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "sales_order_items_sales_orders_items",
-				Columns:    []*schema.Column{SalesOrderItemsColumns[17]},
+				Columns:    []*schema.Column{SalesOrderItemsColumns[18]},
 				RefColumns: []*schema.Column{SalesOrdersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -479,17 +569,17 @@ var (
 			{
 				Name:    "salesorderitem_sales_order_id_position",
 				Unique:  true,
-				Columns: []*schema.Column{SalesOrderItemsColumns[17], SalesOrderItemsColumns[3]},
+				Columns: []*schema.Column{SalesOrderItemsColumns[18], SalesOrderItemsColumns[3]},
 			},
 			{
 				Name:    "salesorderitem_item_id",
 				Unique:  false,
-				Columns: []*schema.Column{SalesOrderItemsColumns[16]},
+				Columns: []*schema.Column{SalesOrderItemsColumns[17]},
 			},
 			{
 				Name:    "salesorderitem_due_date",
 				Unique:  false,
-				Columns: []*schema.Column{SalesOrderItemsColumns[15]},
+				Columns: []*schema.Column{SalesOrderItemsColumns[16]},
 			},
 		},
 	}
@@ -516,6 +606,8 @@ var (
 		CustomersTable,
 		CustomerBankAccountsTable,
 		CustomerContactsTable,
+		DeliveryNotesTable,
+		DeliveryNoteItemsTable,
 		ItemsTable,
 		NumberSequencesTable,
 		OutboxMessagesTable,
@@ -539,6 +631,13 @@ func init() {
 	}
 	CustomerBankAccountsTable.ForeignKeys[0].RefTable = CustomersTable
 	CustomerContactsTable.ForeignKeys[0].RefTable = CustomersTable
+	DeliveryNotesTable.ForeignKeys[0].RefTable = SalesOrdersTable
+	DeliveryNotesTable.Annotation = &entsql.Annotation{}
+	DeliveryNotesTable.Annotation.Checks = map[string]string{
+		"delivery_notes_cancel_needs_reason": "status <> 'CANCELLED' OR cancel_reason <> ''",
+	}
+	DeliveryNoteItemsTable.ForeignKeys[0].RefTable = DeliveryNotesTable
+	DeliveryNoteItemsTable.ForeignKeys[1].RefTable = SalesOrderItemsTable
 	QuotesTable.ForeignKeys[0].RefTable = CompanyProfilesTable
 	QuotesTable.ForeignKeys[1].RefTable = CustomersTable
 	QuotesTable.ForeignKeys[2].RefTable = StaffTable
@@ -566,7 +665,8 @@ func init() {
 	SalesOrderItemsTable.ForeignKeys[1].RefTable = SalesOrdersTable
 	SalesOrderItemsTable.Annotation = &entsql.Annotation{}
 	SalesOrderItemsTable.Annotation.Checks = map[string]string{
-		"sales_order_items_size_filled": "CASE pricing WHEN 'AREA' THEN width_mm > 0 AND height_mm > 0 WHEN 'LENGTH' THEN length_mm > 0 WHEN 'WEIGHT' THEN weight_grams > 0 ELSE true END",
+		"sales_order_items_not_over_shipped": "shipped_hundredths <= quantity_hundredths",
+		"sales_order_items_size_filled":      "CASE pricing WHEN 'AREA' THEN width_mm > 0 AND height_mm > 0 WHEN 'LENGTH' THEN length_mm > 0 WHEN 'WEIGHT' THEN weight_grams > 0 ELSE true END",
 	}
 	StaffTable.Annotation = &entsql.Annotation{
 		Table: "staff",

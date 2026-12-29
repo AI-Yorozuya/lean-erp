@@ -20,6 +20,10 @@ type Tx struct {
 	CustomerBankAccount *CustomerBankAccountClient
 	// CustomerContact is the client for interacting with the CustomerContact builders.
 	CustomerContact *CustomerContactClient
+	// DeliveryNote is the client for interacting with the DeliveryNote builders.
+	DeliveryNote *DeliveryNoteClient
+	// DeliveryNoteItem is the client for interacting with the DeliveryNoteItem builders.
+	DeliveryNoteItem *DeliveryNoteItemClient
 	// Item is the client for interacting with the Item builders.
 	Item *ItemClient
 	// NumberSequence is the client for interacting with the NumberSequence builders.
@@ -173,6 +177,8 @@ func (tx *Tx) init() {
 	tx.Customer = NewCustomerClient(tx.config)
 	tx.CustomerBankAccount = NewCustomerBankAccountClient(tx.config)
 	tx.CustomerContact = NewCustomerContactClient(tx.config)
+	tx.DeliveryNote = NewDeliveryNoteClient(tx.config)
+	tx.DeliveryNoteItem = NewDeliveryNoteItemClient(tx.config)
 	tx.Item = NewItemClient(tx.config)
 	tx.NumberSequence = NewNumberSequenceClient(tx.config)
 	tx.OutboxMessage = NewOutboxMessageClient(tx.config)

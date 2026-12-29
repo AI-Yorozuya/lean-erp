@@ -290,7 +290,7 @@ func CleanLines(lines []LineBody, caiMM2 int) ([]LineBody, error) {
 	out := make([]LineBody, len(lines))
 	for i, line := range lines {
 		out[i] = line.cleaned()
-		if out[i].priced(caiMM2).PieceCents > maxLineCents*100/line.QuantityHundredths {
+		if line.QuantityHundredths > 0 && out[i].priced(caiMM2).PieceCents > maxLineCents*100/line.QuantityHundredths {
 			return nil, errs.BadRequest(fmt.Sprintf("第 %d 項的金額太大，檢查一下尺寸、數量和單價", i+1), "AMOUNT_TOO_LARGE")
 		}
 	}

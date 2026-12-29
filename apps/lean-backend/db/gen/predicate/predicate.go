@@ -18,6 +18,12 @@ type CustomerBankAccount func(*sql.Selector)
 // CustomerContact is the predicate function for customercontact builders.
 type CustomerContact func(*sql.Selector)
 
+// DeliveryNote is the predicate function for deliverynote builders.
+type DeliveryNote func(*sql.Selector)
+
+// DeliveryNoteItem is the predicate function for deliverynoteitem builders.
+type DeliveryNoteItem func(*sql.Selector)
+
 // Item is the predicate function for item builders.
 type Item func(*sql.Selector)
 

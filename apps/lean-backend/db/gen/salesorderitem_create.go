@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/deliverynoteitem"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
@@ -186,6 +187,20 @@ func (_c *SalesOrderItemCreate) SetQuantityHundredths(v int) *SalesOrderItemCrea
 	return _c
 }
 
+// SetShippedHundredths sets the "shipped_hundredths" field.
+func (_c *SalesOrderItemCreate) SetShippedHundredths(v int) *SalesOrderItemCreate {
+	_c.mutation.SetShippedHundredths(v)
+	return _c
+}
+
+// SetNillableShippedHundredths sets the "shipped_hundredths" field if the given value is not nil.
+func (_c *SalesOrderItemCreate) SetNillableShippedHundredths(v *int) *SalesOrderItemCreate {
+	if v != nil {
+		_c.SetShippedHundredths(*v)
+	}
+	return _c
+}
+
 // SetUnitPriceCents sets the "unit_price_cents" field.
 func (_c *SalesOrderItemCreate) SetUnitPriceCents(v int) *SalesOrderItemCreate {
 	_c.mutation.SetUnitPriceCents(v)
@@ -228,6 +243,21 @@ func (_c *SalesOrderItemCreate) SetSalesOrder(v *SalesOrder) *SalesOrderItemCrea
 // SetItem sets the "item" edge to the Item entity.
 func (_c *SalesOrderItemCreate) SetItem(v *Item) *SalesOrderItemCreate {
 	return _c.SetItemID(v.ID)
+}
+
+// AddDeliveryNoteItemIDs adds the "delivery_note_items" edge to the DeliveryNoteItem entity by IDs.
+func (_c *SalesOrderItemCreate) AddDeliveryNoteItemIDs(ids ...int) *SalesOrderItemCreate {
+	_c.mutation.AddDeliveryNoteItemIDs(ids...)
+	return _c
+}
+
+// AddDeliveryNoteItems adds the "delivery_note_items" edges to the DeliveryNoteItem entity.
+func (_c *SalesOrderItemCreate) AddDeliveryNoteItems(v ...*DeliveryNoteItem) *SalesOrderItemCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddDeliveryNoteItemIDs(ids...)
 }
 
 // Mutation returns the SalesOrderItemMutation object of the builder.
@@ -304,6 +334,10 @@ func (_c *SalesOrderItemCreate) defaults() {
 	if _, ok := _c.mutation.Unit(); !ok {
 		v := salesorderitem.DefaultUnit
 		_c.mutation.SetUnit(v)
+	}
+	if _, ok := _c.mutation.ShippedHundredths(); !ok {
+		v := salesorderitem.DefaultShippedHundredths
+		_c.mutation.SetShippedHundredths(v)
 	}
 }
 
@@ -406,6 +440,14 @@ func (_c *SalesOrderItemCreate) check() error {
 			return &ValidationError{Name: "quantity_hundredths", err: fmt.Errorf(`gen: validator failed for field "SalesOrderItem.quantity_hundredths": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.ShippedHundredths(); !ok {
+		return &ValidationError{Name: "shipped_hundredths", err: errors.New(`gen: missing required field "SalesOrderItem.shipped_hundredths"`)}
+	}
+	if v, ok := _c.mutation.ShippedHundredths(); ok {
+		if err := salesorderitem.ShippedHundredthsValidator(v); err != nil {
+			return &ValidationError{Name: "shipped_hundredths", err: fmt.Errorf(`gen: validator failed for field "SalesOrderItem.shipped_hundredths": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.UnitPriceCents(); !ok {
 		return &ValidationError{Name: "unit_price_cents", err: errors.New(`gen: missing required field "SalesOrderItem.unit_price_cents"`)}
 	}
@@ -495,6 +537,10 @@ func (_c *SalesOrderItemCreate) createSpec() (*SalesOrderItem, *sqlgraph.CreateS
 		_spec.SetField(salesorderitem.FieldQuantityHundredths, field.TypeInt, value)
 		_node.QuantityHundredths = value
 	}
+	if value, ok := _c.mutation.ShippedHundredths(); ok {
+		_spec.SetField(salesorderitem.FieldShippedHundredths, field.TypeInt, value)
+		_node.ShippedHundredths = value
+	}
 	if value, ok := _c.mutation.UnitPriceCents(); ok {
 		_spec.SetField(salesorderitem.FieldUnitPriceCents, field.TypeInt, value)
 		_node.UnitPriceCents = value
@@ -535,6 +581,22 @@ func (_c *SalesOrderItemCreate) createSpec() (*SalesOrderItem, *sqlgraph.CreateS
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ItemID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.DeliveryNoteItemsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorderitem.DeliveryNoteItemsTable,
+			Columns: []string{salesorderitem.DeliveryNoteItemsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

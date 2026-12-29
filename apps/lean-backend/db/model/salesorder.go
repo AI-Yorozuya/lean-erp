@@ -44,6 +44,7 @@ func (SalesOrder) Edges() []ent.Edge {
 		edge.From("customer", Customer.Type).Ref("sales_orders").Field("customer_id").Unique().Required(),
 		edge.From("staff", Staff.Type).Ref("sales_orders").Field("staff_id").Unique().Required().Immutable(),
 		edge.To("items", SalesOrderItem.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("delivery_notes", DeliveryNote.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
 	}
 }
 

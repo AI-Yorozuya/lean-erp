@@ -47,6 +47,17 @@ func Latest(ctx context.Context, client *gen.Client) (*gen.CompanyProfile, error
 	return client.CompanyProfile.Query().Order(gen.Desc(companyprofile.FieldID)).First(ctx)
 }
 
+func ForPrint(ctx context.Context, client *gen.Client) (ProfileOut, error) {
+	profile, err := Latest(ctx, client)
+	if gen.IsNotFound(err) {
+		return ProfileOut{}, errs.Conflict("還沒填公司名稱，不能列印；請老闆先到「公司資料」填好", "COMPANY_REQUIRED")
+	}
+	if err != nil {
+		return ProfileOut{}, err
+	}
+	return ToProfileOut(profile), nil
+}
+
 func CaiNow(ctx context.Context, client *gen.Client) (int, error) {
 	latest, err := Latest(ctx, client)
 	if gen.IsNotFound(err) {

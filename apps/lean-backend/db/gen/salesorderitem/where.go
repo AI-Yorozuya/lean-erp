@@ -120,6 +120,11 @@ func QuantityHundredths(v int) predicate.SalesOrderItem {
 	return predicate.SalesOrderItem(sql.FieldEQ(FieldQuantityHundredths, v))
 }
 
+// ShippedHundredths applies equality check predicate on the "shipped_hundredths" field. It's identical to ShippedHundredthsEQ.
+func ShippedHundredths(v int) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(sql.FieldEQ(FieldShippedHundredths, v))
+}
+
 // UnitPriceCents applies equality check predicate on the "unit_price_cents" field. It's identical to UnitPriceCentsEQ.
 func UnitPriceCents(v int) predicate.SalesOrderItem {
 	return predicate.SalesOrderItem(sql.FieldEQ(FieldUnitPriceCents, v))
@@ -730,6 +735,46 @@ func QuantityHundredthsLTE(v int) predicate.SalesOrderItem {
 	return predicate.SalesOrderItem(sql.FieldLTE(FieldQuantityHundredths, v))
 }
 
+// ShippedHundredthsEQ applies the EQ predicate on the "shipped_hundredths" field.
+func ShippedHundredthsEQ(v int) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(sql.FieldEQ(FieldShippedHundredths, v))
+}
+
+// ShippedHundredthsNEQ applies the NEQ predicate on the "shipped_hundredths" field.
+func ShippedHundredthsNEQ(v int) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(sql.FieldNEQ(FieldShippedHundredths, v))
+}
+
+// ShippedHundredthsIn applies the In predicate on the "shipped_hundredths" field.
+func ShippedHundredthsIn(vs ...int) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(sql.FieldIn(FieldShippedHundredths, vs...))
+}
+
+// ShippedHundredthsNotIn applies the NotIn predicate on the "shipped_hundredths" field.
+func ShippedHundredthsNotIn(vs ...int) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(sql.FieldNotIn(FieldShippedHundredths, vs...))
+}
+
+// ShippedHundredthsGT applies the GT predicate on the "shipped_hundredths" field.
+func ShippedHundredthsGT(v int) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(sql.FieldGT(FieldShippedHundredths, v))
+}
+
+// ShippedHundredthsGTE applies the GTE predicate on the "shipped_hundredths" field.
+func ShippedHundredthsGTE(v int) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(sql.FieldGTE(FieldShippedHundredths, v))
+}
+
+// ShippedHundredthsLT applies the LT predicate on the "shipped_hundredths" field.
+func ShippedHundredthsLT(v int) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(sql.FieldLT(FieldShippedHundredths, v))
+}
+
+// ShippedHundredthsLTE applies the LTE predicate on the "shipped_hundredths" field.
+func ShippedHundredthsLTE(v int) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(sql.FieldLTE(FieldShippedHundredths, v))
+}
+
 // UnitPriceCentsEQ applies the EQ predicate on the "unit_price_cents" field.
 func UnitPriceCentsEQ(v int) predicate.SalesOrderItem {
 	return predicate.SalesOrderItem(sql.FieldEQ(FieldUnitPriceCents, v))
@@ -888,6 +933,29 @@ func HasItem() predicate.SalesOrderItem {
 func HasItemWith(preds ...predicate.Item) predicate.SalesOrderItem {
 	return predicate.SalesOrderItem(func(s *sql.Selector) {
 		step := newItemStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasDeliveryNoteItems applies the HasEdge predicate on the "delivery_note_items" edge.
+func HasDeliveryNoteItems() predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, DeliveryNoteItemsTable, DeliveryNoteItemsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasDeliveryNoteItemsWith applies the HasEdge predicate on the "delivery_note_items" edge with a given conditions (other predicates).
+func HasDeliveryNoteItemsWith(preds ...predicate.DeliveryNoteItem) predicate.SalesOrderItem {
+	return predicate.SalesOrderItem(func(s *sql.Selector) {
+		step := newDeliveryNoteItemsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

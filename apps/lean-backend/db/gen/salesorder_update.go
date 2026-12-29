@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/deliverynote"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
@@ -188,6 +189,21 @@ func (_u *SalesOrderUpdate) AddItems(v ...*SalesOrderItem) *SalesOrderUpdate {
 	return _u.AddItemIDs(ids...)
 }
 
+// AddDeliveryNoteIDs adds the "delivery_notes" edge to the DeliveryNote entity by IDs.
+func (_u *SalesOrderUpdate) AddDeliveryNoteIDs(ids ...int) *SalesOrderUpdate {
+	_u.mutation.AddDeliveryNoteIDs(ids...)
+	return _u
+}
+
+// AddDeliveryNotes adds the "delivery_notes" edges to the DeliveryNote entity.
+func (_u *SalesOrderUpdate) AddDeliveryNotes(v ...*DeliveryNote) *SalesOrderUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeliveryNoteIDs(ids...)
+}
+
 // Mutation returns the SalesOrderMutation object of the builder.
 func (_u *SalesOrderUpdate) Mutation() *SalesOrderMutation {
 	return _u.mutation
@@ -218,6 +234,27 @@ func (_u *SalesOrderUpdate) RemoveItems(v ...*SalesOrderItem) *SalesOrderUpdate 
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveItemIDs(ids...)
+}
+
+// ClearDeliveryNotes clears all "delivery_notes" edges to the DeliveryNote entity.
+func (_u *SalesOrderUpdate) ClearDeliveryNotes() *SalesOrderUpdate {
+	_u.mutation.ClearDeliveryNotes()
+	return _u
+}
+
+// RemoveDeliveryNoteIDs removes the "delivery_notes" edge to DeliveryNote entities by IDs.
+func (_u *SalesOrderUpdate) RemoveDeliveryNoteIDs(ids ...int) *SalesOrderUpdate {
+	_u.mutation.RemoveDeliveryNoteIDs(ids...)
+	return _u
+}
+
+// RemoveDeliveryNotes removes "delivery_notes" edges to DeliveryNote entities.
+func (_u *SalesOrderUpdate) RemoveDeliveryNotes(v ...*DeliveryNote) *SalesOrderUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeliveryNoteIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -413,6 +450,51 @@ func (_u *SalesOrderUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.DeliveryNotesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.DeliveryNotesTable,
+			Columns: []string{salesorder.DeliveryNotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeliveryNotesIDs(); len(nodes) > 0 && !_u.mutation.DeliveryNotesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.DeliveryNotesTable,
+			Columns: []string{salesorder.DeliveryNotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeliveryNotesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.DeliveryNotesTable,
+			Columns: []string{salesorder.DeliveryNotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{salesorder.Label}
@@ -591,6 +673,21 @@ func (_u *SalesOrderUpdateOne) AddItems(v ...*SalesOrderItem) *SalesOrderUpdateO
 	return _u.AddItemIDs(ids...)
 }
 
+// AddDeliveryNoteIDs adds the "delivery_notes" edge to the DeliveryNote entity by IDs.
+func (_u *SalesOrderUpdateOne) AddDeliveryNoteIDs(ids ...int) *SalesOrderUpdateOne {
+	_u.mutation.AddDeliveryNoteIDs(ids...)
+	return _u
+}
+
+// AddDeliveryNotes adds the "delivery_notes" edges to the DeliveryNote entity.
+func (_u *SalesOrderUpdateOne) AddDeliveryNotes(v ...*DeliveryNote) *SalesOrderUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeliveryNoteIDs(ids...)
+}
+
 // Mutation returns the SalesOrderMutation object of the builder.
 func (_u *SalesOrderUpdateOne) Mutation() *SalesOrderMutation {
 	return _u.mutation
@@ -621,6 +718,27 @@ func (_u *SalesOrderUpdateOne) RemoveItems(v ...*SalesOrderItem) *SalesOrderUpda
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveItemIDs(ids...)
+}
+
+// ClearDeliveryNotes clears all "delivery_notes" edges to the DeliveryNote entity.
+func (_u *SalesOrderUpdateOne) ClearDeliveryNotes() *SalesOrderUpdateOne {
+	_u.mutation.ClearDeliveryNotes()
+	return _u
+}
+
+// RemoveDeliveryNoteIDs removes the "delivery_notes" edge to DeliveryNote entities by IDs.
+func (_u *SalesOrderUpdateOne) RemoveDeliveryNoteIDs(ids ...int) *SalesOrderUpdateOne {
+	_u.mutation.RemoveDeliveryNoteIDs(ids...)
+	return _u
+}
+
+// RemoveDeliveryNotes removes "delivery_notes" edges to DeliveryNote entities.
+func (_u *SalesOrderUpdateOne) RemoveDeliveryNotes(v ...*DeliveryNote) *SalesOrderUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeliveryNoteIDs(ids...)
 }
 
 // Where appends a list predicates to the SalesOrderUpdate builder.
@@ -839,6 +957,51 @@ func (_u *SalesOrderUpdateOne) sqlSave(ctx context.Context) (_node *SalesOrder, 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(salesorderitem.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeliveryNotesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.DeliveryNotesTable,
+			Columns: []string{salesorder.DeliveryNotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeliveryNotesIDs(); len(nodes) > 0 && !_u.mutation.DeliveryNotesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.DeliveryNotesTable,
+			Columns: []string{salesorder.DeliveryNotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeliveryNotesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.DeliveryNotesTable,
+			Columns: []string{salesorder.DeliveryNotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

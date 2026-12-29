@@ -33,6 +33,7 @@ const (
 	Quote           DocType = "QUOTE"
 	SalesOrder      DocType = "SALES_ORDER"
 	SalesOrderDraft DocType = "SALES_ORDER_DRAFT"
+	DeliveryNote    DocType = "DELIVERY_NOTE"
 )
 
 type Action string

@@ -30,9 +30,49 @@ func statusLabel(status Status) string {
 	return string(status)
 }
 
+type Stage string
+
+const (
+	Waiting Stage = "WAITING"
+	Partial Stage = "PARTIAL"
+	Done    Stage = "DONE"
+)
+
+func stageOf(e *gen.SalesOrder) Stage {
+	if e.Status != Confirmed {
+		return Stage(e.Status)
+	}
+	shipped, owing := false, false
+	for _, item := range e.Edges.Items {
+		shipped = shipped || item.ShippedHundredths > 0
+		owing = owing || item.ShippedHundredths < item.QuantityHundredths
+	}
+	switch {
+	case !shipped:
+		return Waiting
+	case owing:
+		return Partial
+	}
+	return Done
+}
+
+func stageLabel(stage Stage) string {
+	switch stage {
+	case Waiting:
+		return "未出貨"
+	case Partial:
+		return "部分出貨"
+	case Done:
+		return "已出完"
+	}
+	return statusLabel(Status(stage))
+}
+
 type SalesOrderItemOut struct {
 	document.LineOut
-	DueDate string `json:"due_date" doc:"交期，可能是空的"`
+	SalesOrderItemID  int    `json:"sales_order_item_id"`
+	ShippedHundredths int    `json:"shipped_hundredths" doc:"已出的數量乘 100"`
+	DueDate           string `json:"due_date" doc:"交期，可能是空的"`
 }
 
 type SalesOrderOut struct {
@@ -51,6 +91,8 @@ type SalesOrderOut struct {
 	CaiMM2       int                 `json:"cai_mm2" doc:"每才尺寸，單位是平方公厘"`
 	Status       Status              `json:"status"`
 	StatusLabel  string              `json:"status_label"`
+	Stage        Stage               `json:"stage" enum:"DRAFT,WAITING,PARTIAL,DONE,CANCELLED" doc:"已確認的照出了多少分：未出貨（WAITING）、部分出貨（PARTIAL）、已出完（DONE）"`
+	StageLabel   string              `json:"stage_label"`
 	CancelReason string              `json:"cancel_reason"`
 	Items        []SalesOrderItemOut `json:"items"`
 	Subtotal     int                 `json:"subtotal" doc:"各項金額加總，單位是元"`
@@ -58,14 +100,14 @@ type SalesOrderOut struct {
 	Total        int                 `json:"total" doc:"單位是元"`
 }
 
-func numberOf(e *gen.SalesOrder) string {
+func NumberOf(e *gen.SalesOrder) string {
 	if e.Number != nil {
 		return *e.Number
 	}
 	return e.DraftNumber
 }
 
-func toItemBody(e *gen.SalesOrderItem) document.LineBody {
+func ToItemBody(e *gen.SalesOrderItem) document.LineBody {
 	out := document.LineBody{
 		Name: e.Name, Spec: e.Spec, Pricing: document.Pricing(e.Pricing), WidthMM: e.WidthMm, HeightMM: e.HeightMm, LengthMM: e.LengthMm,
 		WeightGrams: e.WeightGrams, MinCaiHundredths: e.MinCaiHundredths, Unit: e.Unit, QuantityHundredths: e.QuantityHundredths, UnitPriceCents: e.UnitPriceCents,
@@ -78,16 +120,17 @@ func toItemBody(e *gen.SalesOrderItem) document.LineBody {
 
 func toSalesOrderOut(e *gen.SalesOrder, t document.Totals) SalesOrderOut {
 	out := SalesOrderOut{
-		ID: e.ID, Number: numberOf(e), CustomerID: e.CustomerID, CustomerName: e.Edges.Customer.Name, StaffName: e.Edges.Staff.DisplayName,
+		ID: e.ID, Number: NumberOf(e), CustomerID: e.CustomerID, CustomerName: e.Edges.Customer.Name, StaffName: e.Edges.Staff.DisplayName,
 		CustomerPO: e.CustomerPo, OrderDate: e.OrderDate.Format(document.DateFormat), ShipAddress: e.ShipAddress, PaymentTerms: e.PaymentTerms,
-		TaxIncluded: e.TaxIncluded, CaiMM2: e.CaiMm2, Status: e.Status, StatusLabel: statusLabel(e.Status), CancelReason: e.CancelReason,
+		TaxIncluded: e.TaxIncluded, CaiMM2: e.CaiMm2, Status: e.Status, StatusLabel: statusLabel(e.Status), Stage: stageOf(e), StageLabel: stageLabel(stageOf(e)), CancelReason: e.CancelReason,
 		Items: make([]SalesOrderItemOut, len(t.Lines)), Subtotal: t.Subtotal, Tax: t.Tax, Total: t.Subtotal + t.Tax,
 	}
 	if e.Edges.Quote != nil {
 		out.QuoteID, out.QuoteNumber = e.Edges.Quote.ID, e.Edges.Quote.Number
 	}
 	for i, line := range t.Lines {
-		out.Items[i] = SalesOrderItemOut{LineOut: line, DueDate: document.DateText(e.Edges.Items[i].DueDate)}
+		item := e.Edges.Items[i]
+		out.Items[i] = SalesOrderItemOut{LineOut: line, SalesOrderItemID: item.ID, ShippedHundredths: item.ShippedHundredths, DueDate: document.DateText(item.DueDate)}
 	}
 	return out
 }
@@ -125,10 +168,10 @@ type SalesOrderRow struct {
 	CustomerName string `json:"customer_name"`
 	StaffName    string `json:"staff_name"`
 	OrderDate    string `json:"order_date"`
-	DueDate      string `json:"due_date" doc:"各項裡最早的交期；都沒填是空的"`
-	Overdue      bool   `json:"overdue" doc:"已確認，而且最早的交期過了"`
-	Status       Status `json:"status"`
-	StatusLabel  string `json:"status_label"`
+	DueDate      string `json:"due_date" doc:"還沒出完的品項裡最早的交期；都出完了就是全部裡最早的；都沒填是空的"`
+	Overdue      bool   `json:"overdue" doc:"已確認、還沒出完，而且最早的交期過了"`
+	Stage        Stage  `json:"stage" enum:"DRAFT,WAITING,PARTIAL,DONE,CANCELLED"`
+	StatusLabel  string `json:"status_label" doc:"已確認的顯示未出貨、部分出貨或已出完"`
 	ItemsText    string `json:"items_text"`
 	Total        int    `json:"total"`
 }
@@ -149,7 +192,7 @@ type SalesOrderBody struct {
 }
 
 type AdjustItemBody struct {
-	QuantityHundredths int    `json:"quantity_hundredths" minimum:"1" maximum:"100000000" doc:"數量乘 100：2.5 填 250"`
+	QuantityHundredths int    `json:"quantity_hundredths" minimum:"0" maximum:"100000000" doc:"數量乘 100：2.5 填 250；這一項不要了填 0"`
 	DueDate            string `json:"due_date" doc:"YYYY-MM-DD，可以空著"`
 }
 
@@ -159,7 +202,7 @@ type IDInput struct {
 
 type ListInput struct {
 	page.Params
-	Status     string `query:"status" enum:"ACTIVE,ALL,DRAFT,CONFIRMED,CANCELLED" default:"ACTIVE" doc:"ACTIVE 是取消以外的全部，ALL 連取消的也列"`
+	Status     string `query:"status" enum:"ACTIVE,ALL,DRAFT,WAITING,PARTIAL,DONE,CANCELLED" default:"ACTIVE" doc:"ACTIVE 是取消以外的全部，ALL 連取消的也列"`
 	CustomerID int    `query:"customer_id" doc:"只列這個客戶的"`
 	QuoteID    int    `query:"quote_id" doc:"只列從這張報價單轉的"`
 }

@@ -10,6 +10,8 @@ import (
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/customerbankaccount"
 	"lean-backend/db/gen/customercontact"
+	"lean-backend/db/gen/deliverynote"
+	"lean-backend/db/gen/deliverynoteitem"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -89,6 +91,8 @@ func checkColumn(t, c string) error {
 			customer.Table:            customer.ValidColumn,
 			customerbankaccount.Table: customerbankaccount.ValidColumn,
 			customercontact.Table:     customercontact.ValidColumn,
+			deliverynote.Table:        deliverynote.ValidColumn,
+			deliverynoteitem.Table:    deliverynoteitem.ValidColumn,
 			item.Table:                item.ValidColumn,
 			numbersequence.Table:      numbersequence.ValidColumn,
 			outboxmessage.Table:       outboxmessage.ValidColumn,

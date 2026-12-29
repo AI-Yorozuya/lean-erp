@@ -56,6 +56,30 @@ func (f CustomerContactFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Va
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.CustomerContactMutation", m)
 }
 
+// The DeliveryNoteFunc type is an adapter to allow the use of ordinary
+// function as DeliveryNote mutator.
+type DeliveryNoteFunc func(context.Context, *gen.DeliveryNoteMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DeliveryNoteFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.DeliveryNoteMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.DeliveryNoteMutation", m)
+}
+
+// The DeliveryNoteItemFunc type is an adapter to allow the use of ordinary
+// function as DeliveryNoteItem mutator.
+type DeliveryNoteItemFunc func(context.Context, *gen.DeliveryNoteItemMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DeliveryNoteItemFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.DeliveryNoteItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.DeliveryNoteItemMutation", m)
+}
+
 // The ItemFunc type is an adapter to allow the use of ordinary
 // function as Item mutator.
 type ItemFunc func(context.Context, *gen.ItemMutation) (gen.Value, error)

@@ -15,6 +15,8 @@ import (
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/customerbankaccount"
 	"lean-backend/db/gen/customercontact"
+	"lean-backend/db/gen/deliverynote"
+	"lean-backend/db/gen/deliverynoteitem"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -44,6 +46,10 @@ type Client struct {
 	CustomerBankAccount *CustomerBankAccountClient
 	// CustomerContact is the client for interacting with the CustomerContact builders.
 	CustomerContact *CustomerContactClient
+	// DeliveryNote is the client for interacting with the DeliveryNote builders.
+	DeliveryNote *DeliveryNoteClient
+	// DeliveryNoteItem is the client for interacting with the DeliveryNoteItem builders.
+	DeliveryNoteItem *DeliveryNoteItemClient
 	// Item is the client for interacting with the Item builders.
 	Item *ItemClient
 	// NumberSequence is the client for interacting with the NumberSequence builders.
@@ -77,6 +83,8 @@ func (c *Client) init() {
 	c.Customer = NewCustomerClient(c.config)
 	c.CustomerBankAccount = NewCustomerBankAccountClient(c.config)
 	c.CustomerContact = NewCustomerContactClient(c.config)
+	c.DeliveryNote = NewDeliveryNoteClient(c.config)
+	c.DeliveryNoteItem = NewDeliveryNoteItemClient(c.config)
 	c.Item = NewItemClient(c.config)
 	c.NumberSequence = NewNumberSequenceClient(c.config)
 	c.OutboxMessage = NewOutboxMessageClient(c.config)
@@ -182,6 +190,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Customer:            NewCustomerClient(cfg),
 		CustomerBankAccount: NewCustomerBankAccountClient(cfg),
 		CustomerContact:     NewCustomerContactClient(cfg),
+		DeliveryNote:        NewDeliveryNoteClient(cfg),
+		DeliveryNoteItem:    NewDeliveryNoteItemClient(cfg),
 		Item:                NewItemClient(cfg),
 		NumberSequence:      NewNumberSequenceClient(cfg),
 		OutboxMessage:       NewOutboxMessageClient(cfg),
@@ -214,6 +224,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Customer:            NewCustomerClient(cfg),
 		CustomerBankAccount: NewCustomerBankAccountClient(cfg),
 		CustomerContact:     NewCustomerContactClient(cfg),
+		DeliveryNote:        NewDeliveryNoteClient(cfg),
+		DeliveryNoteItem:    NewDeliveryNoteItemClient(cfg),
 		Item:                NewItemClient(cfg),
 		NumberSequence:      NewNumberSequenceClient(cfg),
 		OutboxMessage:       NewOutboxMessageClient(cfg),
@@ -252,9 +264,9 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact, c.Item,
-		c.NumberSequence, c.OutboxMessage, c.Quote, c.QuoteItem, c.RefreshToken,
-		c.SalesOrder, c.SalesOrderItem, c.Staff,
+		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact,
+		c.DeliveryNote, c.DeliveryNoteItem, c.Item, c.NumberSequence, c.OutboxMessage,
+		c.Quote, c.QuoteItem, c.RefreshToken, c.SalesOrder, c.SalesOrderItem, c.Staff,
 	} {
 		n.Use(hooks...)
 	}
@@ -264,9 +276,9 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact, c.Item,
-		c.NumberSequence, c.OutboxMessage, c.Quote, c.QuoteItem, c.RefreshToken,
-		c.SalesOrder, c.SalesOrderItem, c.Staff,
+		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact,
+		c.DeliveryNote, c.DeliveryNoteItem, c.Item, c.NumberSequence, c.OutboxMessage,
+		c.Quote, c.QuoteItem, c.RefreshToken, c.SalesOrder, c.SalesOrderItem, c.Staff,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -283,6 +295,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CustomerBankAccount.mutate(ctx, m)
 	case *CustomerContactMutation:
 		return c.CustomerContact.mutate(ctx, m)
+	case *DeliveryNoteMutation:
+		return c.DeliveryNote.mutate(ctx, m)
+	case *DeliveryNoteItemMutation:
+		return c.DeliveryNoteItem.mutate(ctx, m)
 	case *ItemMutation:
 		return c.Item.mutate(ctx, m)
 	case *NumberSequenceMutation:
@@ -951,6 +967,336 @@ func (c *CustomerContactClient) mutate(ctx context.Context, m *CustomerContactMu
 		return (&CustomerContactDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("gen: unknown CustomerContact mutation op: %q", m.Op())
+	}
+}
+
+// DeliveryNoteClient is a client for the DeliveryNote schema.
+type DeliveryNoteClient struct {
+	config
+}
+
+// NewDeliveryNoteClient returns a client for the DeliveryNote from the given config.
+func NewDeliveryNoteClient(c config) *DeliveryNoteClient {
+	return &DeliveryNoteClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `deliverynote.Hooks(f(g(h())))`.
+func (c *DeliveryNoteClient) Use(hooks ...Hook) {
+	c.hooks.DeliveryNote = append(c.hooks.DeliveryNote, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `deliverynote.Intercept(f(g(h())))`.
+func (c *DeliveryNoteClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DeliveryNote = append(c.inters.DeliveryNote, interceptors...)
+}
+
+// Create returns a builder for creating a DeliveryNote entity.
+func (c *DeliveryNoteClient) Create() *DeliveryNoteCreate {
+	mutation := newDeliveryNoteMutation(c.config, OpCreate)
+	return &DeliveryNoteCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DeliveryNote entities.
+func (c *DeliveryNoteClient) CreateBulk(builders ...*DeliveryNoteCreate) *DeliveryNoteCreateBulk {
+	return &DeliveryNoteCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DeliveryNoteClient) MapCreateBulk(slice any, setFunc func(*DeliveryNoteCreate, int)) *DeliveryNoteCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DeliveryNoteCreateBulk{err: fmt.Errorf("calling to DeliveryNoteClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DeliveryNoteCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DeliveryNoteCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DeliveryNote.
+func (c *DeliveryNoteClient) Update() *DeliveryNoteUpdate {
+	mutation := newDeliveryNoteMutation(c.config, OpUpdate)
+	return &DeliveryNoteUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DeliveryNoteClient) UpdateOne(_m *DeliveryNote) *DeliveryNoteUpdateOne {
+	mutation := newDeliveryNoteMutation(c.config, OpUpdateOne, withDeliveryNote(_m))
+	return &DeliveryNoteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DeliveryNoteClient) UpdateOneID(id int) *DeliveryNoteUpdateOne {
+	mutation := newDeliveryNoteMutation(c.config, OpUpdateOne, withDeliveryNoteID(id))
+	return &DeliveryNoteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DeliveryNote.
+func (c *DeliveryNoteClient) Delete() *DeliveryNoteDelete {
+	mutation := newDeliveryNoteMutation(c.config, OpDelete)
+	return &DeliveryNoteDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DeliveryNoteClient) DeleteOne(_m *DeliveryNote) *DeliveryNoteDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DeliveryNoteClient) DeleteOneID(id int) *DeliveryNoteDeleteOne {
+	builder := c.Delete().Where(deliverynote.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DeliveryNoteDeleteOne{builder}
+}
+
+// Query returns a query builder for DeliveryNote.
+func (c *DeliveryNoteClient) Query() *DeliveryNoteQuery {
+	return &DeliveryNoteQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDeliveryNote},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DeliveryNote entity by its id.
+func (c *DeliveryNoteClient) Get(ctx context.Context, id int) (*DeliveryNote, error) {
+	return c.Query().Where(deliverynote.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DeliveryNoteClient) GetX(ctx context.Context, id int) *DeliveryNote {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySalesOrder queries the sales_order edge of a DeliveryNote.
+func (c *DeliveryNoteClient) QuerySalesOrder(_m *DeliveryNote) *SalesOrderQuery {
+	query := (&SalesOrderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deliverynote.Table, deliverynote.FieldID, id),
+			sqlgraph.To(salesorder.Table, salesorder.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, deliverynote.SalesOrderTable, deliverynote.SalesOrderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryItems queries the items edge of a DeliveryNote.
+func (c *DeliveryNoteClient) QueryItems(_m *DeliveryNote) *DeliveryNoteItemQuery {
+	query := (&DeliveryNoteItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deliverynote.Table, deliverynote.FieldID, id),
+			sqlgraph.To(deliverynoteitem.Table, deliverynoteitem.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, deliverynote.ItemsTable, deliverynote.ItemsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *DeliveryNoteClient) Hooks() []Hook {
+	return c.hooks.DeliveryNote
+}
+
+// Interceptors returns the client interceptors.
+func (c *DeliveryNoteClient) Interceptors() []Interceptor {
+	return c.inters.DeliveryNote
+}
+
+func (c *DeliveryNoteClient) mutate(ctx context.Context, m *DeliveryNoteMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DeliveryNoteCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DeliveryNoteUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DeliveryNoteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DeliveryNoteDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown DeliveryNote mutation op: %q", m.Op())
+	}
+}
+
+// DeliveryNoteItemClient is a client for the DeliveryNoteItem schema.
+type DeliveryNoteItemClient struct {
+	config
+}
+
+// NewDeliveryNoteItemClient returns a client for the DeliveryNoteItem from the given config.
+func NewDeliveryNoteItemClient(c config) *DeliveryNoteItemClient {
+	return &DeliveryNoteItemClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `deliverynoteitem.Hooks(f(g(h())))`.
+func (c *DeliveryNoteItemClient) Use(hooks ...Hook) {
+	c.hooks.DeliveryNoteItem = append(c.hooks.DeliveryNoteItem, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `deliverynoteitem.Intercept(f(g(h())))`.
+func (c *DeliveryNoteItemClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DeliveryNoteItem = append(c.inters.DeliveryNoteItem, interceptors...)
+}
+
+// Create returns a builder for creating a DeliveryNoteItem entity.
+func (c *DeliveryNoteItemClient) Create() *DeliveryNoteItemCreate {
+	mutation := newDeliveryNoteItemMutation(c.config, OpCreate)
+	return &DeliveryNoteItemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DeliveryNoteItem entities.
+func (c *DeliveryNoteItemClient) CreateBulk(builders ...*DeliveryNoteItemCreate) *DeliveryNoteItemCreateBulk {
+	return &DeliveryNoteItemCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DeliveryNoteItemClient) MapCreateBulk(slice any, setFunc func(*DeliveryNoteItemCreate, int)) *DeliveryNoteItemCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DeliveryNoteItemCreateBulk{err: fmt.Errorf("calling to DeliveryNoteItemClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DeliveryNoteItemCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DeliveryNoteItemCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DeliveryNoteItem.
+func (c *DeliveryNoteItemClient) Update() *DeliveryNoteItemUpdate {
+	mutation := newDeliveryNoteItemMutation(c.config, OpUpdate)
+	return &DeliveryNoteItemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DeliveryNoteItemClient) UpdateOne(_m *DeliveryNoteItem) *DeliveryNoteItemUpdateOne {
+	mutation := newDeliveryNoteItemMutation(c.config, OpUpdateOne, withDeliveryNoteItem(_m))
+	return &DeliveryNoteItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DeliveryNoteItemClient) UpdateOneID(id int) *DeliveryNoteItemUpdateOne {
+	mutation := newDeliveryNoteItemMutation(c.config, OpUpdateOne, withDeliveryNoteItemID(id))
+	return &DeliveryNoteItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DeliveryNoteItem.
+func (c *DeliveryNoteItemClient) Delete() *DeliveryNoteItemDelete {
+	mutation := newDeliveryNoteItemMutation(c.config, OpDelete)
+	return &DeliveryNoteItemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DeliveryNoteItemClient) DeleteOne(_m *DeliveryNoteItem) *DeliveryNoteItemDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DeliveryNoteItemClient) DeleteOneID(id int) *DeliveryNoteItemDeleteOne {
+	builder := c.Delete().Where(deliverynoteitem.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DeliveryNoteItemDeleteOne{builder}
+}
+
+// Query returns a query builder for DeliveryNoteItem.
+func (c *DeliveryNoteItemClient) Query() *DeliveryNoteItemQuery {
+	return &DeliveryNoteItemQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDeliveryNoteItem},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DeliveryNoteItem entity by its id.
+func (c *DeliveryNoteItemClient) Get(ctx context.Context, id int) (*DeliveryNoteItem, error) {
+	return c.Query().Where(deliverynoteitem.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DeliveryNoteItemClient) GetX(ctx context.Context, id int) *DeliveryNoteItem {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryDeliveryNote queries the delivery_note edge of a DeliveryNoteItem.
+func (c *DeliveryNoteItemClient) QueryDeliveryNote(_m *DeliveryNoteItem) *DeliveryNoteQuery {
+	query := (&DeliveryNoteClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deliverynoteitem.Table, deliverynoteitem.FieldID, id),
+			sqlgraph.To(deliverynote.Table, deliverynote.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, deliverynoteitem.DeliveryNoteTable, deliverynoteitem.DeliveryNoteColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySalesOrderItem queries the sales_order_item edge of a DeliveryNoteItem.
+func (c *DeliveryNoteItemClient) QuerySalesOrderItem(_m *DeliveryNoteItem) *SalesOrderItemQuery {
+	query := (&SalesOrderItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deliverynoteitem.Table, deliverynoteitem.FieldID, id),
+			sqlgraph.To(salesorderitem.Table, salesorderitem.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, deliverynoteitem.SalesOrderItemTable, deliverynoteitem.SalesOrderItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *DeliveryNoteItemClient) Hooks() []Hook {
+	return c.hooks.DeliveryNoteItem
+}
+
+// Interceptors returns the client interceptors.
+func (c *DeliveryNoteItemClient) Interceptors() []Interceptor {
+	return c.inters.DeliveryNoteItem
+}
+
+func (c *DeliveryNoteItemClient) mutate(ctx context.Context, m *DeliveryNoteItemMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DeliveryNoteItemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DeliveryNoteItemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DeliveryNoteItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DeliveryNoteItemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown DeliveryNoteItem mutation op: %q", m.Op())
 	}
 }
 
@@ -2085,6 +2431,22 @@ func (c *SalesOrderClient) QueryItems(_m *SalesOrder) *SalesOrderItemQuery {
 	return query
 }
 
+// QueryDeliveryNotes queries the delivery_notes edge of a SalesOrder.
+func (c *SalesOrderClient) QueryDeliveryNotes(_m *SalesOrder) *DeliveryNoteQuery {
+	query := (&DeliveryNoteClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(salesorder.Table, salesorder.FieldID, id),
+			sqlgraph.To(deliverynote.Table, deliverynote.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, salesorder.DeliveryNotesTable, salesorder.DeliveryNotesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *SalesOrderClient) Hooks() []Hook {
 	return c.hooks.SalesOrder
@@ -2243,6 +2605,22 @@ func (c *SalesOrderItemClient) QueryItem(_m *SalesOrderItem) *ItemQuery {
 			sqlgraph.From(salesorderitem.Table, salesorderitem.FieldID, id),
 			sqlgraph.To(item.Table, item.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, salesorderitem.ItemTable, salesorderitem.ItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDeliveryNoteItems queries the delivery_note_items edge of a SalesOrderItem.
+func (c *SalesOrderItemClient) QueryDeliveryNoteItems(_m *SalesOrderItem) *DeliveryNoteItemQuery {
+	query := (&DeliveryNoteItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(salesorderitem.Table, salesorderitem.FieldID, id),
+			sqlgraph.To(deliverynoteitem.Table, deliverynoteitem.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, salesorderitem.DeliveryNoteItemsTable, salesorderitem.DeliveryNoteItemsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2460,13 +2838,13 @@ func (c *StaffClient) mutate(ctx context.Context, m *StaffMutation) (Value, erro
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, Item,
-		NumberSequence, OutboxMessage, Quote, QuoteItem, RefreshToken, SalesOrder,
-		SalesOrderItem, Staff []ent.Hook
+		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, DeliveryNote,
+		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, Quote, QuoteItem,
+		RefreshToken, SalesOrder, SalesOrderItem, Staff []ent.Hook
 	}
 	inters struct {
-		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, Item,
-		NumberSequence, OutboxMessage, Quote, QuoteItem, RefreshToken, SalesOrder,
-		SalesOrderItem, Staff []ent.Interceptor
+		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, DeliveryNote,
+		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, Quote, QuoteItem,
+		RefreshToken, SalesOrder, SalesOrderItem, Staff []ent.Interceptor
 	}
 )

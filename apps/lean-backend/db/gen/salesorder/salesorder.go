@@ -53,6 +53,8 @@ const (
 	EdgeStaff = "staff"
 	// EdgeItems holds the string denoting the items edge name in mutations.
 	EdgeItems = "items"
+	// EdgeDeliveryNotes holds the string denoting the delivery_notes edge name in mutations.
+	EdgeDeliveryNotes = "delivery_notes"
 	// Table holds the table name of the salesorder in the database.
 	Table = "sales_orders"
 	// QuoteTable is the table that holds the quote relation/edge.
@@ -83,6 +85,13 @@ const (
 	ItemsInverseTable = "sales_order_items"
 	// ItemsColumn is the table column denoting the items relation/edge.
 	ItemsColumn = "sales_order_id"
+	// DeliveryNotesTable is the table that holds the delivery_notes relation/edge.
+	DeliveryNotesTable = "delivery_notes"
+	// DeliveryNotesInverseTable is the table name for the DeliveryNote entity.
+	// It exists in this package in order to avoid circular dependency with the "deliverynote" package.
+	DeliveryNotesInverseTable = "delivery_notes"
+	// DeliveryNotesColumn is the table column denoting the delivery_notes relation/edge.
+	DeliveryNotesColumn = "sales_order_id"
 )
 
 // Columns holds all SQL columns for salesorder fields.
@@ -294,6 +303,20 @@ func ByItems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newItemsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByDeliveryNotesCount orders the results by delivery_notes count.
+func ByDeliveryNotesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newDeliveryNotesStep(), opts...)
+	}
+}
+
+// ByDeliveryNotes orders the results by delivery_notes terms.
+func ByDeliveryNotes(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDeliveryNotesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newQuoteStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -320,5 +343,12 @@ func newItemsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ItemsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ItemsTable, ItemsColumn),
+	)
+}
+func newDeliveryNotesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DeliveryNotesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DeliveryNotesTable, DeliveryNotesColumn),
 	)
 }

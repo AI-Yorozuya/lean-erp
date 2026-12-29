@@ -43,6 +43,8 @@ const (
 	FieldUnit = "unit"
 	// FieldQuantityHundredths holds the string denoting the quantity_hundredths field in the database.
 	FieldQuantityHundredths = "quantity_hundredths"
+	// FieldShippedHundredths holds the string denoting the shipped_hundredths field in the database.
+	FieldShippedHundredths = "shipped_hundredths"
 	// FieldUnitPriceCents holds the string denoting the unit_price_cents field in the database.
 	FieldUnitPriceCents = "unit_price_cents"
 	// FieldDueDate holds the string denoting the due_date field in the database.
@@ -53,6 +55,8 @@ const (
 	EdgeSalesOrder = "sales_order"
 	// EdgeItem holds the string denoting the item edge name in mutations.
 	EdgeItem = "item"
+	// EdgeDeliveryNoteItems holds the string denoting the delivery_note_items edge name in mutations.
+	EdgeDeliveryNoteItems = "delivery_note_items"
 	// Table holds the table name of the salesorderitem in the database.
 	Table = "sales_order_items"
 	// SalesOrderTable is the table that holds the sales_order relation/edge.
@@ -69,6 +73,13 @@ const (
 	ItemInverseTable = "items"
 	// ItemColumn is the table column denoting the item relation/edge.
 	ItemColumn = "item_id"
+	// DeliveryNoteItemsTable is the table that holds the delivery_note_items relation/edge.
+	DeliveryNoteItemsTable = "delivery_note_items"
+	// DeliveryNoteItemsInverseTable is the table name for the DeliveryNoteItem entity.
+	// It exists in this package in order to avoid circular dependency with the "deliverynoteitem" package.
+	DeliveryNoteItemsInverseTable = "delivery_note_items"
+	// DeliveryNoteItemsColumn is the table column denoting the delivery_note_items relation/edge.
+	DeliveryNoteItemsColumn = "sales_order_item_id"
 )
 
 // Columns holds all SQL columns for salesorderitem fields.
@@ -88,6 +99,7 @@ var Columns = []string{
 	FieldMinCaiHundredths,
 	FieldUnit,
 	FieldQuantityHundredths,
+	FieldShippedHundredths,
 	FieldUnitPriceCents,
 	FieldDueDate,
 	FieldItemID,
@@ -144,6 +156,10 @@ var (
 	UnitValidator func(string) error
 	// QuantityHundredthsValidator is a validator for the "quantity_hundredths" field. It is called by the builders before save.
 	QuantityHundredthsValidator func(int) error
+	// DefaultShippedHundredths holds the default value on creation for the "shipped_hundredths" field.
+	DefaultShippedHundredths int
+	// ShippedHundredthsValidator is a validator for the "shipped_hundredths" field. It is called by the builders before save.
+	ShippedHundredthsValidator func(int) error
 	// UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
 	UnitPriceCentsValidator func(int) error
 )
@@ -254,6 +270,11 @@ func ByQuantityHundredths(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldQuantityHundredths, opts...).ToFunc()
 }
 
+// ByShippedHundredths orders the results by the shipped_hundredths field.
+func ByShippedHundredths(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShippedHundredths, opts...).ToFunc()
+}
+
 // ByUnitPriceCents orders the results by the unit_price_cents field.
 func ByUnitPriceCents(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUnitPriceCents, opts...).ToFunc()
@@ -282,6 +303,20 @@ func ByItemField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newItemStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByDeliveryNoteItemsCount orders the results by delivery_note_items count.
+func ByDeliveryNoteItemsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newDeliveryNoteItemsStep(), opts...)
+	}
+}
+
+// ByDeliveryNoteItems orders the results by delivery_note_items terms.
+func ByDeliveryNoteItems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDeliveryNoteItemsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newSalesOrderStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -294,5 +329,12 @@ func newItemStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ItemInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, ItemTable, ItemColumn),
+	)
+}
+func newDeliveryNoteItemsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DeliveryNoteItemsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DeliveryNoteItemsTable, DeliveryNoteItemsColumn),
 	)
 }

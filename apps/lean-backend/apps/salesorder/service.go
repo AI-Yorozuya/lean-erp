@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	entsql "entgo.io/ent/dialect/sql"
+
 	"lean-backend/apps/company"
 	"lean-backend/apps/customer"
 	"lean-backend/apps/document"
@@ -158,7 +160,7 @@ func checkNotConverted(ctx context.Context, client *gen.Client, quoteID int) err
 	}
 	numbers := make([]string, len(found))
 	for i, order := range found {
-		numbers[i] = numberOf(order)
+		numbers[i] = NumberOf(order)
 	}
 	return errs.Conflict("這張報價單已經有訂單 "+strings.Join(numbers, "、"), "QUOTE_ALREADY_ORDERED")
 }
@@ -238,9 +240,12 @@ func (s *Service) Adjust(ctx context.Context, p AdjustParams) (*SalesOrderOut, e
 		if len(items) != len(p.Items) {
 			return errs.BadRequest("品項的數目跟訂單不一樣，重新整理再改一次", "ITEMS_MISMATCH")
 		}
+		if err := checkQuantities(items, p.Items); err != nil {
+			return err
+		}
 		lines := make([]document.LineBody, len(items))
 		for i, item := range items {
-			lines[i] = toItemBody(item)
+			lines[i] = ToItemBody(item)
 			lines[i].QuantityHundredths = p.Items[i].QuantityHundredths
 		}
 		if _, err := document.CleanLines(lines, before.CaiMm2); err != nil {
@@ -263,6 +268,20 @@ func (s *Service) Adjust(ctx context.Context, p AdjustParams) (*SalesOrderOut, e
 		}
 		return nil
 	})
+}
+
+func checkQuantities(items []*gen.SalesOrderItem, wanted []AdjustItemBody) error {
+	total := 0
+	for i, item := range items {
+		if wanted[i].QuantityHundredths < item.ShippedHundredths {
+			return errs.Conflict(fmt.Sprintf("第 %d 項已經出了 %s，數量不能比這個少", i+1, document.Decimal(item.ShippedHundredths, 100)), "QUANTITY_BELOW_SHIPPED")
+		}
+		total += wanted[i].QuantityHundredths
+	}
+	if total == 0 {
+		return errs.BadRequest("每一項都是 0；整張不要了，請按「取消訂單」", "QUANTITY_REQUIRED")
+	}
+	return nil
 }
 
 type ConfirmParams struct {
@@ -298,6 +317,13 @@ func (s *Service) Cancel(ctx context.Context, p CancelParams) (*SalesOrderOut, e
 		if before.Status != Confirmed {
 			return errs.Conflict("已確認的訂單才能取消，這張是「"+statusLabel(before.Status)+"」", "CANCEL_NOT_ALLOWED")
 		}
+		shipped, err := client.SalesOrderItem.Query().Where(salesorderitem.SalesOrderID(p.ID), salesorderitem.ShippedHundredthsGT(0)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if shipped {
+			return errs.Conflict("出過貨的訂單不能取消，要先作廢它的銷貨單", "ORDER_SHIPPED")
+		}
 		if err := client.SalesOrder.UpdateOneID(p.ID).SetStatus(Cancelled).SetCancelReason(reason).Exec(ctx); err != nil {
 			return err
 		}
@@ -320,7 +346,7 @@ type DeleteParams struct {
 func (s *Service) Delete(ctx context.Context, p DeleteParams) error {
 	return s.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		client := store.InTx(tx)
-		locked, err := lock(ctx, client, p.ID)
+		locked, err := Lock(ctx, client, p.ID)
 		if err != nil {
 			return err
 		}
@@ -354,7 +380,7 @@ func (s *Service) change(ctx context.Context, p changeParams, apply func(tx *sql
 	var after *SalesOrderOut
 	err := s.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		client := store.InTx(tx)
-		locked, err := lock(ctx, client, p.ID)
+		locked, err := Lock(ctx, client, p.ID)
 		if err != nil {
 			return err
 		}
@@ -386,7 +412,7 @@ func notFound(err error) error {
 	return err
 }
 
-func lock(ctx context.Context, client *gen.Client, id int) (*gen.SalesOrder, error) {
+func Lock(ctx context.Context, client *gen.Client, id int) (*gen.SalesOrder, error) {
 	found, err := client.SalesOrder.Query().Where(entorder.ID(id)).ForUpdate().Only(ctx)
 	return found, notFound(err)
 }
@@ -409,7 +435,7 @@ func load(ctx context.Context, client *gen.Client, id int) (*SalesOrderOut, erro
 func totalsOf(e *gen.SalesOrder) document.Totals {
 	lines := make([]document.LineBody, len(e.Edges.Items))
 	for i, item := range e.Edges.Items {
-		lines[i] = toItemBody(item)
+		lines[i] = ToItemBody(item)
 	}
 	return document.TotalsOf(document.TotalsParams{Lines: lines, CaiMM2: e.CaiMm2, TaxIncluded: e.TaxIncluded})
 }
@@ -461,7 +487,7 @@ func (s *Service) List(ctx context.Context, p ListParams) (*SalesOrderList, erro
 	if p.QuoteID != 0 {
 		found = append(found, entorder.QuoteIDEQ(p.QuoteID))
 	}
-	counts, err := s.countByStatus(ctx, found)
+	counts, err := s.countByStage(ctx, found)
 	if err != nil {
 		return nil, err
 	}
@@ -471,7 +497,7 @@ func (s *Service) List(ctx context.Context, p ListParams) (*SalesOrderList, erro
 	case p.Status == "" || p.Status == "ACTIVE":
 		query = query.Where(entorder.StatusNEQ(Cancelled))
 	default:
-		query = query.Where(entorder.StatusEQ(Status(p.Status)))
+		query = query.Where(inStage(Stage(p.Status)))
 	}
 	result, err := page.Paginate(ctx, query, p.Params, rowOf)
 	if err != nil {
@@ -502,19 +528,30 @@ func (s *Service) matching(ctx context.Context, search string) (found []predicat
 	)}, false, nil
 }
 
-func (s *Service) countByStatus(ctx context.Context, found []predicate.SalesOrder) (map[string]int, error) {
-	var rows []struct {
-		Status Status
-		Count  int
+func inStage(stage Stage) predicate.SalesOrder {
+	shipped := entorder.HasItemsWith(salesorderitem.ShippedHundredthsGT(0))
+	owing := entorder.HasItemsWith(predicate.SalesOrderItem(entsql.FieldsLT(salesorderitem.FieldShippedHundredths, salesorderitem.FieldQuantityHundredths)))
+	switch stage {
+	case Waiting:
+		return entorder.And(entorder.StatusEQ(Confirmed), entorder.Not(shipped))
+	case Partial:
+		return entorder.And(entorder.StatusEQ(Confirmed), shipped, owing)
+	case Done:
+		return entorder.And(entorder.StatusEQ(Confirmed), shipped, entorder.Not(owing))
 	}
-	if err := s.Ent.SalesOrder.Query().Where(found...).GroupBy(entorder.FieldStatus).Aggregate(gen.Count()).Scan(ctx, &rows); err != nil {
-		return nil, err
-	}
+	return entorder.StatusEQ(Status(stage))
+}
+
+func (s *Service) countByStage(ctx context.Context, found []predicate.SalesOrder) (map[string]int, error) {
 	counts := map[string]int{"ACTIVE": 0}
-	for _, row := range rows {
-		counts[string(row.Status)] = row.Count
-		if row.Status != Cancelled {
-			counts["ACTIVE"] += row.Count
+	for _, stage := range []Stage{Stage(Draft), Waiting, Partial, Done, Stage(Cancelled)} {
+		count, err := s.Ent.SalesOrder.Query().Where(found...).Where(inStage(stage)).Count(ctx)
+		if err != nil {
+			return nil, err
+		}
+		counts[string(stage)] = count
+		if stage != Stage(Cancelled) {
+			counts["ACTIVE"] += count
 		}
 	}
 	return counts, nil
@@ -524,14 +561,15 @@ func rowOf(e *gen.SalesOrder) SalesOrderRow {
 	out := toSalesOrderOut(e, totalsOf(e))
 	due := ""
 	for _, item := range out.Items {
-		if item.DueDate != "" && (due == "" || item.DueDate < due) {
+		waiting := out.Stage == Done || item.ShippedHundredths < item.QuantityHundredths
+		if waiting && item.DueDate != "" && (due == "" || item.DueDate < due) {
 			due = item.DueDate
 		}
 	}
 	return SalesOrderRow{
 		ID: out.ID, Number: out.Number, CustomerName: out.CustomerName, StaffName: out.StaffName, OrderDate: out.OrderDate,
-		DueDate: due, Overdue: out.Status == Confirmed && due != "" && due < document.Today().Format(document.DateFormat),
-		Status: out.Status, StatusLabel: out.StatusLabel, ItemsText: document.LinesText(linesOf(out)), Total: out.Total,
+		DueDate: due, Overdue: out.Status == Confirmed && out.Stage != Done && due != "" && due < document.Today().Format(document.DateFormat),
+		Stage: out.Stage, StatusLabel: out.StageLabel, ItemsText: document.LinesText(linesOf(out)), Total: out.Total,
 	}
 }
 

@@ -47,6 +47,8 @@ type SalesOrderItem struct {
 	Unit string `json:"unit,omitempty"`
 	// 數量（百分之一）
 	QuantityHundredths int `json:"quantity_hundredths,omitempty"`
+	// 已出的數量（百分之一）
+	ShippedHundredths int `json:"shipped_hundredths,omitempty"`
 	// 單價（分）
 	UnitPriceCents int `json:"unit_price_cents,omitempty"`
 	// 交期
@@ -65,9 +67,11 @@ type SalesOrderItemEdges struct {
 	SalesOrder *SalesOrder `json:"sales_order,omitempty"`
 	// Item holds the value of the item edge.
 	Item *Item `json:"item,omitempty"`
+	// DeliveryNoteItems holds the value of the delivery_note_items edge.
+	DeliveryNoteItems []*DeliveryNoteItem `json:"delivery_note_items,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // SalesOrderOrErr returns the SalesOrder value or an error if the edge
@@ -92,12 +96,21 @@ func (e SalesOrderItemEdges) ItemOrErr() (*Item, error) {
 	return nil, &NotLoadedError{edge: "item"}
 }
 
+// DeliveryNoteItemsOrErr returns the DeliveryNoteItems value or an error if the edge
+// was not loaded in eager-loading.
+func (e SalesOrderItemEdges) DeliveryNoteItemsOrErr() ([]*DeliveryNoteItem, error) {
+	if e.loadedTypes[2] {
+		return e.DeliveryNoteItems, nil
+	}
+	return nil, &NotLoadedError{edge: "delivery_note_items"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*SalesOrderItem) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case salesorderitem.FieldID, salesorderitem.FieldSalesOrderID, salesorderitem.FieldPosition, salesorderitem.FieldWidthMm, salesorderitem.FieldHeightMm, salesorderitem.FieldLengthMm, salesorderitem.FieldWeightGrams, salesorderitem.FieldMinCaiHundredths, salesorderitem.FieldQuantityHundredths, salesorderitem.FieldUnitPriceCents, salesorderitem.FieldItemID:
+		case salesorderitem.FieldID, salesorderitem.FieldSalesOrderID, salesorderitem.FieldPosition, salesorderitem.FieldWidthMm, salesorderitem.FieldHeightMm, salesorderitem.FieldLengthMm, salesorderitem.FieldWeightGrams, salesorderitem.FieldMinCaiHundredths, salesorderitem.FieldQuantityHundredths, salesorderitem.FieldShippedHundredths, salesorderitem.FieldUnitPriceCents, salesorderitem.FieldItemID:
 			values[i] = new(sql.NullInt64)
 		case salesorderitem.FieldName, salesorderitem.FieldSpec, salesorderitem.FieldPricing, salesorderitem.FieldUnit:
 			values[i] = new(sql.NullString)
@@ -208,6 +221,12 @@ func (_m *SalesOrderItem) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.QuantityHundredths = int(value.Int64)
 			}
+		case salesorderitem.FieldShippedHundredths:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field shipped_hundredths", values[i])
+			} else if value.Valid {
+				_m.ShippedHundredths = int(value.Int64)
+			}
 		case salesorderitem.FieldUnitPriceCents:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field unit_price_cents", values[i])
@@ -249,6 +268,11 @@ func (_m *SalesOrderItem) QuerySalesOrder() *SalesOrderQuery {
 // QueryItem queries the "item" edge of the SalesOrderItem entity.
 func (_m *SalesOrderItem) QueryItem() *ItemQuery {
 	return NewSalesOrderItemClient(_m.config).QueryItem(_m)
+}
+
+// QueryDeliveryNoteItems queries the "delivery_note_items" edge of the SalesOrderItem entity.
+func (_m *SalesOrderItem) QueryDeliveryNoteItems() *DeliveryNoteItemQuery {
+	return NewSalesOrderItemClient(_m.config).QueryDeliveryNoteItems(_m)
 }
 
 // Update returns a builder for updating this SalesOrderItem.
@@ -315,6 +339,9 @@ func (_m *SalesOrderItem) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("quantity_hundredths=")
 	builder.WriteString(fmt.Sprintf("%v", _m.QuantityHundredths))
+	builder.WriteString(", ")
+	builder.WriteString("shipped_hundredths=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ShippedHundredths))
 	builder.WriteString(", ")
 	builder.WriteString("unit_price_cents=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UnitPriceCents))

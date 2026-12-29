@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lean-backend/db/gen/customer"
+	"lean-backend/db/gen/deliverynote"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
@@ -230,6 +231,21 @@ func (_c *SalesOrderCreate) AddItems(v ...*SalesOrderItem) *SalesOrderCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddItemIDs(ids...)
+}
+
+// AddDeliveryNoteIDs adds the "delivery_notes" edge to the DeliveryNote entity by IDs.
+func (_c *SalesOrderCreate) AddDeliveryNoteIDs(ids ...int) *SalesOrderCreate {
+	_c.mutation.AddDeliveryNoteIDs(ids...)
+	return _c
+}
+
+// AddDeliveryNotes adds the "delivery_notes" edges to the DeliveryNote entity.
+func (_c *SalesOrderCreate) AddDeliveryNotes(v ...*DeliveryNote) *SalesOrderCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddDeliveryNoteIDs(ids...)
 }
 
 // Mutation returns the SalesOrderMutation object of the builder.
@@ -526,6 +542,22 @@ func (_c *SalesOrderCreate) createSpec() (*SalesOrder, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(salesorderitem.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.DeliveryNotesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.DeliveryNotesTable,
+			Columns: []string{salesorder.DeliveryNotesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

@@ -10,6 +10,8 @@ import (
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/customerbankaccount"
 	"lean-backend/db/gen/customercontact"
+	"lean-backend/db/gen/deliverynote"
+	"lean-backend/db/gen/deliverynoteitem"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
@@ -40,6 +42,8 @@ const (
 	TypeCustomer            = "Customer"
 	TypeCustomerBankAccount = "CustomerBankAccount"
 	TypeCustomerContact     = "CustomerContact"
+	TypeDeliveryNote        = "DeliveryNote"
+	TypeDeliveryNoteItem    = "DeliveryNoteItem"
 	TypeItem                = "Item"
 	TypeNumberSequence      = "NumberSequence"
 	TypeOutboxMessage       = "OutboxMessage"
@@ -4060,6 +4064,1800 @@ func (m *CustomerContactMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown CustomerContact edge %s", name)
+}
+
+// DeliveryNoteMutation represents an operation that mutates the DeliveryNote nodes in the graph.
+type DeliveryNoteMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int
+	create_time        *time.Time
+	update_time        *time.Time
+	number             *string
+	ship_date          *time.Time
+	ship_address       *string
+	contact            *string
+	phone              *string
+	note               *string
+	customer_name      *string
+	customer_tax_id    *string
+	status             *deliverynote.Status
+	cancel_reason      *string
+	clearedFields      map[string]struct{}
+	sales_order        *int
+	clearedsales_order bool
+	items              map[int]struct{}
+	removeditems       map[int]struct{}
+	cleareditems       bool
+	done               bool
+	oldValue           func(context.Context) (*DeliveryNote, error)
+	predicates         []predicate.DeliveryNote
+}
+
+var _ ent.Mutation = (*DeliveryNoteMutation)(nil)
+
+// deliverynoteOption allows management of the mutation configuration using functional options.
+type deliverynoteOption func(*DeliveryNoteMutation)
+
+// newDeliveryNoteMutation creates new mutation for the DeliveryNote entity.
+func newDeliveryNoteMutation(c config, op Op, opts ...deliverynoteOption) *DeliveryNoteMutation {
+	m := &DeliveryNoteMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDeliveryNote,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDeliveryNoteID sets the ID field of the mutation.
+func withDeliveryNoteID(id int) deliverynoteOption {
+	return func(m *DeliveryNoteMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DeliveryNote
+		)
+		m.oldValue = func(ctx context.Context) (*DeliveryNote, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DeliveryNote.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDeliveryNote sets the old DeliveryNote of the mutation.
+func withDeliveryNote(node *DeliveryNote) deliverynoteOption {
+	return func(m *DeliveryNoteMutation) {
+		m.oldValue = func(context.Context) (*DeliveryNote, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DeliveryNoteMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DeliveryNoteMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DeliveryNoteMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DeliveryNoteMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DeliveryNote.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *DeliveryNoteMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *DeliveryNoteMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *DeliveryNoteMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *DeliveryNoteMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *DeliveryNoteMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *DeliveryNoteMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetNumber sets the "number" field.
+func (m *DeliveryNoteMutation) SetNumber(s string) {
+	m.number = &s
+}
+
+// Number returns the value of the "number" field in the mutation.
+func (m *DeliveryNoteMutation) Number() (r string, exists bool) {
+	v := m.number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNumber returns the old "number" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldNumber(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNumber: %w", err)
+	}
+	return oldValue.Number, nil
+}
+
+// ResetNumber resets all changes to the "number" field.
+func (m *DeliveryNoteMutation) ResetNumber() {
+	m.number = nil
+}
+
+// SetSalesOrderID sets the "sales_order_id" field.
+func (m *DeliveryNoteMutation) SetSalesOrderID(i int) {
+	m.sales_order = &i
+}
+
+// SalesOrderID returns the value of the "sales_order_id" field in the mutation.
+func (m *DeliveryNoteMutation) SalesOrderID() (r int, exists bool) {
+	v := m.sales_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSalesOrderID returns the old "sales_order_id" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldSalesOrderID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSalesOrderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSalesOrderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSalesOrderID: %w", err)
+	}
+	return oldValue.SalesOrderID, nil
+}
+
+// ResetSalesOrderID resets all changes to the "sales_order_id" field.
+func (m *DeliveryNoteMutation) ResetSalesOrderID() {
+	m.sales_order = nil
+}
+
+// SetShipDate sets the "ship_date" field.
+func (m *DeliveryNoteMutation) SetShipDate(t time.Time) {
+	m.ship_date = &t
+}
+
+// ShipDate returns the value of the "ship_date" field in the mutation.
+func (m *DeliveryNoteMutation) ShipDate() (r time.Time, exists bool) {
+	v := m.ship_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShipDate returns the old "ship_date" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldShipDate(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShipDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShipDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShipDate: %w", err)
+	}
+	return oldValue.ShipDate, nil
+}
+
+// ResetShipDate resets all changes to the "ship_date" field.
+func (m *DeliveryNoteMutation) ResetShipDate() {
+	m.ship_date = nil
+}
+
+// SetShipAddress sets the "ship_address" field.
+func (m *DeliveryNoteMutation) SetShipAddress(s string) {
+	m.ship_address = &s
+}
+
+// ShipAddress returns the value of the "ship_address" field in the mutation.
+func (m *DeliveryNoteMutation) ShipAddress() (r string, exists bool) {
+	v := m.ship_address
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShipAddress returns the old "ship_address" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldShipAddress(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShipAddress is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShipAddress requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShipAddress: %w", err)
+	}
+	return oldValue.ShipAddress, nil
+}
+
+// ResetShipAddress resets all changes to the "ship_address" field.
+func (m *DeliveryNoteMutation) ResetShipAddress() {
+	m.ship_address = nil
+}
+
+// SetContact sets the "contact" field.
+func (m *DeliveryNoteMutation) SetContact(s string) {
+	m.contact = &s
+}
+
+// Contact returns the value of the "contact" field in the mutation.
+func (m *DeliveryNoteMutation) Contact() (r string, exists bool) {
+	v := m.contact
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContact returns the old "contact" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldContact(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContact is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContact requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContact: %w", err)
+	}
+	return oldValue.Contact, nil
+}
+
+// ResetContact resets all changes to the "contact" field.
+func (m *DeliveryNoteMutation) ResetContact() {
+	m.contact = nil
+}
+
+// SetPhone sets the "phone" field.
+func (m *DeliveryNoteMutation) SetPhone(s string) {
+	m.phone = &s
+}
+
+// Phone returns the value of the "phone" field in the mutation.
+func (m *DeliveryNoteMutation) Phone() (r string, exists bool) {
+	v := m.phone
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPhone returns the old "phone" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldPhone(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPhone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPhone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPhone: %w", err)
+	}
+	return oldValue.Phone, nil
+}
+
+// ResetPhone resets all changes to the "phone" field.
+func (m *DeliveryNoteMutation) ResetPhone() {
+	m.phone = nil
+}
+
+// SetNote sets the "note" field.
+func (m *DeliveryNoteMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *DeliveryNoteMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldNote(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *DeliveryNoteMutation) ResetNote() {
+	m.note = nil
+}
+
+// SetCustomerName sets the "customer_name" field.
+func (m *DeliveryNoteMutation) SetCustomerName(s string) {
+	m.customer_name = &s
+}
+
+// CustomerName returns the value of the "customer_name" field in the mutation.
+func (m *DeliveryNoteMutation) CustomerName() (r string, exists bool) {
+	v := m.customer_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerName returns the old "customer_name" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldCustomerName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerName: %w", err)
+	}
+	return oldValue.CustomerName, nil
+}
+
+// ResetCustomerName resets all changes to the "customer_name" field.
+func (m *DeliveryNoteMutation) ResetCustomerName() {
+	m.customer_name = nil
+}
+
+// SetCustomerTaxID sets the "customer_tax_id" field.
+func (m *DeliveryNoteMutation) SetCustomerTaxID(s string) {
+	m.customer_tax_id = &s
+}
+
+// CustomerTaxID returns the value of the "customer_tax_id" field in the mutation.
+func (m *DeliveryNoteMutation) CustomerTaxID() (r string, exists bool) {
+	v := m.customer_tax_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerTaxID returns the old "customer_tax_id" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldCustomerTaxID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerTaxID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerTaxID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerTaxID: %w", err)
+	}
+	return oldValue.CustomerTaxID, nil
+}
+
+// ResetCustomerTaxID resets all changes to the "customer_tax_id" field.
+func (m *DeliveryNoteMutation) ResetCustomerTaxID() {
+	m.customer_tax_id = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *DeliveryNoteMutation) SetStatus(d deliverynote.Status) {
+	m.status = &d
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *DeliveryNoteMutation) Status() (r deliverynote.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldStatus(ctx context.Context) (v deliverynote.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *DeliveryNoteMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetCancelReason sets the "cancel_reason" field.
+func (m *DeliveryNoteMutation) SetCancelReason(s string) {
+	m.cancel_reason = &s
+}
+
+// CancelReason returns the value of the "cancel_reason" field in the mutation.
+func (m *DeliveryNoteMutation) CancelReason() (r string, exists bool) {
+	v := m.cancel_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCancelReason returns the old "cancel_reason" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldCancelReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCancelReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCancelReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCancelReason: %w", err)
+	}
+	return oldValue.CancelReason, nil
+}
+
+// ResetCancelReason resets all changes to the "cancel_reason" field.
+func (m *DeliveryNoteMutation) ResetCancelReason() {
+	m.cancel_reason = nil
+}
+
+// ClearSalesOrder clears the "sales_order" edge to the SalesOrder entity.
+func (m *DeliveryNoteMutation) ClearSalesOrder() {
+	m.clearedsales_order = true
+	m.clearedFields[deliverynote.FieldSalesOrderID] = struct{}{}
+}
+
+// SalesOrderCleared reports if the "sales_order" edge to the SalesOrder entity was cleared.
+func (m *DeliveryNoteMutation) SalesOrderCleared() bool {
+	return m.clearedsales_order
+}
+
+// SalesOrderIDs returns the "sales_order" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SalesOrderID instead. It exists only for internal usage by the builders.
+func (m *DeliveryNoteMutation) SalesOrderIDs() (ids []int) {
+	if id := m.sales_order; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSalesOrder resets all changes to the "sales_order" edge.
+func (m *DeliveryNoteMutation) ResetSalesOrder() {
+	m.sales_order = nil
+	m.clearedsales_order = false
+}
+
+// AddItemIDs adds the "items" edge to the DeliveryNoteItem entity by ids.
+func (m *DeliveryNoteMutation) AddItemIDs(ids ...int) {
+	if m.items == nil {
+		m.items = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.items[ids[i]] = struct{}{}
+	}
+}
+
+// ClearItems clears the "items" edge to the DeliveryNoteItem entity.
+func (m *DeliveryNoteMutation) ClearItems() {
+	m.cleareditems = true
+}
+
+// ItemsCleared reports if the "items" edge to the DeliveryNoteItem entity was cleared.
+func (m *DeliveryNoteMutation) ItemsCleared() bool {
+	return m.cleareditems
+}
+
+// RemoveItemIDs removes the "items" edge to the DeliveryNoteItem entity by IDs.
+func (m *DeliveryNoteMutation) RemoveItemIDs(ids ...int) {
+	if m.removeditems == nil {
+		m.removeditems = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.items, ids[i])
+		m.removeditems[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedItems returns the removed IDs of the "items" edge to the DeliveryNoteItem entity.
+func (m *DeliveryNoteMutation) RemovedItemsIDs() (ids []int) {
+	for id := range m.removeditems {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ItemsIDs returns the "items" edge IDs in the mutation.
+func (m *DeliveryNoteMutation) ItemsIDs() (ids []int) {
+	for id := range m.items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetItems resets all changes to the "items" edge.
+func (m *DeliveryNoteMutation) ResetItems() {
+	m.items = nil
+	m.cleareditems = false
+	m.removeditems = nil
+}
+
+// Where appends a list predicates to the DeliveryNoteMutation builder.
+func (m *DeliveryNoteMutation) Where(ps ...predicate.DeliveryNote) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DeliveryNoteMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DeliveryNoteMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DeliveryNote, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DeliveryNoteMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DeliveryNoteMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DeliveryNote).
+func (m *DeliveryNoteMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DeliveryNoteMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.create_time != nil {
+		fields = append(fields, deliverynote.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, deliverynote.FieldUpdateTime)
+	}
+	if m.number != nil {
+		fields = append(fields, deliverynote.FieldNumber)
+	}
+	if m.sales_order != nil {
+		fields = append(fields, deliverynote.FieldSalesOrderID)
+	}
+	if m.ship_date != nil {
+		fields = append(fields, deliverynote.FieldShipDate)
+	}
+	if m.ship_address != nil {
+		fields = append(fields, deliverynote.FieldShipAddress)
+	}
+	if m.contact != nil {
+		fields = append(fields, deliverynote.FieldContact)
+	}
+	if m.phone != nil {
+		fields = append(fields, deliverynote.FieldPhone)
+	}
+	if m.note != nil {
+		fields = append(fields, deliverynote.FieldNote)
+	}
+	if m.customer_name != nil {
+		fields = append(fields, deliverynote.FieldCustomerName)
+	}
+	if m.customer_tax_id != nil {
+		fields = append(fields, deliverynote.FieldCustomerTaxID)
+	}
+	if m.status != nil {
+		fields = append(fields, deliverynote.FieldStatus)
+	}
+	if m.cancel_reason != nil {
+		fields = append(fields, deliverynote.FieldCancelReason)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DeliveryNoteMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case deliverynote.FieldCreateTime:
+		return m.CreateTime()
+	case deliverynote.FieldUpdateTime:
+		return m.UpdateTime()
+	case deliverynote.FieldNumber:
+		return m.Number()
+	case deliverynote.FieldSalesOrderID:
+		return m.SalesOrderID()
+	case deliverynote.FieldShipDate:
+		return m.ShipDate()
+	case deliverynote.FieldShipAddress:
+		return m.ShipAddress()
+	case deliverynote.FieldContact:
+		return m.Contact()
+	case deliverynote.FieldPhone:
+		return m.Phone()
+	case deliverynote.FieldNote:
+		return m.Note()
+	case deliverynote.FieldCustomerName:
+		return m.CustomerName()
+	case deliverynote.FieldCustomerTaxID:
+		return m.CustomerTaxID()
+	case deliverynote.FieldStatus:
+		return m.Status()
+	case deliverynote.FieldCancelReason:
+		return m.CancelReason()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DeliveryNoteMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case deliverynote.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case deliverynote.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case deliverynote.FieldNumber:
+		return m.OldNumber(ctx)
+	case deliverynote.FieldSalesOrderID:
+		return m.OldSalesOrderID(ctx)
+	case deliverynote.FieldShipDate:
+		return m.OldShipDate(ctx)
+	case deliverynote.FieldShipAddress:
+		return m.OldShipAddress(ctx)
+	case deliverynote.FieldContact:
+		return m.OldContact(ctx)
+	case deliverynote.FieldPhone:
+		return m.OldPhone(ctx)
+	case deliverynote.FieldNote:
+		return m.OldNote(ctx)
+	case deliverynote.FieldCustomerName:
+		return m.OldCustomerName(ctx)
+	case deliverynote.FieldCustomerTaxID:
+		return m.OldCustomerTaxID(ctx)
+	case deliverynote.FieldStatus:
+		return m.OldStatus(ctx)
+	case deliverynote.FieldCancelReason:
+		return m.OldCancelReason(ctx)
+	}
+	return nil, fmt.Errorf("unknown DeliveryNote field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DeliveryNoteMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case deliverynote.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case deliverynote.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case deliverynote.FieldNumber:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNumber(v)
+		return nil
+	case deliverynote.FieldSalesOrderID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSalesOrderID(v)
+		return nil
+	case deliverynote.FieldShipDate:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShipDate(v)
+		return nil
+	case deliverynote.FieldShipAddress:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShipAddress(v)
+		return nil
+	case deliverynote.FieldContact:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContact(v)
+		return nil
+	case deliverynote.FieldPhone:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPhone(v)
+		return nil
+	case deliverynote.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
+	case deliverynote.FieldCustomerName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerName(v)
+		return nil
+	case deliverynote.FieldCustomerTaxID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerTaxID(v)
+		return nil
+	case deliverynote.FieldStatus:
+		v, ok := value.(deliverynote.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case deliverynote.FieldCancelReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCancelReason(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DeliveryNote field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DeliveryNoteMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DeliveryNoteMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DeliveryNoteMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown DeliveryNote numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DeliveryNoteMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DeliveryNoteMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DeliveryNoteMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown DeliveryNote nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DeliveryNoteMutation) ResetField(name string) error {
+	switch name {
+	case deliverynote.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case deliverynote.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case deliverynote.FieldNumber:
+		m.ResetNumber()
+		return nil
+	case deliverynote.FieldSalesOrderID:
+		m.ResetSalesOrderID()
+		return nil
+	case deliverynote.FieldShipDate:
+		m.ResetShipDate()
+		return nil
+	case deliverynote.FieldShipAddress:
+		m.ResetShipAddress()
+		return nil
+	case deliverynote.FieldContact:
+		m.ResetContact()
+		return nil
+	case deliverynote.FieldPhone:
+		m.ResetPhone()
+		return nil
+	case deliverynote.FieldNote:
+		m.ResetNote()
+		return nil
+	case deliverynote.FieldCustomerName:
+		m.ResetCustomerName()
+		return nil
+	case deliverynote.FieldCustomerTaxID:
+		m.ResetCustomerTaxID()
+		return nil
+	case deliverynote.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case deliverynote.FieldCancelReason:
+		m.ResetCancelReason()
+		return nil
+	}
+	return fmt.Errorf("unknown DeliveryNote field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DeliveryNoteMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.sales_order != nil {
+		edges = append(edges, deliverynote.EdgeSalesOrder)
+	}
+	if m.items != nil {
+		edges = append(edges, deliverynote.EdgeItems)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DeliveryNoteMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case deliverynote.EdgeSalesOrder:
+		if id := m.sales_order; id != nil {
+			return []ent.Value{*id}
+		}
+	case deliverynote.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.items))
+		for id := range m.items {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DeliveryNoteMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removeditems != nil {
+		edges = append(edges, deliverynote.EdgeItems)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DeliveryNoteMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case deliverynote.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.removeditems))
+		for id := range m.removeditems {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DeliveryNoteMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedsales_order {
+		edges = append(edges, deliverynote.EdgeSalesOrder)
+	}
+	if m.cleareditems {
+		edges = append(edges, deliverynote.EdgeItems)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DeliveryNoteMutation) EdgeCleared(name string) bool {
+	switch name {
+	case deliverynote.EdgeSalesOrder:
+		return m.clearedsales_order
+	case deliverynote.EdgeItems:
+		return m.cleareditems
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DeliveryNoteMutation) ClearEdge(name string) error {
+	switch name {
+	case deliverynote.EdgeSalesOrder:
+		m.ClearSalesOrder()
+		return nil
+	}
+	return fmt.Errorf("unknown DeliveryNote unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DeliveryNoteMutation) ResetEdge(name string) error {
+	switch name {
+	case deliverynote.EdgeSalesOrder:
+		m.ResetSalesOrder()
+		return nil
+	case deliverynote.EdgeItems:
+		m.ResetItems()
+		return nil
+	}
+	return fmt.Errorf("unknown DeliveryNote edge %s", name)
+}
+
+// DeliveryNoteItemMutation represents an operation that mutates the DeliveryNoteItem nodes in the graph.
+type DeliveryNoteItemMutation struct {
+	config
+	op                      Op
+	typ                     string
+	id                      *int
+	create_time             *time.Time
+	update_time             *time.Time
+	quantity_hundredths     *int
+	addquantity_hundredths  *int
+	clearedFields           map[string]struct{}
+	delivery_note           *int
+	cleareddelivery_note    bool
+	sales_order_item        *int
+	clearedsales_order_item bool
+	done                    bool
+	oldValue                func(context.Context) (*DeliveryNoteItem, error)
+	predicates              []predicate.DeliveryNoteItem
+}
+
+var _ ent.Mutation = (*DeliveryNoteItemMutation)(nil)
+
+// deliverynoteitemOption allows management of the mutation configuration using functional options.
+type deliverynoteitemOption func(*DeliveryNoteItemMutation)
+
+// newDeliveryNoteItemMutation creates new mutation for the DeliveryNoteItem entity.
+func newDeliveryNoteItemMutation(c config, op Op, opts ...deliverynoteitemOption) *DeliveryNoteItemMutation {
+	m := &DeliveryNoteItemMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDeliveryNoteItem,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDeliveryNoteItemID sets the ID field of the mutation.
+func withDeliveryNoteItemID(id int) deliverynoteitemOption {
+	return func(m *DeliveryNoteItemMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DeliveryNoteItem
+		)
+		m.oldValue = func(ctx context.Context) (*DeliveryNoteItem, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DeliveryNoteItem.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDeliveryNoteItem sets the old DeliveryNoteItem of the mutation.
+func withDeliveryNoteItem(node *DeliveryNoteItem) deliverynoteitemOption {
+	return func(m *DeliveryNoteItemMutation) {
+		m.oldValue = func(context.Context) (*DeliveryNoteItem, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DeliveryNoteItemMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DeliveryNoteItemMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DeliveryNoteItemMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DeliveryNoteItemMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DeliveryNoteItem.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *DeliveryNoteItemMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *DeliveryNoteItemMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the DeliveryNoteItem entity.
+// If the DeliveryNoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteItemMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *DeliveryNoteItemMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *DeliveryNoteItemMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *DeliveryNoteItemMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the DeliveryNoteItem entity.
+// If the DeliveryNoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteItemMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *DeliveryNoteItemMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetDeliveryNoteID sets the "delivery_note_id" field.
+func (m *DeliveryNoteItemMutation) SetDeliveryNoteID(i int) {
+	m.delivery_note = &i
+}
+
+// DeliveryNoteID returns the value of the "delivery_note_id" field in the mutation.
+func (m *DeliveryNoteItemMutation) DeliveryNoteID() (r int, exists bool) {
+	v := m.delivery_note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeliveryNoteID returns the old "delivery_note_id" field's value of the DeliveryNoteItem entity.
+// If the DeliveryNoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteItemMutation) OldDeliveryNoteID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeliveryNoteID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeliveryNoteID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeliveryNoteID: %w", err)
+	}
+	return oldValue.DeliveryNoteID, nil
+}
+
+// ResetDeliveryNoteID resets all changes to the "delivery_note_id" field.
+func (m *DeliveryNoteItemMutation) ResetDeliveryNoteID() {
+	m.delivery_note = nil
+}
+
+// SetSalesOrderItemID sets the "sales_order_item_id" field.
+func (m *DeliveryNoteItemMutation) SetSalesOrderItemID(i int) {
+	m.sales_order_item = &i
+}
+
+// SalesOrderItemID returns the value of the "sales_order_item_id" field in the mutation.
+func (m *DeliveryNoteItemMutation) SalesOrderItemID() (r int, exists bool) {
+	v := m.sales_order_item
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSalesOrderItemID returns the old "sales_order_item_id" field's value of the DeliveryNoteItem entity.
+// If the DeliveryNoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteItemMutation) OldSalesOrderItemID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSalesOrderItemID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSalesOrderItemID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSalesOrderItemID: %w", err)
+	}
+	return oldValue.SalesOrderItemID, nil
+}
+
+// ResetSalesOrderItemID resets all changes to the "sales_order_item_id" field.
+func (m *DeliveryNoteItemMutation) ResetSalesOrderItemID() {
+	m.sales_order_item = nil
+}
+
+// SetQuantityHundredths sets the "quantity_hundredths" field.
+func (m *DeliveryNoteItemMutation) SetQuantityHundredths(i int) {
+	m.quantity_hundredths = &i
+	m.addquantity_hundredths = nil
+}
+
+// QuantityHundredths returns the value of the "quantity_hundredths" field in the mutation.
+func (m *DeliveryNoteItemMutation) QuantityHundredths() (r int, exists bool) {
+	v := m.quantity_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuantityHundredths returns the old "quantity_hundredths" field's value of the DeliveryNoteItem entity.
+// If the DeliveryNoteItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteItemMutation) OldQuantityHundredths(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuantityHundredths is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuantityHundredths requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuantityHundredths: %w", err)
+	}
+	return oldValue.QuantityHundredths, nil
+}
+
+// AddQuantityHundredths adds i to the "quantity_hundredths" field.
+func (m *DeliveryNoteItemMutation) AddQuantityHundredths(i int) {
+	if m.addquantity_hundredths != nil {
+		*m.addquantity_hundredths += i
+	} else {
+		m.addquantity_hundredths = &i
+	}
+}
+
+// AddedQuantityHundredths returns the value that was added to the "quantity_hundredths" field in this mutation.
+func (m *DeliveryNoteItemMutation) AddedQuantityHundredths() (r int, exists bool) {
+	v := m.addquantity_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetQuantityHundredths resets all changes to the "quantity_hundredths" field.
+func (m *DeliveryNoteItemMutation) ResetQuantityHundredths() {
+	m.quantity_hundredths = nil
+	m.addquantity_hundredths = nil
+}
+
+// ClearDeliveryNote clears the "delivery_note" edge to the DeliveryNote entity.
+func (m *DeliveryNoteItemMutation) ClearDeliveryNote() {
+	m.cleareddelivery_note = true
+	m.clearedFields[deliverynoteitem.FieldDeliveryNoteID] = struct{}{}
+}
+
+// DeliveryNoteCleared reports if the "delivery_note" edge to the DeliveryNote entity was cleared.
+func (m *DeliveryNoteItemMutation) DeliveryNoteCleared() bool {
+	return m.cleareddelivery_note
+}
+
+// DeliveryNoteIDs returns the "delivery_note" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DeliveryNoteID instead. It exists only for internal usage by the builders.
+func (m *DeliveryNoteItemMutation) DeliveryNoteIDs() (ids []int) {
+	if id := m.delivery_note; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDeliveryNote resets all changes to the "delivery_note" edge.
+func (m *DeliveryNoteItemMutation) ResetDeliveryNote() {
+	m.delivery_note = nil
+	m.cleareddelivery_note = false
+}
+
+// ClearSalesOrderItem clears the "sales_order_item" edge to the SalesOrderItem entity.
+func (m *DeliveryNoteItemMutation) ClearSalesOrderItem() {
+	m.clearedsales_order_item = true
+	m.clearedFields[deliverynoteitem.FieldSalesOrderItemID] = struct{}{}
+}
+
+// SalesOrderItemCleared reports if the "sales_order_item" edge to the SalesOrderItem entity was cleared.
+func (m *DeliveryNoteItemMutation) SalesOrderItemCleared() bool {
+	return m.clearedsales_order_item
+}
+
+// SalesOrderItemIDs returns the "sales_order_item" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SalesOrderItemID instead. It exists only for internal usage by the builders.
+func (m *DeliveryNoteItemMutation) SalesOrderItemIDs() (ids []int) {
+	if id := m.sales_order_item; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSalesOrderItem resets all changes to the "sales_order_item" edge.
+func (m *DeliveryNoteItemMutation) ResetSalesOrderItem() {
+	m.sales_order_item = nil
+	m.clearedsales_order_item = false
+}
+
+// Where appends a list predicates to the DeliveryNoteItemMutation builder.
+func (m *DeliveryNoteItemMutation) Where(ps ...predicate.DeliveryNoteItem) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DeliveryNoteItemMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DeliveryNoteItemMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DeliveryNoteItem, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DeliveryNoteItemMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DeliveryNoteItemMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DeliveryNoteItem).
+func (m *DeliveryNoteItemMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DeliveryNoteItemMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.create_time != nil {
+		fields = append(fields, deliverynoteitem.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, deliverynoteitem.FieldUpdateTime)
+	}
+	if m.delivery_note != nil {
+		fields = append(fields, deliverynoteitem.FieldDeliveryNoteID)
+	}
+	if m.sales_order_item != nil {
+		fields = append(fields, deliverynoteitem.FieldSalesOrderItemID)
+	}
+	if m.quantity_hundredths != nil {
+		fields = append(fields, deliverynoteitem.FieldQuantityHundredths)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DeliveryNoteItemMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case deliverynoteitem.FieldCreateTime:
+		return m.CreateTime()
+	case deliverynoteitem.FieldUpdateTime:
+		return m.UpdateTime()
+	case deliverynoteitem.FieldDeliveryNoteID:
+		return m.DeliveryNoteID()
+	case deliverynoteitem.FieldSalesOrderItemID:
+		return m.SalesOrderItemID()
+	case deliverynoteitem.FieldQuantityHundredths:
+		return m.QuantityHundredths()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DeliveryNoteItemMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case deliverynoteitem.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case deliverynoteitem.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case deliverynoteitem.FieldDeliveryNoteID:
+		return m.OldDeliveryNoteID(ctx)
+	case deliverynoteitem.FieldSalesOrderItemID:
+		return m.OldSalesOrderItemID(ctx)
+	case deliverynoteitem.FieldQuantityHundredths:
+		return m.OldQuantityHundredths(ctx)
+	}
+	return nil, fmt.Errorf("unknown DeliveryNoteItem field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DeliveryNoteItemMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case deliverynoteitem.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case deliverynoteitem.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case deliverynoteitem.FieldDeliveryNoteID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeliveryNoteID(v)
+		return nil
+	case deliverynoteitem.FieldSalesOrderItemID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSalesOrderItemID(v)
+		return nil
+	case deliverynoteitem.FieldQuantityHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuantityHundredths(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DeliveryNoteItem field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DeliveryNoteItemMutation) AddedFields() []string {
+	var fields []string
+	if m.addquantity_hundredths != nil {
+		fields = append(fields, deliverynoteitem.FieldQuantityHundredths)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DeliveryNoteItemMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case deliverynoteitem.FieldQuantityHundredths:
+		return m.AddedQuantityHundredths()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DeliveryNoteItemMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case deliverynoteitem.FieldQuantityHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQuantityHundredths(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DeliveryNoteItem numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DeliveryNoteItemMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DeliveryNoteItemMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DeliveryNoteItemMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown DeliveryNoteItem nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DeliveryNoteItemMutation) ResetField(name string) error {
+	switch name {
+	case deliverynoteitem.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case deliverynoteitem.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case deliverynoteitem.FieldDeliveryNoteID:
+		m.ResetDeliveryNoteID()
+		return nil
+	case deliverynoteitem.FieldSalesOrderItemID:
+		m.ResetSalesOrderItemID()
+		return nil
+	case deliverynoteitem.FieldQuantityHundredths:
+		m.ResetQuantityHundredths()
+		return nil
+	}
+	return fmt.Errorf("unknown DeliveryNoteItem field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DeliveryNoteItemMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.delivery_note != nil {
+		edges = append(edges, deliverynoteitem.EdgeDeliveryNote)
+	}
+	if m.sales_order_item != nil {
+		edges = append(edges, deliverynoteitem.EdgeSalesOrderItem)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DeliveryNoteItemMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case deliverynoteitem.EdgeDeliveryNote:
+		if id := m.delivery_note; id != nil {
+			return []ent.Value{*id}
+		}
+	case deliverynoteitem.EdgeSalesOrderItem:
+		if id := m.sales_order_item; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DeliveryNoteItemMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DeliveryNoteItemMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DeliveryNoteItemMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.cleareddelivery_note {
+		edges = append(edges, deliverynoteitem.EdgeDeliveryNote)
+	}
+	if m.clearedsales_order_item {
+		edges = append(edges, deliverynoteitem.EdgeSalesOrderItem)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DeliveryNoteItemMutation) EdgeCleared(name string) bool {
+	switch name {
+	case deliverynoteitem.EdgeDeliveryNote:
+		return m.cleareddelivery_note
+	case deliverynoteitem.EdgeSalesOrderItem:
+		return m.clearedsales_order_item
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DeliveryNoteItemMutation) ClearEdge(name string) error {
+	switch name {
+	case deliverynoteitem.EdgeDeliveryNote:
+		m.ClearDeliveryNote()
+		return nil
+	case deliverynoteitem.EdgeSalesOrderItem:
+		m.ClearSalesOrderItem()
+		return nil
+	}
+	return fmt.Errorf("unknown DeliveryNoteItem unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DeliveryNoteItemMutation) ResetEdge(name string) error {
+	switch name {
+	case deliverynoteitem.EdgeDeliveryNote:
+		m.ResetDeliveryNote()
+		return nil
+	case deliverynoteitem.EdgeSalesOrderItem:
+		m.ResetSalesOrderItem()
+		return nil
+	}
+	return fmt.Errorf("unknown DeliveryNoteItem edge %s", name)
 }
 
 // ItemMutation represents an operation that mutates the Item nodes in the graph.
@@ -10528,35 +12326,38 @@ func (m *RefreshTokenMutation) ResetEdge(name string) error {
 // SalesOrderMutation represents an operation that mutates the SalesOrder nodes in the graph.
 type SalesOrderMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *int
-	create_time     *time.Time
-	update_time     *time.Time
-	draft_number    *string
-	number          *string
-	customer_po     *string
-	order_date      *time.Time
-	ship_address    *string
-	payment_terms   *string
-	tax_included    *bool
-	cai_mm2         *int
-	addcai_mm2      *int
-	status          *salesorder.Status
-	cancel_reason   *string
-	clearedFields   map[string]struct{}
-	quote           *int
-	clearedquote    bool
-	customer        *int
-	clearedcustomer bool
-	staff           *int
-	clearedstaff    bool
-	items           map[int]struct{}
-	removeditems    map[int]struct{}
-	cleareditems    bool
-	done            bool
-	oldValue        func(context.Context) (*SalesOrder, error)
-	predicates      []predicate.SalesOrder
+	op                    Op
+	typ                   string
+	id                    *int
+	create_time           *time.Time
+	update_time           *time.Time
+	draft_number          *string
+	number                *string
+	customer_po           *string
+	order_date            *time.Time
+	ship_address          *string
+	payment_terms         *string
+	tax_included          *bool
+	cai_mm2               *int
+	addcai_mm2            *int
+	status                *salesorder.Status
+	cancel_reason         *string
+	clearedFields         map[string]struct{}
+	quote                 *int
+	clearedquote          bool
+	customer              *int
+	clearedcustomer       bool
+	staff                 *int
+	clearedstaff          bool
+	items                 map[int]struct{}
+	removeditems          map[int]struct{}
+	cleareditems          bool
+	delivery_notes        map[int]struct{}
+	removeddelivery_notes map[int]struct{}
+	cleareddelivery_notes bool
+	done                  bool
+	oldValue              func(context.Context) (*SalesOrder, error)
+	predicates            []predicate.SalesOrder
 }
 
 var _ ent.Mutation = (*SalesOrderMutation)(nil)
@@ -11378,6 +13179,60 @@ func (m *SalesOrderMutation) ResetItems() {
 	m.removeditems = nil
 }
 
+// AddDeliveryNoteIDs adds the "delivery_notes" edge to the DeliveryNote entity by ids.
+func (m *SalesOrderMutation) AddDeliveryNoteIDs(ids ...int) {
+	if m.delivery_notes == nil {
+		m.delivery_notes = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.delivery_notes[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDeliveryNotes clears the "delivery_notes" edge to the DeliveryNote entity.
+func (m *SalesOrderMutation) ClearDeliveryNotes() {
+	m.cleareddelivery_notes = true
+}
+
+// DeliveryNotesCleared reports if the "delivery_notes" edge to the DeliveryNote entity was cleared.
+func (m *SalesOrderMutation) DeliveryNotesCleared() bool {
+	return m.cleareddelivery_notes
+}
+
+// RemoveDeliveryNoteIDs removes the "delivery_notes" edge to the DeliveryNote entity by IDs.
+func (m *SalesOrderMutation) RemoveDeliveryNoteIDs(ids ...int) {
+	if m.removeddelivery_notes == nil {
+		m.removeddelivery_notes = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.delivery_notes, ids[i])
+		m.removeddelivery_notes[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDeliveryNotes returns the removed IDs of the "delivery_notes" edge to the DeliveryNote entity.
+func (m *SalesOrderMutation) RemovedDeliveryNotesIDs() (ids []int) {
+	for id := range m.removeddelivery_notes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DeliveryNotesIDs returns the "delivery_notes" edge IDs in the mutation.
+func (m *SalesOrderMutation) DeliveryNotesIDs() (ids []int) {
+	for id := range m.delivery_notes {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDeliveryNotes resets all changes to the "delivery_notes" edge.
+func (m *SalesOrderMutation) ResetDeliveryNotes() {
+	m.delivery_notes = nil
+	m.cleareddelivery_notes = false
+	m.removeddelivery_notes = nil
+}
+
 // Where appends a list predicates to the SalesOrderMutation builder.
 func (m *SalesOrderMutation) Where(ps ...predicate.SalesOrder) {
 	m.predicates = append(m.predicates, ps...)
@@ -11779,7 +13634,7 @@ func (m *SalesOrderMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *SalesOrderMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.quote != nil {
 		edges = append(edges, salesorder.EdgeQuote)
 	}
@@ -11791,6 +13646,9 @@ func (m *SalesOrderMutation) AddedEdges() []string {
 	}
 	if m.items != nil {
 		edges = append(edges, salesorder.EdgeItems)
+	}
+	if m.delivery_notes != nil {
+		edges = append(edges, salesorder.EdgeDeliveryNotes)
 	}
 	return edges
 }
@@ -11817,15 +13675,24 @@ func (m *SalesOrderMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case salesorder.EdgeDeliveryNotes:
+		ids := make([]ent.Value, 0, len(m.delivery_notes))
+		for id := range m.delivery_notes {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *SalesOrderMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removeditems != nil {
 		edges = append(edges, salesorder.EdgeItems)
+	}
+	if m.removeddelivery_notes != nil {
+		edges = append(edges, salesorder.EdgeDeliveryNotes)
 	}
 	return edges
 }
@@ -11840,13 +13707,19 @@ func (m *SalesOrderMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case salesorder.EdgeDeliveryNotes:
+		ids := make([]ent.Value, 0, len(m.removeddelivery_notes))
+		for id := range m.removeddelivery_notes {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *SalesOrderMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedquote {
 		edges = append(edges, salesorder.EdgeQuote)
 	}
@@ -11858,6 +13731,9 @@ func (m *SalesOrderMutation) ClearedEdges() []string {
 	}
 	if m.cleareditems {
 		edges = append(edges, salesorder.EdgeItems)
+	}
+	if m.cleareddelivery_notes {
+		edges = append(edges, salesorder.EdgeDeliveryNotes)
 	}
 	return edges
 }
@@ -11874,6 +13750,8 @@ func (m *SalesOrderMutation) EdgeCleared(name string) bool {
 		return m.clearedstaff
 	case salesorder.EdgeItems:
 		return m.cleareditems
+	case salesorder.EdgeDeliveryNotes:
+		return m.cleareddelivery_notes
 	}
 	return false
 }
@@ -11911,6 +13789,9 @@ func (m *SalesOrderMutation) ResetEdge(name string) error {
 	case salesorder.EdgeItems:
 		m.ResetItems()
 		return nil
+	case salesorder.EdgeDeliveryNotes:
+		m.ResetDeliveryNotes()
+		return nil
 	}
 	return fmt.Errorf("unknown SalesOrder edge %s", name)
 }
@@ -11918,40 +13799,45 @@ func (m *SalesOrderMutation) ResetEdge(name string) error {
 // SalesOrderItemMutation represents an operation that mutates the SalesOrderItem nodes in the graph.
 type SalesOrderItemMutation struct {
 	config
-	op                     Op
-	typ                    string
-	id                     *int
-	create_time            *time.Time
-	update_time            *time.Time
-	position               *int
-	addposition            *int
-	name                   *string
-	spec                   *string
-	pricing                *salesorderitem.Pricing
-	width_mm               *int
-	addwidth_mm            *int
-	height_mm              *int
-	addheight_mm           *int
-	length_mm              *int
-	addlength_mm           *int
-	weight_grams           *int
-	addweight_grams        *int
-	min_cai_hundredths     *int
-	addmin_cai_hundredths  *int
-	unit                   *string
-	quantity_hundredths    *int
-	addquantity_hundredths *int
-	unit_price_cents       *int
-	addunit_price_cents    *int
-	due_date               *time.Time
-	clearedFields          map[string]struct{}
-	sales_order            *int
-	clearedsales_order     bool
-	item                   *int
-	cleareditem            bool
-	done                   bool
-	oldValue               func(context.Context) (*SalesOrderItem, error)
-	predicates             []predicate.SalesOrderItem
+	op                         Op
+	typ                        string
+	id                         *int
+	create_time                *time.Time
+	update_time                *time.Time
+	position                   *int
+	addposition                *int
+	name                       *string
+	spec                       *string
+	pricing                    *salesorderitem.Pricing
+	width_mm                   *int
+	addwidth_mm                *int
+	height_mm                  *int
+	addheight_mm               *int
+	length_mm                  *int
+	addlength_mm               *int
+	weight_grams               *int
+	addweight_grams            *int
+	min_cai_hundredths         *int
+	addmin_cai_hundredths      *int
+	unit                       *string
+	quantity_hundredths        *int
+	addquantity_hundredths     *int
+	shipped_hundredths         *int
+	addshipped_hundredths      *int
+	unit_price_cents           *int
+	addunit_price_cents        *int
+	due_date                   *time.Time
+	clearedFields              map[string]struct{}
+	sales_order                *int
+	clearedsales_order         bool
+	item                       *int
+	cleareditem                bool
+	delivery_note_items        map[int]struct{}
+	removeddelivery_note_items map[int]struct{}
+	cleareddelivery_note_items bool
+	done                       bool
+	oldValue                   func(context.Context) (*SalesOrderItem, error)
+	predicates                 []predicate.SalesOrderItem
 }
 
 var _ ent.Mutation = (*SalesOrderItemMutation)(nil)
@@ -12696,6 +14582,62 @@ func (m *SalesOrderItemMutation) ResetQuantityHundredths() {
 	m.addquantity_hundredths = nil
 }
 
+// SetShippedHundredths sets the "shipped_hundredths" field.
+func (m *SalesOrderItemMutation) SetShippedHundredths(i int) {
+	m.shipped_hundredths = &i
+	m.addshipped_hundredths = nil
+}
+
+// ShippedHundredths returns the value of the "shipped_hundredths" field in the mutation.
+func (m *SalesOrderItemMutation) ShippedHundredths() (r int, exists bool) {
+	v := m.shipped_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShippedHundredths returns the old "shipped_hundredths" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldShippedHundredths(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShippedHundredths is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShippedHundredths requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShippedHundredths: %w", err)
+	}
+	return oldValue.ShippedHundredths, nil
+}
+
+// AddShippedHundredths adds i to the "shipped_hundredths" field.
+func (m *SalesOrderItemMutation) AddShippedHundredths(i int) {
+	if m.addshipped_hundredths != nil {
+		*m.addshipped_hundredths += i
+	} else {
+		m.addshipped_hundredths = &i
+	}
+}
+
+// AddedShippedHundredths returns the value that was added to the "shipped_hundredths" field in this mutation.
+func (m *SalesOrderItemMutation) AddedShippedHundredths() (r int, exists bool) {
+	v := m.addshipped_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetShippedHundredths resets all changes to the "shipped_hundredths" field.
+func (m *SalesOrderItemMutation) ResetShippedHundredths() {
+	m.shipped_hundredths = nil
+	m.addshipped_hundredths = nil
+}
+
 // SetUnitPriceCents sets the "unit_price_cents" field.
 func (m *SalesOrderItemMutation) SetUnitPriceCents(i int) {
 	m.unit_price_cents = &i
@@ -12904,6 +14846,60 @@ func (m *SalesOrderItemMutation) ResetItem() {
 	m.cleareditem = false
 }
 
+// AddDeliveryNoteItemIDs adds the "delivery_note_items" edge to the DeliveryNoteItem entity by ids.
+func (m *SalesOrderItemMutation) AddDeliveryNoteItemIDs(ids ...int) {
+	if m.delivery_note_items == nil {
+		m.delivery_note_items = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.delivery_note_items[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDeliveryNoteItems clears the "delivery_note_items" edge to the DeliveryNoteItem entity.
+func (m *SalesOrderItemMutation) ClearDeliveryNoteItems() {
+	m.cleareddelivery_note_items = true
+}
+
+// DeliveryNoteItemsCleared reports if the "delivery_note_items" edge to the DeliveryNoteItem entity was cleared.
+func (m *SalesOrderItemMutation) DeliveryNoteItemsCleared() bool {
+	return m.cleareddelivery_note_items
+}
+
+// RemoveDeliveryNoteItemIDs removes the "delivery_note_items" edge to the DeliveryNoteItem entity by IDs.
+func (m *SalesOrderItemMutation) RemoveDeliveryNoteItemIDs(ids ...int) {
+	if m.removeddelivery_note_items == nil {
+		m.removeddelivery_note_items = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.delivery_note_items, ids[i])
+		m.removeddelivery_note_items[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDeliveryNoteItems returns the removed IDs of the "delivery_note_items" edge to the DeliveryNoteItem entity.
+func (m *SalesOrderItemMutation) RemovedDeliveryNoteItemsIDs() (ids []int) {
+	for id := range m.removeddelivery_note_items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DeliveryNoteItemsIDs returns the "delivery_note_items" edge IDs in the mutation.
+func (m *SalesOrderItemMutation) DeliveryNoteItemsIDs() (ids []int) {
+	for id := range m.delivery_note_items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDeliveryNoteItems resets all changes to the "delivery_note_items" edge.
+func (m *SalesOrderItemMutation) ResetDeliveryNoteItems() {
+	m.delivery_note_items = nil
+	m.cleareddelivery_note_items = false
+	m.removeddelivery_note_items = nil
+}
+
 // Where appends a list predicates to the SalesOrderItemMutation builder.
 func (m *SalesOrderItemMutation) Where(ps ...predicate.SalesOrderItem) {
 	m.predicates = append(m.predicates, ps...)
@@ -12938,7 +14934,7 @@ func (m *SalesOrderItemMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SalesOrderItemMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 18)
 	if m.create_time != nil {
 		fields = append(fields, salesorderitem.FieldCreateTime)
 	}
@@ -12980,6 +14976,9 @@ func (m *SalesOrderItemMutation) Fields() []string {
 	}
 	if m.quantity_hundredths != nil {
 		fields = append(fields, salesorderitem.FieldQuantityHundredths)
+	}
+	if m.shipped_hundredths != nil {
+		fields = append(fields, salesorderitem.FieldShippedHundredths)
 	}
 	if m.unit_price_cents != nil {
 		fields = append(fields, salesorderitem.FieldUnitPriceCents)
@@ -13026,6 +15025,8 @@ func (m *SalesOrderItemMutation) Field(name string) (ent.Value, bool) {
 		return m.Unit()
 	case salesorderitem.FieldQuantityHundredths:
 		return m.QuantityHundredths()
+	case salesorderitem.FieldShippedHundredths:
+		return m.ShippedHundredths()
 	case salesorderitem.FieldUnitPriceCents:
 		return m.UnitPriceCents()
 	case salesorderitem.FieldDueDate:
@@ -13069,6 +15070,8 @@ func (m *SalesOrderItemMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldUnit(ctx)
 	case salesorderitem.FieldQuantityHundredths:
 		return m.OldQuantityHundredths(ctx)
+	case salesorderitem.FieldShippedHundredths:
+		return m.OldShippedHundredths(ctx)
 	case salesorderitem.FieldUnitPriceCents:
 		return m.OldUnitPriceCents(ctx)
 	case salesorderitem.FieldDueDate:
@@ -13182,6 +15185,13 @@ func (m *SalesOrderItemMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetQuantityHundredths(v)
 		return nil
+	case salesorderitem.FieldShippedHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShippedHundredths(v)
+		return nil
 	case salesorderitem.FieldUnitPriceCents:
 		v, ok := value.(int)
 		if !ok {
@@ -13232,6 +15242,9 @@ func (m *SalesOrderItemMutation) AddedFields() []string {
 	if m.addquantity_hundredths != nil {
 		fields = append(fields, salesorderitem.FieldQuantityHundredths)
 	}
+	if m.addshipped_hundredths != nil {
+		fields = append(fields, salesorderitem.FieldShippedHundredths)
+	}
 	if m.addunit_price_cents != nil {
 		fields = append(fields, salesorderitem.FieldUnitPriceCents)
 	}
@@ -13257,6 +15270,8 @@ func (m *SalesOrderItemMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedMinCaiHundredths()
 	case salesorderitem.FieldQuantityHundredths:
 		return m.AddedQuantityHundredths()
+	case salesorderitem.FieldShippedHundredths:
+		return m.AddedShippedHundredths()
 	case salesorderitem.FieldUnitPriceCents:
 		return m.AddedUnitPriceCents()
 	}
@@ -13316,6 +15331,13 @@ func (m *SalesOrderItemMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddQuantityHundredths(v)
+		return nil
+	case salesorderitem.FieldShippedHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddShippedHundredths(v)
 		return nil
 	case salesorderitem.FieldUnitPriceCents:
 		v, ok := value.(int)
@@ -13408,6 +15430,9 @@ func (m *SalesOrderItemMutation) ResetField(name string) error {
 	case salesorderitem.FieldQuantityHundredths:
 		m.ResetQuantityHundredths()
 		return nil
+	case salesorderitem.FieldShippedHundredths:
+		m.ResetShippedHundredths()
+		return nil
 	case salesorderitem.FieldUnitPriceCents:
 		m.ResetUnitPriceCents()
 		return nil
@@ -13423,12 +15448,15 @@ func (m *SalesOrderItemMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *SalesOrderItemMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.sales_order != nil {
 		edges = append(edges, salesorderitem.EdgeSalesOrder)
 	}
 	if m.item != nil {
 		edges = append(edges, salesorderitem.EdgeItem)
+	}
+	if m.delivery_note_items != nil {
+		edges = append(edges, salesorderitem.EdgeDeliveryNoteItems)
 	}
 	return edges
 }
@@ -13445,30 +15473,50 @@ func (m *SalesOrderItemMutation) AddedIDs(name string) []ent.Value {
 		if id := m.item; id != nil {
 			return []ent.Value{*id}
 		}
+	case salesorderitem.EdgeDeliveryNoteItems:
+		ids := make([]ent.Value, 0, len(m.delivery_note_items))
+		for id := range m.delivery_note_items {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *SalesOrderItemMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
+	if m.removeddelivery_note_items != nil {
+		edges = append(edges, salesorderitem.EdgeDeliveryNoteItems)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *SalesOrderItemMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case salesorderitem.EdgeDeliveryNoteItems:
+		ids := make([]ent.Value, 0, len(m.removeddelivery_note_items))
+		for id := range m.removeddelivery_note_items {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *SalesOrderItemMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedsales_order {
 		edges = append(edges, salesorderitem.EdgeSalesOrder)
 	}
 	if m.cleareditem {
 		edges = append(edges, salesorderitem.EdgeItem)
+	}
+	if m.cleareddelivery_note_items {
+		edges = append(edges, salesorderitem.EdgeDeliveryNoteItems)
 	}
 	return edges
 }
@@ -13481,6 +15529,8 @@ func (m *SalesOrderItemMutation) EdgeCleared(name string) bool {
 		return m.clearedsales_order
 	case salesorderitem.EdgeItem:
 		return m.cleareditem
+	case salesorderitem.EdgeDeliveryNoteItems:
+		return m.cleareddelivery_note_items
 	}
 	return false
 }
@@ -13508,6 +15558,9 @@ func (m *SalesOrderItemMutation) ResetEdge(name string) error {
 		return nil
 	case salesorderitem.EdgeItem:
 		m.ResetItem()
+		return nil
+	case salesorderitem.EdgeDeliveryNoteItems:
+		m.ResetDeliveryNoteItems()
 		return nil
 	}
 	return fmt.Errorf("unknown SalesOrderItem edge %s", name)

@@ -4,7 +4,9 @@ package gen
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
+	"lean-backend/db/gen/deliverynoteitem"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/salesorder"
@@ -21,13 +23,14 @@ import (
 // SalesOrderItemQuery is the builder for querying SalesOrderItem entities.
 type SalesOrderItemQuery struct {
 	config
-	ctx            *QueryContext
-	order          []salesorderitem.OrderOption
-	inters         []Interceptor
-	predicates     []predicate.SalesOrderItem
-	withSalesOrder *SalesOrderQuery
-	withItem       *ItemQuery
-	modifiers      []func(*sql.Selector)
+	ctx                   *QueryContext
+	order                 []salesorderitem.OrderOption
+	inters                []Interceptor
+	predicates            []predicate.SalesOrderItem
+	withSalesOrder        *SalesOrderQuery
+	withItem              *ItemQuery
+	withDeliveryNoteItems *DeliveryNoteItemQuery
+	modifiers             []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -101,6 +104,28 @@ func (_q *SalesOrderItemQuery) QueryItem() *ItemQuery {
 			sqlgraph.From(salesorderitem.Table, salesorderitem.FieldID, selector),
 			sqlgraph.To(item.Table, item.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, salesorderitem.ItemTable, salesorderitem.ItemColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryDeliveryNoteItems chains the current query on the "delivery_note_items" edge.
+func (_q *SalesOrderItemQuery) QueryDeliveryNoteItems() *DeliveryNoteItemQuery {
+	query := (&DeliveryNoteItemClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(salesorderitem.Table, salesorderitem.FieldID, selector),
+			sqlgraph.To(deliverynoteitem.Table, deliverynoteitem.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, salesorderitem.DeliveryNoteItemsTable, salesorderitem.DeliveryNoteItemsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -295,13 +320,14 @@ func (_q *SalesOrderItemQuery) Clone() *SalesOrderItemQuery {
 		return nil
 	}
 	return &SalesOrderItemQuery{
-		config:         _q.config,
-		ctx:            _q.ctx.Clone(),
-		order:          append([]salesorderitem.OrderOption{}, _q.order...),
-		inters:         append([]Interceptor{}, _q.inters...),
-		predicates:     append([]predicate.SalesOrderItem{}, _q.predicates...),
-		withSalesOrder: _q.withSalesOrder.Clone(),
-		withItem:       _q.withItem.Clone(),
+		config:                _q.config,
+		ctx:                   _q.ctx.Clone(),
+		order:                 append([]salesorderitem.OrderOption{}, _q.order...),
+		inters:                append([]Interceptor{}, _q.inters...),
+		predicates:            append([]predicate.SalesOrderItem{}, _q.predicates...),
+		withSalesOrder:        _q.withSalesOrder.Clone(),
+		withItem:              _q.withItem.Clone(),
+		withDeliveryNoteItems: _q.withDeliveryNoteItems.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -327,6 +353,17 @@ func (_q *SalesOrderItemQuery) WithItem(opts ...func(*ItemQuery)) *SalesOrderIte
 		opt(query)
 	}
 	_q.withItem = query
+	return _q
+}
+
+// WithDeliveryNoteItems tells the query-builder to eager-load the nodes that are connected to
+// the "delivery_note_items" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *SalesOrderItemQuery) WithDeliveryNoteItems(opts ...func(*DeliveryNoteItemQuery)) *SalesOrderItemQuery {
+	query := (&DeliveryNoteItemClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withDeliveryNoteItems = query
 	return _q
 }
 
@@ -408,9 +445,10 @@ func (_q *SalesOrderItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	var (
 		nodes       = []*SalesOrderItem{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withSalesOrder != nil,
 			_q.withItem != nil,
+			_q.withDeliveryNoteItems != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -443,6 +481,15 @@ func (_q *SalesOrderItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if query := _q.withItem; query != nil {
 		if err := _q.loadItem(ctx, query, nodes, nil,
 			func(n *SalesOrderItem, e *Item) { n.Edges.Item = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withDeliveryNoteItems; query != nil {
+		if err := _q.loadDeliveryNoteItems(ctx, query, nodes,
+			func(n *SalesOrderItem) { n.Edges.DeliveryNoteItems = []*DeliveryNoteItem{} },
+			func(n *SalesOrderItem, e *DeliveryNoteItem) {
+				n.Edges.DeliveryNoteItems = append(n.Edges.DeliveryNoteItems, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -507,6 +554,36 @@ func (_q *SalesOrderItemQuery) loadItem(ctx context.Context, query *ItemQuery, n
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *SalesOrderItemQuery) loadDeliveryNoteItems(ctx context.Context, query *DeliveryNoteItemQuery, nodes []*SalesOrderItem, init func(*SalesOrderItem), assign func(*SalesOrderItem, *DeliveryNoteItem)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*SalesOrderItem)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(deliverynoteitem.FieldSalesOrderItemID)
+	}
+	query.Where(predicate.DeliveryNoteItem(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(salesorderitem.DeliveryNoteItemsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.SalesOrderItemID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "sales_order_item_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

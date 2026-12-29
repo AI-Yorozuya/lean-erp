@@ -240,19 +240,8 @@ func (s *Service) Print(ctx context.Context, p PrintParams) (*PrintOut, error) {
 	return &out, nil
 }
 
-func currentCompany(ctx context.Context, client *gen.Client) (company.ProfileOut, error) {
-	profile, err := company.Latest(ctx, client)
-	if gen.IsNotFound(err) {
-		return company.ProfileOut{}, errs.Conflict("還沒填公司名稱，不能列印；請老闆先到「公司資料」填好", "COMPANY_REQUIRED")
-	}
-	if err != nil {
-		return company.ProfileOut{}, err
-	}
-	return company.ToProfileOut(profile), nil
-}
-
 func currentParties(ctx context.Context, client *gen.Client, e *gen.Quote, out *PrintOut) error {
-	profile, err := currentCompany(ctx, client)
+	profile, err := company.ForPrint(ctx, client)
 	if err != nil {
 		return err
 	}
@@ -276,7 +265,7 @@ func currentBuyer(ctx context.Context, client *gen.Client, customerID int) (*Pri
 func keptParties(ctx context.Context, client *gen.Client, e *gen.Quote, out *PrintOut) error {
 	out.Customer = PrintCustomer{Name: e.CustomerName, TaxID: e.CustomerTaxID, Contact: e.CustomerContact, Phone: e.CustomerPhone}
 	if e.CompanyProfileID == nil {
-		profile, err := currentCompany(ctx, client)
+		profile, err := company.ForPrint(ctx, client)
 		out.Company = profile
 		return err
 	}
