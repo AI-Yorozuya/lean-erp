@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, inject, watch } from 'vue'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from '@lucide/vue'
 import { LOCKED } from '@/lib/field'
 
 const props = defineProps({
@@ -12,6 +12,7 @@ const props = defineProps({
   max: { type: String, default: '' },
   bare: Boolean,
   compact: Boolean,
+  clearable: Boolean,
   label: { type: String, default: '' }
 })
 const emit = defineEmits(['update:modelValue'])
@@ -157,12 +158,25 @@ function clearValue() {
 
 <template>
   <PopoverRoot v-model:open="open">
-    <PopoverTrigger as-child>
-      <button :id="item?.id" type="button" :disabled="disabled" :aria-describedby="item?.describedBy.value" :aria-label="label ? `${label} ${displayText}` : undefined" :class="triggerClass">
-        <CalendarIcon v-if="!compact" class="text-muted-foreground size-4 shrink-0" />
-        <span class="flex-1 text-left whitespace-nowrap" :class="!modelValue && 'text-muted-foreground'">{{ displayText }}</span>
+    <div class="relative w-full">
+      <PopoverTrigger as-child>
+        <button :id="item?.id" type="button" :disabled="disabled" :aria-describedby="item?.describedBy.value" :aria-label="label ? `${label} ${displayText}` : undefined" :class="triggerClass">
+          <CalendarIcon v-if="!compact" class="text-muted-foreground size-4 shrink-0" />
+          <span class="flex-1 text-left whitespace-nowrap" :class="!modelValue && 'text-muted-foreground'">{{ displayText }}</span>
+        </button>
+      </PopoverTrigger>
+      <button
+        v-if="clearable && modelValue && !disabled"
+        v-ripple
+        type="button"
+        tabindex="-1"
+        aria-label="清除日期"
+        class="state-layer absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-muted-foreground"
+        @click="clearValue"
+      >
+        <X class="size-3.5" />
       </button>
-    </PopoverTrigger>
+    </div>
     <PopoverPortal>
       <PopoverContent
         :side-offset="6"

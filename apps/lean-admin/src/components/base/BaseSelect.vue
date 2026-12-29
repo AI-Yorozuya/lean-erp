@@ -1,5 +1,6 @@
 <script setup>
 import { computed, inject } from 'vue'
+import { X } from '@lucide/vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { LOCKED } from '@/lib/field'
@@ -13,6 +14,7 @@ const props = defineProps({
   disabled: Boolean,
   error: Boolean,
   ariaLabel: String,
+  clearTo: { type: [String, Number, Boolean, null], default: undefined },
   class: String
 })
 const emit = defineEmits(['update:modelValue', 'change'])
@@ -34,23 +36,41 @@ const value = computed({
   get: () => inner.value ?? (hasNullOption.value ? NONE : undefined),
   set: (k) => (inner.value = k)
 })
+const cleared = computed(() => props.clearTo === undefined || props.disabled || toKey(props.modelValue) === toKey(props.clearTo))
+function clear() {
+  emit('update:modelValue', props.clearTo)
+  emit('change', props.clearTo)
+}
 </script>
 
 <template>
-  <Select v-model="value" :disabled="disabled">
-    <SelectTrigger
-      :id="item?.id"
-      :aria-describedby="item?.describedBy.value"
-      :aria-label="item ? undefined : ariaLabel || placeholder"
-      :aria-invalid="error || undefined"
-      :class="cn('h-control w-full cursor-pointer bg-card pr-3 text-sm', LOCKED, props.class)"
+  <div :class="cn('relative w-full', props.class)">
+    <Select v-model="value" :disabled="disabled">
+      <SelectTrigger
+        :id="item?.id"
+        :aria-describedby="item?.describedBy.value"
+        :aria-label="item ? undefined : ariaLabel || placeholder"
+        :aria-invalid="error || undefined"
+        :class="cn('h-control w-full cursor-pointer bg-card pr-3 text-sm', LOCKED, !cleared && '[&>svg]:opacity-0')"
+      >
+        <SelectValue :placeholder="placeholder" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem v-for="o in options" :key="toKey(o.value)" :value="toKey(o.value)" :disabled="o.disabled">{{
+          o.label
+        }}</SelectItem>
+      </SelectContent>
+    </Select>
+    <button
+      v-if="!cleared"
+      v-ripple
+      type="button"
+      tabindex="-1"
+      aria-label="清除"
+      class="state-layer absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-muted-foreground"
+      @click="clear"
     >
-      <SelectValue :placeholder="placeholder" />
-    </SelectTrigger>
-    <SelectContent>
-      <SelectItem v-for="o in options" :key="toKey(o.value)" :value="toKey(o.value)" :disabled="o.disabled">{{
-        o.label
-      }}</SelectItem>
-    </SelectContent>
-  </Select>
+      <X class="size-3.5" />
+    </button>
+  </div>
 </template>

@@ -113,8 +113,8 @@ await ready
     <BasePageCard class="pb-[13px]">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
         <div class="contents min-w-0 items-center gap-2 sm:flex">
-          <BaseSelect v-model="query.status" :options="STATUS" aria-label="品項狀態" class="w-auto flex-auto sm:w-28 sm:flex-none" @change="onSearch" />
-          <BaseSelect v-if="categories.length" v-model="query.category" :options="categoryOptions" aria-label="品項分類" class="w-auto flex-auto sm:w-32 sm:flex-none" @change="onSearch" />
+          <BaseSelect v-model="query.status" :options="STATUS" clear-to="active" aria-label="品項狀態" class="w-auto flex-auto sm:w-28 sm:flex-none" @change="onSearch" />
+          <BaseSelect v-if="categories.length" v-model="query.category" :options="categoryOptions" clear-to="" aria-label="品項分類" class="w-auto flex-auto sm:w-32 sm:flex-none" @change="onSearch" />
           <BaseSearchInput v-model="query.search" placeholder="品名、料號、規格、分類" class="order-last w-full min-w-0 sm:order-none sm:w-80" @search="onSearch" />
         </div>
         <Button class="h-control shrink-0 max-sm:grow" @click="openDialog()"><Plus class="size-4" />新增品項</Button>

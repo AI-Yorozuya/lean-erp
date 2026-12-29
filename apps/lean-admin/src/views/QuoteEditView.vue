@@ -269,7 +269,7 @@ await pageReady(loaded)
               </BaseFormItem>
               <BaseFormItem label="報價日" required><DatePicker v-model="form.quote_date" :disabled="!editable" /></BaseFormItem>
               <BaseFormItem label="有效期" :error="errors.valid_until">
-                <DatePicker v-model="form.valid_until" placeholder="可以空著" :min="form.quote_date" :disabled="!editable" />
+                <DatePicker v-model="form.valid_until" clearable placeholder="可以空著" :min="form.quote_date" :disabled="!editable" />
               </BaseFormItem>
               <BaseFormItem label="交期"><BaseInput v-model="form.delivery" placeholder="例：下單後 30 天" maxlength="100" autocomplete="off" :disabled="!editable" /></BaseFormItem>
               <BaseFormItem label="付款條件"><BaseInput v-model="form.payment_terms" placeholder="例：月結 30 天" maxlength="100" autocomplete="off" :disabled="!editable" /></BaseFormItem>

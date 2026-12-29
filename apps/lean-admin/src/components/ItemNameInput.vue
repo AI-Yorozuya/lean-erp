@@ -80,6 +80,7 @@ const detail = (item) => [item.code, item.category, item.spec].filter(Boolean).j
           :model-value="modelValue"
           :disabled="disabled"
           :error="error"
+          clearable
           autocomplete="off"
           @update:model-value="type"
           @click="browse"

@@ -44,6 +44,14 @@ test('流程｜照才、長度、重量算錢', async ({ page, browser }) => {
     await expect(page.getByRole('row').filter({ hasText: '示範上軌' })).toHaveCount(0)
   })
 
+  await test.step('按分類的叉叉 → 回到「全部分類」，其他分類的品項又看得到，叉叉不見', async () => {
+    const clear = page.getByRole('main').getByRole('button', { name: '清除' })
+    await clear.click()
+    await expect(page.getByRole('combobox', { name: '品項分類' })).toContainText('全部分類')
+    await expect(page.getByRole('row').filter({ hasText: '示範上軌' })).toBeVisible()
+    await expect(clear).toHaveCount(0)
+  })
+
   await test.step('按「示範清玻」的「複製」 → 分類、計價方式、最低才數、計價、單位都帶好，料號是空的；改名存起來 → 兩個都在，原本的沒變', async () => {
     const source = page.getByRole('row').filter({ hasText: '示範清玻' })
     await source.getByRole('button', { name: '複製' }).click()
