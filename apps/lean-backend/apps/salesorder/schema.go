@@ -2,6 +2,7 @@ package salesorder
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
 	"lean-backend/apps/document"
@@ -68,11 +69,55 @@ func stageLabel(stage Stage) string {
 	return statusLabel(Status(stage))
 }
 
+type Production string
+
+const (
+	NotStarted Production = "NONE"
+	Making     Production = "MAKING"
+	Ready      Production = "READY"
+)
+
+func ProductionOf(e *gen.SalesOrder) Production {
+	if !e.ProductionStarted {
+		return NotStarted
+	}
+	for _, step := range e.Edges.ProductionSteps {
+		if step.FinishTime == nil {
+			return Making
+		}
+	}
+	return Ready
+}
+
+func ProductionLabel(production Production) string {
+	switch production {
+	case Making:
+		return "生產中"
+	case Ready:
+		return "可出貨"
+	}
+	return "未開始"
+}
+
+type OrderStationOut struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Finished bool   `json:"finished" doc:"做完了：先退回才能拿掉"`
+}
+
 type SalesOrderItemOut struct {
 	document.LineOut
 	SalesOrderItemID  int    `json:"sales_order_item_id"`
 	ShippedHundredths int    `json:"shipped_hundredths" doc:"已出的數量乘 100"`
 	DueDate           string `json:"due_date" doc:"交期，可能是空的"`
+}
+
+func toOrderStations(e *gen.SalesOrder) []OrderStationOut {
+	out := make([]OrderStationOut, len(e.Edges.ProductionSteps))
+	for i, step := range e.Edges.ProductionSteps {
+		out[i] = OrderStationOut{ID: step.WorkStationID, Name: step.Edges.WorkStation.Name, Finished: step.FinishTime != nil}
+	}
+	return out
 }
 
 type SalesOrderOut struct {
@@ -93,6 +138,8 @@ type SalesOrderOut struct {
 	StatusLabel  string              `json:"status_label"`
 	Stage        Stage               `json:"stage" enum:"DRAFT,WAITING,PARTIAL,DONE,CANCELLED" doc:"已確認的照出了多少分：未出貨（WAITING）、部分出貨（PARTIAL）、已出完（DONE）"`
 	StageLabel   string              `json:"stage_label"`
+	Production   Production          `json:"production" enum:"NONE,MAKING,READY" doc:"沒開始生產（NONE）、還有站沒做完（MAKING）、全部做完可以出貨（READY）"`
+	Stations     []OrderStationOut   `json:"stations" doc:"這張訂單要經過哪幾站；空的是不用生產"`
 	CancelReason string              `json:"cancel_reason"`
 	Items        []SalesOrderItemOut `json:"items"`
 	Subtotal     int                 `json:"subtotal" doc:"各項金額加總，單位是元"`
@@ -122,7 +169,7 @@ func toSalesOrderOut(e *gen.SalesOrder, t document.Totals) SalesOrderOut {
 	out := SalesOrderOut{
 		ID: e.ID, Number: NumberOf(e), CustomerID: e.CustomerID, CustomerName: e.Edges.Customer.Name, StaffName: e.Edges.Staff.DisplayName,
 		CustomerPO: e.CustomerPo, OrderDate: e.OrderDate.Format(document.DateFormat), ShipAddress: e.ShipAddress, PaymentTerms: e.PaymentTerms,
-		TaxIncluded: e.TaxIncluded, CaiMM2: e.CaiMm2, Status: e.Status, StatusLabel: statusLabel(e.Status), Stage: stageOf(e), StageLabel: stageLabel(stageOf(e)), CancelReason: e.CancelReason,
+		TaxIncluded: e.TaxIncluded, CaiMM2: e.CaiMm2, Status: e.Status, StatusLabel: statusLabel(e.Status), Stage: stageOf(e), StageLabel: stageLabel(stageOf(e)), Production: ProductionOf(e), Stations: toOrderStations(e), CancelReason: e.CancelReason,
 		Items: make([]SalesOrderItemOut, len(t.Lines)), Subtotal: t.Subtotal, Tax: t.Tax, Total: t.Subtotal + t.Tax,
 	}
 	if e.Edges.Quote != nil {
@@ -144,8 +191,16 @@ func linesOf(o SalesOrderOut) []document.LineOut {
 }
 
 func auditFields(o SalesOrderOut) []document.Field {
+	production := ""
+	if o.Production != NotStarted {
+		production = "已開始"
+	}
+	names := make([]string, len(o.Stations))
+	for i, station := range o.Stations {
+		names[i] = station.Name
+	}
 	return []document.Field{
-		{Name: "單號", Value: o.Number}, {Name: "狀態", Value: o.StatusLabel}, {Name: "取消原因", Value: o.CancelReason}, {Name: "報價單", Value: o.QuoteNumber},
+		{Name: "單號", Value: o.Number}, {Name: "狀態", Value: o.StatusLabel}, {Name: "生產", Value: production}, {Name: "站別", Value: strings.Join(names, "、")}, {Name: "取消原因", Value: o.CancelReason}, {Name: "報價單", Value: o.QuoteNumber},
 		{Name: "客戶", Value: o.CustomerName}, {Name: "採購單號", Value: o.CustomerPO}, {Name: "訂單日", Value: o.OrderDate},
 		{Name: "送貨地址", Value: o.ShipAddress}, {Name: "付款條件", Value: o.PaymentTerms}, {Name: "單價含稅", Value: document.TaxLabel(o.TaxIncluded)},
 	}
@@ -163,17 +218,19 @@ func auditItems(o SalesOrderOut) []document.Item {
 }
 
 type SalesOrderRow struct {
-	ID           int    `json:"id"`
-	Number       string `json:"number"`
-	CustomerName string `json:"customer_name"`
-	StaffName    string `json:"staff_name"`
-	OrderDate    string `json:"order_date"`
-	DueDate      string `json:"due_date" doc:"還沒出完的品項裡最早的交期；都出完了就是全部裡最早的；都沒填是空的"`
-	Overdue      bool   `json:"overdue" doc:"已確認、還沒出完，而且最早的交期過了"`
-	Stage        Stage  `json:"stage" enum:"DRAFT,WAITING,PARTIAL,DONE,CANCELLED"`
-	StatusLabel  string `json:"status_label" doc:"已確認的顯示未出貨、部分出貨或已出完"`
-	ItemsText    string `json:"items_text"`
-	Total        int    `json:"total"`
+	ID              int        `json:"id"`
+	Number          string     `json:"number"`
+	CustomerName    string     `json:"customer_name"`
+	StaffName       string     `json:"staff_name"`
+	OrderDate       string     `json:"order_date"`
+	DueDate         string     `json:"due_date" doc:"還沒出完的品項裡最早的交期；都出完了就是全部裡最早的；都沒填是空的"`
+	Overdue         bool       `json:"overdue" doc:"已確認、還沒出完，而且最早的交期過了"`
+	Stage           Stage      `json:"stage" enum:"DRAFT,WAITING,PARTIAL,DONE,CANCELLED"`
+	StatusLabel     string     `json:"status_label" doc:"已確認的顯示未出貨、部分出貨或已出完"`
+	ItemsText       string     `json:"items_text"`
+	Production      Production `json:"production" enum:"NONE,MAKING,READY"`
+	ProductionLabel string     `json:"production_label" doc:"未開始、生產中、可出貨"`
+	Total           int        `json:"total"`
 }
 
 type SalesOrderItemBody struct {
@@ -182,13 +239,14 @@ type SalesOrderItemBody struct {
 }
 
 type SalesOrderBody struct {
-	CustomerID   int                  `json:"customer_id"`
-	CustomerPO   string               `json:"customer_po" maxLength:"50"`
-	OrderDate    string               `json:"order_date" doc:"YYYY-MM-DD"`
-	ShipAddress  string               `json:"ship_address" maxLength:"200"`
-	PaymentTerms string               `json:"payment_terms" maxLength:"100"`
-	TaxIncluded  bool                 `json:"tax_included"`
-	Items        []SalesOrderItemBody `json:"items" maxItems:"100"`
+	CustomerID     int                  `json:"customer_id"`
+	CustomerPO     string               `json:"customer_po" maxLength:"50"`
+	OrderDate      string               `json:"order_date" doc:"YYYY-MM-DD"`
+	ShipAddress    string               `json:"ship_address" maxLength:"200"`
+	PaymentTerms   string               `json:"payment_terms" maxLength:"100"`
+	TaxIncluded    bool                 `json:"tax_included"`
+	WorkStationIDs []int                `json:"work_station_ids" required:"false" maxItems:"100" doc:"這張訂單要經過哪幾站；空的陣列是不用生產，沒給就帶這個客戶上一張訂單的站"`
+	Items          []SalesOrderItemBody `json:"items" maxItems:"100"`
 }
 
 type AdjustItemBody struct {
@@ -235,7 +293,8 @@ type UpdateInput struct {
 type AdjustInput struct {
 	ID   int `path:"id"`
 	Body struct {
-		Items []AdjustItemBody `json:"items" maxItems:"100" doc:"照訂單上的順序，每一項都要給"`
+		Items          []AdjustItemBody `json:"items" maxItems:"100" doc:"照訂單上的順序，每一項都要給"`
+		WorkStationIDs []int            `json:"work_station_ids" required:"false" maxItems:"100" doc:"這張訂單要經過哪幾站；沒給就不改"`
 	}
 }
 

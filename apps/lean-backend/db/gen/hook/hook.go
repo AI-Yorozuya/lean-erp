@@ -116,6 +116,18 @@ func (f OutboxMessageFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Valu
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.OutboxMessageMutation", m)
 }
 
+// The ProductionStepFunc type is an adapter to allow the use of ordinary
+// function as ProductionStep mutator.
+type ProductionStepFunc func(context.Context, *gen.ProductionStepMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ProductionStepFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.ProductionStepMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.ProductionStepMutation", m)
+}
+
 // The QuoteFunc type is an adapter to allow the use of ordinary
 // function as Quote mutator.
 type QuoteFunc func(context.Context, *gen.QuoteMutation) (gen.Value, error)
@@ -186,6 +198,18 @@ func (f StaffFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.StaffMutation", m)
+}
+
+// The WorkStationFunc type is an adapter to allow the use of ordinary
+// function as WorkStation mutator.
+type WorkStationFunc func(context.Context, *gen.WorkStationMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f WorkStationFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.WorkStationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.WorkStationMutation", m)
 }
 
 // Condition is a hook condition function.

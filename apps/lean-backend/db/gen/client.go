@@ -20,12 +20,14 @@ import (
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
+	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
 	"lean-backend/db/gen/staff"
+	"lean-backend/db/gen/workstation"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
@@ -56,6 +58,8 @@ type Client struct {
 	NumberSequence *NumberSequenceClient
 	// OutboxMessage is the client for interacting with the OutboxMessage builders.
 	OutboxMessage *OutboxMessageClient
+	// ProductionStep is the client for interacting with the ProductionStep builders.
+	ProductionStep *ProductionStepClient
 	// Quote is the client for interacting with the Quote builders.
 	Quote *QuoteClient
 	// QuoteItem is the client for interacting with the QuoteItem builders.
@@ -68,6 +72,8 @@ type Client struct {
 	SalesOrderItem *SalesOrderItemClient
 	// Staff is the client for interacting with the Staff builders.
 	Staff *StaffClient
+	// WorkStation is the client for interacting with the WorkStation builders.
+	WorkStation *WorkStationClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -88,12 +94,14 @@ func (c *Client) init() {
 	c.Item = NewItemClient(c.config)
 	c.NumberSequence = NewNumberSequenceClient(c.config)
 	c.OutboxMessage = NewOutboxMessageClient(c.config)
+	c.ProductionStep = NewProductionStepClient(c.config)
 	c.Quote = NewQuoteClient(c.config)
 	c.QuoteItem = NewQuoteItemClient(c.config)
 	c.RefreshToken = NewRefreshTokenClient(c.config)
 	c.SalesOrder = NewSalesOrderClient(c.config)
 	c.SalesOrderItem = NewSalesOrderItemClient(c.config)
 	c.Staff = NewStaffClient(c.config)
+	c.WorkStation = NewWorkStationClient(c.config)
 }
 
 type (
@@ -195,12 +203,14 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Item:                NewItemClient(cfg),
 		NumberSequence:      NewNumberSequenceClient(cfg),
 		OutboxMessage:       NewOutboxMessageClient(cfg),
+		ProductionStep:      NewProductionStepClient(cfg),
 		Quote:               NewQuoteClient(cfg),
 		QuoteItem:           NewQuoteItemClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
 		SalesOrder:          NewSalesOrderClient(cfg),
 		SalesOrderItem:      NewSalesOrderItemClient(cfg),
 		Staff:               NewStaffClient(cfg),
+		WorkStation:         NewWorkStationClient(cfg),
 	}, nil
 }
 
@@ -229,12 +239,14 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Item:                NewItemClient(cfg),
 		NumberSequence:      NewNumberSequenceClient(cfg),
 		OutboxMessage:       NewOutboxMessageClient(cfg),
+		ProductionStep:      NewProductionStepClient(cfg),
 		Quote:               NewQuoteClient(cfg),
 		QuoteItem:           NewQuoteItemClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
 		SalesOrder:          NewSalesOrderClient(cfg),
 		SalesOrderItem:      NewSalesOrderItemClient(cfg),
 		Staff:               NewStaffClient(cfg),
+		WorkStation:         NewWorkStationClient(cfg),
 	}, nil
 }
 
@@ -266,7 +278,8 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact,
 		c.DeliveryNote, c.DeliveryNoteItem, c.Item, c.NumberSequence, c.OutboxMessage,
-		c.Quote, c.QuoteItem, c.RefreshToken, c.SalesOrder, c.SalesOrderItem, c.Staff,
+		c.ProductionStep, c.Quote, c.QuoteItem, c.RefreshToken, c.SalesOrder,
+		c.SalesOrderItem, c.Staff, c.WorkStation,
 	} {
 		n.Use(hooks...)
 	}
@@ -278,7 +291,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact,
 		c.DeliveryNote, c.DeliveryNoteItem, c.Item, c.NumberSequence, c.OutboxMessage,
-		c.Quote, c.QuoteItem, c.RefreshToken, c.SalesOrder, c.SalesOrderItem, c.Staff,
+		c.ProductionStep, c.Quote, c.QuoteItem, c.RefreshToken, c.SalesOrder,
+		c.SalesOrderItem, c.Staff, c.WorkStation,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -305,6 +319,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.NumberSequence.mutate(ctx, m)
 	case *OutboxMessageMutation:
 		return c.OutboxMessage.mutate(ctx, m)
+	case *ProductionStepMutation:
+		return c.ProductionStep.mutate(ctx, m)
 	case *QuoteMutation:
 		return c.Quote.mutate(ctx, m)
 	case *QuoteItemMutation:
@@ -317,6 +333,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.SalesOrderItem.mutate(ctx, m)
 	case *StaffMutation:
 		return c.Staff.mutate(ctx, m)
+	case *WorkStationMutation:
+		return c.WorkStation.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("gen: unknown mutation type %T", m)
 	}
@@ -1732,6 +1750,187 @@ func (c *OutboxMessageClient) mutate(ctx context.Context, m *OutboxMessageMutati
 	}
 }
 
+// ProductionStepClient is a client for the ProductionStep schema.
+type ProductionStepClient struct {
+	config
+}
+
+// NewProductionStepClient returns a client for the ProductionStep from the given config.
+func NewProductionStepClient(c config) *ProductionStepClient {
+	return &ProductionStepClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `productionstep.Hooks(f(g(h())))`.
+func (c *ProductionStepClient) Use(hooks ...Hook) {
+	c.hooks.ProductionStep = append(c.hooks.ProductionStep, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `productionstep.Intercept(f(g(h())))`.
+func (c *ProductionStepClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ProductionStep = append(c.inters.ProductionStep, interceptors...)
+}
+
+// Create returns a builder for creating a ProductionStep entity.
+func (c *ProductionStepClient) Create() *ProductionStepCreate {
+	mutation := newProductionStepMutation(c.config, OpCreate)
+	return &ProductionStepCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ProductionStep entities.
+func (c *ProductionStepClient) CreateBulk(builders ...*ProductionStepCreate) *ProductionStepCreateBulk {
+	return &ProductionStepCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ProductionStepClient) MapCreateBulk(slice any, setFunc func(*ProductionStepCreate, int)) *ProductionStepCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ProductionStepCreateBulk{err: fmt.Errorf("calling to ProductionStepClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ProductionStepCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ProductionStepCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ProductionStep.
+func (c *ProductionStepClient) Update() *ProductionStepUpdate {
+	mutation := newProductionStepMutation(c.config, OpUpdate)
+	return &ProductionStepUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ProductionStepClient) UpdateOne(_m *ProductionStep) *ProductionStepUpdateOne {
+	mutation := newProductionStepMutation(c.config, OpUpdateOne, withProductionStep(_m))
+	return &ProductionStepUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ProductionStepClient) UpdateOneID(id int) *ProductionStepUpdateOne {
+	mutation := newProductionStepMutation(c.config, OpUpdateOne, withProductionStepID(id))
+	return &ProductionStepUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ProductionStep.
+func (c *ProductionStepClient) Delete() *ProductionStepDelete {
+	mutation := newProductionStepMutation(c.config, OpDelete)
+	return &ProductionStepDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ProductionStepClient) DeleteOne(_m *ProductionStep) *ProductionStepDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ProductionStepClient) DeleteOneID(id int) *ProductionStepDeleteOne {
+	builder := c.Delete().Where(productionstep.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ProductionStepDeleteOne{builder}
+}
+
+// Query returns a query builder for ProductionStep.
+func (c *ProductionStepClient) Query() *ProductionStepQuery {
+	return &ProductionStepQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeProductionStep},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ProductionStep entity by its id.
+func (c *ProductionStepClient) Get(ctx context.Context, id int) (*ProductionStep, error) {
+	return c.Query().Where(productionstep.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ProductionStepClient) GetX(ctx context.Context, id int) *ProductionStep {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySalesOrder queries the sales_order edge of a ProductionStep.
+func (c *ProductionStepClient) QuerySalesOrder(_m *ProductionStep) *SalesOrderQuery {
+	query := (&SalesOrderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(productionstep.Table, productionstep.FieldID, id),
+			sqlgraph.To(salesorder.Table, salesorder.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, productionstep.SalesOrderTable, productionstep.SalesOrderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryWorkStation queries the work_station edge of a ProductionStep.
+func (c *ProductionStepClient) QueryWorkStation(_m *ProductionStep) *WorkStationQuery {
+	query := (&WorkStationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(productionstep.Table, productionstep.FieldID, id),
+			sqlgraph.To(workstation.Table, workstation.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, productionstep.WorkStationTable, productionstep.WorkStationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryStaff queries the staff edge of a ProductionStep.
+func (c *ProductionStepClient) QueryStaff(_m *ProductionStep) *StaffQuery {
+	query := (&StaffClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(productionstep.Table, productionstep.FieldID, id),
+			sqlgraph.To(staff.Table, staff.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, productionstep.StaffTable, productionstep.StaffColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ProductionStepClient) Hooks() []Hook {
+	return c.hooks.ProductionStep
+}
+
+// Interceptors returns the client interceptors.
+func (c *ProductionStepClient) Interceptors() []Interceptor {
+	return c.inters.ProductionStep
+}
+
+func (c *ProductionStepClient) mutate(ctx context.Context, m *ProductionStepMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ProductionStepCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ProductionStepUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ProductionStepUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ProductionStepDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown ProductionStep mutation op: %q", m.Op())
+	}
+}
+
 // QuoteClient is a client for the Quote schema.
 type QuoteClient struct {
 	config
@@ -2447,6 +2646,22 @@ func (c *SalesOrderClient) QueryDeliveryNotes(_m *SalesOrder) *DeliveryNoteQuery
 	return query
 }
 
+// QueryProductionSteps queries the production_steps edge of a SalesOrder.
+func (c *SalesOrderClient) QueryProductionSteps(_m *SalesOrder) *ProductionStepQuery {
+	query := (&ProductionStepClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(salesorder.Table, salesorder.FieldID, id),
+			sqlgraph.To(productionstep.Table, productionstep.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, salesorder.ProductionStepsTable, salesorder.ProductionStepsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *SalesOrderClient) Hooks() []Hook {
 	return c.hooks.SalesOrder
@@ -2809,6 +3024,22 @@ func (c *StaffClient) QuerySalesOrders(_m *Staff) *SalesOrderQuery {
 	return query
 }
 
+// QueryProductionSteps queries the production_steps edge of a Staff.
+func (c *StaffClient) QueryProductionSteps(_m *Staff) *ProductionStepQuery {
+	query := (&ProductionStepClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(staff.Table, staff.FieldID, id),
+			sqlgraph.To(productionstep.Table, productionstep.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, staff.ProductionStepsTable, staff.ProductionStepsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *StaffClient) Hooks() []Hook {
 	hooks := c.hooks.Staff
@@ -2835,16 +3066,168 @@ func (c *StaffClient) mutate(ctx context.Context, m *StaffMutation) (Value, erro
 	}
 }
 
+// WorkStationClient is a client for the WorkStation schema.
+type WorkStationClient struct {
+	config
+}
+
+// NewWorkStationClient returns a client for the WorkStation from the given config.
+func NewWorkStationClient(c config) *WorkStationClient {
+	return &WorkStationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `workstation.Hooks(f(g(h())))`.
+func (c *WorkStationClient) Use(hooks ...Hook) {
+	c.hooks.WorkStation = append(c.hooks.WorkStation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `workstation.Intercept(f(g(h())))`.
+func (c *WorkStationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.WorkStation = append(c.inters.WorkStation, interceptors...)
+}
+
+// Create returns a builder for creating a WorkStation entity.
+func (c *WorkStationClient) Create() *WorkStationCreate {
+	mutation := newWorkStationMutation(c.config, OpCreate)
+	return &WorkStationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of WorkStation entities.
+func (c *WorkStationClient) CreateBulk(builders ...*WorkStationCreate) *WorkStationCreateBulk {
+	return &WorkStationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *WorkStationClient) MapCreateBulk(slice any, setFunc func(*WorkStationCreate, int)) *WorkStationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &WorkStationCreateBulk{err: fmt.Errorf("calling to WorkStationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*WorkStationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &WorkStationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for WorkStation.
+func (c *WorkStationClient) Update() *WorkStationUpdate {
+	mutation := newWorkStationMutation(c.config, OpUpdate)
+	return &WorkStationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *WorkStationClient) UpdateOne(_m *WorkStation) *WorkStationUpdateOne {
+	mutation := newWorkStationMutation(c.config, OpUpdateOne, withWorkStation(_m))
+	return &WorkStationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *WorkStationClient) UpdateOneID(id int) *WorkStationUpdateOne {
+	mutation := newWorkStationMutation(c.config, OpUpdateOne, withWorkStationID(id))
+	return &WorkStationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for WorkStation.
+func (c *WorkStationClient) Delete() *WorkStationDelete {
+	mutation := newWorkStationMutation(c.config, OpDelete)
+	return &WorkStationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *WorkStationClient) DeleteOne(_m *WorkStation) *WorkStationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *WorkStationClient) DeleteOneID(id int) *WorkStationDeleteOne {
+	builder := c.Delete().Where(workstation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &WorkStationDeleteOne{builder}
+}
+
+// Query returns a query builder for WorkStation.
+func (c *WorkStationClient) Query() *WorkStationQuery {
+	return &WorkStationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeWorkStation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a WorkStation entity by its id.
+func (c *WorkStationClient) Get(ctx context.Context, id int) (*WorkStation, error) {
+	return c.Query().Where(workstation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *WorkStationClient) GetX(ctx context.Context, id int) *WorkStation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryProductionSteps queries the production_steps edge of a WorkStation.
+func (c *WorkStationClient) QueryProductionSteps(_m *WorkStation) *ProductionStepQuery {
+	query := (&ProductionStepClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(workstation.Table, workstation.FieldID, id),
+			sqlgraph.To(productionstep.Table, productionstep.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, workstation.ProductionStepsTable, workstation.ProductionStepsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *WorkStationClient) Hooks() []Hook {
+	hooks := c.hooks.WorkStation
+	return append(hooks[:len(hooks):len(hooks)], workstation.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *WorkStationClient) Interceptors() []Interceptor {
+	return c.inters.WorkStation
+}
+
+func (c *WorkStationClient) mutate(ctx context.Context, m *WorkStationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&WorkStationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&WorkStationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&WorkStationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&WorkStationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown WorkStation mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
 		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, DeliveryNote,
-		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, Quote, QuoteItem,
-		RefreshToken, SalesOrder, SalesOrderItem, Staff []ent.Hook
+		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, ProductionStep, Quote,
+		QuoteItem, RefreshToken, SalesOrder, SalesOrderItem, Staff,
+		WorkStation []ent.Hook
 	}
 	inters struct {
 		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, DeliveryNote,
-		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, Quote, QuoteItem,
-		RefreshToken, SalesOrder, SalesOrderItem, Staff []ent.Interceptor
+		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, ProductionStep, Quote,
+		QuoteItem, RefreshToken, SalesOrder, SalesOrderItem, Staff,
+		WorkStation []ent.Interceptor
 	}
 )

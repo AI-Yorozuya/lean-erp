@@ -34,6 +34,7 @@ func (SalesOrder) Fields() []ent.Field {
 		field.Bool("tax_included").Default(false).Comment("單價含稅"),
 		field.Int("cai_mm2").Immutable().Default(90000).Positive().Comment("每才尺寸（平方公厘）"),
 		field.Enum("status").Values("DRAFT", "CONFIRMED", "CANCELLED").Default("DRAFT").Comment("狀態"),
+		field.Bool("production_started").Default(false).Comment("開始生產了"),
 		field.String("cancel_reason").Default("").MaxRuneLen(200).Comment("取消原因"),
 	}
 }
@@ -45,6 +46,7 @@ func (SalesOrder) Edges() []ent.Edge {
 		edge.From("staff", Staff.Type).Ref("sales_orders").Field("staff_id").Unique().Required().Immutable(),
 		edge.To("items", SalesOrderItem.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("delivery_notes", DeliveryNote.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
+		edge.To("production_steps", ProductionStep.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"lean-backend/db/gen/predicate"
+	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
@@ -23,14 +24,15 @@ import (
 // StaffQuery is the builder for querying Staff entities.
 type StaffQuery struct {
 	config
-	ctx               *QueryContext
-	order             []staff.OrderOption
-	inters            []Interceptor
-	predicates        []predicate.Staff
-	withRefreshTokens *RefreshTokenQuery
-	withQuotes        *QuoteQuery
-	withSalesOrders   *SalesOrderQuery
-	modifiers         []func(*sql.Selector)
+	ctx                 *QueryContext
+	order               []staff.OrderOption
+	inters              []Interceptor
+	predicates          []predicate.Staff
+	withRefreshTokens   *RefreshTokenQuery
+	withQuotes          *QuoteQuery
+	withSalesOrders     *SalesOrderQuery
+	withProductionSteps *ProductionStepQuery
+	modifiers           []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -126,6 +128,28 @@ func (_q *StaffQuery) QuerySalesOrders() *SalesOrderQuery {
 			sqlgraph.From(staff.Table, staff.FieldID, selector),
 			sqlgraph.To(salesorder.Table, salesorder.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, staff.SalesOrdersTable, staff.SalesOrdersColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryProductionSteps chains the current query on the "production_steps" edge.
+func (_q *StaffQuery) QueryProductionSteps() *ProductionStepQuery {
+	query := (&ProductionStepClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(staff.Table, staff.FieldID, selector),
+			sqlgraph.To(productionstep.Table, productionstep.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, staff.ProductionStepsTable, staff.ProductionStepsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -320,14 +344,15 @@ func (_q *StaffQuery) Clone() *StaffQuery {
 		return nil
 	}
 	return &StaffQuery{
-		config:            _q.config,
-		ctx:               _q.ctx.Clone(),
-		order:             append([]staff.OrderOption{}, _q.order...),
-		inters:            append([]Interceptor{}, _q.inters...),
-		predicates:        append([]predicate.Staff{}, _q.predicates...),
-		withRefreshTokens: _q.withRefreshTokens.Clone(),
-		withQuotes:        _q.withQuotes.Clone(),
-		withSalesOrders:   _q.withSalesOrders.Clone(),
+		config:              _q.config,
+		ctx:                 _q.ctx.Clone(),
+		order:               append([]staff.OrderOption{}, _q.order...),
+		inters:              append([]Interceptor{}, _q.inters...),
+		predicates:          append([]predicate.Staff{}, _q.predicates...),
+		withRefreshTokens:   _q.withRefreshTokens.Clone(),
+		withQuotes:          _q.withQuotes.Clone(),
+		withSalesOrders:     _q.withSalesOrders.Clone(),
+		withProductionSteps: _q.withProductionSteps.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -364,6 +389,17 @@ func (_q *StaffQuery) WithSalesOrders(opts ...func(*SalesOrderQuery)) *StaffQuer
 		opt(query)
 	}
 	_q.withSalesOrders = query
+	return _q
+}
+
+// WithProductionSteps tells the query-builder to eager-load the nodes that are connected to
+// the "production_steps" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *StaffQuery) WithProductionSteps(opts ...func(*ProductionStepQuery)) *StaffQuery {
+	query := (&ProductionStepClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withProductionSteps = query
 	return _q
 }
 
@@ -445,10 +481,11 @@ func (_q *StaffQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Staff,
 	var (
 		nodes       = []*Staff{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withRefreshTokens != nil,
 			_q.withQuotes != nil,
 			_q.withSalesOrders != nil,
+			_q.withProductionSteps != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -490,6 +527,13 @@ func (_q *StaffQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Staff,
 		if err := _q.loadSalesOrders(ctx, query, nodes,
 			func(n *Staff) { n.Edges.SalesOrders = []*SalesOrder{} },
 			func(n *Staff, e *SalesOrder) { n.Edges.SalesOrders = append(n.Edges.SalesOrders, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withProductionSteps; query != nil {
+		if err := _q.loadProductionSteps(ctx, query, nodes,
+			func(n *Staff) { n.Edges.ProductionSteps = []*ProductionStep{} },
+			func(n *Staff, e *ProductionStep) { n.Edges.ProductionSteps = append(n.Edges.ProductionSteps, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -581,6 +625,39 @@ func (_q *StaffQuery) loadSalesOrders(ctx context.Context, query *SalesOrderQuer
 		node, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "staff_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *StaffQuery) loadProductionSteps(ctx context.Context, query *ProductionStepQuery, nodes []*Staff, init func(*Staff), assign func(*Staff, *ProductionStep)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Staff)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(productionstep.FieldStaffID)
+	}
+	query.Where(predicate.ProductionStep(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(staff.ProductionStepsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.StaffID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "staff_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "staff_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

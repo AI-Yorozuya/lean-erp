@@ -12,9 +12,10 @@ import (
 type Role = entstaff.Role
 
 const (
-	Admin = entstaff.RoleADMIN
-	Boss  = entstaff.RoleBOSS
-	Sales = entstaff.RoleSALES
+	Admin  = entstaff.RoleADMIN
+	Boss   = entstaff.RoleBOSS
+	Sales  = entstaff.RoleSALES
+	Worker = entstaff.RoleWORKER
 )
 
 func roleLabel(role Role) string {
@@ -25,6 +26,8 @@ func roleLabel(role Role) string {
 		return "老闆"
 	case Sales:
 		return "業務"
+	case Worker:
+		return "師傅"
 	}
 	return string(role)
 }
@@ -71,7 +74,7 @@ type CreateInput struct {
 		Username    string `json:"username" maxLength:"150"`
 		Password    string `json:"password" doc:"一開始的密碼，至少 8 個字"`
 		DisplayName string `json:"display_name" maxLength:"50"`
-		Role        string `json:"role" enum:"BOSS,SALES"`
+		Role        string `json:"role" enum:"BOSS,SALES,WORKER"`
 	}
 }
 
@@ -79,7 +82,7 @@ type UpdateInput struct {
 	ID   int `path:"id"`
 	Body struct {
 		DisplayName string `json:"display_name" maxLength:"50"`
-		Role        string `json:"role" enum:"BOSS,SALES"`
+		Role        string `json:"role" enum:"BOSS,SALES,WORKER"`
 	}
 }
 

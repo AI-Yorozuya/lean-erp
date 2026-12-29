@@ -883,8 +883,8 @@ func TestSeedCanRunAgain(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if count := f.svc.Ent.Staff.Query().CountX(ctx); count != 5 {
-		t.Errorf("重跑不能重複建：amy 加 4 個種子帳號，得到 %d 個", count)
+	if count := f.svc.Ent.Staff.Query().CountX(ctx); count != 6 {
+		t.Errorf("重跑不能重複建：amy 加 5 個種子帳號，得到 %d 個", count)
 	}
 	as(t, f, "boss", "boss1234")
 	as(t, f, "admin", "admin1234")

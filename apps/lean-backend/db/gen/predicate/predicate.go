@@ -33,6 +33,9 @@ type NumberSequence func(*sql.Selector)
 // OutboxMessage is the predicate function for outboxmessage builders.
 type OutboxMessage func(*sql.Selector)
 
+// ProductionStep is the predicate function for productionstep builders.
+type ProductionStep func(*sql.Selector)
+
 // Quote is the predicate function for quote builders.
 type Quote func(*sql.Selector)
 
@@ -50,3 +53,6 @@ type SalesOrderItem func(*sql.Selector)
 
 // Staff is the predicate function for staff builders.
 type Staff func(*sql.Selector)
+
+// WorkStation is the predicate function for workstation builders.
+type WorkStation func(*sql.Selector)

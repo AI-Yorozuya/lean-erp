@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,10 +20,12 @@ import (
 	"lean-backend/db/gen"
 	entcustomer "lean-backend/db/gen/customer"
 	"lean-backend/db/gen/predicate"
+	"lean-backend/db/gen/productionstep"
 	entquote "lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	entorder "lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
+	"lean-backend/db/gen/workstation"
 	"lean-backend/db/store"
 )
 
@@ -103,7 +106,10 @@ func (s *Service) Create(ctx context.Context, p SaveParams) (*SalesOrderOut, err
 		if err != nil {
 			return nil, err
 		}
-		return created, insertItems(ctx, client, created, c.lines, c.dues)
+		if err := insertItems(ctx, client, created, c.lines, c.dues); err != nil {
+			return nil, err
+		}
+		return created, planStations(ctx, tx, client, created, p.WorkStationIDs)
 	})
 }
 
@@ -146,7 +152,10 @@ func (s *Service) Convert(ctx context.Context, p ConvertParams) (*SalesOrderOut,
 		for i, item := range items {
 			lines[i] = quote.ToLineBody(item)
 		}
-		return created, insertItems(ctx, client, created, lines, make([]*time.Time, len(lines)))
+		if err := insertItems(ctx, client, created, lines, make([]*time.Time, len(lines))); err != nil {
+			return nil, err
+		}
+		return created, planStations(ctx, tx, client, created, nil)
 	})
 }
 
@@ -177,7 +186,7 @@ func (s *Service) add(ctx context.Context, byID int, create func(tx *sql.Tx, cli
 		if err != nil {
 			return err
 		}
-		if out, err = load(ctx, client, created.ID); err != nil {
+		if out, err = Load(ctx, client, created.ID); err != nil {
 			return err
 		}
 		return document.Record(ctx, tx, document.RecordParams{
@@ -218,20 +227,24 @@ func (s *Service) Update(ctx context.Context, p SaveParams) (*SalesOrderOut, err
 		if _, err := client.SalesOrderItem.Delete().Where(salesorderitem.SalesOrderID(p.ID)).Exec(ctx); err != nil {
 			return err
 		}
-		return insertItems(ctx, client, before, c.lines, c.dues)
+		if err := insertItems(ctx, client, before, c.lines, c.dues); err != nil {
+			return err
+		}
+		return changeStations(ctx, client, before, p.WorkStationIDs)
 	})
 }
 
 type AdjustParams struct {
-	ID    int
-	ByID  int
-	Items []AdjustItemBody
+	ID             int
+	ByID           int
+	Items          []AdjustItemBody
+	WorkStationIDs []int
 }
 
 func (s *Service) Adjust(ctx context.Context, p AdjustParams) (*SalesOrderOut, error) {
 	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Updated}, func(tx *sql.Tx, client *gen.Client, before *gen.SalesOrder) error {
 		if before.Status != Confirmed {
-			return errs.Conflict("已確認的訂單才用這裡改數量和交期，這張是「"+statusLabel(before.Status)+"」", "ADJUST_NOT_ALLOWED")
+			return errs.Conflict("已確認的訂單才用這裡改數量、交期和站別，這張是「"+statusLabel(before.Status)+"」", "ADJUST_NOT_ALLOWED")
 		}
 		items, err := client.SalesOrderItem.Query().Where(salesorderitem.SalesOrderID(p.ID)).Order(gen.Asc(salesorderitem.FieldPosition)).All(ctx)
 		if err != nil {
@@ -266,8 +279,122 @@ func (s *Service) Adjust(ctx context.Context, p AdjustParams) (*SalesOrderOut, e
 				return err
 			}
 		}
-		return nil
+		return changeStations(ctx, client, before, p.WorkStationIDs)
 	})
+}
+
+func planStations(ctx context.Context, tx *sql.Tx, client *gen.Client, order *gen.SalesOrder, wanted []int) error {
+	if wanted != nil {
+		return changeStations(ctx, client, order, wanted)
+	}
+	last, err := SelectLastStations(ctx, tx, order.CustomerID)
+	if err != nil {
+		return err
+	}
+	ids := make([]int, len(last))
+	for i, station := range last {
+		ids[i] = station.ID
+	}
+	return changeStations(ctx, client, order, ids)
+}
+
+func changeStations(ctx context.Context, client *gen.Client, order *gen.SalesOrder, wanted []int) error {
+	if wanted == nil {
+		return nil
+	}
+	steps, err := client.ProductionStep.Query().Where(productionstep.SalesOrderID(order.ID)).WithWorkStation().All(ctx)
+	if err != nil {
+		return err
+	}
+	add, kept, changed := clean(wanted), make([]int, len(steps)), false
+	for i, step := range steps {
+		kept[i] = step.WorkStationID
+		if at := slices.Index(add, step.WorkStationID); at >= 0 {
+			add = slices.Delete(add, at, at+1)
+			continue
+		}
+		if step.FinishTime != nil {
+			return errs.Conflict(fmt.Sprintf("「%s」已經做完了，先退回才能拿掉", step.Edges.WorkStation.Name), "STEP_FINISHED")
+		}
+		changed = true
+		if err := client.ProductionStep.DeleteOneID(step.ID).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	if !changed && len(add) == 0 {
+		return nil
+	}
+	if order.Status == Confirmed {
+		owing, err := client.SalesOrderItem.Query().Where(salesorderitem.SalesOrderID(order.ID), func(q *entsql.Selector) {
+			q.Where(entsql.ColumnsLT(salesorderitem.FieldShippedHundredths, salesorderitem.FieldQuantityHundredths))
+		}).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if !owing {
+			return errs.Conflict("這張訂單已經出完了，不能再改站別", "ORDER_DONE")
+		}
+	}
+	if order.ProductionStarted && len(wanted) == 0 {
+		return errs.BadRequest("已經開始生產，至少要勾一站", "STATION_REQUIRED")
+	}
+	return addSteps(ctx, client, stepsParams{OrderID: order.ID, StationIDs: add, Kept: kept})
+}
+
+func clean(ids []int) []int {
+	return slices.Compact(slices.Sorted(slices.Values(ids)))
+}
+
+type stepsParams struct {
+	OrderID    int
+	StationIDs []int
+	Kept       []int
+}
+
+func addSteps(ctx context.Context, client *gen.Client, p stepsParams) error {
+	if len(p.StationIDs) == 0 {
+		return nil
+	}
+	allowed, err := client.WorkStation.Query().Where(workstation.IDIn(p.StationIDs...), workstation.Or(workstation.Active(true), workstation.IDIn(p.Kept...))).Count(ctx)
+	if err != nil {
+		return err
+	}
+	if allowed != len(p.StationIDs) {
+		return errs.BadRequest("有一站不存在或停用了，重新整理再選一次", "STATION_NOT_ACTIVE")
+	}
+	builders := make([]*gen.ProductionStepCreate, len(p.StationIDs))
+	for i, id := range p.StationIDs {
+		builders[i] = client.ProductionStep.Create().SetSalesOrderID(p.OrderID).SetWorkStationID(id)
+	}
+	return client.ProductionStep.CreateBulk(builders...).Exec(ctx)
+}
+
+type StartParams struct {
+	ID   int
+	ByID int
+}
+
+func (s *Service) StartProduction(ctx context.Context, p StartParams) error {
+	_, err := s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Moved}, func(tx *sql.Tx, client *gen.Client, before *gen.SalesOrder) error {
+		if before.Status != Confirmed {
+			return errs.Conflict("已確認的訂單才能生產", "ORDER_NOT_CONFIRMED")
+		}
+		if before.ProductionStarted {
+			return errs.Conflict("這張訂單已經開始生產了", "PRODUCTION_STARTED")
+		}
+		order, err := WithDetails(client.SalesOrder.Query()).Where(entorder.ID(p.ID)).Only(ctx)
+		if err != nil {
+			return err
+		}
+		if stageOf(order) == Done {
+			return errs.Conflict("這張訂單已經出完了", "ORDER_DONE")
+		}
+		if len(order.Edges.ProductionSteps) == 0 {
+			return errs.BadRequest("還沒選站別，先在訂單明細勾要經過的站", "STATION_REQUIRED")
+		}
+		return client.SalesOrder.UpdateOneID(p.ID).SetProductionStarted(true).Exec(ctx)
+	})
+	return err
 }
 
 func checkQuantities(items []*gen.SalesOrderItem, wanted []AdjustItemBody) error {
@@ -353,7 +480,7 @@ func (s *Service) Delete(ctx context.Context, p DeleteParams) error {
 		if locked.Status != Draft {
 			return errs.Conflict("只有草稿可以刪，確認過的只能取消", "DELETE_NOT_ALLOWED")
 		}
-		before, err := load(ctx, client, p.ID)
+		before, err := Load(ctx, client, p.ID)
 		if err != nil {
 			return err
 		}
@@ -384,14 +511,14 @@ func (s *Service) change(ctx context.Context, p changeParams, apply func(tx *sql
 		if err != nil {
 			return err
 		}
-		before, err := load(ctx, client, p.ID)
+		before, err := Load(ctx, client, p.ID)
 		if err != nil {
 			return err
 		}
 		if err := apply(tx, client, locked); err != nil {
 			return err
 		}
-		if after, err = load(ctx, client, p.ID); err != nil {
+		if after, err = Load(ctx, client, p.ID); err != nil {
 			return err
 		}
 		return document.Record(ctx, tx, document.RecordParams{
@@ -417,14 +544,16 @@ func Lock(ctx context.Context, client *gen.Client, id int) (*gen.SalesOrder, err
 	return found, notFound(err)
 }
 
-func withDetails(query *gen.SalesOrderQuery) *gen.SalesOrderQuery {
+func WithDetails(query *gen.SalesOrderQuery) *gen.SalesOrderQuery {
 	return query.WithCustomer().WithStaff().WithQuote().WithItems(func(items *gen.SalesOrderItemQuery) {
 		items.Order(gen.Asc(salesorderitem.FieldPosition))
+	}).WithProductionSteps(func(steps *gen.ProductionStepQuery) {
+		steps.WithWorkStation().WithStaff().Order(productionstep.ByWorkStationField(workstation.FieldPosition), gen.Asc(productionstep.FieldID))
 	})
 }
 
-func load(ctx context.Context, client *gen.Client, id int) (*SalesOrderOut, error) {
-	found, err := withDetails(client.SalesOrder.Query().Where(entorder.ID(id))).Only(ctx)
+func Load(ctx context.Context, client *gen.Client, id int) (*SalesOrderOut, error) {
+	found, err := WithDetails(client.SalesOrder.Query().Where(entorder.ID(id))).Only(ctx)
 	if err != nil {
 		return nil, notFound(err)
 	}
@@ -441,7 +570,7 @@ func totalsOf(e *gen.SalesOrder) document.Totals {
 }
 
 func (s *Service) Get(ctx context.Context, id int) (*SalesOrderOut, error) {
-	return load(ctx, s.Ent, id)
+	return Load(ctx, s.Ent, id)
 }
 
 func (s *Service) History(ctx context.Context, id int) ([]document.LogOut, error) {
@@ -491,7 +620,7 @@ func (s *Service) List(ctx context.Context, p ListParams) (*SalesOrderList, erro
 	if err != nil {
 		return nil, err
 	}
-	query := withDetails(s.Ent.SalesOrder.Query()).Order(gen.Desc(entorder.FieldOrderDate), gen.Desc(entorder.FieldID)).Where(found...)
+	query := WithDetails(s.Ent.SalesOrder.Query()).Order(gen.Desc(entorder.FieldOrderDate), gen.Desc(entorder.FieldID)).Where(found...)
 	switch {
 	case exact, p.Status == "ALL":
 	case p.Status == "" || p.Status == "ACTIVE":
@@ -499,7 +628,7 @@ func (s *Service) List(ctx context.Context, p ListParams) (*SalesOrderList, erro
 	default:
 		query = query.Where(inStage(Stage(p.Status)))
 	}
-	result, err := page.Paginate(ctx, query, p.Params, rowOf)
+	result, err := page.Paginate(ctx, query, p.Params, RowOf)
 	if err != nil {
 		return nil, err
 	}
@@ -518,14 +647,18 @@ func (s *Service) matching(ctx context.Context, search string) (found []predicat
 	if exact {
 		return []predicate.SalesOrder{number}, true, nil
 	}
-	return []predicate.SalesOrder{entorder.Or(
+	return []predicate.SalesOrder{Mentions(search)}, false, nil
+}
+
+func Mentions(search string) predicate.SalesOrder {
+	return entorder.Or(
 		entorder.NumberContainsFold(search),
 		entorder.And(entorder.StatusEQ(Draft), entorder.DraftNumberContainsFold(search)),
 		entorder.CustomerPoContainsFold(search),
 		entorder.HasQuoteWith(entquote.NumberEqualFold(search)),
 		entorder.HasCustomerWith(entcustomer.NameContainsFold(search)),
 		entorder.HasItemsWith(salesorderitem.Or(salesorderitem.NameContainsFold(search), salesorderitem.SpecContainsFold(search))),
-	)}, false, nil
+	)
 }
 
 func inStage(stage Stage) predicate.SalesOrder {
@@ -557,7 +690,7 @@ func (s *Service) countByStage(ctx context.Context, found []predicate.SalesOrder
 	return counts, nil
 }
 
-func rowOf(e *gen.SalesOrder) SalesOrderRow {
+func RowOf(e *gen.SalesOrder) SalesOrderRow {
 	out := toSalesOrderOut(e, totalsOf(e))
 	due := ""
 	for _, item := range out.Items {
@@ -570,6 +703,7 @@ func rowOf(e *gen.SalesOrder) SalesOrderRow {
 		ID: out.ID, Number: out.Number, CustomerName: out.CustomerName, StaffName: out.StaffName, OrderDate: out.OrderDate,
 		DueDate: due, Overdue: out.Status == Confirmed && out.Stage != Done && due != "" && due < document.Today().Format(document.DateFormat),
 		Stage: out.Stage, StatusLabel: out.StageLabel, ItemsText: document.LinesText(linesOf(out)), Total: out.Total,
+		Production: out.Production, ProductionLabel: ProductionLabel(out.Production),
 	}
 }
 

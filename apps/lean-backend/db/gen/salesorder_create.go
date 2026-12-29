@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/deliverynote"
+	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
@@ -189,6 +190,20 @@ func (_c *SalesOrderCreate) SetNillableStatus(v *salesorder.Status) *SalesOrderC
 	return _c
 }
 
+// SetProductionStarted sets the "production_started" field.
+func (_c *SalesOrderCreate) SetProductionStarted(v bool) *SalesOrderCreate {
+	_c.mutation.SetProductionStarted(v)
+	return _c
+}
+
+// SetNillableProductionStarted sets the "production_started" field if the given value is not nil.
+func (_c *SalesOrderCreate) SetNillableProductionStarted(v *bool) *SalesOrderCreate {
+	if v != nil {
+		_c.SetProductionStarted(*v)
+	}
+	return _c
+}
+
 // SetCancelReason sets the "cancel_reason" field.
 func (_c *SalesOrderCreate) SetCancelReason(v string) *SalesOrderCreate {
 	_c.mutation.SetCancelReason(v)
@@ -246,6 +261,21 @@ func (_c *SalesOrderCreate) AddDeliveryNotes(v ...*DeliveryNote) *SalesOrderCrea
 		ids[i] = v[i].ID
 	}
 	return _c.AddDeliveryNoteIDs(ids...)
+}
+
+// AddProductionStepIDs adds the "production_steps" edge to the ProductionStep entity by IDs.
+func (_c *SalesOrderCreate) AddProductionStepIDs(ids ...int) *SalesOrderCreate {
+	_c.mutation.AddProductionStepIDs(ids...)
+	return _c
+}
+
+// AddProductionSteps adds the "production_steps" edges to the ProductionStep entity.
+func (_c *SalesOrderCreate) AddProductionSteps(v ...*ProductionStep) *SalesOrderCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddProductionStepIDs(ids...)
 }
 
 // Mutation returns the SalesOrderMutation object of the builder.
@@ -314,6 +344,10 @@ func (_c *SalesOrderCreate) defaults() {
 	if _, ok := _c.mutation.Status(); !ok {
 		v := salesorder.DefaultStatus
 		_c.mutation.SetStatus(v)
+	}
+	if _, ok := _c.mutation.ProductionStarted(); !ok {
+		v := salesorder.DefaultProductionStarted
+		_c.mutation.SetProductionStarted(v)
 	}
 	if _, ok := _c.mutation.CancelReason(); !ok {
 		v := salesorder.DefaultCancelReason
@@ -393,6 +427,9 @@ func (_c *SalesOrderCreate) check() error {
 		if err := salesorder.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`gen: validator failed for field "SalesOrder.status": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.ProductionStarted(); !ok {
+		return &ValidationError{Name: "production_started", err: errors.New(`gen: missing required field "SalesOrder.production_started"`)}
 	}
 	if _, ok := _c.mutation.CancelReason(); !ok {
 		return &ValidationError{Name: "cancel_reason", err: errors.New(`gen: missing required field "SalesOrder.cancel_reason"`)}
@@ -478,6 +515,10 @@ func (_c *SalesOrderCreate) createSpec() (*SalesOrder, *sqlgraph.CreateSpec) {
 		_spec.SetField(salesorder.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
+	if value, ok := _c.mutation.ProductionStarted(); ok {
+		_spec.SetField(salesorder.FieldProductionStarted, field.TypeBool, value)
+		_node.ProductionStarted = value
+	}
 	if value, ok := _c.mutation.CancelReason(); ok {
 		_spec.SetField(salesorder.FieldCancelReason, field.TypeString, value)
 		_node.CancelReason = value
@@ -558,6 +599,22 @@ func (_c *SalesOrderCreate) createSpec() (*SalesOrder, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ProductionStepsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.ProductionStepsTable,
+			Columns: []string{salesorder.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

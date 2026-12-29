@@ -95,7 +95,7 @@ func (h *handlers) confirm(ctx context.Context, in *IDInput) (*SalesOrderOutput,
 
 // 功能：建立訂單
 func (h *handlers) adjust(ctx context.Context, in *AdjustInput) (*SalesOrderOutput, error) {
-	return output(h.svc.Adjust(ctx, AdjustParams{ID: in.ID, ByID: auth.ID(ctx, staff.Kind), Items: in.Body.Items}))
+	return output(h.svc.Adjust(ctx, AdjustParams{ID: in.ID, ByID: auth.ID(ctx, staff.Kind), Items: in.Body.Items, WorkStationIDs: in.Body.WorkStationIDs}))
 }
 
 // 功能：建立訂單

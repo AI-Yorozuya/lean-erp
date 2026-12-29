@@ -280,6 +280,59 @@ var (
 		Columns:    OutboxMessagesColumns,
 		PrimaryKey: []*schema.Column{OutboxMessagesColumns[0]},
 	}
+	// ProductionStepsColumns holds the columns for the "production_steps" table.
+	ProductionStepsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "finish_time", Type: field.TypeTime, Nullable: true},
+		{Name: "sales_order_id", Type: field.TypeInt},
+		{Name: "staff_id", Type: field.TypeInt, Nullable: true},
+		{Name: "work_station_id", Type: field.TypeInt},
+	}
+	// ProductionStepsTable holds the schema information for the "production_steps" table.
+	ProductionStepsTable = &schema.Table{
+		Name:       "production_steps",
+		Columns:    ProductionStepsColumns,
+		PrimaryKey: []*schema.Column{ProductionStepsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "production_steps_sales_orders_production_steps",
+				Columns:    []*schema.Column{ProductionStepsColumns[4]},
+				RefColumns: []*schema.Column{SalesOrdersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "production_steps_staff_production_steps",
+				Columns:    []*schema.Column{ProductionStepsColumns[5]},
+				RefColumns: []*schema.Column{StaffColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "production_steps_work_stations_production_steps",
+				Columns:    []*schema.Column{ProductionStepsColumns[6]},
+				RefColumns: []*schema.Column{WorkStationsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "productionstep_sales_order_id_work_station_id",
+				Unique:  true,
+				Columns: []*schema.Column{ProductionStepsColumns[4], ProductionStepsColumns[6]},
+			},
+			{
+				Name:    "productionstep_work_station_id",
+				Unique:  false,
+				Columns: []*schema.Column{ProductionStepsColumns[6]},
+			},
+			{
+				Name:    "productionstep_staff_id_finish_time",
+				Unique:  false,
+				Columns: []*schema.Column{ProductionStepsColumns[5], ProductionStepsColumns[3]},
+			},
+		},
+	}
 	// QuotesColumns holds the columns for the "quotes" table.
 	QuotesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -466,6 +519,7 @@ var (
 		{Name: "tax_included", Type: field.TypeBool, Default: false},
 		{Name: "cai_mm2", Type: field.TypeInt, Default: 90000},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"DRAFT", "CONFIRMED", "CANCELLED"}, Default: "DRAFT"},
+		{Name: "production_started", Type: field.TypeBool, Default: false},
 		{Name: "cancel_reason", Type: field.TypeString, Size: 200, Default: ""},
 		{Name: "customer_id", Type: field.TypeInt},
 		{Name: "quote_id", Type: field.TypeInt, Nullable: true},
@@ -479,19 +533,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "sales_orders_customers_sales_orders",
-				Columns:    []*schema.Column{SalesOrdersColumns[13]},
+				Columns:    []*schema.Column{SalesOrdersColumns[14]},
 				RefColumns: []*schema.Column{CustomersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "sales_orders_quotes_sales_orders",
-				Columns:    []*schema.Column{SalesOrdersColumns[14]},
+				Columns:    []*schema.Column{SalesOrdersColumns[15]},
 				RefColumns: []*schema.Column{QuotesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "sales_orders_staff_sales_orders",
-				Columns:    []*schema.Column{SalesOrdersColumns[15]},
+				Columns:    []*schema.Column{SalesOrdersColumns[16]},
 				RefColumns: []*schema.Column{StaffColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -510,17 +564,17 @@ var (
 			{
 				Name:    "salesorder_quote_id",
 				Unique:  false,
-				Columns: []*schema.Column{SalesOrdersColumns[14]},
+				Columns: []*schema.Column{SalesOrdersColumns[15]},
 			},
 			{
 				Name:    "salesorder_customer_id",
 				Unique:  false,
-				Columns: []*schema.Column{SalesOrdersColumns[13]},
+				Columns: []*schema.Column{SalesOrdersColumns[14]},
 			},
 			{
 				Name:    "salesorder_staff_id",
 				Unique:  false,
-				Columns: []*schema.Column{SalesOrdersColumns[15]},
+				Columns: []*schema.Column{SalesOrdersColumns[16]},
 			},
 		},
 	}
@@ -591,7 +645,7 @@ var (
 		{Name: "username", Type: field.TypeString, Unique: true, Size: 150},
 		{Name: "password_hash", Type: field.TypeString},
 		{Name: "display_name", Type: field.TypeString, Size: 50},
-		{Name: "role", Type: field.TypeEnum, Enums: []string{"ADMIN", "BOSS", "SALES"}},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"ADMIN", "BOSS", "SALES", "WORKER"}},
 		{Name: "active", Type: field.TypeBool, Default: true},
 	}
 	// StaffTable holds the schema information for the "staff" table.
@@ -599,6 +653,21 @@ var (
 		Name:       "staff",
 		Columns:    StaffColumns,
 		PrimaryKey: []*schema.Column{StaffColumns[0]},
+	}
+	// WorkStationsColumns holds the columns for the "work_stations" table.
+	WorkStationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 20},
+		{Name: "position", Type: field.TypeInt},
+		{Name: "active", Type: field.TypeBool, Default: true},
+	}
+	// WorkStationsTable holds the schema information for the "work_stations" table.
+	WorkStationsTable = &schema.Table{
+		Name:       "work_stations",
+		Columns:    WorkStationsColumns,
+		PrimaryKey: []*schema.Column{WorkStationsColumns[0]},
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
@@ -611,12 +680,14 @@ var (
 		ItemsTable,
 		NumberSequencesTable,
 		OutboxMessagesTable,
+		ProductionStepsTable,
 		QuotesTable,
 		QuoteItemsTable,
 		RefreshTokensTable,
 		SalesOrdersTable,
 		SalesOrderItemsTable,
 		StaffTable,
+		WorkStationsTable,
 	}
 )
 
@@ -638,6 +709,13 @@ func init() {
 	}
 	DeliveryNoteItemsTable.ForeignKeys[0].RefTable = DeliveryNotesTable
 	DeliveryNoteItemsTable.ForeignKeys[1].RefTable = SalesOrderItemsTable
+	ProductionStepsTable.ForeignKeys[0].RefTable = SalesOrdersTable
+	ProductionStepsTable.ForeignKeys[1].RefTable = StaffTable
+	ProductionStepsTable.ForeignKeys[2].RefTable = WorkStationsTable
+	ProductionStepsTable.Annotation = &entsql.Annotation{}
+	ProductionStepsTable.Annotation.Checks = map[string]string{
+		"production_steps_finished_by_someone": "(staff_id IS NULL) = (finish_time IS NULL)",
+	}
 	QuotesTable.ForeignKeys[0].RefTable = CompanyProfilesTable
 	QuotesTable.ForeignKeys[1].RefTable = CustomersTable
 	QuotesTable.ForeignKeys[2].RefTable = StaffTable

@@ -8,7 +8,8 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 go build -o /lean-backend .
+# 編譯快取放在共用的一份，不留在每次的 image 層裡：不然每編一次多佔約 300MB，磁碟會滿。
+RUN --mount=type=cache,id=lean-backend-go-build,target=/root/.cache/go-build CGO_ENABLED=0 go build -o /lean-backend .
 
 FROM alpine:3.22
 # 不用 root 跑：程式只聽埠、連資料庫，不用寫檔。

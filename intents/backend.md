@@ -13,12 +13,14 @@
 - 品項：Item｜料號、品名、規格、分類、計價方式、最低才數（百分之一；0 是沒有最低）、單位、單價（分，未稅；0 是沒填）、使用中｜apps/lean-backend/db/model/item.go
 - 發號：NumberSequence｜哪種單、期間、發到第幾號｜apps/lean-backend/db/model/numbersequence.go
 - 寄件匣：OutboxMessage｜外部系統、送給誰、標題、內容、真的送出去了、沒送成的原因｜apps/lean-backend/db/model/outboxmessage.go
+- 訂單要走的站：ProductionStep｜訂單、站別、完成的人、完成的時間｜apps/lean-backend/db/model/productionstep.go
 - 報價單：Quote｜單號、客戶、業務、報價日、有效期、交期、付款條件、備註、單價含稅、每才尺寸（平方公厘）、狀態、作廢原因、第一次列印的時間、成交時的公司資料、成交時的客戶名稱、成交時的客戶統編、成交時的客戶聯絡人、成交時的客戶電話｜apps/lean-backend/db/model/quote.go
 - 報價單品項：QuoteItem｜報價單、第幾項、品名、規格、計價方式、寬（公厘）、高（公厘）、長（公厘）、單件重量（公克）、最低才數（百分之一；0 是沒有最低）、單位、數量（百分之一）、單價（分）、對到的品項｜apps/lean-backend/db/model/quoteitem.go
 - 登入中的裝置：RefreshToken｜員工、token 的雜湊、同一次登入的編號、登入時間、過期時間、用過的時間｜apps/lean-backend/db/model/refreshtoken.go
-- 訂單：SalesOrder｜草稿的暫時號、正式單號（草稿是空的）、來自哪張報價單、客戶、業務、客戶採購單號、訂單日、送貨地址、付款條件、單價含稅、每才尺寸（平方公厘）、狀態、取消原因｜apps/lean-backend/db/model/salesorder.go
+- 訂單：SalesOrder｜草稿的暫時號、正式單號（草稿是空的）、來自哪張報價單、客戶、業務、客戶採購單號、訂單日、送貨地址、付款條件、單價含稅、每才尺寸（平方公厘）、狀態、開始生產了、取消原因｜apps/lean-backend/db/model/salesorder.go
 - 訂單品項：SalesOrderItem｜訂單、第幾項、品名、規格、計價方式、寬（公厘）、高（公厘）、長（公厘）、單件重量（公克）、最低才數（百分之一；0 是沒有最低）、單位、數量（百分之一）、已出的數量（百分之一）、單價（分）、交期、對到的品項｜apps/lean-backend/db/model/salesorderitem.go
 - 員工：Staff｜帳號、密碼的雜湊、姓名、角色、在職｜apps/lean-backend/db/model/staff.go
+- 站別：WorkStation｜名稱、第幾個、使用中｜apps/lean-backend/db/model/workstation.go
 
 ## API
 
@@ -47,6 +49,18 @@
 - POST /api/v1/items/{id}/deactivate：管理品項｜deactivate｜apps/lean-backend/apps/item/api.go
 - POST /api/v1/items/{id}/activate：管理品項｜activate｜apps/lean-backend/apps/item/api.go
 - GET /api/v1/outbox：｜list｜apps/lean-backend/apps/outbox/api.go
+- GET /api/v1/work-stations：設定站別｜stations｜apps/lean-backend/apps/production/api.go
+- GET /api/v1/production-orders：查看生產進度｜list｜apps/lean-backend/apps/production/api.go
+- GET /api/v1/production-orders/{id}：查看生產進度｜get｜apps/lean-backend/apps/production/api.go
+- POST /api/v1/production-orders/{id}/stations/{station_id}/finish：報工｜finishStation｜apps/lean-backend/apps/production/api.go
+- POST /api/v1/production-orders/{id}/stations/{station_id}/undo：報工｜undoStation｜apps/lean-backend/apps/production/api.go
+- GET /api/v1/work-stations/last：開始生產｜lastStations｜apps/lean-backend/apps/production/api.go
+- POST /api/v1/production-orders/{id}/start：開始生產｜start｜apps/lean-backend/apps/production/api.go
+- POST /api/v1/work-stations：設定站別｜createStation｜apps/lean-backend/apps/production/api.go
+- PUT /api/v1/work-stations/order：設定站別｜sortStations｜apps/lean-backend/apps/production/api.go
+- PUT /api/v1/work-stations/{id}：設定站別｜renameStation｜apps/lean-backend/apps/production/api.go
+- POST /api/v1/work-stations/{id}/deactivate：設定站別｜deactivateStation｜apps/lean-backend/apps/production/api.go
+- POST /api/v1/work-stations/{id}/activate：設定站別｜activateStation｜apps/lean-backend/apps/production/api.go
 - GET /api/v1/quotes：建立報價單｜list｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/quotes：建立報價單｜create｜apps/lean-backend/apps/quote/api.go
 - GET /api/v1/quotes/last-prices：建立報價單｜lastPrices｜apps/lean-backend/apps/quote/api.go

@@ -12,12 +12,14 @@ import (
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
+	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
 	"lean-backend/db/gen/staff"
+	"lean-backend/db/gen/workstation"
 	"lean-backend/db/model"
 	"time"
 )
@@ -601,6 +603,21 @@ func init() {
 	outboxmessageDescError := outboxmessageFields[5].Descriptor()
 	// outboxmessage.DefaultError holds the default value on creation for the error field.
 	outboxmessage.DefaultError = outboxmessageDescError.Default.(string)
+	productionstepMixin := model.ProductionStep{}.Mixin()
+	productionstepMixinFields0 := productionstepMixin[0].Fields()
+	_ = productionstepMixinFields0
+	productionstepFields := model.ProductionStep{}.Fields()
+	_ = productionstepFields
+	// productionstepDescCreateTime is the schema descriptor for create_time field.
+	productionstepDescCreateTime := productionstepMixinFields0[0].Descriptor()
+	// productionstep.DefaultCreateTime holds the default value on creation for the create_time field.
+	productionstep.DefaultCreateTime = productionstepDescCreateTime.Default.(func() time.Time)
+	// productionstepDescUpdateTime is the schema descriptor for update_time field.
+	productionstepDescUpdateTime := productionstepMixinFields0[1].Descriptor()
+	// productionstep.DefaultUpdateTime holds the default value on creation for the update_time field.
+	productionstep.DefaultUpdateTime = productionstepDescUpdateTime.Default.(func() time.Time)
+	// productionstep.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	productionstep.UpdateDefaultUpdateTime = productionstepDescUpdateTime.UpdateDefault.(func() time.Time)
 	quoteMixin := model.Quote{}.Mixin()
 	quoteMixinFields0 := quoteMixin[0].Fields()
 	_ = quoteMixinFields0
@@ -859,8 +876,12 @@ func init() {
 	salesorder.DefaultCaiMm2 = salesorderDescCaiMm2.Default.(int)
 	// salesorder.CaiMm2Validator is a validator for the "cai_mm2" field. It is called by the builders before save.
 	salesorder.CaiMm2Validator = salesorderDescCaiMm2.Validators[0].(func(int) error)
+	// salesorderDescProductionStarted is the schema descriptor for production_started field.
+	salesorderDescProductionStarted := salesorderFields[12].Descriptor()
+	// salesorder.DefaultProductionStarted holds the default value on creation for the production_started field.
+	salesorder.DefaultProductionStarted = salesorderDescProductionStarted.Default.(bool)
 	// salesorderDescCancelReason is the schema descriptor for cancel_reason field.
-	salesorderDescCancelReason := salesorderFields[12].Descriptor()
+	salesorderDescCancelReason := salesorderFields[13].Descriptor()
 	// salesorder.DefaultCancelReason holds the default value on creation for the cancel_reason field.
 	salesorder.DefaultCancelReason = salesorderDescCancelReason.Default.(string)
 	// salesorder.CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
@@ -1015,6 +1036,49 @@ func init() {
 	staffDescActive := staffFields[4].Descriptor()
 	// staff.DefaultActive holds the default value on creation for the active field.
 	staff.DefaultActive = staffDescActive.Default.(bool)
+	workstationMixin := model.WorkStation{}.Mixin()
+	workstationHooks := model.WorkStation{}.Hooks()
+	workstation.Hooks[0] = workstationHooks[0]
+	workstationMixinFields0 := workstationMixin[0].Fields()
+	_ = workstationMixinFields0
+	workstationFields := model.WorkStation{}.Fields()
+	_ = workstationFields
+	// workstationDescCreateTime is the schema descriptor for create_time field.
+	workstationDescCreateTime := workstationMixinFields0[0].Descriptor()
+	// workstation.DefaultCreateTime holds the default value on creation for the create_time field.
+	workstation.DefaultCreateTime = workstationDescCreateTime.Default.(func() time.Time)
+	// workstationDescUpdateTime is the schema descriptor for update_time field.
+	workstationDescUpdateTime := workstationMixinFields0[1].Descriptor()
+	// workstation.DefaultUpdateTime holds the default value on creation for the update_time field.
+	workstation.DefaultUpdateTime = workstationDescUpdateTime.Default.(func() time.Time)
+	// workstation.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	workstation.UpdateDefaultUpdateTime = workstationDescUpdateTime.UpdateDefault.(func() time.Time)
+	// workstationDescName is the schema descriptor for name field.
+	workstationDescName := workstationFields[0].Descriptor()
+	// workstation.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	workstation.NameValidator = func() func(string) error {
+		validators := workstationDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// workstationDescPosition is the schema descriptor for position field.
+	workstationDescPosition := workstationFields[1].Descriptor()
+	// workstation.PositionValidator is a validator for the "position" field. It is called by the builders before save.
+	workstation.PositionValidator = workstationDescPosition.Validators[0].(func(int) error)
+	// workstationDescActive is the schema descriptor for active field.
+	workstationDescActive := workstationFields[2].Descriptor()
+	// workstation.DefaultActive holds the default value on creation for the active field.
+	workstation.DefaultActive = workstationDescActive.Default.(bool)
 }
 
 const (

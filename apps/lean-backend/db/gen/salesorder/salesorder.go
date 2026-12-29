@@ -43,6 +43,8 @@ const (
 	FieldCaiMm2 = "cai_mm2"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldProductionStarted holds the string denoting the production_started field in the database.
+	FieldProductionStarted = "production_started"
 	// FieldCancelReason holds the string denoting the cancel_reason field in the database.
 	FieldCancelReason = "cancel_reason"
 	// EdgeQuote holds the string denoting the quote edge name in mutations.
@@ -55,6 +57,8 @@ const (
 	EdgeItems = "items"
 	// EdgeDeliveryNotes holds the string denoting the delivery_notes edge name in mutations.
 	EdgeDeliveryNotes = "delivery_notes"
+	// EdgeProductionSteps holds the string denoting the production_steps edge name in mutations.
+	EdgeProductionSteps = "production_steps"
 	// Table holds the table name of the salesorder in the database.
 	Table = "sales_orders"
 	// QuoteTable is the table that holds the quote relation/edge.
@@ -92,6 +96,13 @@ const (
 	DeliveryNotesInverseTable = "delivery_notes"
 	// DeliveryNotesColumn is the table column denoting the delivery_notes relation/edge.
 	DeliveryNotesColumn = "sales_order_id"
+	// ProductionStepsTable is the table that holds the production_steps relation/edge.
+	ProductionStepsTable = "production_steps"
+	// ProductionStepsInverseTable is the table name for the ProductionStep entity.
+	// It exists in this package in order to avoid circular dependency with the "productionstep" package.
+	ProductionStepsInverseTable = "production_steps"
+	// ProductionStepsColumn is the table column denoting the production_steps relation/edge.
+	ProductionStepsColumn = "sales_order_id"
 )
 
 // Columns holds all SQL columns for salesorder fields.
@@ -111,6 +122,7 @@ var Columns = []string{
 	FieldTaxIncluded,
 	FieldCaiMm2,
 	FieldStatus,
+	FieldProductionStarted,
 	FieldCancelReason,
 }
 
@@ -153,6 +165,8 @@ var (
 	DefaultCaiMm2 int
 	// CaiMm2Validator is a validator for the "cai_mm2" field. It is called by the builders before save.
 	CaiMm2Validator func(int) error
+	// DefaultProductionStarted holds the default value on creation for the "production_started" field.
+	DefaultProductionStarted bool
 	// DefaultCancelReason holds the default value on creation for the "cancel_reason" field.
 	DefaultCancelReason string
 	// CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
@@ -264,6 +278,11 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
+// ByProductionStarted orders the results by the production_started field.
+func ByProductionStarted(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProductionStarted, opts...).ToFunc()
+}
+
 // ByCancelReason orders the results by the cancel_reason field.
 func ByCancelReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCancelReason, opts...).ToFunc()
@@ -317,6 +336,20 @@ func ByDeliveryNotes(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newDeliveryNotesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByProductionStepsCount orders the results by production_steps count.
+func ByProductionStepsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newProductionStepsStep(), opts...)
+	}
+}
+
+// ByProductionSteps orders the results by production_steps terms.
+func ByProductionSteps(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProductionStepsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newQuoteStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -350,5 +383,12 @@ func newDeliveryNotesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(DeliveryNotesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, DeliveryNotesTable, DeliveryNotesColumn),
+	)
+}
+func newProductionStepsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProductionStepsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ProductionStepsTable, ProductionStepsColumn),
 	)
 }

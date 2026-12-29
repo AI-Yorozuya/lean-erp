@@ -48,6 +48,8 @@ type SalesOrder struct {
 	CaiMm2 int `json:"cai_mm2,omitempty"`
 	// 狀態
 	Status salesorder.Status `json:"status,omitempty"`
+	// 開始生產了
+	ProductionStarted bool `json:"production_started,omitempty"`
 	// 取消原因
 	CancelReason string `json:"cancel_reason,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -68,9 +70,11 @@ type SalesOrderEdges struct {
 	Items []*SalesOrderItem `json:"items,omitempty"`
 	// DeliveryNotes holds the value of the delivery_notes edge.
 	DeliveryNotes []*DeliveryNote `json:"delivery_notes,omitempty"`
+	// ProductionSteps holds the value of the production_steps edge.
+	ProductionSteps []*ProductionStep `json:"production_steps,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [6]bool
 }
 
 // QuoteOrErr returns the Quote value or an error if the edge
@@ -124,12 +128,21 @@ func (e SalesOrderEdges) DeliveryNotesOrErr() ([]*DeliveryNote, error) {
 	return nil, &NotLoadedError{edge: "delivery_notes"}
 }
 
+// ProductionStepsOrErr returns the ProductionSteps value or an error if the edge
+// was not loaded in eager-loading.
+func (e SalesOrderEdges) ProductionStepsOrErr() ([]*ProductionStep, error) {
+	if e.loadedTypes[5] {
+		return e.ProductionSteps, nil
+	}
+	return nil, &NotLoadedError{edge: "production_steps"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*SalesOrder) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case salesorder.FieldTaxIncluded:
+		case salesorder.FieldTaxIncluded, salesorder.FieldProductionStarted:
 			values[i] = new(sql.NullBool)
 		case salesorder.FieldID, salesorder.FieldQuoteID, salesorder.FieldCustomerID, salesorder.FieldStaffID, salesorder.FieldCaiMm2:
 			values[i] = new(sql.NullInt64)
@@ -244,6 +257,12 @@ func (_m *SalesOrder) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = salesorder.Status(value.String)
 			}
+		case salesorder.FieldProductionStarted:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field production_started", values[i])
+			} else if value.Valid {
+				_m.ProductionStarted = value.Bool
+			}
 		case salesorder.FieldCancelReason:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field cancel_reason", values[i])
@@ -286,6 +305,11 @@ func (_m *SalesOrder) QueryItems() *SalesOrderItemQuery {
 // QueryDeliveryNotes queries the "delivery_notes" edge of the SalesOrder entity.
 func (_m *SalesOrder) QueryDeliveryNotes() *DeliveryNoteQuery {
 	return NewSalesOrderClient(_m.config).QueryDeliveryNotes(_m)
+}
+
+// QueryProductionSteps queries the "production_steps" edge of the SalesOrder entity.
+func (_m *SalesOrder) QueryProductionSteps() *ProductionStepQuery {
+	return NewSalesOrderClient(_m.config).QueryProductionSteps(_m)
 }
 
 // Update returns a builder for updating this SalesOrder.
@@ -356,6 +380,9 @@ func (_m *SalesOrder) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("production_started=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ProductionStarted))
 	builder.WriteString(", ")
 	builder.WriteString("cancel_reason=")
 	builder.WriteString(_m.CancelReason)

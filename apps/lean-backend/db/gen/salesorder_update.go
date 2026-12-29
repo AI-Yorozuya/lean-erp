@@ -9,6 +9,7 @@ import (
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/deliverynote"
 	"lean-backend/db/gen/predicate"
+	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
 	"time"
@@ -155,6 +156,20 @@ func (_u *SalesOrderUpdate) SetNillableStatus(v *salesorder.Status) *SalesOrderU
 	return _u
 }
 
+// SetProductionStarted sets the "production_started" field.
+func (_u *SalesOrderUpdate) SetProductionStarted(v bool) *SalesOrderUpdate {
+	_u.mutation.SetProductionStarted(v)
+	return _u
+}
+
+// SetNillableProductionStarted sets the "production_started" field if the given value is not nil.
+func (_u *SalesOrderUpdate) SetNillableProductionStarted(v *bool) *SalesOrderUpdate {
+	if v != nil {
+		_u.SetProductionStarted(*v)
+	}
+	return _u
+}
+
 // SetCancelReason sets the "cancel_reason" field.
 func (_u *SalesOrderUpdate) SetCancelReason(v string) *SalesOrderUpdate {
 	_u.mutation.SetCancelReason(v)
@@ -202,6 +217,21 @@ func (_u *SalesOrderUpdate) AddDeliveryNotes(v ...*DeliveryNote) *SalesOrderUpda
 		ids[i] = v[i].ID
 	}
 	return _u.AddDeliveryNoteIDs(ids...)
+}
+
+// AddProductionStepIDs adds the "production_steps" edge to the ProductionStep entity by IDs.
+func (_u *SalesOrderUpdate) AddProductionStepIDs(ids ...int) *SalesOrderUpdate {
+	_u.mutation.AddProductionStepIDs(ids...)
+	return _u
+}
+
+// AddProductionSteps adds the "production_steps" edges to the ProductionStep entity.
+func (_u *SalesOrderUpdate) AddProductionSteps(v ...*ProductionStep) *SalesOrderUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddProductionStepIDs(ids...)
 }
 
 // Mutation returns the SalesOrderMutation object of the builder.
@@ -255,6 +285,27 @@ func (_u *SalesOrderUpdate) RemoveDeliveryNotes(v ...*DeliveryNote) *SalesOrderU
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveDeliveryNoteIDs(ids...)
+}
+
+// ClearProductionSteps clears all "production_steps" edges to the ProductionStep entity.
+func (_u *SalesOrderUpdate) ClearProductionSteps() *SalesOrderUpdate {
+	_u.mutation.ClearProductionSteps()
+	return _u
+}
+
+// RemoveProductionStepIDs removes the "production_steps" edge to ProductionStep entities by IDs.
+func (_u *SalesOrderUpdate) RemoveProductionStepIDs(ids ...int) *SalesOrderUpdate {
+	_u.mutation.RemoveProductionStepIDs(ids...)
+	return _u
+}
+
+// RemoveProductionSteps removes "production_steps" edges to ProductionStep entities.
+func (_u *SalesOrderUpdate) RemoveProductionSteps(v ...*ProductionStep) *SalesOrderUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveProductionStepIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -373,6 +424,9 @@ func (_u *SalesOrderUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(salesorder.FieldStatus, field.TypeEnum, value)
 	}
+	if value, ok := _u.mutation.ProductionStarted(); ok {
+		_spec.SetField(salesorder.FieldProductionStarted, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.CancelReason(); ok {
 		_spec.SetField(salesorder.FieldCancelReason, field.TypeString, value)
 	}
@@ -488,6 +542,51 @@ func (_u *SalesOrderUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ProductionStepsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.ProductionStepsTable,
+			Columns: []string{salesorder.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedProductionStepsIDs(); len(nodes) > 0 && !_u.mutation.ProductionStepsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.ProductionStepsTable,
+			Columns: []string{salesorder.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProductionStepsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.ProductionStepsTable,
+			Columns: []string{salesorder.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -639,6 +738,20 @@ func (_u *SalesOrderUpdateOne) SetNillableStatus(v *salesorder.Status) *SalesOrd
 	return _u
 }
 
+// SetProductionStarted sets the "production_started" field.
+func (_u *SalesOrderUpdateOne) SetProductionStarted(v bool) *SalesOrderUpdateOne {
+	_u.mutation.SetProductionStarted(v)
+	return _u
+}
+
+// SetNillableProductionStarted sets the "production_started" field if the given value is not nil.
+func (_u *SalesOrderUpdateOne) SetNillableProductionStarted(v *bool) *SalesOrderUpdateOne {
+	if v != nil {
+		_u.SetProductionStarted(*v)
+	}
+	return _u
+}
+
 // SetCancelReason sets the "cancel_reason" field.
 func (_u *SalesOrderUpdateOne) SetCancelReason(v string) *SalesOrderUpdateOne {
 	_u.mutation.SetCancelReason(v)
@@ -686,6 +799,21 @@ func (_u *SalesOrderUpdateOne) AddDeliveryNotes(v ...*DeliveryNote) *SalesOrderU
 		ids[i] = v[i].ID
 	}
 	return _u.AddDeliveryNoteIDs(ids...)
+}
+
+// AddProductionStepIDs adds the "production_steps" edge to the ProductionStep entity by IDs.
+func (_u *SalesOrderUpdateOne) AddProductionStepIDs(ids ...int) *SalesOrderUpdateOne {
+	_u.mutation.AddProductionStepIDs(ids...)
+	return _u
+}
+
+// AddProductionSteps adds the "production_steps" edges to the ProductionStep entity.
+func (_u *SalesOrderUpdateOne) AddProductionSteps(v ...*ProductionStep) *SalesOrderUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddProductionStepIDs(ids...)
 }
 
 // Mutation returns the SalesOrderMutation object of the builder.
@@ -739,6 +867,27 @@ func (_u *SalesOrderUpdateOne) RemoveDeliveryNotes(v ...*DeliveryNote) *SalesOrd
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveDeliveryNoteIDs(ids...)
+}
+
+// ClearProductionSteps clears all "production_steps" edges to the ProductionStep entity.
+func (_u *SalesOrderUpdateOne) ClearProductionSteps() *SalesOrderUpdateOne {
+	_u.mutation.ClearProductionSteps()
+	return _u
+}
+
+// RemoveProductionStepIDs removes the "production_steps" edge to ProductionStep entities by IDs.
+func (_u *SalesOrderUpdateOne) RemoveProductionStepIDs(ids ...int) *SalesOrderUpdateOne {
+	_u.mutation.RemoveProductionStepIDs(ids...)
+	return _u
+}
+
+// RemoveProductionSteps removes "production_steps" edges to ProductionStep entities.
+func (_u *SalesOrderUpdateOne) RemoveProductionSteps(v ...*ProductionStep) *SalesOrderUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveProductionStepIDs(ids...)
 }
 
 // Where appends a list predicates to the SalesOrderUpdate builder.
@@ -887,6 +1036,9 @@ func (_u *SalesOrderUpdateOne) sqlSave(ctx context.Context) (_node *SalesOrder, 
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(salesorder.FieldStatus, field.TypeEnum, value)
 	}
+	if value, ok := _u.mutation.ProductionStarted(); ok {
+		_spec.SetField(salesorder.FieldProductionStarted, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.CancelReason(); ok {
 		_spec.SetField(salesorder.FieldCancelReason, field.TypeString, value)
 	}
@@ -1002,6 +1154,51 @@ func (_u *SalesOrderUpdateOne) sqlSave(ctx context.Context) (_node *SalesOrder, 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(deliverynote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ProductionStepsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.ProductionStepsTable,
+			Columns: []string{salesorder.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedProductionStepsIDs(); len(nodes) > 0 && !_u.mutation.ProductionStepsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.ProductionStepsTable,
+			Columns: []string{salesorder.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProductionStepsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   salesorder.ProductionStepsTable,
+			Columns: []string{salesorder.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

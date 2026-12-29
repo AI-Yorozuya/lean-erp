@@ -16,12 +16,14 @@ import (
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
 	"lean-backend/db/gen/predicate"
+	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
 	"lean-backend/db/gen/staff"
+	"lean-backend/db/gen/workstation"
 	"sync"
 	"time"
 
@@ -47,12 +49,14 @@ const (
 	TypeItem                = "Item"
 	TypeNumberSequence      = "NumberSequence"
 	TypeOutboxMessage       = "OutboxMessage"
+	TypeProductionStep      = "ProductionStep"
 	TypeQuote               = "Quote"
 	TypeQuoteItem           = "QuoteItem"
 	TypeRefreshToken        = "RefreshToken"
 	TypeSalesOrder          = "SalesOrder"
 	TypeSalesOrderItem      = "SalesOrderItem"
 	TypeStaff               = "Staff"
+	TypeWorkStation         = "WorkStation"
 )
 
 // CompanyProfileMutation represents an operation that mutates the CompanyProfile nodes in the graph.
@@ -8253,6 +8257,792 @@ func (m *OutboxMessageMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown OutboxMessage edge %s", name)
 }
 
+// ProductionStepMutation represents an operation that mutates the ProductionStep nodes in the graph.
+type ProductionStepMutation struct {
+	config
+	op                  Op
+	typ                 string
+	id                  *int
+	create_time         *time.Time
+	update_time         *time.Time
+	finish_time         *time.Time
+	clearedFields       map[string]struct{}
+	sales_order         *int
+	clearedsales_order  bool
+	work_station        *int
+	clearedwork_station bool
+	staff               *int
+	clearedstaff        bool
+	done                bool
+	oldValue            func(context.Context) (*ProductionStep, error)
+	predicates          []predicate.ProductionStep
+}
+
+var _ ent.Mutation = (*ProductionStepMutation)(nil)
+
+// productionstepOption allows management of the mutation configuration using functional options.
+type productionstepOption func(*ProductionStepMutation)
+
+// newProductionStepMutation creates new mutation for the ProductionStep entity.
+func newProductionStepMutation(c config, op Op, opts ...productionstepOption) *ProductionStepMutation {
+	m := &ProductionStepMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeProductionStep,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withProductionStepID sets the ID field of the mutation.
+func withProductionStepID(id int) productionstepOption {
+	return func(m *ProductionStepMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ProductionStep
+		)
+		m.oldValue = func(ctx context.Context) (*ProductionStep, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ProductionStep.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withProductionStep sets the old ProductionStep of the mutation.
+func withProductionStep(node *ProductionStep) productionstepOption {
+	return func(m *ProductionStepMutation) {
+		m.oldValue = func(context.Context) (*ProductionStep, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ProductionStepMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ProductionStepMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ProductionStepMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ProductionStepMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ProductionStep.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *ProductionStepMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *ProductionStepMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the ProductionStep entity.
+// If the ProductionStep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProductionStepMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *ProductionStepMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *ProductionStepMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *ProductionStepMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the ProductionStep entity.
+// If the ProductionStep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProductionStepMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *ProductionStepMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetSalesOrderID sets the "sales_order_id" field.
+func (m *ProductionStepMutation) SetSalesOrderID(i int) {
+	m.sales_order = &i
+}
+
+// SalesOrderID returns the value of the "sales_order_id" field in the mutation.
+func (m *ProductionStepMutation) SalesOrderID() (r int, exists bool) {
+	v := m.sales_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSalesOrderID returns the old "sales_order_id" field's value of the ProductionStep entity.
+// If the ProductionStep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProductionStepMutation) OldSalesOrderID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSalesOrderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSalesOrderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSalesOrderID: %w", err)
+	}
+	return oldValue.SalesOrderID, nil
+}
+
+// ResetSalesOrderID resets all changes to the "sales_order_id" field.
+func (m *ProductionStepMutation) ResetSalesOrderID() {
+	m.sales_order = nil
+}
+
+// SetWorkStationID sets the "work_station_id" field.
+func (m *ProductionStepMutation) SetWorkStationID(i int) {
+	m.work_station = &i
+}
+
+// WorkStationID returns the value of the "work_station_id" field in the mutation.
+func (m *ProductionStepMutation) WorkStationID() (r int, exists bool) {
+	v := m.work_station
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWorkStationID returns the old "work_station_id" field's value of the ProductionStep entity.
+// If the ProductionStep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProductionStepMutation) OldWorkStationID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWorkStationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWorkStationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWorkStationID: %w", err)
+	}
+	return oldValue.WorkStationID, nil
+}
+
+// ResetWorkStationID resets all changes to the "work_station_id" field.
+func (m *ProductionStepMutation) ResetWorkStationID() {
+	m.work_station = nil
+}
+
+// SetStaffID sets the "staff_id" field.
+func (m *ProductionStepMutation) SetStaffID(i int) {
+	m.staff = &i
+}
+
+// StaffID returns the value of the "staff_id" field in the mutation.
+func (m *ProductionStepMutation) StaffID() (r int, exists bool) {
+	v := m.staff
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStaffID returns the old "staff_id" field's value of the ProductionStep entity.
+// If the ProductionStep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProductionStepMutation) OldStaffID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStaffID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStaffID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStaffID: %w", err)
+	}
+	return oldValue.StaffID, nil
+}
+
+// ClearStaffID clears the value of the "staff_id" field.
+func (m *ProductionStepMutation) ClearStaffID() {
+	m.staff = nil
+	m.clearedFields[productionstep.FieldStaffID] = struct{}{}
+}
+
+// StaffIDCleared returns if the "staff_id" field was cleared in this mutation.
+func (m *ProductionStepMutation) StaffIDCleared() bool {
+	_, ok := m.clearedFields[productionstep.FieldStaffID]
+	return ok
+}
+
+// ResetStaffID resets all changes to the "staff_id" field.
+func (m *ProductionStepMutation) ResetStaffID() {
+	m.staff = nil
+	delete(m.clearedFields, productionstep.FieldStaffID)
+}
+
+// SetFinishTime sets the "finish_time" field.
+func (m *ProductionStepMutation) SetFinishTime(t time.Time) {
+	m.finish_time = &t
+}
+
+// FinishTime returns the value of the "finish_time" field in the mutation.
+func (m *ProductionStepMutation) FinishTime() (r time.Time, exists bool) {
+	v := m.finish_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishTime returns the old "finish_time" field's value of the ProductionStep entity.
+// If the ProductionStep object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProductionStepMutation) OldFinishTime(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishTime: %w", err)
+	}
+	return oldValue.FinishTime, nil
+}
+
+// ClearFinishTime clears the value of the "finish_time" field.
+func (m *ProductionStepMutation) ClearFinishTime() {
+	m.finish_time = nil
+	m.clearedFields[productionstep.FieldFinishTime] = struct{}{}
+}
+
+// FinishTimeCleared returns if the "finish_time" field was cleared in this mutation.
+func (m *ProductionStepMutation) FinishTimeCleared() bool {
+	_, ok := m.clearedFields[productionstep.FieldFinishTime]
+	return ok
+}
+
+// ResetFinishTime resets all changes to the "finish_time" field.
+func (m *ProductionStepMutation) ResetFinishTime() {
+	m.finish_time = nil
+	delete(m.clearedFields, productionstep.FieldFinishTime)
+}
+
+// ClearSalesOrder clears the "sales_order" edge to the SalesOrder entity.
+func (m *ProductionStepMutation) ClearSalesOrder() {
+	m.clearedsales_order = true
+	m.clearedFields[productionstep.FieldSalesOrderID] = struct{}{}
+}
+
+// SalesOrderCleared reports if the "sales_order" edge to the SalesOrder entity was cleared.
+func (m *ProductionStepMutation) SalesOrderCleared() bool {
+	return m.clearedsales_order
+}
+
+// SalesOrderIDs returns the "sales_order" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SalesOrderID instead. It exists only for internal usage by the builders.
+func (m *ProductionStepMutation) SalesOrderIDs() (ids []int) {
+	if id := m.sales_order; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSalesOrder resets all changes to the "sales_order" edge.
+func (m *ProductionStepMutation) ResetSalesOrder() {
+	m.sales_order = nil
+	m.clearedsales_order = false
+}
+
+// ClearWorkStation clears the "work_station" edge to the WorkStation entity.
+func (m *ProductionStepMutation) ClearWorkStation() {
+	m.clearedwork_station = true
+	m.clearedFields[productionstep.FieldWorkStationID] = struct{}{}
+}
+
+// WorkStationCleared reports if the "work_station" edge to the WorkStation entity was cleared.
+func (m *ProductionStepMutation) WorkStationCleared() bool {
+	return m.clearedwork_station
+}
+
+// WorkStationIDs returns the "work_station" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// WorkStationID instead. It exists only for internal usage by the builders.
+func (m *ProductionStepMutation) WorkStationIDs() (ids []int) {
+	if id := m.work_station; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetWorkStation resets all changes to the "work_station" edge.
+func (m *ProductionStepMutation) ResetWorkStation() {
+	m.work_station = nil
+	m.clearedwork_station = false
+}
+
+// ClearStaff clears the "staff" edge to the Staff entity.
+func (m *ProductionStepMutation) ClearStaff() {
+	m.clearedstaff = true
+	m.clearedFields[productionstep.FieldStaffID] = struct{}{}
+}
+
+// StaffCleared reports if the "staff" edge to the Staff entity was cleared.
+func (m *ProductionStepMutation) StaffCleared() bool {
+	return m.StaffIDCleared() || m.clearedstaff
+}
+
+// StaffIDs returns the "staff" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// StaffID instead. It exists only for internal usage by the builders.
+func (m *ProductionStepMutation) StaffIDs() (ids []int) {
+	if id := m.staff; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetStaff resets all changes to the "staff" edge.
+func (m *ProductionStepMutation) ResetStaff() {
+	m.staff = nil
+	m.clearedstaff = false
+}
+
+// Where appends a list predicates to the ProductionStepMutation builder.
+func (m *ProductionStepMutation) Where(ps ...predicate.ProductionStep) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ProductionStepMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ProductionStepMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ProductionStep, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ProductionStepMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ProductionStepMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ProductionStep).
+func (m *ProductionStepMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ProductionStepMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.create_time != nil {
+		fields = append(fields, productionstep.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, productionstep.FieldUpdateTime)
+	}
+	if m.sales_order != nil {
+		fields = append(fields, productionstep.FieldSalesOrderID)
+	}
+	if m.work_station != nil {
+		fields = append(fields, productionstep.FieldWorkStationID)
+	}
+	if m.staff != nil {
+		fields = append(fields, productionstep.FieldStaffID)
+	}
+	if m.finish_time != nil {
+		fields = append(fields, productionstep.FieldFinishTime)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ProductionStepMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case productionstep.FieldCreateTime:
+		return m.CreateTime()
+	case productionstep.FieldUpdateTime:
+		return m.UpdateTime()
+	case productionstep.FieldSalesOrderID:
+		return m.SalesOrderID()
+	case productionstep.FieldWorkStationID:
+		return m.WorkStationID()
+	case productionstep.FieldStaffID:
+		return m.StaffID()
+	case productionstep.FieldFinishTime:
+		return m.FinishTime()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ProductionStepMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case productionstep.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case productionstep.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case productionstep.FieldSalesOrderID:
+		return m.OldSalesOrderID(ctx)
+	case productionstep.FieldWorkStationID:
+		return m.OldWorkStationID(ctx)
+	case productionstep.FieldStaffID:
+		return m.OldStaffID(ctx)
+	case productionstep.FieldFinishTime:
+		return m.OldFinishTime(ctx)
+	}
+	return nil, fmt.Errorf("unknown ProductionStep field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ProductionStepMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case productionstep.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case productionstep.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case productionstep.FieldSalesOrderID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSalesOrderID(v)
+		return nil
+	case productionstep.FieldWorkStationID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWorkStationID(v)
+		return nil
+	case productionstep.FieldStaffID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStaffID(v)
+		return nil
+	case productionstep.FieldFinishTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishTime(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ProductionStep field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ProductionStepMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ProductionStepMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ProductionStepMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ProductionStep numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ProductionStepMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(productionstep.FieldStaffID) {
+		fields = append(fields, productionstep.FieldStaffID)
+	}
+	if m.FieldCleared(productionstep.FieldFinishTime) {
+		fields = append(fields, productionstep.FieldFinishTime)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ProductionStepMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ProductionStepMutation) ClearField(name string) error {
+	switch name {
+	case productionstep.FieldStaffID:
+		m.ClearStaffID()
+		return nil
+	case productionstep.FieldFinishTime:
+		m.ClearFinishTime()
+		return nil
+	}
+	return fmt.Errorf("unknown ProductionStep nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ProductionStepMutation) ResetField(name string) error {
+	switch name {
+	case productionstep.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case productionstep.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case productionstep.FieldSalesOrderID:
+		m.ResetSalesOrderID()
+		return nil
+	case productionstep.FieldWorkStationID:
+		m.ResetWorkStationID()
+		return nil
+	case productionstep.FieldStaffID:
+		m.ResetStaffID()
+		return nil
+	case productionstep.FieldFinishTime:
+		m.ResetFinishTime()
+		return nil
+	}
+	return fmt.Errorf("unknown ProductionStep field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ProductionStepMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.sales_order != nil {
+		edges = append(edges, productionstep.EdgeSalesOrder)
+	}
+	if m.work_station != nil {
+		edges = append(edges, productionstep.EdgeWorkStation)
+	}
+	if m.staff != nil {
+		edges = append(edges, productionstep.EdgeStaff)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ProductionStepMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case productionstep.EdgeSalesOrder:
+		if id := m.sales_order; id != nil {
+			return []ent.Value{*id}
+		}
+	case productionstep.EdgeWorkStation:
+		if id := m.work_station; id != nil {
+			return []ent.Value{*id}
+		}
+	case productionstep.EdgeStaff:
+		if id := m.staff; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ProductionStepMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ProductionStepMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ProductionStepMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedsales_order {
+		edges = append(edges, productionstep.EdgeSalesOrder)
+	}
+	if m.clearedwork_station {
+		edges = append(edges, productionstep.EdgeWorkStation)
+	}
+	if m.clearedstaff {
+		edges = append(edges, productionstep.EdgeStaff)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ProductionStepMutation) EdgeCleared(name string) bool {
+	switch name {
+	case productionstep.EdgeSalesOrder:
+		return m.clearedsales_order
+	case productionstep.EdgeWorkStation:
+		return m.clearedwork_station
+	case productionstep.EdgeStaff:
+		return m.clearedstaff
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ProductionStepMutation) ClearEdge(name string) error {
+	switch name {
+	case productionstep.EdgeSalesOrder:
+		m.ClearSalesOrder()
+		return nil
+	case productionstep.EdgeWorkStation:
+		m.ClearWorkStation()
+		return nil
+	case productionstep.EdgeStaff:
+		m.ClearStaff()
+		return nil
+	}
+	return fmt.Errorf("unknown ProductionStep unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ProductionStepMutation) ResetEdge(name string) error {
+	switch name {
+	case productionstep.EdgeSalesOrder:
+		m.ResetSalesOrder()
+		return nil
+	case productionstep.EdgeWorkStation:
+		m.ResetWorkStation()
+		return nil
+	case productionstep.EdgeStaff:
+		m.ResetStaff()
+		return nil
+	}
+	return fmt.Errorf("unknown ProductionStep edge %s", name)
+}
+
 // QuoteMutation represents an operation that mutates the Quote nodes in the graph.
 type QuoteMutation struct {
 	config
@@ -12326,38 +13116,42 @@ func (m *RefreshTokenMutation) ResetEdge(name string) error {
 // SalesOrderMutation represents an operation that mutates the SalesOrder nodes in the graph.
 type SalesOrderMutation struct {
 	config
-	op                    Op
-	typ                   string
-	id                    *int
-	create_time           *time.Time
-	update_time           *time.Time
-	draft_number          *string
-	number                *string
-	customer_po           *string
-	order_date            *time.Time
-	ship_address          *string
-	payment_terms         *string
-	tax_included          *bool
-	cai_mm2               *int
-	addcai_mm2            *int
-	status                *salesorder.Status
-	cancel_reason         *string
-	clearedFields         map[string]struct{}
-	quote                 *int
-	clearedquote          bool
-	customer              *int
-	clearedcustomer       bool
-	staff                 *int
-	clearedstaff          bool
-	items                 map[int]struct{}
-	removeditems          map[int]struct{}
-	cleareditems          bool
-	delivery_notes        map[int]struct{}
-	removeddelivery_notes map[int]struct{}
-	cleareddelivery_notes bool
-	done                  bool
-	oldValue              func(context.Context) (*SalesOrder, error)
-	predicates            []predicate.SalesOrder
+	op                      Op
+	typ                     string
+	id                      *int
+	create_time             *time.Time
+	update_time             *time.Time
+	draft_number            *string
+	number                  *string
+	customer_po             *string
+	order_date              *time.Time
+	ship_address            *string
+	payment_terms           *string
+	tax_included            *bool
+	cai_mm2                 *int
+	addcai_mm2              *int
+	status                  *salesorder.Status
+	production_started      *bool
+	cancel_reason           *string
+	clearedFields           map[string]struct{}
+	quote                   *int
+	clearedquote            bool
+	customer                *int
+	clearedcustomer         bool
+	staff                   *int
+	clearedstaff            bool
+	items                   map[int]struct{}
+	removeditems            map[int]struct{}
+	cleareditems            bool
+	delivery_notes          map[int]struct{}
+	removeddelivery_notes   map[int]struct{}
+	cleareddelivery_notes   bool
+	production_steps        map[int]struct{}
+	removedproduction_steps map[int]struct{}
+	clearedproduction_steps bool
+	done                    bool
+	oldValue                func(context.Context) (*SalesOrder, error)
+	predicates              []predicate.SalesOrder
 }
 
 var _ ent.Mutation = (*SalesOrderMutation)(nil)
@@ -13008,6 +13802,42 @@ func (m *SalesOrderMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetProductionStarted sets the "production_started" field.
+func (m *SalesOrderMutation) SetProductionStarted(b bool) {
+	m.production_started = &b
+}
+
+// ProductionStarted returns the value of the "production_started" field in the mutation.
+func (m *SalesOrderMutation) ProductionStarted() (r bool, exists bool) {
+	v := m.production_started
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProductionStarted returns the old "production_started" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldProductionStarted(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProductionStarted is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProductionStarted requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProductionStarted: %w", err)
+	}
+	return oldValue.ProductionStarted, nil
+}
+
+// ResetProductionStarted resets all changes to the "production_started" field.
+func (m *SalesOrderMutation) ResetProductionStarted() {
+	m.production_started = nil
+}
+
 // SetCancelReason sets the "cancel_reason" field.
 func (m *SalesOrderMutation) SetCancelReason(s string) {
 	m.cancel_reason = &s
@@ -13233,6 +14063,60 @@ func (m *SalesOrderMutation) ResetDeliveryNotes() {
 	m.removeddelivery_notes = nil
 }
 
+// AddProductionStepIDs adds the "production_steps" edge to the ProductionStep entity by ids.
+func (m *SalesOrderMutation) AddProductionStepIDs(ids ...int) {
+	if m.production_steps == nil {
+		m.production_steps = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.production_steps[ids[i]] = struct{}{}
+	}
+}
+
+// ClearProductionSteps clears the "production_steps" edge to the ProductionStep entity.
+func (m *SalesOrderMutation) ClearProductionSteps() {
+	m.clearedproduction_steps = true
+}
+
+// ProductionStepsCleared reports if the "production_steps" edge to the ProductionStep entity was cleared.
+func (m *SalesOrderMutation) ProductionStepsCleared() bool {
+	return m.clearedproduction_steps
+}
+
+// RemoveProductionStepIDs removes the "production_steps" edge to the ProductionStep entity by IDs.
+func (m *SalesOrderMutation) RemoveProductionStepIDs(ids ...int) {
+	if m.removedproduction_steps == nil {
+		m.removedproduction_steps = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.production_steps, ids[i])
+		m.removedproduction_steps[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedProductionSteps returns the removed IDs of the "production_steps" edge to the ProductionStep entity.
+func (m *SalesOrderMutation) RemovedProductionStepsIDs() (ids []int) {
+	for id := range m.removedproduction_steps {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ProductionStepsIDs returns the "production_steps" edge IDs in the mutation.
+func (m *SalesOrderMutation) ProductionStepsIDs() (ids []int) {
+	for id := range m.production_steps {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetProductionSteps resets all changes to the "production_steps" edge.
+func (m *SalesOrderMutation) ResetProductionSteps() {
+	m.production_steps = nil
+	m.clearedproduction_steps = false
+	m.removedproduction_steps = nil
+}
+
 // Where appends a list predicates to the SalesOrderMutation builder.
 func (m *SalesOrderMutation) Where(ps ...predicate.SalesOrder) {
 	m.predicates = append(m.predicates, ps...)
@@ -13267,7 +14151,7 @@ func (m *SalesOrderMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SalesOrderMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
 	if m.create_time != nil {
 		fields = append(fields, salesorder.FieldCreateTime)
 	}
@@ -13310,6 +14194,9 @@ func (m *SalesOrderMutation) Fields() []string {
 	if m.status != nil {
 		fields = append(fields, salesorder.FieldStatus)
 	}
+	if m.production_started != nil {
+		fields = append(fields, salesorder.FieldProductionStarted)
+	}
 	if m.cancel_reason != nil {
 		fields = append(fields, salesorder.FieldCancelReason)
 	}
@@ -13349,6 +14236,8 @@ func (m *SalesOrderMutation) Field(name string) (ent.Value, bool) {
 		return m.CaiMm2()
 	case salesorder.FieldStatus:
 		return m.Status()
+	case salesorder.FieldProductionStarted:
+		return m.ProductionStarted()
 	case salesorder.FieldCancelReason:
 		return m.CancelReason()
 	}
@@ -13388,6 +14277,8 @@ func (m *SalesOrderMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldCaiMm2(ctx)
 	case salesorder.FieldStatus:
 		return m.OldStatus(ctx)
+	case salesorder.FieldProductionStarted:
+		return m.OldProductionStarted(ctx)
 	case salesorder.FieldCancelReason:
 		return m.OldCancelReason(ctx)
 	}
@@ -13496,6 +14387,13 @@ func (m *SalesOrderMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetStatus(v)
+		return nil
+	case salesorder.FieldProductionStarted:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProductionStarted(v)
 		return nil
 	case salesorder.FieldCancelReason:
 		v, ok := value.(string)
@@ -13625,6 +14523,9 @@ func (m *SalesOrderMutation) ResetField(name string) error {
 	case salesorder.FieldStatus:
 		m.ResetStatus()
 		return nil
+	case salesorder.FieldProductionStarted:
+		m.ResetProductionStarted()
+		return nil
 	case salesorder.FieldCancelReason:
 		m.ResetCancelReason()
 		return nil
@@ -13634,7 +14535,7 @@ func (m *SalesOrderMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *SalesOrderMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.quote != nil {
 		edges = append(edges, salesorder.EdgeQuote)
 	}
@@ -13649,6 +14550,9 @@ func (m *SalesOrderMutation) AddedEdges() []string {
 	}
 	if m.delivery_notes != nil {
 		edges = append(edges, salesorder.EdgeDeliveryNotes)
+	}
+	if m.production_steps != nil {
+		edges = append(edges, salesorder.EdgeProductionSteps)
 	}
 	return edges
 }
@@ -13681,18 +14585,27 @@ func (m *SalesOrderMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case salesorder.EdgeProductionSteps:
+		ids := make([]ent.Value, 0, len(m.production_steps))
+		for id := range m.production_steps {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *SalesOrderMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.removeditems != nil {
 		edges = append(edges, salesorder.EdgeItems)
 	}
 	if m.removeddelivery_notes != nil {
 		edges = append(edges, salesorder.EdgeDeliveryNotes)
+	}
+	if m.removedproduction_steps != nil {
+		edges = append(edges, salesorder.EdgeProductionSteps)
 	}
 	return edges
 }
@@ -13713,13 +14626,19 @@ func (m *SalesOrderMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case salesorder.EdgeProductionSteps:
+		ids := make([]ent.Value, 0, len(m.removedproduction_steps))
+		for id := range m.removedproduction_steps {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *SalesOrderMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.clearedquote {
 		edges = append(edges, salesorder.EdgeQuote)
 	}
@@ -13734,6 +14653,9 @@ func (m *SalesOrderMutation) ClearedEdges() []string {
 	}
 	if m.cleareddelivery_notes {
 		edges = append(edges, salesorder.EdgeDeliveryNotes)
+	}
+	if m.clearedproduction_steps {
+		edges = append(edges, salesorder.EdgeProductionSteps)
 	}
 	return edges
 }
@@ -13752,6 +14674,8 @@ func (m *SalesOrderMutation) EdgeCleared(name string) bool {
 		return m.cleareditems
 	case salesorder.EdgeDeliveryNotes:
 		return m.cleareddelivery_notes
+	case salesorder.EdgeProductionSteps:
+		return m.clearedproduction_steps
 	}
 	return false
 }
@@ -13791,6 +14715,9 @@ func (m *SalesOrderMutation) ResetEdge(name string) error {
 		return nil
 	case salesorder.EdgeDeliveryNotes:
 		m.ResetDeliveryNotes()
+		return nil
+	case salesorder.EdgeProductionSteps:
+		m.ResetProductionSteps()
 		return nil
 	}
 	return fmt.Errorf("unknown SalesOrder edge %s", name)
@@ -15569,29 +16496,32 @@ func (m *SalesOrderItemMutation) ResetEdge(name string) error {
 // StaffMutation represents an operation that mutates the Staff nodes in the graph.
 type StaffMutation struct {
 	config
-	op                    Op
-	typ                   string
-	id                    *int
-	create_time           *time.Time
-	update_time           *time.Time
-	username              *string
-	password_hash         *string
-	display_name          *string
-	role                  *staff.Role
-	active                *bool
-	clearedFields         map[string]struct{}
-	refresh_tokens        map[int]struct{}
-	removedrefresh_tokens map[int]struct{}
-	clearedrefresh_tokens bool
-	quotes                map[int]struct{}
-	removedquotes         map[int]struct{}
-	clearedquotes         bool
-	sales_orders          map[int]struct{}
-	removedsales_orders   map[int]struct{}
-	clearedsales_orders   bool
-	done                  bool
-	oldValue              func(context.Context) (*Staff, error)
-	predicates            []predicate.Staff
+	op                      Op
+	typ                     string
+	id                      *int
+	create_time             *time.Time
+	update_time             *time.Time
+	username                *string
+	password_hash           *string
+	display_name            *string
+	role                    *staff.Role
+	active                  *bool
+	clearedFields           map[string]struct{}
+	refresh_tokens          map[int]struct{}
+	removedrefresh_tokens   map[int]struct{}
+	clearedrefresh_tokens   bool
+	quotes                  map[int]struct{}
+	removedquotes           map[int]struct{}
+	clearedquotes           bool
+	sales_orders            map[int]struct{}
+	removedsales_orders     map[int]struct{}
+	clearedsales_orders     bool
+	production_steps        map[int]struct{}
+	removedproduction_steps map[int]struct{}
+	clearedproduction_steps bool
+	done                    bool
+	oldValue                func(context.Context) (*Staff, error)
+	predicates              []predicate.Staff
 }
 
 var _ ent.Mutation = (*StaffMutation)(nil)
@@ -16106,6 +17036,60 @@ func (m *StaffMutation) ResetSalesOrders() {
 	m.removedsales_orders = nil
 }
 
+// AddProductionStepIDs adds the "production_steps" edge to the ProductionStep entity by ids.
+func (m *StaffMutation) AddProductionStepIDs(ids ...int) {
+	if m.production_steps == nil {
+		m.production_steps = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.production_steps[ids[i]] = struct{}{}
+	}
+}
+
+// ClearProductionSteps clears the "production_steps" edge to the ProductionStep entity.
+func (m *StaffMutation) ClearProductionSteps() {
+	m.clearedproduction_steps = true
+}
+
+// ProductionStepsCleared reports if the "production_steps" edge to the ProductionStep entity was cleared.
+func (m *StaffMutation) ProductionStepsCleared() bool {
+	return m.clearedproduction_steps
+}
+
+// RemoveProductionStepIDs removes the "production_steps" edge to the ProductionStep entity by IDs.
+func (m *StaffMutation) RemoveProductionStepIDs(ids ...int) {
+	if m.removedproduction_steps == nil {
+		m.removedproduction_steps = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.production_steps, ids[i])
+		m.removedproduction_steps[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedProductionSteps returns the removed IDs of the "production_steps" edge to the ProductionStep entity.
+func (m *StaffMutation) RemovedProductionStepsIDs() (ids []int) {
+	for id := range m.removedproduction_steps {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ProductionStepsIDs returns the "production_steps" edge IDs in the mutation.
+func (m *StaffMutation) ProductionStepsIDs() (ids []int) {
+	for id := range m.production_steps {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetProductionSteps resets all changes to the "production_steps" edge.
+func (m *StaffMutation) ResetProductionSteps() {
+	m.production_steps = nil
+	m.clearedproduction_steps = false
+	m.removedproduction_steps = nil
+}
+
 // Where appends a list predicates to the StaffMutation builder.
 func (m *StaffMutation) Where(ps ...predicate.Staff) {
 	m.predicates = append(m.predicates, ps...)
@@ -16341,7 +17325,7 @@ func (m *StaffMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *StaffMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.refresh_tokens != nil {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
@@ -16350,6 +17334,9 @@ func (m *StaffMutation) AddedEdges() []string {
 	}
 	if m.sales_orders != nil {
 		edges = append(edges, staff.EdgeSalesOrders)
+	}
+	if m.production_steps != nil {
+		edges = append(edges, staff.EdgeProductionSteps)
 	}
 	return edges
 }
@@ -16376,13 +17363,19 @@ func (m *StaffMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case staff.EdgeProductionSteps:
+		ids := make([]ent.Value, 0, len(m.production_steps))
+		for id := range m.production_steps {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *StaffMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.removedrefresh_tokens != nil {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
@@ -16391,6 +17384,9 @@ func (m *StaffMutation) RemovedEdges() []string {
 	}
 	if m.removedsales_orders != nil {
 		edges = append(edges, staff.EdgeSalesOrders)
+	}
+	if m.removedproduction_steps != nil {
+		edges = append(edges, staff.EdgeProductionSteps)
 	}
 	return edges
 }
@@ -16417,13 +17413,19 @@ func (m *StaffMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case staff.EdgeProductionSteps:
+		ids := make([]ent.Value, 0, len(m.removedproduction_steps))
+		for id := range m.removedproduction_steps {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *StaffMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.clearedrefresh_tokens {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
@@ -16432,6 +17434,9 @@ func (m *StaffMutation) ClearedEdges() []string {
 	}
 	if m.clearedsales_orders {
 		edges = append(edges, staff.EdgeSalesOrders)
+	}
+	if m.clearedproduction_steps {
+		edges = append(edges, staff.EdgeProductionSteps)
 	}
 	return edges
 }
@@ -16446,6 +17451,8 @@ func (m *StaffMutation) EdgeCleared(name string) bool {
 		return m.clearedquotes
 	case staff.EdgeSalesOrders:
 		return m.clearedsales_orders
+	case staff.EdgeProductionSteps:
+		return m.clearedproduction_steps
 	}
 	return false
 }
@@ -16471,6 +17478,680 @@ func (m *StaffMutation) ResetEdge(name string) error {
 	case staff.EdgeSalesOrders:
 		m.ResetSalesOrders()
 		return nil
+	case staff.EdgeProductionSteps:
+		m.ResetProductionSteps()
+		return nil
 	}
 	return fmt.Errorf("unknown Staff edge %s", name)
+}
+
+// WorkStationMutation represents an operation that mutates the WorkStation nodes in the graph.
+type WorkStationMutation struct {
+	config
+	op                      Op
+	typ                     string
+	id                      *int
+	create_time             *time.Time
+	update_time             *time.Time
+	name                    *string
+	position                *int
+	addposition             *int
+	active                  *bool
+	clearedFields           map[string]struct{}
+	production_steps        map[int]struct{}
+	removedproduction_steps map[int]struct{}
+	clearedproduction_steps bool
+	done                    bool
+	oldValue                func(context.Context) (*WorkStation, error)
+	predicates              []predicate.WorkStation
+}
+
+var _ ent.Mutation = (*WorkStationMutation)(nil)
+
+// workstationOption allows management of the mutation configuration using functional options.
+type workstationOption func(*WorkStationMutation)
+
+// newWorkStationMutation creates new mutation for the WorkStation entity.
+func newWorkStationMutation(c config, op Op, opts ...workstationOption) *WorkStationMutation {
+	m := &WorkStationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeWorkStation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withWorkStationID sets the ID field of the mutation.
+func withWorkStationID(id int) workstationOption {
+	return func(m *WorkStationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *WorkStation
+		)
+		m.oldValue = func(ctx context.Context) (*WorkStation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().WorkStation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withWorkStation sets the old WorkStation of the mutation.
+func withWorkStation(node *WorkStation) workstationOption {
+	return func(m *WorkStationMutation) {
+		m.oldValue = func(context.Context) (*WorkStation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m WorkStationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m WorkStationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *WorkStationMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *WorkStationMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().WorkStation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *WorkStationMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *WorkStationMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the WorkStation entity.
+// If the WorkStation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkStationMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *WorkStationMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *WorkStationMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *WorkStationMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the WorkStation entity.
+// If the WorkStation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkStationMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *WorkStationMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetName sets the "name" field.
+func (m *WorkStationMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *WorkStationMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the WorkStation entity.
+// If the WorkStation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkStationMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *WorkStationMutation) ResetName() {
+	m.name = nil
+}
+
+// SetPosition sets the "position" field.
+func (m *WorkStationMutation) SetPosition(i int) {
+	m.position = &i
+	m.addposition = nil
+}
+
+// Position returns the value of the "position" field in the mutation.
+func (m *WorkStationMutation) Position() (r int, exists bool) {
+	v := m.position
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPosition returns the old "position" field's value of the WorkStation entity.
+// If the WorkStation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkStationMutation) OldPosition(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPosition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPosition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPosition: %w", err)
+	}
+	return oldValue.Position, nil
+}
+
+// AddPosition adds i to the "position" field.
+func (m *WorkStationMutation) AddPosition(i int) {
+	if m.addposition != nil {
+		*m.addposition += i
+	} else {
+		m.addposition = &i
+	}
+}
+
+// AddedPosition returns the value that was added to the "position" field in this mutation.
+func (m *WorkStationMutation) AddedPosition() (r int, exists bool) {
+	v := m.addposition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPosition resets all changes to the "position" field.
+func (m *WorkStationMutation) ResetPosition() {
+	m.position = nil
+	m.addposition = nil
+}
+
+// SetActive sets the "active" field.
+func (m *WorkStationMutation) SetActive(b bool) {
+	m.active = &b
+}
+
+// Active returns the value of the "active" field in the mutation.
+func (m *WorkStationMutation) Active() (r bool, exists bool) {
+	v := m.active
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActive returns the old "active" field's value of the WorkStation entity.
+// If the WorkStation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkStationMutation) OldActive(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActive is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActive requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActive: %w", err)
+	}
+	return oldValue.Active, nil
+}
+
+// ResetActive resets all changes to the "active" field.
+func (m *WorkStationMutation) ResetActive() {
+	m.active = nil
+}
+
+// AddProductionStepIDs adds the "production_steps" edge to the ProductionStep entity by ids.
+func (m *WorkStationMutation) AddProductionStepIDs(ids ...int) {
+	if m.production_steps == nil {
+		m.production_steps = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.production_steps[ids[i]] = struct{}{}
+	}
+}
+
+// ClearProductionSteps clears the "production_steps" edge to the ProductionStep entity.
+func (m *WorkStationMutation) ClearProductionSteps() {
+	m.clearedproduction_steps = true
+}
+
+// ProductionStepsCleared reports if the "production_steps" edge to the ProductionStep entity was cleared.
+func (m *WorkStationMutation) ProductionStepsCleared() bool {
+	return m.clearedproduction_steps
+}
+
+// RemoveProductionStepIDs removes the "production_steps" edge to the ProductionStep entity by IDs.
+func (m *WorkStationMutation) RemoveProductionStepIDs(ids ...int) {
+	if m.removedproduction_steps == nil {
+		m.removedproduction_steps = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.production_steps, ids[i])
+		m.removedproduction_steps[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedProductionSteps returns the removed IDs of the "production_steps" edge to the ProductionStep entity.
+func (m *WorkStationMutation) RemovedProductionStepsIDs() (ids []int) {
+	for id := range m.removedproduction_steps {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ProductionStepsIDs returns the "production_steps" edge IDs in the mutation.
+func (m *WorkStationMutation) ProductionStepsIDs() (ids []int) {
+	for id := range m.production_steps {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetProductionSteps resets all changes to the "production_steps" edge.
+func (m *WorkStationMutation) ResetProductionSteps() {
+	m.production_steps = nil
+	m.clearedproduction_steps = false
+	m.removedproduction_steps = nil
+}
+
+// Where appends a list predicates to the WorkStationMutation builder.
+func (m *WorkStationMutation) Where(ps ...predicate.WorkStation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the WorkStationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *WorkStationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.WorkStation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *WorkStationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *WorkStationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (WorkStation).
+func (m *WorkStationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *WorkStationMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.create_time != nil {
+		fields = append(fields, workstation.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, workstation.FieldUpdateTime)
+	}
+	if m.name != nil {
+		fields = append(fields, workstation.FieldName)
+	}
+	if m.position != nil {
+		fields = append(fields, workstation.FieldPosition)
+	}
+	if m.active != nil {
+		fields = append(fields, workstation.FieldActive)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *WorkStationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case workstation.FieldCreateTime:
+		return m.CreateTime()
+	case workstation.FieldUpdateTime:
+		return m.UpdateTime()
+	case workstation.FieldName:
+		return m.Name()
+	case workstation.FieldPosition:
+		return m.Position()
+	case workstation.FieldActive:
+		return m.Active()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *WorkStationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case workstation.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case workstation.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case workstation.FieldName:
+		return m.OldName(ctx)
+	case workstation.FieldPosition:
+		return m.OldPosition(ctx)
+	case workstation.FieldActive:
+		return m.OldActive(ctx)
+	}
+	return nil, fmt.Errorf("unknown WorkStation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WorkStationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case workstation.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case workstation.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case workstation.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case workstation.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPosition(v)
+		return nil
+	case workstation.FieldActive:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActive(v)
+		return nil
+	}
+	return fmt.Errorf("unknown WorkStation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *WorkStationMutation) AddedFields() []string {
+	var fields []string
+	if m.addposition != nil {
+		fields = append(fields, workstation.FieldPosition)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *WorkStationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case workstation.FieldPosition:
+		return m.AddedPosition()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WorkStationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case workstation.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPosition(v)
+		return nil
+	}
+	return fmt.Errorf("unknown WorkStation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *WorkStationMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *WorkStationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *WorkStationMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown WorkStation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *WorkStationMutation) ResetField(name string) error {
+	switch name {
+	case workstation.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case workstation.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case workstation.FieldName:
+		m.ResetName()
+		return nil
+	case workstation.FieldPosition:
+		m.ResetPosition()
+		return nil
+	case workstation.FieldActive:
+		m.ResetActive()
+		return nil
+	}
+	return fmt.Errorf("unknown WorkStation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *WorkStationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.production_steps != nil {
+		edges = append(edges, workstation.EdgeProductionSteps)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *WorkStationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case workstation.EdgeProductionSteps:
+		ids := make([]ent.Value, 0, len(m.production_steps))
+		for id := range m.production_steps {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *WorkStationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.removedproduction_steps != nil {
+		edges = append(edges, workstation.EdgeProductionSteps)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *WorkStationMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case workstation.EdgeProductionSteps:
+		ids := make([]ent.Value, 0, len(m.removedproduction_steps))
+		for id := range m.removedproduction_steps {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *WorkStationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedproduction_steps {
+		edges = append(edges, workstation.EdgeProductionSteps)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *WorkStationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case workstation.EdgeProductionSteps:
+		return m.clearedproduction_steps
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *WorkStationMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown WorkStation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *WorkStationMutation) ResetEdge(name string) error {
+	switch name {
+	case workstation.EdgeProductionSteps:
+		m.ResetProductionSteps()
+		return nil
+	}
+	return fmt.Errorf("unknown WorkStation edge %s", name)
 }

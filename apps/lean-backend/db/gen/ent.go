@@ -15,12 +15,14 @@ import (
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/numbersequence"
 	"lean-backend/db/gen/outboxmessage"
+	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
 	"lean-backend/db/gen/staff"
+	"lean-backend/db/gen/workstation"
 	"reflect"
 	"sync"
 
@@ -96,12 +98,14 @@ func checkColumn(t, c string) error {
 			item.Table:                item.ValidColumn,
 			numbersequence.Table:      numbersequence.ValidColumn,
 			outboxmessage.Table:       outboxmessage.ValidColumn,
+			productionstep.Table:      productionstep.ValidColumn,
 			quote.Table:               quote.ValidColumn,
 			quoteitem.Table:           quoteitem.ValidColumn,
 			refreshtoken.Table:        refreshtoken.ValidColumn,
 			salesorder.Table:          salesorder.ValidColumn,
 			salesorderitem.Table:      salesorderitem.ValidColumn,
 			staff.Table:               staff.ValidColumn,
+			workstation.Table:         workstation.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

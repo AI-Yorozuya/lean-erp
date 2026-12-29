@@ -120,6 +120,11 @@ func CaiMm2(v int) predicate.SalesOrder {
 	return predicate.SalesOrder(sql.FieldEQ(FieldCaiMm2, v))
 }
 
+// ProductionStarted applies equality check predicate on the "production_started" field. It's identical to ProductionStartedEQ.
+func ProductionStarted(v bool) predicate.SalesOrder {
+	return predicate.SalesOrder(sql.FieldEQ(FieldProductionStarted, v))
+}
+
 // CancelReason applies equality check predicate on the "cancel_reason" field. It's identical to CancelReasonEQ.
 func CancelReason(v string) predicate.SalesOrder {
 	return predicate.SalesOrder(sql.FieldEQ(FieldCancelReason, v))
@@ -720,6 +725,16 @@ func StatusNotIn(vs ...Status) predicate.SalesOrder {
 	return predicate.SalesOrder(sql.FieldNotIn(FieldStatus, vs...))
 }
 
+// ProductionStartedEQ applies the EQ predicate on the "production_started" field.
+func ProductionStartedEQ(v bool) predicate.SalesOrder {
+	return predicate.SalesOrder(sql.FieldEQ(FieldProductionStarted, v))
+}
+
+// ProductionStartedNEQ applies the NEQ predicate on the "production_started" field.
+func ProductionStartedNEQ(v bool) predicate.SalesOrder {
+	return predicate.SalesOrder(sql.FieldNEQ(FieldProductionStarted, v))
+}
+
 // CancelReasonEQ applies the EQ predicate on the "cancel_reason" field.
 func CancelReasonEQ(v string) predicate.SalesOrder {
 	return predicate.SalesOrder(sql.FieldEQ(FieldCancelReason, v))
@@ -892,6 +907,29 @@ func HasDeliveryNotes() predicate.SalesOrder {
 func HasDeliveryNotesWith(preds ...predicate.DeliveryNote) predicate.SalesOrder {
 	return predicate.SalesOrder(func(s *sql.Selector) {
 		step := newDeliveryNotesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasProductionSteps applies the HasEdge predicate on the "production_steps" edge.
+func HasProductionSteps() predicate.SalesOrder {
+	return predicate.SalesOrder(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ProductionStepsTable, ProductionStepsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasProductionStepsWith applies the HasEdge predicate on the "production_steps" edge with a given conditions (other predicates).
+func HasProductionStepsWith(preds ...predicate.ProductionStep) predicate.SalesOrder {
+	return predicate.SalesOrder(func(s *sql.Selector) {
+		step := newProductionStepsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -9,6 +9,7 @@ import (
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/deliverynote"
 	"lean-backend/db/gen/predicate"
+	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
@@ -25,16 +26,17 @@ import (
 // SalesOrderQuery is the builder for querying SalesOrder entities.
 type SalesOrderQuery struct {
 	config
-	ctx               *QueryContext
-	order             []salesorder.OrderOption
-	inters            []Interceptor
-	predicates        []predicate.SalesOrder
-	withQuote         *QuoteQuery
-	withCustomer      *CustomerQuery
-	withStaff         *StaffQuery
-	withItems         *SalesOrderItemQuery
-	withDeliveryNotes *DeliveryNoteQuery
-	modifiers         []func(*sql.Selector)
+	ctx                 *QueryContext
+	order               []salesorder.OrderOption
+	inters              []Interceptor
+	predicates          []predicate.SalesOrder
+	withQuote           *QuoteQuery
+	withCustomer        *CustomerQuery
+	withStaff           *StaffQuery
+	withItems           *SalesOrderItemQuery
+	withDeliveryNotes   *DeliveryNoteQuery
+	withProductionSteps *ProductionStepQuery
+	modifiers           []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -174,6 +176,28 @@ func (_q *SalesOrderQuery) QueryDeliveryNotes() *DeliveryNoteQuery {
 			sqlgraph.From(salesorder.Table, salesorder.FieldID, selector),
 			sqlgraph.To(deliverynote.Table, deliverynote.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, salesorder.DeliveryNotesTable, salesorder.DeliveryNotesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryProductionSteps chains the current query on the "production_steps" edge.
+func (_q *SalesOrderQuery) QueryProductionSteps() *ProductionStepQuery {
+	query := (&ProductionStepClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(salesorder.Table, salesorder.FieldID, selector),
+			sqlgraph.To(productionstep.Table, productionstep.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, salesorder.ProductionStepsTable, salesorder.ProductionStepsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -368,16 +392,17 @@ func (_q *SalesOrderQuery) Clone() *SalesOrderQuery {
 		return nil
 	}
 	return &SalesOrderQuery{
-		config:            _q.config,
-		ctx:               _q.ctx.Clone(),
-		order:             append([]salesorder.OrderOption{}, _q.order...),
-		inters:            append([]Interceptor{}, _q.inters...),
-		predicates:        append([]predicate.SalesOrder{}, _q.predicates...),
-		withQuote:         _q.withQuote.Clone(),
-		withCustomer:      _q.withCustomer.Clone(),
-		withStaff:         _q.withStaff.Clone(),
-		withItems:         _q.withItems.Clone(),
-		withDeliveryNotes: _q.withDeliveryNotes.Clone(),
+		config:              _q.config,
+		ctx:                 _q.ctx.Clone(),
+		order:               append([]salesorder.OrderOption{}, _q.order...),
+		inters:              append([]Interceptor{}, _q.inters...),
+		predicates:          append([]predicate.SalesOrder{}, _q.predicates...),
+		withQuote:           _q.withQuote.Clone(),
+		withCustomer:        _q.withCustomer.Clone(),
+		withStaff:           _q.withStaff.Clone(),
+		withItems:           _q.withItems.Clone(),
+		withDeliveryNotes:   _q.withDeliveryNotes.Clone(),
+		withProductionSteps: _q.withProductionSteps.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -436,6 +461,17 @@ func (_q *SalesOrderQuery) WithDeliveryNotes(opts ...func(*DeliveryNoteQuery)) *
 		opt(query)
 	}
 	_q.withDeliveryNotes = query
+	return _q
+}
+
+// WithProductionSteps tells the query-builder to eager-load the nodes that are connected to
+// the "production_steps" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *SalesOrderQuery) WithProductionSteps(opts ...func(*ProductionStepQuery)) *SalesOrderQuery {
+	query := (&ProductionStepClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withProductionSteps = query
 	return _q
 }
 
@@ -517,12 +553,13 @@ func (_q *SalesOrderQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*S
 	var (
 		nodes       = []*SalesOrder{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [6]bool{
 			_q.withQuote != nil,
 			_q.withCustomer != nil,
 			_q.withStaff != nil,
 			_q.withItems != nil,
 			_q.withDeliveryNotes != nil,
+			_q.withProductionSteps != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -575,6 +612,13 @@ func (_q *SalesOrderQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*S
 		if err := _q.loadDeliveryNotes(ctx, query, nodes,
 			func(n *SalesOrder) { n.Edges.DeliveryNotes = []*DeliveryNote{} },
 			func(n *SalesOrder, e *DeliveryNote) { n.Edges.DeliveryNotes = append(n.Edges.DeliveryNotes, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withProductionSteps; query != nil {
+		if err := _q.loadProductionSteps(ctx, query, nodes,
+			func(n *SalesOrder) { n.Edges.ProductionSteps = []*ProductionStep{} },
+			func(n *SalesOrder, e *ProductionStep) { n.Edges.ProductionSteps = append(n.Edges.ProductionSteps, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -716,6 +760,36 @@ func (_q *SalesOrderQuery) loadDeliveryNotes(ctx context.Context, query *Deliver
 	}
 	query.Where(predicate.DeliveryNote(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(salesorder.DeliveryNotesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.SalesOrderID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "sales_order_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *SalesOrderQuery) loadProductionSteps(ctx context.Context, query *ProductionStepQuery, nodes []*SalesOrder, init func(*SalesOrder), assign func(*SalesOrder, *ProductionStep)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*SalesOrder)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(productionstep.FieldSalesOrderID)
+	}
+	query.Where(predicate.ProductionStep(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(salesorder.ProductionStepsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

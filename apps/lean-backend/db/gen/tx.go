@@ -30,6 +30,8 @@ type Tx struct {
 	NumberSequence *NumberSequenceClient
 	// OutboxMessage is the client for interacting with the OutboxMessage builders.
 	OutboxMessage *OutboxMessageClient
+	// ProductionStep is the client for interacting with the ProductionStep builders.
+	ProductionStep *ProductionStepClient
 	// Quote is the client for interacting with the Quote builders.
 	Quote *QuoteClient
 	// QuoteItem is the client for interacting with the QuoteItem builders.
@@ -42,6 +44,8 @@ type Tx struct {
 	SalesOrderItem *SalesOrderItemClient
 	// Staff is the client for interacting with the Staff builders.
 	Staff *StaffClient
+	// WorkStation is the client for interacting with the WorkStation builders.
+	WorkStation *WorkStationClient
 
 	// lazily loaded.
 	client     *Client
@@ -182,12 +186,14 @@ func (tx *Tx) init() {
 	tx.Item = NewItemClient(tx.config)
 	tx.NumberSequence = NewNumberSequenceClient(tx.config)
 	tx.OutboxMessage = NewOutboxMessageClient(tx.config)
+	tx.ProductionStep = NewProductionStepClient(tx.config)
 	tx.Quote = NewQuoteClient(tx.config)
 	tx.QuoteItem = NewQuoteItemClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
 	tx.SalesOrder = NewSalesOrderClient(tx.config)
 	tx.SalesOrderItem = NewSalesOrderItemClient(tx.config)
 	tx.Staff = NewStaffClient(tx.config)
+	tx.WorkStation = NewWorkStationClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

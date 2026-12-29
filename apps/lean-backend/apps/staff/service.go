@@ -202,6 +202,7 @@ func (s *Service) Seed(ctx context.Context) error {
 		{Username: "boss", Password: "boss1234", DisplayName: "王老闆", Role: Boss},
 		{Username: "xiaomei", Password: "xiaomei1234", DisplayName: "小美", Role: Sales},
 		{Username: "xiaochen", Password: "xiaochen1234", DisplayName: "小陳", Role: Sales},
+		{Username: "aming", Password: "aming1234", DisplayName: "阿明", Role: Worker},
 	} {
 		exists, err := s.Ent.Staff.Query().Where(entstaff.Username(p.Username)).Exist(ctx)
 		if err != nil {

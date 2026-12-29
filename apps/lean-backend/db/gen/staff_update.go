@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"lean-backend/db/gen/predicate"
+	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
@@ -152,6 +153,21 @@ func (_u *StaffUpdate) AddSalesOrders(v ...*SalesOrder) *StaffUpdate {
 	return _u.AddSalesOrderIDs(ids...)
 }
 
+// AddProductionStepIDs adds the "production_steps" edge to the ProductionStep entity by IDs.
+func (_u *StaffUpdate) AddProductionStepIDs(ids ...int) *StaffUpdate {
+	_u.mutation.AddProductionStepIDs(ids...)
+	return _u
+}
+
+// AddProductionSteps adds the "production_steps" edges to the ProductionStep entity.
+func (_u *StaffUpdate) AddProductionSteps(v ...*ProductionStep) *StaffUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddProductionStepIDs(ids...)
+}
+
 // Mutation returns the StaffMutation object of the builder.
 func (_u *StaffUpdate) Mutation() *StaffMutation {
 	return _u.mutation
@@ -218,6 +234,27 @@ func (_u *StaffUpdate) RemoveSalesOrders(v ...*SalesOrder) *StaffUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveSalesOrderIDs(ids...)
+}
+
+// ClearProductionSteps clears all "production_steps" edges to the ProductionStep entity.
+func (_u *StaffUpdate) ClearProductionSteps() *StaffUpdate {
+	_u.mutation.ClearProductionSteps()
+	return _u
+}
+
+// RemoveProductionStepIDs removes the "production_steps" edge to ProductionStep entities by IDs.
+func (_u *StaffUpdate) RemoveProductionStepIDs(ids ...int) *StaffUpdate {
+	_u.mutation.RemoveProductionStepIDs(ids...)
+	return _u
+}
+
+// RemoveProductionSteps removes "production_steps" edges to ProductionStep entities.
+func (_u *StaffUpdate) RemoveProductionSteps(v ...*ProductionStep) *StaffUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveProductionStepIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -447,6 +484,51 @@ func (_u *StaffUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ProductionStepsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.ProductionStepsTable,
+			Columns: []string{staff.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedProductionStepsIDs(); len(nodes) > 0 && !_u.mutation.ProductionStepsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.ProductionStepsTable,
+			Columns: []string{staff.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProductionStepsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.ProductionStepsTable,
+			Columns: []string{staff.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{staff.Label}
@@ -588,6 +670,21 @@ func (_u *StaffUpdateOne) AddSalesOrders(v ...*SalesOrder) *StaffUpdateOne {
 	return _u.AddSalesOrderIDs(ids...)
 }
 
+// AddProductionStepIDs adds the "production_steps" edge to the ProductionStep entity by IDs.
+func (_u *StaffUpdateOne) AddProductionStepIDs(ids ...int) *StaffUpdateOne {
+	_u.mutation.AddProductionStepIDs(ids...)
+	return _u
+}
+
+// AddProductionSteps adds the "production_steps" edges to the ProductionStep entity.
+func (_u *StaffUpdateOne) AddProductionSteps(v ...*ProductionStep) *StaffUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddProductionStepIDs(ids...)
+}
+
 // Mutation returns the StaffMutation object of the builder.
 func (_u *StaffUpdateOne) Mutation() *StaffMutation {
 	return _u.mutation
@@ -654,6 +751,27 @@ func (_u *StaffUpdateOne) RemoveSalesOrders(v ...*SalesOrder) *StaffUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveSalesOrderIDs(ids...)
+}
+
+// ClearProductionSteps clears all "production_steps" edges to the ProductionStep entity.
+func (_u *StaffUpdateOne) ClearProductionSteps() *StaffUpdateOne {
+	_u.mutation.ClearProductionSteps()
+	return _u
+}
+
+// RemoveProductionStepIDs removes the "production_steps" edge to ProductionStep entities by IDs.
+func (_u *StaffUpdateOne) RemoveProductionStepIDs(ids ...int) *StaffUpdateOne {
+	_u.mutation.RemoveProductionStepIDs(ids...)
+	return _u
+}
+
+// RemoveProductionSteps removes "production_steps" edges to ProductionStep entities.
+func (_u *StaffUpdateOne) RemoveProductionSteps(v ...*ProductionStep) *StaffUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveProductionStepIDs(ids...)
 }
 
 // Where appends a list predicates to the StaffUpdate builder.
@@ -906,6 +1024,51 @@ func (_u *StaffUpdateOne) sqlSave(ctx context.Context) (_node *Staff, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ProductionStepsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.ProductionStepsTable,
+			Columns: []string{staff.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedProductionStepsIDs(); len(nodes) > 0 && !_u.mutation.ProductionStepsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.ProductionStepsTable,
+			Columns: []string{staff.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProductionStepsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.ProductionStepsTable,
+			Columns: []string{staff.ProductionStepsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
