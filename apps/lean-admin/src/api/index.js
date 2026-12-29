@@ -162,8 +162,8 @@ export function deleteSalesOrder(id) {
 export function confirmSalesOrder(id) {
   return http.post(`/sales-orders/${id}/confirm`).then((res) => res.data)
 }
-export function adjustSalesOrder(id, items) {
-  return http.post(`/sales-orders/${id}/adjust`, { items }).then((res) => res.data)
+export function adjustSalesOrder(id, body) {
+  return http.post(`/sales-orders/${id}/adjust`, body).then((res) => res.data)
 }
 export function cancelSalesOrder(id, reason) {
   return http.post(`/sales-orders/${id}/cancel`, { reason }).then((res) => res.data)
@@ -204,6 +204,43 @@ export function compareDeliveryNote(id, [a, b]) {
 }
 export function listDeliveryNoteHistory(id) {
   return http.get(`/delivery-notes/${id}/history`).then((res) => res.data)
+}
+
+export function listWorkStations(status) {
+  return http.get('/work-stations', { params: { status } }).then((res) => res.data)
+}
+export function createWorkStation(name) {
+  return http.post('/work-stations', { name }).then((res) => res.data)
+}
+export function renameWorkStation(id, name) {
+  return http.put(`/work-stations/${id}`, { name }).then((res) => res.data)
+}
+export function sortWorkStations(ids) {
+  return http.put('/work-stations/order', { ids }).then((res) => res.data)
+}
+export function deactivateWorkStation(id) {
+  return http.post(`/work-stations/${id}/deactivate`).then((res) => res.data)
+}
+export function activateWorkStation(id) {
+  return http.post(`/work-stations/${id}/activate`).then((res) => res.data)
+}
+export function listProduction(params) {
+  return http.get('/production-orders', { params }).then((res) => res.data)
+}
+export function getProduction(orderId) {
+  return http.get(`/production-orders/${orderId}`).then((res) => res.data)
+}
+export function listLastStations(customer_id) {
+  return http.get('/work-stations/last', { params: { customer_id } }).then((res) => res.data)
+}
+export function startProduction(orderId) {
+  return http.post(`/production-orders/${orderId}/start`).then((res) => res.data)
+}
+export function finishStation(orderId, stationId) {
+  return http.post(`/production-orders/${orderId}/stations/${stationId}/finish`).then((res) => res.data)
+}
+export function undoStation(orderId, stationId) {
+  return http.post(`/production-orders/${orderId}/stations/${stationId}/undo`).then((res) => res.data)
 }
 
 export function getCompanyProfile() {

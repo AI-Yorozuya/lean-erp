@@ -17,6 +17,7 @@ import { toast, toastDone } from '@/lib/toast'
 const ROLES = [
   { value: 'BOSS', label: '老闆' },
   { value: 'SALES', label: '業務' },
+  { value: 'WORKER', label: '師傅' },
 ]
 const STATUS = [
   { value: 'active', label: '在職' },

@@ -3,7 +3,7 @@ import { useSession } from '@/session'
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
-  { path: '/', name: 'home', component: () => import('@/views/DashboardView.vue') },
+  { path: '/', name: 'home', component: () => import('@/views/DashboardView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/customers', name: 'customers', component: () => import('@/views/CustomerListView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/customers/new', name: 'customer-new', component: () => import('@/views/CustomerDetailView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/customers/:id(\\d+)', name: 'customer', component: () => import('@/views/CustomerDetailView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
@@ -17,6 +17,9 @@ const routes = [
   { path: '/deliveries', name: 'deliveries', component: () => import('@/views/DeliveryListView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/deliveries/new', name: 'delivery-new', component: () => import('@/views/DeliveryEditView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/deliveries/:id(\\d+)', name: 'delivery', component: () => import('@/views/DeliveryEditView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
+  { path: '/production', name: 'production-list', component: () => import('@/views/ProductionListView.vue') },
+  { path: '/production/:id(\\d+)', name: 'production', component: () => import('@/views/ProductionDetailView.vue') },
+  { path: '/work-stations', name: 'work-stations', component: () => import('@/views/WorkStationListView.vue'), meta: { roles: ['BOSS'] } },
   { path: '/employees', name: 'employees', component: () => import('@/views/EmployeeListView.vue'), meta: { roles: ['BOSS'] } },
   { path: '/company', name: 'company', component: () => import('@/views/CompanyProfileView.vue'), meta: { roles: ['BOSS'] } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -32,7 +35,7 @@ router.beforeEach(async (to) => {
   const session = useSession()
   if (!(await session.ensure())) return { name: 'login', query: { next: to.fullPath } }
   const role = session.user.value?.role
-  if (to.meta.roles && role !== 'ADMIN' && !to.meta.roles.includes(role)) return { name: 'home' }
+  if (to.meta.roles && role !== 'ADMIN' && !to.meta.roles.includes(role)) return { name: role === 'WORKER' ? 'production-list' : 'home' }
   return true
 })
 

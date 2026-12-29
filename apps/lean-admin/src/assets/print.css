@@ -91,6 +91,26 @@
   width: 44px;
   text-align: center;
 }
+.print-doc .pd-with-code {
+  display: flex;
+  gap: 24px;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+.print-doc .pd-with-code > div {
+  flex: 1;
+}
+.print-doc .pd-code {
+  width: 96px;
+  text-align: center;
+  font-size: 10px;
+}
+.print-doc .pd-code svg {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 4px;
+}
 .print-doc .pd-end {
   break-inside: avoid;
 }

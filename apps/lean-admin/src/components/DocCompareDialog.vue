@@ -39,10 +39,11 @@ function cellsOf(item) {
   if (!item) return null
   const per = perUnit(item.pricing) || item.unit
   const low = item.min_cai_hundredths ? `最低 ${item.min_cai_hundredths / 100} 才` : ''
+  const stations = item.stations?.length ? `站別：${item.stations.map((s) => s.name).join('、')}` : ''
   const weight = item.pricing === 'WEIGHT' ? `${item.weight_grams / 1000} 公斤` : ''
   return {
     name: item.name,
-    detail: [item.spec, sizeText(item), weight, low].filter(Boolean).join('　'),
+    detail: [item.spec, sizeText(item), weight, low, stations].filter(Boolean).join('　'),
     numbers: [`${price(item.unit_price_cents)}${per ? `/${per}` : ''}`, `${quantity(item.quantity_hundredths)} ${item.unit}`.trim(), money(item.amount), ...(props.dueDates ? [item.due_date || '-'] : [])],
   }
 }

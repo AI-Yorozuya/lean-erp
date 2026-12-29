@@ -1,5 +1,5 @@
 <script setup>
-// 畫面：訂單編輯、訂單出貨、訂單異動紀錄、訂單全部出貨對話框、訂單取消對話框
+// 畫面：訂單編輯、訂單生產、訂單出貨、訂單異動紀錄、訂單全部出貨對話框、訂單取消對話框
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -17,13 +17,15 @@ import DocItems from '@/components/DocItems.vue'
 import DocLink from '@/components/DocLink.vue'
 import HistoryTable from '@/components/HistoryTable.vue'
 import OrderShipments from '@/components/OrderShipments.vue'
+import OrderStations from '@/components/OrderStations.vue'
+import ProductionPanel from '@/components/ProductionPanel.vue'
 import { useAction } from '@/composables/useAction'
 import { useDirty } from '@/composables/useDirty'
 import { useDocHistory } from '@/composables/useDocHistory'
 import { hasItemErrors } from '@/lib/docItem'
 import { errorText } from '@/lib/errors'
 import { today } from '@/lib/format'
-import { ORDER_VARIANT, orderItemForm, orderItemPayload } from '@/lib/order'
+import { ORDER_VARIANT, PRODUCTION_LABEL, PRODUCTION_VARIANT, orderItemForm, orderItemPayload } from '@/lib/order'
 import { pageReady } from '@/lib/pageReady'
 import { CAI_DEFAULT, TAX, taxText } from '@/lib/pricing'
 import { showFirstError } from '@/lib/scroll'
@@ -42,7 +44,7 @@ const route = useRoute()
 const router = useRouter()
 
 const blankForm = () => ({
-  customer_id: null, customer_name: '', customer_po: '', order_date: today(), ship_address: '', payment_terms: '', tax_included: false, cai_mm2: CAI_DEFAULT, items: [],
+  customer_id: null, customer_name: '', customer_po: '', order_date: today(), ship_address: '', payment_terms: '', tax_included: false, cai_mm2: CAI_DEFAULT, work_station_ids: null, items: [],
 })
 
 const page = ref(null)
@@ -52,6 +54,7 @@ const errors = ref({})
 const { logs: history, comparison, load: loadHistory, compareLogs } = useDocHistory({ list: listSalesOrderHistory, compare: compareSalesOrder })
 const tabs = computed(() => [
   { key: 'detail', label: '訂單明細' },
+  ...(status.value === 'CONFIRMED' ? [{ key: 'production', label: '生產' }] : []),
   ...(order.value && status.value !== 'DRAFT' ? [{ key: 'shipments', label: '出貨' }] : []),
   ...(order.value ? [{ key: 'history', label: '異動紀錄' }] : []),
 ])
@@ -70,6 +73,7 @@ const payload = computed(() => {
     ship_address: f.ship_address.trim(),
     payment_terms: f.payment_terms.trim(),
     tax_included: f.tax_included,
+    work_station_ids: f.work_station_ids ? [...f.work_station_ids].sort((a, b) => a - b) : null,
     items: f.items.map(orderItemPayload),
   }
 })
@@ -77,11 +81,14 @@ const status = computed(() => order.value?.status)
 const editable = computed(() => !order.value || status.value === 'DRAFT')
 const adjustable = computed(() => status.value === 'CONFIRMED')
 const shippable = computed(() => ['WAITING', 'PARTIAL'].includes(order.value?.stage))
+const making = computed(() => order.value?.production === 'MAKING')
 const { dirty, markSaved } = useDirty(payload)
+const shows = ref(0)
 
 function show(o) {
   order.value = o
-  form.value = { ...o, items: o.items.map((item) => orderItemForm(item, o.status === 'CONFIRMED')) }
+  shows.value++
+  form.value = { ...o, work_station_ids: o.stations.map((s) => s.id), items: o.items.map((item) => orderItemForm(item, o.status === 'CONFIRMED')) }
   markSaved()
   errors.value = {}
 }
@@ -139,7 +146,7 @@ function check() {
   }
   return ok
 }
-const adjustments = () => payload.value.items.map(({ quantity_hundredths, due_date }) => ({ quantity_hundredths, due_date }))
+const adjustments = () => ({ work_station_ids: payload.value.work_station_ids, items: payload.value.items.map(({ quantity_hundredths, due_date }) => ({ quantity_hundredths, due_date })) })
 async function persist() {
   const id = order.value?.id
   if (!id) show(await createSalesOrder(payload.value))
@@ -195,7 +202,17 @@ async function shipEverything() {
   }, '已出貨')
   if (ok) router.push(`/deliveries/${made.id}`)
 }
+function onProduction(found) {
+  order.value.production = found.production
+  order.value.stations = found.stations.map((s) => ({ id: s.work_station_id, name: s.station_name, finished: s.finished }))
+  loadHistory(order.value.id)
+}
+function askShipSome() {
+  if (making.value) asking.value = 'ship'
+  else shipSome()
+}
 async function shipSome() {
+  asking.value = ''
   if (dirty.value && !(check() && (await run(persist)))) return
   router.push(`/deliveries/new?order=${order.value.id}`)
 }
@@ -219,13 +236,14 @@ await pageReady(loaded)
   <div ref="page" class="space-y-4">
     <BaseBackHeader :title="order ? `訂單 ${order.number}` : isNew ? '新增訂單' : '訂單'" fallback="/orders">
       <Badge v-if="order" :variant="ORDER_VARIANT[order.stage]">{{ order.stage_label }}</Badge>
+      <Badge v-if="order && PRODUCTION_LABEL[order.production] && shippable" :variant="PRODUCTION_VARIANT[order.production]">{{ PRODUCTION_LABEL[order.production] }}</Badge>
       <span v-if="order && dirty" class="text-sm max-md:hidden text-muted-foreground">有改動還沒儲存</span>
       <template v-if="!loading && !failed && status !== 'CANCELLED'" #actions>
         <Button v-if="status === 'DRAFT'" size="sm" variant="outline" class="text-destructive" :disabled="busy" @click="asking = 'delete'">刪除</Button>
         <Button v-if="order?.stage === 'WAITING'" size="sm" variant="outline" class="min-w-20" :disabled="busy" @click="cancelDialog = { open: true, reason: '', error: '' }">取消訂單</Button>
         <Button v-if="status === 'DRAFT'" size="sm" variant="outline" :disabled="busy" @click="askConfirm">確認</Button>
         <template v-if="shippable">
-          <Button size="sm" variant="outline" class="min-w-20" :disabled="busy" @click="shipSome">部分出貨</Button>
+          <Button size="sm" variant="outline" class="min-w-20" :disabled="busy" @click="askShipSome">部分出貨</Button>
           <Button size="sm" variant="outline" class="min-w-20" :disabled="busy" @click="askShipAll">全部出貨</Button>
         </template>
         <Button size="sm" :class="adjustable && 'min-w-20'" :disabled="busy || (!!order && !dirty)" @click="save">儲存</Button>
@@ -239,6 +257,7 @@ await pageReady(loaded)
       <div class="card-surface">
         <BaseTabs v-model="tab" :tabs="tabs" aria-label="訂單內容" />
         <div v-if="tab === 'history'" class="p-card"><HistoryTable :logs="history" doc-name="訂單" :comparing="comparison.busy" @compare="compareLogs(order.id, $event)" /></div>
+        <ProductionPanel v-else-if="tab === 'production'" :key="shows" :order-id="order.id" :unsaved="dirty" @change="onProduction" @pick="tab = 'detail'" />
         <OrderShipments v-else-if="tab === 'shipments'" :order="order" :unsaved="dirty" />
         <div v-else class="card-stack">
           <BaseTitleCard title="基本資料">
@@ -254,6 +273,7 @@ await pageReady(loaded)
               <BaseFormItem label="單價"><BaseSelect v-model="form.tax_included" :options="TAX" :disabled="!editable" /></BaseFormItem>
             </BaseFormGrid>
           </BaseTitleCard>
+          <OrderStations v-model:ids="form.work_station_ids" :customer-id="form.customer_id ?? undefined" :saved="order?.stations" :editable="editable || shippable" />
           <BaseTitleCard title="品項">
             <DocItems
               v-model:items="form.items"
@@ -274,7 +294,7 @@ await pageReady(loaded)
     <BaseConfirmDialog
       :open="asking === 'confirm'"
       title="確認訂單"
-      message="確認後給正式單號，之後只能改數量和交期；不做了要按取消，不能刪。"
+      message="確認後給正式單號，之後只能改數量、交期和站別；不做了要按取消，不能刪。"
       confirm-text="確認"
       :loading="busy"
       @update:open="asking = ''"
@@ -290,8 +310,17 @@ await pageReady(loaded)
       @update:open="asking = ''"
       @confirm="remove"
     />
+    <BaseConfirmDialog
+      :open="asking === 'ship'"
+      title="部分出貨"
+      message="這張訂單還有站沒做完，確定要先出貨嗎？"
+      confirm-text="出貨"
+      :loading="busy"
+      @update:open="asking = ''"
+      @confirm="shipSome"
+    />
     <BaseFormDialog v-model:open="shipDialog.open" title="全部出貨" confirm-text="出貨" :loading="busy" width="460px" @confirm="shipEverything">
-      <p class="mb-4 text-sm text-muted-foreground">還沒出的品項全部出完，自動開一張銷貨單。</p>
+      <p class="mb-4 text-sm text-muted-foreground">還沒出的品項全部出完，自動開一張銷貨單。<span v-if="making" class="text-destructive">這張訂單還有站沒做完。</span></p>
       <BaseFormGrid>
         <BaseFormItem label="出貨日" required :error="shipDialog.error"><DatePicker v-model="shipDialog.date" /></BaseFormItem>
       </BaseFormGrid>

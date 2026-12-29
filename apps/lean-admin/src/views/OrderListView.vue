@@ -9,6 +9,7 @@ import { BasePageTitle, BasePageCard, BaseTable, BasePagination, BaseSearchInput
 import { useListQuery } from '@/composables/useListQuery'
 import { useRowConfirm } from '@/composables/useRowConfirm'
 import { day, money } from '@/lib/format'
+import { PRODUCTION_LABEL } from '@/lib/order'
 
 const STATUS = [
   { key: 'ACTIVE', label: '全部' },
@@ -24,10 +25,12 @@ const { ready, query, list, total, extra, loading, failed, refresh, onSearch, on
   fetcher: listSalesOrders,
 })
 const tabs = computed(() => STATUS.map((s) => ({ ...s, count: extra.value.counts?.[s.key] ?? 0 })))
+const rows = computed(() => list.value.map((row) => ({ ...row, production_text: ['WAITING', 'PARTIAL'].includes(row.stage) ? (PRODUCTION_LABEL[row.production] ?? '') : '' })))
 
 const columns = [
   { key: 'number', label: '單號', width: '172px', fixed: 'left', card: 'title' },
   { key: 'status_label', label: '狀態', width: '84px', card: 'side' },
+  { key: 'production_text', label: '生產', width: '76px', card: 'meta' },
   { key: 'staff_name', label: '業務', width: '70px', card: 'meta' },
   { key: 'customer_name', label: '客戶', minWidth: '170px', card: 'text' },
   { key: 'total', label: '總計', width: '122px', align: 'right', card: 'end' },
@@ -64,7 +67,7 @@ await ready
 
       <BaseTable
         :columns="columns"
-        :data="list"
+        :data="rows"
         :loading="loading"
         :empty-text="failed ? '載入失敗，重新整理再試一次' : query.search || query.status !== 'ACTIVE' ? '找不到符合的訂單' : '還沒有訂單'"
         row-click

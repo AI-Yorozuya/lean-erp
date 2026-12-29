@@ -59,6 +59,7 @@ for (const [category, pricing, unit, base, names, specs] of ITEMS) {
 }
 
 const QUOTES = 50
+const stations = (await people[0]('GET', '/work-stations')).map((s) => s.id)
 let orders = 0
 let deliveries = 0
 for (let q = 0; q < QUOTES; q++) {
@@ -83,6 +84,7 @@ for (let q = 0; q < QUOTES; q++) {
   const { customer_id, order_date, ship_address, payment_terms, tax_included } = order
   await api('PUT', `/sales-orders/${order.id}`, {
     customer_id, customer_po: `PO-${q + 101}`, order_date, ship_address, payment_terms, tax_included,
+    work_station_ids: stations.filter((_, n) => n === stations.length - 1 || (n + q) % 3 === 0),
     items: order.items.map(({ cai_hundredths, piece_cents, amount, sales_order_item_id, shipped_hundredths, ...item }) => ({ ...item, due_date: day(q % 12 === 3 ? -14 : 3) })),
   })
   orders++
