@@ -2,36 +2,44 @@
 // 畫面：報價單編輯、報價單異動紀錄、報價單作廢對話框、印出來的報價單
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Copy, Pencil, Plus, Trash2 } from '@lucide/vue'
-import { getQuote, createQuote, updateQuote, deleteQuote, moveQuote, cancelQuote, printQuote, listQuoteHistory, compareQuote, getQuoteSettings } from '@/api'
+import {
+  getQuote, createQuote, updateQuote, deleteQuote, cancelQuote, printQuote, listQuoteHistory, compareQuote, getQuoteSettings, listSalesOrders, createSalesOrderFromQuote,
+} from '@/api'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  BaseBackHeader, BasePageLoading, BaseTabs, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseInput, BaseTextarea, BaseSelect, BaseConfirmDialog, BaseFormDialog, BaseIconButton, BaseTable,
+  BaseBackHeader, BasePageLoading, BaseTabs, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseInput, BaseTextarea, BaseSelect, BaseConfirmDialog, BaseFormDialog,
 } from '@/components/base'
 import CustomerSelect from '@/components/CustomerSelect.vue'
 import DatePicker from '@/components/DatePicker.vue'
+import DocCompareDialog from '@/components/DocCompareDialog.vue'
+import DocItems from '@/components/DocItems.vue'
+import DocLink from '@/components/DocLink.vue'
 import HistoryTable from '@/components/HistoryTable.vue'
-import QuoteCompareDialog from '@/components/QuoteCompareDialog.vue'
-import QuoteItemDialog from '@/components/QuoteItemDialog.vue'
 import QuotePrint from '@/components/QuotePrint.vue'
-import { useDevice } from '@/composables/useDevice'
+import { useAction } from '@/composables/useAction'
 import { useDirty } from '@/composables/useDirty'
-import { errorText } from '@/lib/errors'
-import { money, quantity, today } from '@/lib/format'
-import { CAI_DEFAULT, lineOf, measureText, perText, perUnit, sizeText } from '@/lib/pricing'
-import { STATUS_VARIANT, price, totalsOf } from '@/lib/quote'
-import { itemErrors, itemForm, itemPayload } from '@/lib/quoteItem'
+import { useDocHistory } from '@/composables/useDocHistory'
+import { errorCode, errorText } from '@/lib/errors'
+import { today } from '@/lib/format'
+import { CAI_DEFAULT, TAX, taxText } from '@/lib/pricing'
+import { STATUS_VARIANT } from '@/lib/quote'
+import { hasItemErrors, itemForm, itemPayload } from '@/lib/docItem'
 import { openPrint } from '@/lib/print'
 import { showFirstError } from '@/lib/scroll'
 import { pageReady } from '@/lib/pageReady'
 import { toast, toastDone } from '@/lib/toast'
 
-const TAX = [
-  { value: false, label: '未稅，另加 5%' },
-  { value: true, label: '含稅' },
+const COMPARE_FIELDS = [
+  ['狀態', (q) => q.status_label],
+  ['客戶', (q) => q.customer_name],
+  ['報價日', (q) => q.quote_date],
+  ['有效期', (q) => q.valid_until],
+  ['交期', (q) => q.delivery],
+  ['付款條件', (q) => q.payment_terms],
+  ['單價', taxText],
+  ['備註', (q) => q.note],
 ]
-const { isMobile } = useDevice()
 const route = useRoute()
 const router = useRouter()
 
@@ -41,19 +49,19 @@ const blankForm = () => ({
 
 const page = ref(null)
 const quote = ref(null)
+const orders = ref([])
 const form = ref(blankForm())
 const errors = ref({})
-const history = ref([])
+const { logs: history, comparison, load: loadHistory, compareLogs } = useDocHistory({ list: listQuoteHistory, compare: compareQuote })
 const tabs = computed(() => [
   { key: 'detail', label: '報價明細' },
   ...(quote.value ? [{ key: 'history', label: '異動紀錄' }] : []),
 ])
 const tab = ref('detail')
-const compareDialog = ref({ open: false, busy: false, result: null })
 const loading = ref(false)
 const failed = ref('')
 const isNew = ref(false)
-const busy = ref(false)
+const { busy, run } = useAction()
 
 const payload = computed(() => {
   const f = form.value
@@ -68,11 +76,9 @@ const payload = computed(() => {
     items: f.items.map(itemPayload),
   }
 })
-const editable = computed(() => !quote.value || quote.value.status === 'DRAFT')
+const editable = computed(() => !quote.value || quote.value.status === 'QUOTING')
 const { dirty: changed, markSaved } = useDirty(payload)
 const dirty = computed(() => editable.value && changed.value)
-const lines = computed(() => payload.value.items.map((i) => lineOf(i, form.value.cai_mm2)))
-const totals = computed(() => totalsOf(lines.value, form.value.tax_included))
 const status = computed(() => quote.value?.status)
 
 function show(q) {
@@ -84,24 +90,6 @@ function show(q) {
   markSaved()
   errors.value = {}
 }
-async function loadHistory(id) {
-  try {
-    history.value = await listQuoteHistory(id)
-  } catch {
-    history.value = []
-    toast('異動紀錄載入失敗，重新整理再試一次')
-  }
-}
-async function compare(ids) {
-  compareDialog.value.busy = true
-  try {
-    compareDialog.value = { open: true, busy: false, result: await compareQuote(quote.value.id, ids) }
-  } catch {
-    compareDialog.value.busy = false
-    toast('版本比對載入失敗，再試一次')
-  }
-}
-
 let filledTerms = ''
 let seq = 0
 async function load() {
@@ -112,6 +100,7 @@ async function load() {
   isNew.value = !id
   failed.value = ''
   history.value = []
+  orders.value = []
   tab.value = 'detail'
   if (!id) {
     quote.value = null
@@ -133,10 +122,19 @@ async function load() {
     if (mine !== seq) return
     show(found)
     loadHistory(found.id)
+    loadOrders(found.id)
   } catch (err) {
     if (mine === seq) failed.value = errorText(err, '載入失敗，重新整理再試一次')
   } finally {
     if (mine === seq) loading.value = false
+  }
+}
+async function loadOrders(id) {
+  try {
+    const found = await listSalesOrders({ quote_id: id, status: 'ALL', page_size: 100 })
+    if (quote.value?.id === id) orders.value = found.results
+  } catch {
+    toast('這張報價單的訂單載入失敗，重新整理再試一次')
   }
 }
 const loaded = load()
@@ -148,7 +146,7 @@ function check() {
   if (!p.customer_id) e.customer = '要選客戶'
   if (p.valid_until && p.valid_until < p.quote_date) e.valid_until = '有效期不能早於報價日'
   if (!p.items.length) e.items = '至少要有一個品項'
-  if (rowErrors.value.some((row) => Object.keys(row).length)) e.rows = true
+  if (hasItemErrors(p.items)) e.rows = true
   errors.value = e
   const ok = !Object.keys(e).length
   if (!ok) {
@@ -156,20 +154,6 @@ function check() {
     showFirstError(page.value)
   }
   return ok
-}
-async function run(action, message) {
-  if (busy.value) return false
-  busy.value = true
-  try {
-    await action()
-    if (message) toastDone(message)
-    return true
-  } catch (err) {
-    toast(errorText(err, '沒有成功，稍後再試一次'))
-    return false
-  } finally {
-    busy.value = false
-  }
 }
 async function persist() {
   const id = quote.value?.id
@@ -180,11 +164,6 @@ async function persist() {
 function save() {
   if (check()) run(persist, '已儲存')
 }
-const move = (action, message) =>
-  run(async () => {
-    show(await moveQuote(quote.value.id, action))
-    loadHistory(quote.value.id)
-  }, message)
 
 function pickCustomer({ id, name, payment_terms }) {
   Object.assign(form.value, { customer_id: id, customer_name: name })
@@ -192,55 +171,6 @@ function pickCustomer({ id, name, payment_terms }) {
   form.value.payment_terms = payment_terms
   filledTerms = payment_terms
 }
-const columns = computed(() => [
-  { key: 'no', label: '#', width: '40px', card: 'lead' },
-  { key: 'name', label: '品名', minWidth: '99px', grow: true, card: 'title' },
-  { key: 'spec', label: '規格', minWidth: '99px', grow: true, card: 'text' },
-  { key: 'size', label: '尺寸', width: '114px', card: 'text' },
-  { key: 'measure', label: '計量', width: '84px', align: 'right', card: 'text' },
-  { key: 'rate', label: '計價', width: '114px', align: 'right', half: true },
-  { key: 'piece', label: '單價', width: '96px', align: 'right', half: true },
-  { key: 'quantity', label: '數量', width: '70px', align: 'right', half: true },
-  { key: 'unit', label: '單位', width: '48px', align: 'center', card: 'hide' },
-  { key: 'amount', label: '金額', width: '100px', align: 'right', half: true },
-  ...(editable.value ? [{ key: 'actions', label: '操作', width: '94px', align: 'center' }] : []),
-])
-const rowErrors = computed(() => payload.value.items.map(itemErrors))
-const wrongRows = computed(() => (errors.value.rows ? rowErrors.value.flatMap((e, i) => Object.values(e).map((text) => `第 ${i + 1} 項的${text}`)) : []))
-const rows = computed(() =>
-  payload.value.items.map((item, i) => ({
-    ...item,
-    size: sizeText(item),
-    measure: measureText(item, lines.value[i]),
-    piece_cents: lines.value[i]?.piece_cents,
-    amount: lines.value[i]?.amount,
-  })),
-)
-const itemDialog = ref({ open: false, index: null, item: null, copying: false, added: false })
-function openItem(index = null, copying = false) {
-  itemDialog.value = { open: true, index: copying ? null : index, item: form.value.items[index] ?? null, copying, added: false }
-}
-const itemTable = ref(null)
-const copyButtons = []
-function saveItem(item) {
-  const { index } = itemDialog.value
-  delete errors.value.items
-  if (index !== null) {
-    form.value.items[index] = item
-    return
-  }
-  form.value.items.push(item)
-  itemDialog.value.added = true
-}
-function showAdded(event) {
-  if (!itemDialog.value.added) return
-  if (itemDialog.value.copying) {
-    event.preventDefault()
-    copyButtons[form.value.items.length - 1].$el.focus({ preventScroll: true })
-  }
-  itemTable.value.scrollToEnd()
-}
-
 const paper = ref(null)
 async function print() {
   if (dirty.value && !check()) return
@@ -256,22 +186,28 @@ async function print() {
   await openPrint(`報價單 ${quote.value.number}`, () => { paper.value = null })
 }
 
-const confirm = ref('')
-function askSend() {
-  if (check()) confirm.value = 'send'
-}
-async function send() {
-  const ok = await run(async () => {
+const again = ref({ open: false, text: '' })
+async function toOrder(sure = false) {
+  if (busy.value || (dirty.value && !check())) return
+  busy.value = true
+  try {
     if (dirty.value) await persist()
-    show(await moveQuote(quote.value.id, 'send'))
-    loadHistory(quote.value.id)
-  }, '已送出')
-  if (ok) confirm.value = ''
+    const made = await createSalesOrderFromQuote(quote.value.id, sure)
+    toastDone('已轉成訂單草稿')
+    router.push(`/orders/${made.id}`)
+  } catch (err) {
+    if (errorCode(err) === 'QUOTE_ALREADY_ORDERED') again.value = { open: true, text: errorText(err) }
+    else toast(errorText(err, '沒有成功，稍後再試一次'))
+  } finally {
+    busy.value = false
+  }
 }
+
+const deleting = ref(false)
 async function remove() {
   const ok = await run(() => deleteQuote(quote.value.id), '已刪除')
   if (!ok) return
-  confirm.value = ''
+  deleting.value = false
   markSaved()
   router.replace('/quotes')
 }
@@ -297,9 +233,9 @@ await pageReady(loaded)
       <Badge v-if="quote" :variant="STATUS_VARIANT[status]">{{ quote.status_label }}</Badge>
       <span v-if="quote && dirty" class="text-sm max-md:hidden text-muted-foreground">有改動還沒儲存</span>
       <template v-if="!loading && !failed" #actions>
-        <Button v-if="status === 'DRAFT' && !quote.printed" size="sm" variant="outline" class="text-destructive" :disabled="busy" @click="confirm = 'delete'">刪除</Button>
+        <Button v-if="status === 'QUOTING' && !quote.printed && !orders.length" size="sm" variant="outline" class="text-destructive" :disabled="busy" @click="deleting = true">刪除</Button>
         <Button
-          v-if="quote && status !== 'CANCELLED'"
+          v-if="status === 'QUOTING'"
           size="sm"
           variant="outline"
           :disabled="busy"
@@ -308,9 +244,7 @@ await pageReady(loaded)
           作廢
         </Button>
         <Button v-if="quote && status !== 'CANCELLED'" size="sm" variant="outline" :disabled="busy" @click="print">列印</Button>
-        <Button v-if="status === 'SENT' || status === 'WON'" size="sm" variant="outline" :disabled="busy" @click="move('lose', '改成未成交了')">未成交</Button>
-        <Button v-if="status === 'SENT' || status === 'LOST'" size="sm" :disabled="busy" @click="move('win', '改成成交了')">成交</Button>
-        <Button v-if="status === 'DRAFT'" size="sm" variant="outline" :disabled="busy" @click="askSend">送出</Button>
+        <Button v-if="quote && status !== 'CANCELLED'" size="sm" variant="outline" :disabled="busy" @click="toOrder()">轉訂單</Button>
         <Button v-if="editable" size="sm" :disabled="busy || (!!quote && !dirty)" @click="save">儲存</Button>
       </template>
     </BaseBackHeader>
@@ -321,7 +255,7 @@ await pageReady(loaded)
 
       <div class="card-surface">
         <BaseTabs v-model="tab" :tabs="tabs" aria-label="報價單內容" />
-        <div v-if="tab === 'history'" class="p-card"><HistoryTable :logs="history" doc-name="報價單" :comparing="compareDialog.busy" @compare="compare" /></div>
+        <div v-if="tab === 'history'" class="p-card"><HistoryTable :logs="history" doc-name="報價單" :comparing="comparison.busy" @compare="compareLogs(quote.id, $event)" /></div>
         <div v-else class="card-stack">
           <BaseTitleCard title="基本資料">
             <BaseFormGrid :columns="3">
@@ -340,44 +274,24 @@ await pageReady(loaded)
               <BaseFormItem label="交期"><BaseInput v-model="form.delivery" placeholder="例：下單後 30 天" maxlength="100" autocomplete="off" :disabled="!editable" /></BaseFormItem>
               <BaseFormItem label="付款條件"><BaseInput v-model="form.payment_terms" placeholder="例：月結 30 天" maxlength="100" autocomplete="off" :disabled="!editable" /></BaseFormItem>
               <BaseFormItem label="單價"><BaseSelect v-model="form.tax_included" :options="TAX" :disabled="!editable" /></BaseFormItem>
+              <BaseFormItem v-if="orders.length" label="訂單" :span="3">
+                <div class="flex flex-wrap gap-x-6">
+                  <DocLink v-for="order in orders" :key="order.id" doc="訂單" :number="order.number" :status="order.status_label" :to="`/orders/${order.id}`" />
+                </div>
+              </BaseFormItem>
             </BaseFormGrid>
           </BaseTitleCard>
           <BaseTitleCard title="品項">
-            <div v-if="editable" class="mb-3 flex justify-end">
-              <Button variant="outline" size="sm" class="w-btn-add" :disabled="form.items.length >= 100" @click="openItem()"><Plus class="size-4" />新增品項</Button>
-            </div>
-            <BaseTable ref="itemTable" class="item-table" grid max-height="490px" :columns="columns" :data="rows">
-              <template #empty><span :class="{ 'text-destructive': errors.items }" :role="errors.items ? 'alert' : undefined">{{ errors.items || '還沒有品項，按「新增品項」' }}</span></template>
-              <template #no="{ index }"><span class="text-muted-foreground tabular-nums">{{ index + 1 }}</span></template>
-              <template #name="{ value }"><span class="font-medium">{{ value }}</span></template>
-              <template #size="{ value }"><span class="whitespace-nowrap tabular-nums">{{ value || '-' }}</span></template>
-              <template #measure="{ value }"><span class="whitespace-nowrap tabular-nums">{{ value || '-' }}</span></template>
-              <template #rate="{ row, index }">
-                <BaseInput v-if="editable && perUnit(row.pricing)" v-model="form.items[index].unit_price" compact :aria-label="`第 ${index + 1} 項計價`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.unit_price"><template #append>{{ perUnit(row.pricing) }}</template></BaseInput>
-                <BaseInput v-else-if="editable" compact model-value="-" :aria-label="`第 ${index + 1} 項計價`" disabled />
-                <span v-else-if="perUnit(row.pricing)" class="tabular-nums">{{ price(row.unit_price_cents) }}<span class="text-muted-foreground">{{ perText(row.pricing) }}</span></span>
-                <span v-else>-</span>
-              </template>
-              <template #piece="{ row, index }">
-                <BaseInput v-if="editable && perUnit(row.pricing)" compact :model-value="row.piece_cents === undefined ? '-' : price(row.piece_cents)" :aria-label="`第 ${index + 1} 項單價`" disabled />
-                <BaseInput v-else-if="editable" v-model="form.items[index].unit_price" compact :aria-label="`第 ${index + 1} 項單價`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.unit_price" />
-                <span v-else class="tabular-nums">{{ row.piece_cents === undefined ? '-' : `$${price(row.piece_cents)}` }}</span>
-              </template>
-              <template #quantity="{ row, index }">
-                <BaseInput v-if="editable" v-model="form.items[index].quantity" compact :aria-label="`第 ${index + 1} 項數量`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.quantity"><template v-if="isMobile && row.unit" #append>{{ row.unit }}</template></BaseInput>
-                <span v-else class="tabular-nums">{{ quantity(row.quantity_hundredths) }}{{ isMobile ? ` ${row.unit}` : '' }}</span>
-              </template>
-              <template #amount="{ value }"><span class="tabular-nums">{{ money(value) || '-' }}</span></template>
-              <template #actions="{ index }">
-                <div class="-mx-2 flex items-center justify-center">
-                  <BaseIconButton :icon="Pencil" :label="`編輯第 ${index + 1} 項`" title="編輯" compact @click="openItem(index)" />
-                  <BaseIconButton :ref="(button) => (copyButtons[index] = button)" :icon="Copy" :label="`複製第 ${index + 1} 項`" title="複製" compact :disabled="form.items.length >= 100" @click="openItem(index, true)" />
-                  <BaseIconButton :icon="Trash2" :label="`移除第 ${index + 1} 項`" title="刪除" danger compact @click="form.items.splice(index, 1)" />
-                </div>
-              </template>
-            </BaseTable>
-            <ul v-if="wrongRows.length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in wrongRows" :key="text">{{ text }}</li></ul>
-            <div class="-mx-card mt-card -mb-card grid border-t border-border sm:grid-cols-[1fr_360px]">
+            <DocItems
+              v-model:items="form.items"
+              :customer-id="form.customer_id"
+              :quote-id="quote?.id"
+              :cai-mm2="form.cai_mm2"
+              :tax-included="form.tax_included"
+              :editable="editable"
+              :empty-error="errors.items"
+              :show-errors="!!errors.rows"
+            >
               <label v-if="editable" class="flex items-center p-card text-sm max-md:items-start">
                 <span class="shrink-0 pr-3">備註</span>
                 <BaseTextarea v-model="form.note" aria-label="備註" class="h-full min-w-0 flex-1 resize-none" :rows="3" maxlength="500" placeholder="例：不含安裝、運費另計" />
@@ -386,38 +300,28 @@ await pageReady(loaded)
                 <p class="shrink-0 pr-3">備註</p>
                 <p class="min-w-0 flex-1 break-words whitespace-pre-line">{{ form.note || '-' }}</p>
               </div>
-              <dl class="totals">
-                <template v-if="!form.tax_included">
-                  <dt>小計</dt><dd>{{ money(totals.subtotal) }}</dd>
-                  <dt>營業稅 5%</dt><dd>{{ money(totals.tax) }}</dd>
-                </template>
-                <dt>{{ form.tax_included ? '總計（含稅）' : '總計' }}</dt>
-                <dd class="grand" data-testid="total">{{ money(totals.total) }}</dd>
-              </dl>
-            </div>
+            </DocItems>
           </BaseTitleCard>
         </div>
       </div>
     </template>
 
     <BaseConfirmDialog
-      :open="confirm === 'send'"
-      title="送出報價單"
-      message="送出後就不能改內容了；要改，得作廢重開一張。"
-      confirm-text="送出"
-      :loading="busy"
-      @update:open="confirm = ''"
-      @confirm="send"
-    />
-    <BaseConfirmDialog
-      :open="confirm === 'delete'"
-      title="刪除草稿"
+      v-model:open="deleting"
+      title="刪除報價單"
       :message="`刪掉 ${quote?.number} 之後救不回來，這個號碼也不會再用。`"
       confirm-text="刪除"
       variant="danger"
       :loading="busy"
-      @update:open="confirm = ''"
       @confirm="remove"
+    />
+    <BaseConfirmDialog
+      v-model:open="again.open"
+      title="再轉一張訂單"
+      :message="`${again.text}，確定還要再轉一張？`"
+      confirm-text="轉訂單"
+      :loading="busy"
+      @confirm="toOrder(true)"
     />
     <BaseFormDialog v-model:open="cancelDialog.open" title="作廢報價單" confirm-text="作廢" confirm-variant="danger" :loading="busy" width="460px" @confirm="cancel">
       <p class="mb-4 text-sm text-muted-foreground">作廢後不能復原，紀錄會留著。</p>
@@ -427,53 +331,7 @@ await pageReady(loaded)
         </BaseFormItem>
       </BaseFormGrid>
     </BaseFormDialog>
-    <QuoteItemDialog
-      v-model:open="itemDialog.open"
-      :item="itemDialog.item"
-      :editing="itemDialog.index !== null"
-      :customer-id="form.customer_id"
-      :tax-included="form.tax_included"
-      :cai-mm2="form.cai_mm2"
-      @save="saveItem"
-      @close-auto-focus="showAdded"
-    />
-    <QuoteCompareDialog v-model:open="compareDialog.open" :number="quote?.number" :result="compareDialog.result" />
+    <DocCompareDialog v-model:open="comparison.open" doc="quote" :number="quote?.number" :fields="COMPARE_FIELDS" :result="comparison.result" />
     <QuotePrint v-if="paper" :paper="paper" />
   </div>
 </template>
-
-<style scoped>
-.totals {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 8px 12px;
-  align-content: center;
-  align-items: center;
-  padding: var(--spacing-card);
-  font-size: var(--text-sm);
-  border-top: 1px solid var(--border);
-}
-.totals dt {
-  text-align: right;
-}
-.totals dd {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  height: var(--height-control);
-  padding-inline: 12px;
-  font-variant-numeric: tabular-nums;
-  border: 1px solid var(--foreground);
-  border-radius: var(--radius-md);
-}
-.totals .grand {
-  font-size: var(--text-base);
-  font-weight: 700;
-}
-@media (width >= 640px) {
-  .totals {
-    border-top: 0;
-    border-left: 1px solid var(--border);
-  }
-}
-</style>

@@ -124,11 +124,7 @@ test('流程｜照才、長度、重量算錢', async ({ page, browser }) => {
     await page.emulateMedia({ media: 'screen' })
   })
 
-  await test.step('送出後，同一個客戶再選「示範清玻」 → 看到上次 180 元/才；計價方式改成「數量」 → 不能帶入', async () => {
-    await page.getByRole('button', { name: '送出' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: '送出' }).click()
-    await page.getByRole('tab', { name: '異動紀錄' }).click()
-    await expect(page.getByText('狀態：草稿 → 已送出')).toBeVisible()
+  await test.step('再開一張，同一個客戶選「示範清玻」 → 看到上次 180 元/才；計價方式改成「數量」 → 不能帶入', async () => {
     await newQuote()
     await page.getByRole('button', { name: '新增品項' }).click()
     await itemDlg.getByLabel('品名').fill('示範清玻')

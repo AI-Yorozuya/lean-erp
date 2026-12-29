@@ -28,7 +28,6 @@ const info = computed(() => [
 <template>
   <Teleport to="body">
     <article class="print-doc" aria-label="報價單列印">
-      <p v-if="quote.status === 'DRAFT'" class="pd-watermark">草稿</p>
       <header class="pd-head">
         <p class="pd-company">{{ company.name }}</p>
         <p class="pd-sub"><span v-for="[label, value] in contacts" :key="label">{{ label }}：{{ value }}</span></p>

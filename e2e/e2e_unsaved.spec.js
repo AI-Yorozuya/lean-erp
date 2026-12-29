@@ -70,7 +70,7 @@ test('流程｜離開前提醒還沒儲存、斷線提示', async ({ page }) => 
   await test.step('改了備註再按「刪除」確認 → 直接回列表，不會多問一次', async () => {
     await note.fill('要刪掉的')
     await page.getByRole('button', { name: '刪除', exact: true }).click()
-    await page.getByRole('dialog', { name: '刪除草稿' }).getByRole('button', { name: '刪除' }).click()
+    await page.getByRole('dialog', { name: '刪除報價單' }).getByRole('button', { name: '刪除' }).click()
     await expect(page.getByRole('heading', { name: '報價單列表' })).toBeVisible()
   })
 

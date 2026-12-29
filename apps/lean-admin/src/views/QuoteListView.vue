@@ -12,10 +12,8 @@ import { day, money } from '@/lib/format'
 
 const STATUS = [
   { key: 'ACTIVE', label: '全部' },
-  { key: 'DRAFT', label: '草稿' },
-  { key: 'SENT', label: '已送出' },
+  { key: 'QUOTING', label: '報價中' },
   { key: 'WON', label: '成交' },
-  { key: 'LOST', label: '未成交' },
   { key: 'CANCELLED', label: '作廢' },
 ]
 const router = useRouter()
@@ -39,7 +37,7 @@ const open = (row) => router.push(`/quotes/${row.id}`)
 
 function keepReason(row) {
   if (row.status === 'CANCELLED') return '已經作廢，留著當紀錄'
-  if (row.status !== 'DRAFT') return '送出過的不能刪，要作廢請點進去'
+  if (row.status === 'WON') return '成交的不能刪'
   return row.printed ? '印過的不能刪，要作廢請點進去' : ''
 }
 const { confirm, ask, submit: submitConfirm } = useRowConfirm({
@@ -79,7 +77,7 @@ await ready
         <template #total="{ value }"><span class="tabular-nums">{{ money(value) }}</span></template>
         <template #actions="{ row }">
           <div class="flex items-center justify-center gap-3">
-            <BaseIconButton :icon="row.status === 'DRAFT' ? Pencil : Eye" :label="row.status === 'DRAFT' ? '編輯' : '查看'" @click.stop="open(row)" />
+            <BaseIconButton :icon="row.status === 'QUOTING' ? Pencil : Eye" :label="row.status === 'QUOTING' ? '編輯' : '查看'" @click.stop="open(row)" />
             <span :title="keepReason(row) || '刪除'" @click.stop>
               <BaseIconButton :icon="Trash2" label="刪除" danger :disabled="!!keepReason(row)" @click="ask(row)" />
             </span>
@@ -92,7 +90,7 @@ await ready
 
     <BaseConfirmDialog
       v-model:open="confirm.open"
-      title="刪除草稿"
+      title="刪除報價單"
       :message="`刪掉 ${confirm.row?.number} 之後救不回來，這個號碼也不會再用。`"
       confirm-text="刪除"
       variant="danger"

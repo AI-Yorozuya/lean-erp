@@ -58,16 +58,14 @@ test('流程｜品項', async ({ page }) => {
     await expect(dlg.getByLabel('數量')).toBeFocused()
   })
 
-  await test.step('單價填 45.5 加入，在表格上把數量改成 100，儲存、送出 → 狀態變「已送出」', async () => {
+  await test.step('單價填 45.5 加入，在表格上把數量改成 100，儲存 → 狀態是「報價中」', async () => {
     await dlg.getByLabel('單價').fill('45.5')
     await dlg.getByRole('button', { name: '加入', exact: true }).click()
     await page.getByLabel('第 1 項數量').fill('100')
     await expect(lineOf(1)).toContainText('$4,550')
     await page.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByText('已儲存')).toBeVisible()
-    await page.getByRole('button', { name: '送出' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: '送出' }).click()
-    await expect(page.getByText('已送出', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('報價中', { exact: true }).first()).toBeVisible()
   })
 
   await test.step('品名打分類「鋁料」 → 選得到示範上軌，沒有示範清玻；選了 → 品名和規格帶出來，游標在長度', async () => {

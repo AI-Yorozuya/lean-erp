@@ -28,17 +28,6 @@
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
-.print-doc .pd-watermark {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  font-size: 160px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  color: rgb(0 0 0 / 8%);
-  transform: translate(-50%, -50%) rotate(-30deg);
-}
 .print-doc .pd-head {
   text-align: center;
   padding-bottom: 10px;

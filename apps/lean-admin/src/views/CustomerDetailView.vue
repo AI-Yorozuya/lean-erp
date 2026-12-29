@@ -7,7 +7,7 @@ import { createCustomer, getCustomer, updateCustomer } from '@/api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BaseBackHeader, BasePageLoading, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseIconButton, BaseInput, BaseSelect, BaseTable, BaseTabs, BaseTextarea } from '@/components/base'
-import CustomerQuotes from '@/components/CustomerQuotes.vue'
+import CustomerDocs from '@/components/CustomerDocs.vue'
 import { useDirty } from '@/composables/useDirty'
 import { SETTLEMENT, blankAccount, blankContact, blankCustomer, customerErrors, customerPayload } from '@/lib/customer'
 import { errorText } from '@/lib/errors'
@@ -63,10 +63,11 @@ function show(found) {
   fill(found)
 }
 
-const tabs = computed(() => [{ key: 'detail', label: '客戶資料' }, ...(customer.value ? [{ key: 'quotes', label: '報價紀錄' }] : [])])
+const DOC_TABS = [{ key: 'quotes', label: '報價紀錄' }, { key: 'orders', label: '訂單紀錄' }]
+const tabs = computed(() => [{ key: 'detail', label: '客戶資料' }, ...(customer.value ? DOC_TABS : [])])
 const tab = computed({
-  get: () => (customer.value && route.query.tab === 'quotes' ? 'quotes' : 'detail'),
-  set: (key) => router.replace({ query: key === 'quotes' ? { tab: key } : {} }),
+  get: () => (customer.value && DOC_TABS.some((t) => t.key === route.query.tab) ? route.query.tab : 'detail'),
+  set: (key) => router.replace({ query: key === 'detail' ? {} : { tab: key } }),
 })
 const contactRows = computed(() => form.value.contacts.map((row) => ({ id: row.key })))
 const accountRows = computed(() => form.value.bank_accounts.map((row) => ({ id: row.key })))
@@ -132,7 +133,7 @@ await pageReady(loaded)
     <BasePageLoading v-if="!customer && !isNew" :failed="failed" />
     <div v-else class="card-surface">
       <BaseTabs v-model="tab" :tabs="tabs" aria-label="客戶頁籤" />
-      <CustomerQuotes v-if="tab === 'quotes'" :key="customer.id" :customer-id="customer.id" :unsaved="dirty" class="p-card pb-[13px]" />
+      <CustomerDocs v-if="tab !== 'detail'" :key="`${tab}-${customer.id}`" :kind="tab" :customer-id="customer.id" :unsaved="dirty" class="p-card pb-[13px]" />
       <div v-else class="card-stack">
         <BaseTitleCard title="基本資料">
           <BaseFormGrid :columns="3" label-width="72px">

@@ -44,3 +44,4 @@ export function itemErrors(p) {
   if (p.unit_price_cents === null) e.unit_price = `${rateLabel(p.pricing)}要是數字，最多兩位小數`
   return e
 }
+export const hasItemErrors = (payloads) => payloads.some((p) => Object.keys(itemErrors(p)).length > 0)

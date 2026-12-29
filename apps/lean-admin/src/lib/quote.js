@@ -1,4 +1,4 @@
-export const STATUS_VARIANT = { DRAFT: 'warning', SENT: 'info', WON: 'success', LOST: 'neutral', CANCELLED: 'danger' }
+export const STATUS_VARIANT = { QUOTING: 'info', WON: 'success', CANCELLED: 'danger' }
 
 export function toCents(text) {
   const m = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(String(text).trim())

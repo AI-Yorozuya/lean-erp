@@ -22,7 +22,7 @@ const DETAIL_COLUMNS = [
   { key: 'kind', label: '類型', width: '90px', align: 'center', card: 'side' },
   { key: 'lines', label: '異動內容', minWidth: '440px', card: 'text' },
 ]
-const VERB = { CREATE: '新增', UPDATE: '修改', CANCEL: '作廢', DELETE: '刪除' }
+const VERB = { CREATE: '新增', UPDATE: '修改', DELETE: '刪除' }
 const KIND_LABEL = { ADD: '新增', REMOVE: '刪除' }
 
 const find = (log, field) => log.changes.find((c) => !c.item && c.field === field)
@@ -37,7 +37,7 @@ function totalOf(log) {
   return moved ? `${money(log.total_before)} → ${money(log.total)}` : money(log.total)
 }
 function noteOf(log) {
-  if (log.action === 'CANCEL') return `原因：${find(log, '作廢原因')?.after ?? '-'}`
+  if (log.action === 'CANCEL') return `原因：${find(log, `${log.action_label}原因`)?.after ?? '-'}`
   if (log.action !== 'CREATE' && log.action !== 'UPDATE') return ''
   const count = (kind) => log.changes.filter((c) => c.kind === kind).length
   const edited = new Set(log.changes.filter((c) => c.item && c.kind === 'EDIT').map((c) => c.item)).size

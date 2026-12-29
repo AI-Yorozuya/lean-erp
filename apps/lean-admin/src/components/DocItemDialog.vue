@@ -1,5 +1,5 @@
 <script setup>
-// 畫面：報價單品項對話框
+// 畫面：單據品項對話框
 import { computed, nextTick, ref, watch } from 'vue'
 import { createItem } from '@/api'
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,7 @@ import { useLastPrice } from '@/composables/useLastPrice'
 import { day, money, quantity } from '@/lib/format'
 import { PRICING, lineOf, perText, perUnit, pieceText, rateLabel } from '@/lib/pricing'
 import { fromCents, price, toCents } from '@/lib/quote'
-import { blankItem, itemErrors, itemPayload } from '@/lib/quoteItem'
+import { blankItem, itemErrors, itemPayload } from '@/lib/docItem'
 import { errorText } from '@/lib/errors'
 import { toast, toastDone } from '@/lib/toast'
 
@@ -18,6 +18,7 @@ const props = defineProps({
   editing: Boolean,
   item: { type: Object, default: null },
   customerId: { type: Number, default: null },
+  quoteId: { type: Number, default: null },
   taxIncluded: Boolean,
   caiMm2: { type: Number, required: true },
 })
@@ -42,7 +43,7 @@ watch(
 
 const payload = computed(() => itemPayload(draft.value))
 const line = computed(() => lineOf(payload.value, props.caiMm2))
-const last = useLastPrice(() => props.customerId, () => (props.open ? draft.value.item_id : 0))
+const last = useLastPrice(() => props.customerId, () => (props.open ? draft.value.item_id : 0), () => props.quoteId)
 const sameTax = computed(() => last.value?.tax_included === props.taxIncluded)
 const lastText = computed(() => {
   const l = last.value

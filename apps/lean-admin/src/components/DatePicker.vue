@@ -10,7 +10,9 @@ const props = defineProps({
   disabled: Boolean,
   min: { type: String, default: '' },
   max: { type: String, default: '' },
-  bare: Boolean
+  bare: Boolean,
+  compact: Boolean,
+  label: { type: String, default: '' }
 })
 const emit = defineEmits(['update:modelValue'])
 const item = inject('formItem', null)
@@ -18,7 +20,7 @@ const item = inject('formItem', null)
 const triggerClass = computed(() =>
   props.bare
     ? 'hover:bg-muted/30 focus:bg-muted/30 inline-flex h-control w-full cursor-pointer items-center gap-2 px-3 text-sm transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
-    : 'border-input bg-card focus:border-ring focus:ring-ring/50 data-[state=open]:border-ring inline-flex h-control w-full cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors focus:outline-none focus:ring-[3px] ' + LOCKED
+    : 'border-input bg-card focus:border-ring focus:ring-ring/50 data-[state=open]:border-ring inline-flex h-control w-full cursor-pointer items-center gap-2 rounded-md border text-sm transition-colors focus:outline-none focus:ring-[3px] ' + (props.compact ? 'px-1.5 tabular-nums ' : 'px-3 ') + LOCKED
 )
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -156,9 +158,9 @@ function clearValue() {
 <template>
   <PopoverRoot v-model:open="open">
     <PopoverTrigger as-child>
-      <button :id="item?.id" type="button" :disabled="disabled" :aria-describedby="item?.describedBy.value" :class="triggerClass">
-        <CalendarIcon class="text-muted-foreground size-4 shrink-0" />
-        <span class="flex-1 text-left" :class="!modelValue && 'text-muted-foreground'">{{ displayText }}</span>
+      <button :id="item?.id" type="button" :disabled="disabled" :aria-describedby="item?.describedBy.value" :aria-label="label ? `${label} ${displayText}` : undefined" :class="triggerClass">
+        <CalendarIcon v-if="!compact" class="text-muted-foreground size-4 shrink-0" />
+        <span class="flex-1 text-left whitespace-nowrap" :class="!modelValue && 'text-muted-foreground'">{{ displayText }}</span>
       </button>
     </PopoverTrigger>
     <PopoverPortal>

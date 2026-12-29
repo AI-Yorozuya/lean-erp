@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { LayoutDashboard, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Handshake, Building2, FileText, LogOut, Package, Store } from '@lucide/vue'
+import { LayoutDashboard, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Handshake, Building2, ClipboardList, FileText, LogOut, Package, Store } from '@lucide/vue'
 import { useSession } from '@/session'
 import ConnectionStatus from '@/components/ConnectionStatus.vue'
 import { BaseConfirmDialog } from '@/components/base'
@@ -18,7 +18,7 @@ import brandWordmark from '@/assets/brand/wordmark.svg'
 
 const nav = [
   { to: '/', label: '儀表板', icon: LayoutDashboard },
-  { label: '銷售', icon: Handshake, roles: ['BOSS', 'SALES'], children: [{ to: '/quotes', label: '報價單', icon: FileText }, { to: '/customers', label: '客戶', icon: Store }, { to: '/items', label: '品項', icon: Package }] },
+  { label: '銷售', icon: Handshake, roles: ['BOSS', 'SALES'], children: [{ to: '/quotes', label: '報價單', icon: FileText }, { to: '/orders', label: '訂單', icon: ClipboardList }, { to: '/customers', label: '客戶', icon: Store }, { to: '/items', label: '品項', icon: Package }] },
   { label: '人事', icon: Users, roles: ['BOSS'], children: [{ to: '/employees', label: '員工', icon: Users }] },
   { to: '/company', label: '公司資料', icon: Building2, roles: ['BOSS'] },
 ]

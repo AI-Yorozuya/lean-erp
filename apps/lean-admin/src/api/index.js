@@ -128,9 +128,6 @@ export function updateQuote(id, payload) {
 export function deleteQuote(id) {
   return http.delete(`/quotes/${id}`)
 }
-export function moveQuote(id, action) {
-  return http.post(`/quotes/${id}/${action}`).then((res) => res.data)
-}
 export function cancelQuote(id, reason) {
   return http.post(`/quotes/${id}/cancel`, { reason }).then((res) => res.data)
 }
@@ -142,6 +139,40 @@ export function compareQuote(id, [a, b]) {
 }
 export function listQuoteHistory(id) {
   return http.get(`/quotes/${id}/history`).then((res) => res.data)
+}
+
+export function listSalesOrders(params) {
+  return http.get('/sales-orders', { params }).then((res) => res.data)
+}
+export function getSalesOrder(id) {
+  return http.get(`/sales-orders/${id}`).then((res) => res.data)
+}
+export function createSalesOrder(payload) {
+  return http.post('/sales-orders', payload).then((res) => res.data)
+}
+export function createSalesOrderFromQuote(quote_id, again) {
+  return http.post('/sales-orders/from-quote', { quote_id, again }).then((res) => res.data)
+}
+export function updateSalesOrder(id, payload) {
+  return http.put(`/sales-orders/${id}`, payload).then((res) => res.data)
+}
+export function deleteSalesOrder(id) {
+  return http.delete(`/sales-orders/${id}`)
+}
+export function confirmSalesOrder(id) {
+  return http.post(`/sales-orders/${id}/confirm`).then((res) => res.data)
+}
+export function adjustSalesOrder(id, items) {
+  return http.post(`/sales-orders/${id}/adjust`, { items }).then((res) => res.data)
+}
+export function cancelSalesOrder(id, reason) {
+  return http.post(`/sales-orders/${id}/cancel`, { reason }).then((res) => res.data)
+}
+export function compareSalesOrder(id, [a, b]) {
+  return http.get(`/sales-orders/${id}/compare`, { params: { a, b } }).then((res) => res.data)
+}
+export function listSalesOrderHistory(id) {
+  return http.get(`/sales-orders/${id}/history`).then((res) => res.data)
 }
 
 export function getCompanyProfile() {

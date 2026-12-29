@@ -58,17 +58,16 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     await expect(page.getByRole('button', { name: '列印' })).toBeVisible()
   })
 
-  await test.step('按「列印」 → 紙上有公司抬頭、客戶、品項、總計 $40、「客戶簽回」和「草稿」浮水印，沒有公司章，也沒有後台的選單', async () => {
+  await test.step('按「列印」 → 紙上有公司抬頭、客戶、品項、總計 $40、「客戶簽回」和公司章，沒有後台的選單', async () => {
     await print()
     for (const text of ['示範精密有限公司', '範例機械有限公司', '支架', '12.50', '$40', '客戶簽回', '匯款帳號：示範銀行 000-0000-0000']) {
       await expect(paper.getByText(text, { exact: true })).toBeVisible()
     }
-    await expect(paper.getByText('草稿', { exact: true })).toBeVisible()
-    await expect(stamp).toHaveCount(0)
+    await expect(stamp).toBeVisible()
     await expect(page.getByRole('link', { name: '報價單' })).toBeHidden()
   })
 
-  await test.step('回到畫面 → 異動紀錄沒有「列印」；印過的草稿沒有「刪除」，還是可以作廢', async () => {
+  await test.step('回到畫面 → 異動紀錄沒有「列印」；印過的沒有「刪除」，還是可以作廢', async () => {
     await page.emulateMedia({ media: 'screen' })
     await openTab('異動紀錄')
     await expect(page.getByRole('row').filter({ hasText: '新增報價單' })).toHaveCount(1)
@@ -103,16 +102,16 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     await closeDetail()
   })
 
-  await test.step('按「送出」再按「列印」 → 紙上有公司章，沒有「草稿」', async () => {
-    await page.getByRole('button', { name: '送出' }).click()
-    await page.getByRole('dialog', { name: '送出報價單' }).getByRole('button', { name: '送出' }).click()
-    await expect(page.getByText('狀態：草稿 → 已送出')).toBeVisible()
+  await test.step('按「轉訂單」，回到報價單再按「列印」 → 狀態是成交，還是可以印', async () => {
+    await page.getByRole('button', { name: '轉訂單' }).click()
+    await expect(page.getByRole('heading', { name: /訂單 TSO/ })).toBeVisible()
+    await page.getByRole('main').getByRole('link', { name: /Q\d{6}-/ }).click()
+    await expect(page.getByText('成交', { exact: true })).toBeVisible()
     await print()
     await expect(stamp).toBeVisible()
-    await expect(paper.getByText('草稿', { exact: true })).toHaveCount(0)
   })
 
-  await test.step('老闆改公司名稱、刪除公司章，也改客戶名稱 → 這張再印一次，還是送出當時的名稱和章', async () => {
+  await test.step('老闆改公司名稱、刪除公司章，也改客戶名稱 → 這張再印一次，還是成交當時的名稱和章', async () => {
     await boss.getByLabel('公司名稱').fill('改過名的公司')
     await boss.getByRole('button', { name: '刪除' }).click()
     await boss.getByRole('button', { name: '儲存' }).click()
@@ -129,8 +128,14 @@ test('流程｜列印報價單', async ({ page, browser }) => {
     await expect(stamp).toBeVisible()
   })
 
-  await test.step('作廢這張 → 沒有「列印」', async () => {
+  await test.step('刪掉訂單草稿，回到報價單作廢這張 → 沒有「列印」', async () => {
     await page.emulateMedia({ media: 'screen' })
+    await page.getByRole('main').getByRole('link', { name: /TSO/ }).click()
+    await page.getByRole('button', { name: '刪除', exact: true }).click()
+    await page.getByRole('dialog', { name: '刪除草稿' }).getByRole('button', { name: '刪除' }).click()
+    await expect(page.getByText('還沒有訂單')).toBeVisible()
+    await page.getByRole('link', { name: '報價單' }).click()
+    await page.getByRole('row').filter({ hasText: /Q\d{6}-/ }).click()
     await page.getByRole('button', { name: '作廢' }).click()
     const dlg = page.getByRole('dialog', { name: '作廢報價單' })
     await dlg.getByLabel('作廢原因').fill('客戶改圖')

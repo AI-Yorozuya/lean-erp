@@ -46,11 +46,11 @@ test('流程｜手機開報價單', async ({ page }) => {
     await expect(page.getByTestId('total')).toHaveText('$378')
   })
 
-  await test.step('按下方「儲存」，再按「報價單」回列表 → 小卡上有客戶、草稿和 $378', async () => {
+  await test.step('按下方「儲存」，再按「報價單」回列表 → 小卡上有客戶、報價中和 $378', async () => {
     await page.getByRole('button', { name: '儲存' }).click()
     await expect(page.getByText('已儲存')).toBeVisible()
     await page.getByRole('link', { name: '報價單' }).click()
-    await expect(card('假想設備行')).toContainText('草稿')
+    await expect(card('假想設備行')).toContainText('報價中')
     await expect(card('假想設備行')).toContainText('$378')
     await noSideScroll()
   })

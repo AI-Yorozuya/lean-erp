@@ -7,6 +7,11 @@ export const PRICING = [
   { value: 'LENGTH', label: '長度' },
   { value: 'WEIGHT', label: '重量' },
 ]
+export const TAX = [
+  { value: false, label: '未稅，另加 5%' },
+  { value: true, label: '含稅' },
+]
+export const taxText = (doc) => TAX.find((t) => t.value === doc.tax_included).label
 const PER = { COUNT: '', AREA: '才', LENGTH: '公尺', WEIGHT: '公斤' }
 export const pricingLabel = (pricing) => PRICING.find((p) => p.value === pricing)?.label ?? ''
 export const perUnit = (pricing) => PER[pricing] ?? ''
