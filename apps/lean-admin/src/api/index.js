@@ -175,6 +175,37 @@ export function listSalesOrderHistory(id) {
   return http.get(`/sales-orders/${id}/history`).then((res) => res.data)
 }
 
+export function listDeliveryNotes(params) {
+  return http.get('/delivery-notes', { params }).then((res) => res.data)
+}
+export function getBlankDeliveryNote(sales_order_id) {
+  return http.get('/delivery-notes/blank', { params: { sales_order_id } }).then((res) => res.data)
+}
+export function getDeliveryNote(id) {
+  return http.get(`/delivery-notes/${id}`).then((res) => res.data)
+}
+export function createDeliveryNote(payload) {
+  return http.post('/delivery-notes', payload).then((res) => res.data)
+}
+export function shipAll(sales_order_id, ship_date) {
+  return http.post('/delivery-notes/ship-all', { sales_order_id, ship_date }).then((res) => res.data)
+}
+export function updateDeliveryNote(id, payload) {
+  return http.put(`/delivery-notes/${id}`, payload).then((res) => res.data)
+}
+export function cancelDeliveryNote(id, reason) {
+  return http.post(`/delivery-notes/${id}/cancel`, { reason }).then((res) => res.data)
+}
+export function getDeliveryPaper(id) {
+  return http.get(`/delivery-notes/${id}/paper`).then((res) => res.data)
+}
+export function compareDeliveryNote(id, [a, b]) {
+  return http.get(`/delivery-notes/${id}/compare`, { params: { a, b } }).then((res) => res.data)
+}
+export function listDeliveryNoteHistory(id) {
+  return http.get(`/delivery-notes/${id}/history`).then((res) => res.data)
+}
+
 export function getCompanyProfile() {
   return http.get('/company-profile').then((res) => res.data)
 }

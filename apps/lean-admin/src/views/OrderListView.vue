@@ -13,7 +13,9 @@ import { day, money } from '@/lib/format'
 const STATUS = [
   { key: 'ACTIVE', label: '全部' },
   { key: 'DRAFT', label: '草稿' },
-  { key: 'CONFIRMED', label: '已確認' },
+  { key: 'WAITING', label: '未出貨' },
+  { key: 'PARTIAL', label: '部分出貨' },
+  { key: 'DONE', label: '已出完' },
   { key: 'CANCELLED', label: '已取消' },
 ]
 const router = useRouter()
@@ -25,7 +27,7 @@ const tabs = computed(() => STATUS.map((s) => ({ ...s, count: extra.value.counts
 
 const columns = [
   { key: 'number', label: '單號', width: '172px', fixed: 'left', card: 'title' },
-  { key: 'status_label', label: '狀態', width: '70px', card: 'side' },
+  { key: 'status_label', label: '狀態', width: '84px', card: 'side' },
   { key: 'staff_name', label: '業務', width: '70px', card: 'meta' },
   { key: 'customer_name', label: '客戶', minWidth: '170px', card: 'text' },
   { key: 'total', label: '總計', width: '122px', align: 'right', card: 'end' },
@@ -36,7 +38,7 @@ const columns = [
 ]
 const open = (row) => router.push(`/orders/${row.id}`)
 
-const keepReason = (row) => (row.status === 'DRAFT' ? '' : '確認過的不能刪，要取消請點進去')
+const keepReason = (row) => (row.stage === 'DRAFT' ? '' : '確認過的不能刪，要取消請點進去')
 const { confirm, ask, submit: submitConfirm } = useRowConfirm({
   action: (row) => deleteSalesOrder(row.id),
   done: () => '已刪除',
@@ -75,7 +77,7 @@ await ready
         <template #total="{ value }"><span class="tabular-nums">{{ money(value) }}</span></template>
         <template #actions="{ row }">
           <div class="flex items-center justify-center gap-3">
-            <BaseIconButton :icon="row.status === 'DRAFT' ? Pencil : Eye" :label="row.status === 'DRAFT' ? '編輯' : '查看'" @click.stop="open(row)" />
+            <BaseIconButton :icon="row.stage === 'DRAFT' ? Pencil : Eye" :label="row.stage === 'DRAFT' ? '編輯' : '查看'" @click.stop="open(row)" />
             <span :title="keepReason(row) || '刪除'" @click.stop>
               <BaseIconButton :icon="Trash2" label="刪除" danger :disabled="!!keepReason(row)" @click="ask(row)" />
             </span>

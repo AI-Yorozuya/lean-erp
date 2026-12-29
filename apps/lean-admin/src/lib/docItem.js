@@ -18,6 +18,8 @@ export const itemForm = (i) => ({
   item_id: i.item_id,
 })
 
+export const isZero = (text) => /^0+(\.0{1,2})?$/.test(String(text).trim())
+
 export const itemPayload = (i) => ({
   name: i.name.trim(),
   spec: i.spec.trim(),
@@ -27,7 +29,7 @@ export const itemPayload = (i) => ({
   length_mm: i.pricing === 'LENGTH' ? toWhole(i.length, 100_000) : 0,
   weight_grams: i.pricing === 'WEIGHT' ? toScaled(i.weight, 3, 100_000_000) : 0,
   min_cai_hundredths: i.pricing === 'AREA' ? i.min_cai_hundredths : 0,
-  quantity_hundredths: toScaled(i.quantity, 2, 100_000_000),
+  quantity_hundredths: i.droppable && isZero(i.quantity) ? 0 : toScaled(i.quantity, 2, 100_000_000),
   unit: i.unit.trim(),
   unit_price_cents: toCents(i.unit_price),
   item_id: i.item_id,

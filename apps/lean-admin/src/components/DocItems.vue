@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { BaseIconButton, BaseInput, BaseTable } from '@/components/base'
 import DatePicker from '@/components/DatePicker.vue'
 import DocItemDialog from '@/components/DocItemDialog.vue'
+import DocTotals from '@/components/DocTotals.vue'
 import { useDevice } from '@/composables/useDevice'
 import { itemErrors, itemPayload } from '@/lib/docItem'
 import { money, quantity } from '@/lib/format'
@@ -118,17 +119,7 @@ function showAdded(event) {
       </template>
     </BaseTable>
     <ul v-if="wrongRows.length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in wrongRows" :key="text">{{ text }}</li></ul>
-    <div class="-mx-card mt-card -mb-card grid border-t border-border sm:grid-cols-[1fr_360px]">
-      <slot><div /></slot>
-      <dl class="totals">
-        <template v-if="!taxIncluded">
-          <dt>小計</dt><dd>{{ money(totals.subtotal) }}</dd>
-          <dt>營業稅 5%</dt><dd>{{ money(totals.tax) }}</dd>
-        </template>
-        <dt>{{ taxIncluded ? '總計（含稅）' : '總計' }}</dt>
-        <dd class="grand" data-testid="total">{{ money(totals.total) }}</dd>
-      </dl>
-    </div>
+    <DocTotals :totals="totals" :tax-included="taxIncluded"><slot /></DocTotals>
     <DocItemDialog
       v-model:open="itemDialog.open"
       :item="itemDialog.item"
@@ -142,39 +133,3 @@ function showAdded(event) {
     />
   </div>
 </template>
-
-<style scoped>
-.totals {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 8px 12px;
-  align-content: center;
-  align-items: center;
-  padding: var(--spacing-card);
-  font-size: var(--text-sm);
-  border-top: 1px solid var(--border);
-}
-.totals dt {
-  text-align: right;
-}
-.totals dd {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  height: var(--height-control);
-  padding-inline: 12px;
-  font-variant-numeric: tabular-nums;
-  border: 1px solid var(--foreground);
-  border-radius: var(--radius-md);
-}
-.totals .grand {
-  font-size: var(--text-base);
-  font-weight: 700;
-}
-@media (width >= 640px) {
-  .totals {
-    border-top: 0;
-    border-left: 1px solid var(--border);
-  }
-}
-</style>

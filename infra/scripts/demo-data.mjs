@@ -60,6 +60,7 @@ for (const [category, pricing, unit, base, names, specs] of ITEMS) {
 
 const QUOTES = 50
 let orders = 0
+let deliveries = 0
 for (let q = 0; q < QUOTES; q++) {
   const api = people[q % people.length]
   const customer = customers[(q * 7) % customers.length]
@@ -82,9 +83,19 @@ for (let q = 0; q < QUOTES; q++) {
   const { customer_id, order_date, ship_address, payment_terms, tax_included } = order
   await api('PUT', `/sales-orders/${order.id}`, {
     customer_id, customer_po: `PO-${q + 101}`, order_date, ship_address, payment_terms, tax_included,
-    items: order.items.map(({ cai_hundredths, piece_cents, amount, ...item }) => ({ ...item, due_date: day(q % 12 === 3 ? -14 : 3) })),
+    items: order.items.map(({ cai_hundredths, piece_cents, amount, sales_order_item_id, shipped_hundredths, ...item }) => ({ ...item, due_date: day(q % 12 === 3 ? -14 : 3) })),
   })
-  if (q < 40) await api('POST', `/sales-orders/${order.id}/confirm`)
   orders++
+  if (q >= 40) continue
+  await api('POST', `/sales-orders/${order.id}/confirm`)
+  if (q % 12 === 2) {
+    await api('POST', '/delivery-notes/ship-all', { sales_order_id: order.id, ship_date: day(ago - 10) })
+    deliveries++
+  } else if (q % 12 === 3) {
+    const blank = await api('GET', `/delivery-notes/blank?sales_order_id=${order.id}`)
+    const { $schema, ...note } = blank
+    await api('POST', '/delivery-notes', { ...note, sales_order_id: order.id, ship_date: day(ago - 7), items: note.items.slice(0, 1) })
+    deliveries++
+  }
 }
-console.log(`灌好了：客戶 ${customers.length} 家、品項 ${items.length} 個、報價單 ${QUOTES} 張、訂單 ${orders} 張`)
+console.log(`灌好了：客戶 ${customers.length} 家、品項 ${items.length} 個、報價單 ${QUOTES} 張、訂單 ${orders} 張、銷貨單 ${deliveries} 張`)

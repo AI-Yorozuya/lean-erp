@@ -11,7 +11,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['logout'])
 
-const tabs = computed(() => props.pages.slice(0, 4))
+const tabs = computed(() => props.pages.filter((page) => !page.menuOnly).slice(0, 4))
 const menuOpen = ref(false)
 function logout() {
   menuOpen.value = false

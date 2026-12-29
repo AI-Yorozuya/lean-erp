@@ -1,9 +1,9 @@
 <script setup>
-// 畫面：訂單編輯、訂單異動紀錄、訂單取消對話框
+// 畫面：訂單編輯、訂單出貨、訂單異動紀錄、訂單全部出貨對話框、訂單取消對話框
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  getSalesOrder, createSalesOrder, updateSalesOrder, adjustSalesOrder, deleteSalesOrder, confirmSalesOrder, cancelSalesOrder, listSalesOrderHistory, compareSalesOrder, getQuoteSettings,
+  getSalesOrder, createSalesOrder, updateSalesOrder, adjustSalesOrder, deleteSalesOrder, confirmSalesOrder, cancelSalesOrder, listSalesOrderHistory, compareSalesOrder, getQuoteSettings, shipAll,
 } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,7 @@ import DocCompareDialog from '@/components/DocCompareDialog.vue'
 import DocItems from '@/components/DocItems.vue'
 import DocLink from '@/components/DocLink.vue'
 import HistoryTable from '@/components/HistoryTable.vue'
+import OrderShipments from '@/components/OrderShipments.vue'
 import { useAction } from '@/composables/useAction'
 import { useDirty } from '@/composables/useDirty'
 import { useDocHistory } from '@/composables/useDocHistory'
@@ -51,6 +52,7 @@ const errors = ref({})
 const { logs: history, comparison, load: loadHistory, compareLogs } = useDocHistory({ list: listSalesOrderHistory, compare: compareSalesOrder })
 const tabs = computed(() => [
   { key: 'detail', label: '訂單明細' },
+  ...(order.value && status.value !== 'DRAFT' ? [{ key: 'shipments', label: '出貨' }] : []),
   ...(order.value ? [{ key: 'history', label: '異動紀錄' }] : []),
 ])
 const tab = ref('detail')
@@ -74,11 +76,12 @@ const payload = computed(() => {
 const status = computed(() => order.value?.status)
 const editable = computed(() => !order.value || status.value === 'DRAFT')
 const adjustable = computed(() => status.value === 'CONFIRMED')
+const shippable = computed(() => ['WAITING', 'PARTIAL'].includes(order.value?.stage))
 const { dirty, markSaved } = useDirty(payload)
 
 function show(o) {
   order.value = o
-  form.value = { ...o, items: o.items.map(orderItemForm) }
+  form.value = { ...o, items: o.items.map((item) => orderItemForm(item, o.status === 'CONFIRMED')) }
   markSaved()
   errors.value = {}
 }
@@ -177,6 +180,26 @@ async function remove() {
   router.replace('/orders')
 }
 
+const shipDialog = ref({ open: false, date: '', error: '' })
+function askShipAll() {
+  if (check()) shipDialog.value = { open: true, date: today(), error: '' }
+}
+async function shipEverything() {
+  const { date } = shipDialog.value
+  shipDialog.value.error = date ? '' : '要選出貨日'
+  if (!date) return
+  let made
+  const ok = await run(async () => {
+    if (dirty.value) await persist()
+    made = await shipAll(order.value.id, date)
+  }, '已出貨')
+  if (ok) router.push(`/deliveries/${made.id}`)
+}
+async function shipSome() {
+  if (dirty.value && !(check() && (await run(persist)))) return
+  router.push(`/deliveries/new?order=${order.value.id}`)
+}
+
 const cancelDialog = ref({ open: false, reason: '', error: '' })
 async function cancel() {
   const reason = cancelDialog.value.reason.trim()
@@ -195,12 +218,16 @@ await pageReady(loaded)
 <template>
   <div ref="page" class="space-y-4">
     <BaseBackHeader :title="order ? `訂單 ${order.number}` : isNew ? '新增訂單' : '訂單'" fallback="/orders">
-      <Badge v-if="order" :variant="ORDER_VARIANT[status]">{{ order.status_label }}</Badge>
+      <Badge v-if="order" :variant="ORDER_VARIANT[order.stage]">{{ order.stage_label }}</Badge>
       <span v-if="order && dirty" class="text-sm max-md:hidden text-muted-foreground">有改動還沒儲存</span>
       <template v-if="!loading && !failed && status !== 'CANCELLED'" #actions>
         <Button v-if="status === 'DRAFT'" size="sm" variant="outline" class="text-destructive" :disabled="busy" @click="asking = 'delete'">刪除</Button>
-        <Button v-if="adjustable" size="sm" variant="outline" class="min-w-20" :disabled="busy" @click="cancelDialog = { open: true, reason: '', error: '' }">取消訂單</Button>
+        <Button v-if="order?.stage === 'WAITING'" size="sm" variant="outline" class="min-w-20" :disabled="busy" @click="cancelDialog = { open: true, reason: '', error: '' }">取消訂單</Button>
         <Button v-if="status === 'DRAFT'" size="sm" variant="outline" :disabled="busy" @click="askConfirm">確認</Button>
+        <template v-if="shippable">
+          <Button size="sm" variant="outline" class="min-w-20" :disabled="busy" @click="shipSome">部分出貨</Button>
+          <Button size="sm" variant="outline" class="min-w-20" :disabled="busy" @click="askShipAll">全部出貨</Button>
+        </template>
         <Button size="sm" :class="adjustable && 'min-w-20'" :disabled="busy || (!!order && !dirty)" @click="save">儲存</Button>
       </template>
     </BaseBackHeader>
@@ -212,6 +239,7 @@ await pageReady(loaded)
       <div class="card-surface">
         <BaseTabs v-model="tab" :tabs="tabs" aria-label="訂單內容" />
         <div v-if="tab === 'history'" class="p-card"><HistoryTable :logs="history" doc-name="訂單" :comparing="comparison.busy" @compare="compareLogs(order.id, $event)" /></div>
+        <OrderShipments v-else-if="tab === 'shipments'" :order="order" :unsaved="dirty" />
         <div v-else class="card-stack">
           <BaseTitleCard title="基本資料">
             <BaseFormGrid :columns="3">
@@ -262,6 +290,12 @@ await pageReady(loaded)
       @update:open="asking = ''"
       @confirm="remove"
     />
+    <BaseFormDialog v-model:open="shipDialog.open" title="全部出貨" confirm-text="出貨" :loading="busy" width="460px" @confirm="shipEverything">
+      <p class="mb-4 text-sm text-muted-foreground">還沒出的品項全部出完，自動開一張銷貨單。</p>
+      <BaseFormGrid>
+        <BaseFormItem label="出貨日" required :error="shipDialog.error"><DatePicker v-model="shipDialog.date" /></BaseFormItem>
+      </BaseFormGrid>
+    </BaseFormDialog>
     <BaseFormDialog v-model:open="cancelDialog.open" title="取消訂單" confirm-text="取消訂單" cancel-text="關閉" confirm-variant="danger" :loading="busy" width="460px" @confirm="cancel">
       <p class="mb-4 text-sm text-muted-foreground">取消後不能復原，紀錄會留著。</p>
       <BaseFormGrid>
