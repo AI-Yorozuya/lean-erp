@@ -10,6 +10,7 @@ import (
 	"lean-backend/apps/item"
 	"lean-backend/apps/outbox"
 	"lean-backend/apps/quote"
+	"lean-backend/apps/salesorder"
 	"lean-backend/apps/staff"
 	"lean-backend/core/app"
 	"lean-backend/core/auth"
@@ -63,6 +64,7 @@ func main() {
 			customer.App(&customer.Service{DB: db, Ent: client}, sales),
 			item.App(&item.Service{Ent: client}, sales),
 			quote.App(&quote.Service{DB: db, Ent: client}, sales),
+			salesorder.App(&salesorder.Service{DB: db, Ent: client}, sales),
 			outbox.App(&outbox.Service{Ent: client, RecordOnly: outboxOnly}, boss),
 		},
 	})

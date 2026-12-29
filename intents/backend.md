@@ -11,9 +11,11 @@
 - 品項：Item｜料號、品名、規格、分類、計價方式、最低才數（百分之一；0 是沒有最低）、單位、單價（分，未稅；0 是沒填）、使用中｜apps/lean-backend/db/model/item.go
 - 發號：NumberSequence｜哪種單、期間、發到第幾號｜apps/lean-backend/db/model/numbersequence.go
 - 寄件匣：OutboxMessage｜外部系統、送給誰、標題、內容、真的送出去了、沒送成的原因｜apps/lean-backend/db/model/outboxmessage.go
-- 報價單：Quote｜單號、客戶、業務、報價日、有效期、交期、付款條件、備註、單價含稅、每才尺寸（平方公厘）、狀態、作廢原因、第一次列印的時間、送出時的公司資料、送出時的客戶名稱、送出時的客戶統編、送出時的客戶聯絡人、送出時的客戶電話｜apps/lean-backend/db/model/quote.go
+- 報價單：Quote｜單號、客戶、業務、報價日、有效期、交期、付款條件、備註、單價含稅、每才尺寸（平方公厘）、狀態、作廢原因、第一次列印的時間、成交時的公司資料、成交時的客戶名稱、成交時的客戶統編、成交時的客戶聯絡人、成交時的客戶電話｜apps/lean-backend/db/model/quote.go
 - 報價單品項：QuoteItem｜報價單、第幾項、品名、規格、計價方式、寬（公厘）、高（公厘）、長（公厘）、單件重量（公克）、最低才數（百分之一；0 是沒有最低）、單位、數量（百分之一）、單價（分）、對到的品項｜apps/lean-backend/db/model/quoteitem.go
 - 登入中的裝置：RefreshToken｜員工、token 的雜湊、同一次登入的編號、登入時間、過期時間、用過的時間｜apps/lean-backend/db/model/refreshtoken.go
+- 訂單：SalesOrder｜草稿的暫時號、正式單號（草稿是空的）、來自哪張報價單、客戶、業務、客戶採購單號、訂單日、送貨地址、付款條件、單價含稅、每才尺寸（平方公厘）、狀態、取消原因｜apps/lean-backend/db/model/salesorder.go
+- 訂單品項：SalesOrderItem｜訂單、第幾項、品名、規格、計價方式、寬（公厘）、高（公厘）、長（公厘）、單件重量（公克）、最低才數（百分之一；0 是沒有最低）、單位、數量（百分之一）、單價（分）、交期、對到的品項｜apps/lean-backend/db/model/salesorderitem.go
 - 員工：Staff｜帳號、密碼的雜湊、姓名、角色、在職｜apps/lean-backend/db/model/staff.go
 
 ## API
@@ -42,11 +44,19 @@
 - DELETE /api/v1/quotes/{id}：作廢報價單｜delete｜apps/lean-backend/apps/quote/api.go
 - GET /api/v1/quotes/{id}/history：建立報價單｜history｜apps/lean-backend/apps/quote/api.go
 - GET /api/v1/quotes/{id}/compare：建立報價單｜compare｜apps/lean-backend/apps/quote/api.go
-- POST /api/v1/quotes/{id}/send：建立報價單｜send｜apps/lean-backend/apps/quote/api.go
-- POST /api/v1/quotes/{id}/win：建立報價單｜win｜apps/lean-backend/apps/quote/api.go
-- POST /api/v1/quotes/{id}/lose：建立報價單｜lose｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/quotes/{id}/cancel：作廢報價單｜cancel｜apps/lean-backend/apps/quote/api.go
 - POST /api/v1/quotes/{id}/print：列印報價單｜print｜apps/lean-backend/apps/quote/api.go
+- GET /api/v1/sales-orders：建立訂單｜list｜apps/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders：建立訂單｜create｜apps/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders/from-quote：建立訂單｜convert｜apps/lean-backend/apps/salesorder/api.go
+- GET /api/v1/sales-orders/{id}：建立訂單｜get｜apps/lean-backend/apps/salesorder/api.go
+- PUT /api/v1/sales-orders/{id}：建立訂單｜update｜apps/lean-backend/apps/salesorder/api.go
+- DELETE /api/v1/sales-orders/{id}：建立訂單｜delete｜apps/lean-backend/apps/salesorder/api.go
+- GET /api/v1/sales-orders/{id}/history：建立訂單｜history｜apps/lean-backend/apps/salesorder/api.go
+- GET /api/v1/sales-orders/{id}/compare：建立訂單｜compare｜apps/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders/{id}/confirm：建立訂單｜confirm｜apps/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders/{id}/adjust：建立訂單｜adjust｜apps/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders/{id}/cancel：建立訂單｜cancel｜apps/lean-backend/apps/salesorder/api.go
 - POST /api/v1/staff/auth/login：｜login｜apps/lean-backend/apps/staff/api.go
 - POST /api/v1/staff/auth/refresh：｜refresh｜apps/lean-backend/apps/staff/api.go
 - POST /api/v1/staff/auth/logout：｜logout｜apps/lean-backend/apps/staff/api.go

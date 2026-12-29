@@ -11,6 +11,7 @@ import (
 	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/quote"
+	"lean-backend/db/gen/salesorder"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -227,6 +228,21 @@ func (_u *CustomerUpdate) AddQuotes(v ...*Quote) *CustomerUpdate {
 	return _u.AddQuoteIDs(ids...)
 }
 
+// AddSalesOrderIDs adds the "sales_orders" edge to the SalesOrder entity by IDs.
+func (_u *CustomerUpdate) AddSalesOrderIDs(ids ...int) *CustomerUpdate {
+	_u.mutation.AddSalesOrderIDs(ids...)
+	return _u
+}
+
+// AddSalesOrders adds the "sales_orders" edges to the SalesOrder entity.
+func (_u *CustomerUpdate) AddSalesOrders(v ...*SalesOrder) *CustomerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSalesOrderIDs(ids...)
+}
+
 // AddContactIDs adds the "contacts" edge to the CustomerContact entity by IDs.
 func (_u *CustomerUpdate) AddContactIDs(ids ...int) *CustomerUpdate {
 	_u.mutation.AddContactIDs(ids...)
@@ -281,6 +297,27 @@ func (_u *CustomerUpdate) RemoveQuotes(v ...*Quote) *CustomerUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveQuoteIDs(ids...)
+}
+
+// ClearSalesOrders clears all "sales_orders" edges to the SalesOrder entity.
+func (_u *CustomerUpdate) ClearSalesOrders() *CustomerUpdate {
+	_u.mutation.ClearSalesOrders()
+	return _u
+}
+
+// RemoveSalesOrderIDs removes the "sales_orders" edge to SalesOrder entities by IDs.
+func (_u *CustomerUpdate) RemoveSalesOrderIDs(ids ...int) *CustomerUpdate {
+	_u.mutation.RemoveSalesOrderIDs(ids...)
+	return _u
+}
+
+// RemoveSalesOrders removes "sales_orders" edges to SalesOrder entities.
+func (_u *CustomerUpdate) RemoveSalesOrders(v ...*SalesOrder) *CustomerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSalesOrderIDs(ids...)
 }
 
 // ClearContacts clears all "contacts" edges to the CustomerContact entity.
@@ -514,6 +551,51 @@ func (_u *CustomerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(quote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.SalesOrdersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.SalesOrdersTable,
+			Columns: []string{customer.SalesOrdersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSalesOrdersIDs(); len(nodes) > 0 && !_u.mutation.SalesOrdersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.SalesOrdersTable,
+			Columns: []string{customer.SalesOrdersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SalesOrdersIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.SalesOrdersTable,
+			Columns: []string{customer.SalesOrdersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -827,6 +909,21 @@ func (_u *CustomerUpdateOne) AddQuotes(v ...*Quote) *CustomerUpdateOne {
 	return _u.AddQuoteIDs(ids...)
 }
 
+// AddSalesOrderIDs adds the "sales_orders" edge to the SalesOrder entity by IDs.
+func (_u *CustomerUpdateOne) AddSalesOrderIDs(ids ...int) *CustomerUpdateOne {
+	_u.mutation.AddSalesOrderIDs(ids...)
+	return _u
+}
+
+// AddSalesOrders adds the "sales_orders" edges to the SalesOrder entity.
+func (_u *CustomerUpdateOne) AddSalesOrders(v ...*SalesOrder) *CustomerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSalesOrderIDs(ids...)
+}
+
 // AddContactIDs adds the "contacts" edge to the CustomerContact entity by IDs.
 func (_u *CustomerUpdateOne) AddContactIDs(ids ...int) *CustomerUpdateOne {
 	_u.mutation.AddContactIDs(ids...)
@@ -881,6 +978,27 @@ func (_u *CustomerUpdateOne) RemoveQuotes(v ...*Quote) *CustomerUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveQuoteIDs(ids...)
+}
+
+// ClearSalesOrders clears all "sales_orders" edges to the SalesOrder entity.
+func (_u *CustomerUpdateOne) ClearSalesOrders() *CustomerUpdateOne {
+	_u.mutation.ClearSalesOrders()
+	return _u
+}
+
+// RemoveSalesOrderIDs removes the "sales_orders" edge to SalesOrder entities by IDs.
+func (_u *CustomerUpdateOne) RemoveSalesOrderIDs(ids ...int) *CustomerUpdateOne {
+	_u.mutation.RemoveSalesOrderIDs(ids...)
+	return _u
+}
+
+// RemoveSalesOrders removes "sales_orders" edges to SalesOrder entities.
+func (_u *CustomerUpdateOne) RemoveSalesOrders(v ...*SalesOrder) *CustomerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSalesOrderIDs(ids...)
 }
 
 // ClearContacts clears all "contacts" edges to the CustomerContact entity.
@@ -1144,6 +1262,51 @@ func (_u *CustomerUpdateOne) sqlSave(ctx context.Context) (_node *Customer, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(quote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.SalesOrdersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.SalesOrdersTable,
+			Columns: []string{customer.SalesOrdersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSalesOrdersIDs(); len(nodes) > 0 && !_u.mutation.SalesOrdersCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.SalesOrdersTable,
+			Columns: []string{customer.SalesOrdersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SalesOrdersIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.SalesOrdersTable,
+			Columns: []string{customer.SalesOrdersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

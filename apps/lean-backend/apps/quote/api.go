@@ -32,9 +32,6 @@ func (h *handlers) routes(api huma.API) {
 	huma.Delete(sales, "/quotes/{id}", h.delete)
 	huma.Get(sales, "/quotes/{id}/history", h.history)
 	huma.Get(sales, "/quotes/{id}/compare", h.compare)
-	huma.Post(sales, "/quotes/{id}/send", h.send)
-	huma.Post(sales, "/quotes/{id}/win", h.win)
-	huma.Post(sales, "/quotes/{id}/lose", h.lose)
 	huma.Post(sales, "/quotes/{id}/cancel", h.cancel)
 	huma.Post(sales, "/quotes/{id}/print", h.print)
 }
@@ -50,7 +47,7 @@ func (h *handlers) list(ctx context.Context, in *ListInput) (*ListOutput, error)
 
 // 功能：建立報價單
 func (h *handlers) lastPrices(ctx context.Context, in *LastPriceInput) (*LastPriceOutput, error) {
-	found, err := h.svc.LastPrices(ctx, LastPriceParams{CustomerID: in.CustomerID, ItemIDs: in.ItemIDs})
+	found, err := h.svc.LastPrices(ctx, LastPriceParams{CustomerID: in.CustomerID, ItemIDs: in.ItemIDs, QuoteID: in.QuoteID})
 	if err != nil {
 		return nil, err
 	}
@@ -99,21 +96,6 @@ func (h *handlers) compare(ctx context.Context, in *CompareInput) (*CompareOutpu
 	return &CompareOutput{Body: *found}, nil
 }
 
-// 功能：建立報價單
-func (h *handlers) send(ctx context.Context, in *IDInput) (*QuoteOutput, error) {
-	return output(h.svc.Move(ctx, MoveParams{ID: in.ID, ByID: auth.ID(ctx, staff.Kind), To: Sent}))
-}
-
-// 功能：建立報價單
-func (h *handlers) win(ctx context.Context, in *IDInput) (*QuoteOutput, error) {
-	return output(h.svc.Move(ctx, MoveParams{ID: in.ID, ByID: auth.ID(ctx, staff.Kind), To: Won}))
-}
-
-// 功能：建立報價單
-func (h *handlers) lose(ctx context.Context, in *IDInput) (*QuoteOutput, error) {
-	return output(h.svc.Move(ctx, MoveParams{ID: in.ID, ByID: auth.ID(ctx, staff.Kind), To: Lost}))
-}
-
 // 功能：作廢報價單
 func (h *handlers) cancel(ctx context.Context, in *CancelInput) (*QuoteOutput, error) {
 	return output(h.svc.Cancel(ctx, CancelParams{ID: in.ID, ByID: auth.ID(ctx, staff.Kind), Reason: in.Body.Reason}))
@@ -141,12 +123,8 @@ func output(found *QuoteOut, err error) (*QuoteOutput, error) {
 }
 
 func saveParams(ctx context.Context, id int, b QuoteBody) SaveParams {
-	out := SaveParams{
+	return SaveParams{
 		ID: id, ByID: auth.ID(ctx, staff.Kind), CustomerID: b.CustomerID, QuoteDate: b.QuoteDate, ValidUntil: b.ValidUntil,
-		Delivery: b.Delivery, PaymentTerms: b.PaymentTerms, Note: b.Note, TaxIncluded: b.TaxIncluded, Items: make([]QuoteItemParams, len(b.Items)),
+		Delivery: b.Delivery, PaymentTerms: b.PaymentTerms, Note: b.Note, TaxIncluded: b.TaxIncluded, Items: b.Items,
 	}
-	for i, item := range b.Items {
-		out.Items[i] = QuoteItemParams(item)
-	}
-	return out
 }

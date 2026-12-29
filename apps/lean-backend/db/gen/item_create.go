@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lean-backend/db/gen/item"
 	"lean-backend/db/gen/quoteitem"
+	"lean-backend/db/gen/salesorderitem"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -180,6 +181,21 @@ func (_c *ItemCreate) AddQuoteItems(v ...*QuoteItem) *ItemCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddQuoteItemIDs(ids...)
+}
+
+// AddSalesOrderItemIDs adds the "sales_order_items" edge to the SalesOrderItem entity by IDs.
+func (_c *ItemCreate) AddSalesOrderItemIDs(ids ...int) *ItemCreate {
+	_c.mutation.AddSalesOrderItemIDs(ids...)
+	return _c
+}
+
+// AddSalesOrderItems adds the "sales_order_items" edges to the SalesOrderItem entity.
+func (_c *ItemCreate) AddSalesOrderItems(v ...*SalesOrderItem) *ItemCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddSalesOrderItemIDs(ids...)
 }
 
 // Mutation returns the ItemMutation object of the builder.
@@ -422,6 +438,22 @@ func (_c *ItemCreate) createSpec() (*Item, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(quoteitem.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SalesOrderItemsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   item.SalesOrderItemsTable,
+			Columns: []string{item.SalesOrderItemsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(salesorderitem.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

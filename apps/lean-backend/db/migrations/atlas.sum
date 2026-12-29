@@ -1,4 +1,4 @@
-h1:d31WwMtB/wVyegh5Av4DO8ln1gLutGC/922t0MmyTUI=
+h1:UYqhRcjuo5sEBDCyfiIEqaVoKku+m2a/wjTJwgL8vZw=
 20261215040338_init.sql h1:YXuIT4RaW5mGeXHtlquHPMUxtbEY1YwmWCTDkGoBy14=
 20261224063201_customer.sql h1:JoJGU0QaciF6OWGBQweWYXrEPQUSRVUIGb3vAohVfSM=
 20261224064040_quote.sql h1:/DMtid+efnDRE95u8uDev7X4ov2S+tScJ/yIABw6/iI=
@@ -11,3 +11,6 @@ h1:d31WwMtB/wVyegh5Av4DO8ln1gLutGC/922t0MmyTUI=
 20261228090104_quote_note.sql h1:X+PhpamD87ibf7LSlcv22GOjuz66JjNbg8t7KJFCC00=
 20261228100206_audit_log_total.sql h1:IYKfDrtl+xDNtS+sYEdB47TT7pYKf8nQuFB0kp3S81Q=
 20261228102717_audit_log_snapshot.sql h1:tWI8XxeJSQ9TencrxLCHXpZFeCsr9oEEQyaFhqGkCG0=
+20261229034839_sales_order.sql h1:4zcbqbDTSfSxtkW2zKUj2gsBSlgMg0MD/ZmS3X+iwM8=
+20261229050252_quote_status.sql h1:Fkq81LBpeFlChz60QNDhN9NUgDjvGMliob/dusMhsrE=
+20261229050254_quote_status_data.sql h1:7T4azKrKj315MAEXyP2KwHEKkoWJOzJ+ohhup4XgDoA=

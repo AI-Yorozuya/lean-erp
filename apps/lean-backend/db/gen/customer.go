@@ -55,13 +55,15 @@ type Customer struct {
 type CustomerEdges struct {
 	// Quotes holds the value of the quotes edge.
 	Quotes []*Quote `json:"quotes,omitempty"`
+	// SalesOrders holds the value of the sales_orders edge.
+	SalesOrders []*SalesOrder `json:"sales_orders,omitempty"`
 	// Contacts holds the value of the contacts edge.
 	Contacts []*CustomerContact `json:"contacts,omitempty"`
 	// BankAccounts holds the value of the bank_accounts edge.
 	BankAccounts []*CustomerBankAccount `json:"bank_accounts,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // QuotesOrErr returns the Quotes value or an error if the edge
@@ -73,10 +75,19 @@ func (e CustomerEdges) QuotesOrErr() ([]*Quote, error) {
 	return nil, &NotLoadedError{edge: "quotes"}
 }
 
+// SalesOrdersOrErr returns the SalesOrders value or an error if the edge
+// was not loaded in eager-loading.
+func (e CustomerEdges) SalesOrdersOrErr() ([]*SalesOrder, error) {
+	if e.loadedTypes[1] {
+		return e.SalesOrders, nil
+	}
+	return nil, &NotLoadedError{edge: "sales_orders"}
+}
+
 // ContactsOrErr returns the Contacts value or an error if the edge
 // was not loaded in eager-loading.
 func (e CustomerEdges) ContactsOrErr() ([]*CustomerContact, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[2] {
 		return e.Contacts, nil
 	}
 	return nil, &NotLoadedError{edge: "contacts"}
@@ -85,7 +96,7 @@ func (e CustomerEdges) ContactsOrErr() ([]*CustomerContact, error) {
 // BankAccountsOrErr returns the BankAccounts value or an error if the edge
 // was not loaded in eager-loading.
 func (e CustomerEdges) BankAccountsOrErr() ([]*CustomerBankAccount, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.BankAccounts, nil
 	}
 	return nil, &NotLoadedError{edge: "bank_accounts"}
@@ -225,6 +236,11 @@ func (_m *Customer) Value(name string) (ent.Value, error) {
 // QueryQuotes queries the "quotes" edge of the Customer entity.
 func (_m *Customer) QueryQuotes() *QuoteQuery {
 	return NewCustomerClient(_m.config).QueryQuotes(_m)
+}
+
+// QuerySalesOrders queries the "sales_orders" edge of the Customer entity.
+func (_m *Customer) QuerySalesOrders() *SalesOrderQuery {
+	return NewCustomerClient(_m.config).QuerySalesOrders(_m)
 }
 
 // QueryContacts queries the "contacts" edge of the Customer entity.

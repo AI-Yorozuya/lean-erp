@@ -85,3 +85,29 @@ INSERT INTO quote_items (quote_id, create_time, update_time, name, drawing_no, m
 		t.Errorf("圖號、版次要併進規格，數量 3 變 300：%s", got)
 	}
 }
+
+func TestQuoteStatusKeepsOldQuotes(t *testing.T) {
+	pool := testkit.DB(t, FS).Pool()
+	run := runner(t, pool)
+	schemaUp, schemaDown := sections(t, "20261229050252_quote_status.sql")
+	up, down := sections(t, "20261229050254_quote_status_data.sql")
+	run(down)
+	run(schemaDown)
+	run(`INSERT INTO staff (id, create_time, update_time, username, password_hash, display_name, role) VALUES (1, now(), now(), 'a', 'x', '甲', 'BOSS');
+INSERT INTO customers (id, create_time, update_time, name) VALUES (1, now(), now(), '乙');
+INSERT INTO company_profiles (id, create_time, update_time, name) VALUES (1, now(), now(), '丙');
+INSERT INTO quotes (id, create_time, update_time, number, quote_date, customer_id, staff_id, status, cancel_reason, company_profile_id, customer_name) VALUES
+	(1, now(), now(), 'Q1', now(), 1, 1, 'DRAFT', '', NULL, ''), (2, now(), now(), 'Q2', now(), 1, 1, 'SENT', '', 1, '乙'), (3, now(), now(), 'Q3', now(), 1, 1, 'LOST', '', 1, '乙'),
+	(4, now(), now(), 'Q4', now(), 1, 1, 'WON', '', 1, '乙'), (5, now(), now(), 'Q5', now(), 1, 1, 'WON', '', 1, '乙'), (6, now(), now(), 'Q6', now(), 1, 1, 'CANCELLED', '打錯', NULL, '');
+INSERT INTO sales_orders (create_time, update_time, draft_number, order_date, customer_id, staff_id, quote_id) VALUES (now(), now(), 'T1', now(), 1, 1, 5);
+`)
+	run(schemaUp)
+	run(up)
+	var got string
+	if err := pool.QueryRowContext(context.Background(), `SELECT string_agg(status || '/' || cancel_reason || '/' || customer_name, ' ' ORDER BY id) FROM quotes`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if want := "QUOTING// QUOTING// CANCELLED/未成交/乙 QUOTING// WON//乙 CANCELLED/打錯/"; got != want {
+		t.Errorf("未成交的變作廢，有訂單的才是成交，其他是報價中：%s", got)
+	}
+}

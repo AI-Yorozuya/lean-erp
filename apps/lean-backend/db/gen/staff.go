@@ -43,9 +43,11 @@ type StaffEdges struct {
 	RefreshTokens []*RefreshToken `json:"refresh_tokens,omitempty"`
 	// Quotes holds the value of the quotes edge.
 	Quotes []*Quote `json:"quotes,omitempty"`
+	// SalesOrders holds the value of the sales_orders edge.
+	SalesOrders []*SalesOrder `json:"sales_orders,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // RefreshTokensOrErr returns the RefreshTokens value or an error if the edge
@@ -64,6 +66,15 @@ func (e StaffEdges) QuotesOrErr() ([]*Quote, error) {
 		return e.Quotes, nil
 	}
 	return nil, &NotLoadedError{edge: "quotes"}
+}
+
+// SalesOrdersOrErr returns the SalesOrders value or an error if the edge
+// was not loaded in eager-loading.
+func (e StaffEdges) SalesOrdersOrErr() ([]*SalesOrder, error) {
+	if e.loadedTypes[2] {
+		return e.SalesOrders, nil
+	}
+	return nil, &NotLoadedError{edge: "sales_orders"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -163,6 +174,11 @@ func (_m *Staff) QueryRefreshTokens() *RefreshTokenQuery {
 // QueryQuotes queries the "quotes" edge of the Staff entity.
 func (_m *Staff) QueryQuotes() *QuoteQuery {
 	return NewStaffClient(_m.config).QueryQuotes(_m)
+}
+
+// QuerySalesOrders queries the "sales_orders" edge of the Staff entity.
+func (_m *Staff) QuerySalesOrders() *SalesOrderQuery {
+	return NewStaffClient(_m.config).QuerySalesOrders(_m)
 }
 
 // Update returns a builder for updating this Staff.

@@ -47,6 +47,17 @@ func Latest(ctx context.Context, client *gen.Client) (*gen.CompanyProfile, error
 	return client.CompanyProfile.Query().Order(gen.Desc(companyprofile.FieldID)).First(ctx)
 }
 
+func CaiNow(ctx context.Context, client *gen.Client) (int, error) {
+	latest, err := Latest(ctx, client)
+	if gen.IsNotFound(err) {
+		return CaiDefault, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return latest.CaiMm2, nil
+}
+
 func (s *Service) Get(ctx context.Context) (*ProfileOut, error) {
 	latest, err := Latest(ctx, s.Ent)
 	if gen.IsNotFound(err) {

@@ -61,6 +61,8 @@ const (
 	EdgeStaff = "staff"
 	// EdgeCompanyProfile holds the string denoting the company_profile edge name in mutations.
 	EdgeCompanyProfile = "company_profile"
+	// EdgeSalesOrders holds the string denoting the sales_orders edge name in mutations.
+	EdgeSalesOrders = "sales_orders"
 	// EdgeItems holds the string denoting the items edge name in mutations.
 	EdgeItems = "items"
 	// Table holds the table name of the quote in the database.
@@ -86,6 +88,13 @@ const (
 	CompanyProfileInverseTable = "company_profiles"
 	// CompanyProfileColumn is the table column denoting the company_profile relation/edge.
 	CompanyProfileColumn = "company_profile_id"
+	// SalesOrdersTable is the table that holds the sales_orders relation/edge.
+	SalesOrdersTable = "sales_orders"
+	// SalesOrdersInverseTable is the table name for the SalesOrder entity.
+	// It exists in this package in order to avoid circular dependency with the "salesorder" package.
+	SalesOrdersInverseTable = "sales_orders"
+	// SalesOrdersColumn is the table column denoting the sales_orders relation/edge.
+	SalesOrdersColumn = "quote_id"
 	// ItemsTable is the table that holds the items relation/edge.
 	ItemsTable = "quote_items"
 	// ItemsInverseTable is the table name for the QuoteItem entity.
@@ -182,15 +191,13 @@ var (
 // Status defines the type for the "status" enum field.
 type Status string
 
-// StatusDRAFT is the default value of the Status enum.
-const DefaultStatus = StatusDRAFT
+// StatusQUOTING is the default value of the Status enum.
+const DefaultStatus = StatusQUOTING
 
 // Status values.
 const (
-	StatusDRAFT     Status = "DRAFT"
-	StatusSENT      Status = "SENT"
+	StatusQUOTING   Status = "QUOTING"
 	StatusWON       Status = "WON"
-	StatusLOST      Status = "LOST"
 	StatusCANCELLED Status = "CANCELLED"
 )
 
@@ -201,7 +208,7 @@ func (s Status) String() string {
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
 func StatusValidator(s Status) error {
 	switch s {
-	case StatusDRAFT, StatusSENT, StatusWON, StatusLOST, StatusCANCELLED:
+	case StatusQUOTING, StatusWON, StatusCANCELLED:
 		return nil
 	default:
 		return fmt.Errorf("quote: invalid enum value for status field: %q", s)
@@ -337,6 +344,20 @@ func ByCompanyProfileField(field string, opts ...sql.OrderTermOption) OrderOptio
 	}
 }
 
+// BySalesOrdersCount orders the results by sales_orders count.
+func BySalesOrdersCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSalesOrdersStep(), opts...)
+	}
+}
+
+// BySalesOrders orders the results by sales_orders terms.
+func BySalesOrders(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSalesOrdersStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByItemsCount orders the results by items count.
 func ByItemsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -369,6 +390,13 @@ func newCompanyProfileStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CompanyProfileInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, CompanyProfileTable, CompanyProfileColumn),
+	)
+}
+func newSalesOrdersStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SalesOrdersInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SalesOrdersTable, SalesOrdersColumn),
 	)
 }
 func newItemsStep() *sqlgraph.Step {

@@ -15,6 +15,10 @@
 - 報價單異動紀錄：apps/lean-admin/src/views/QuoteEditView.vue
 - 報價單作廢對話框：apps/lean-admin/src/views/QuoteEditView.vue
 - 印出來的報價單：apps/lean-admin/src/views/QuoteEditView.vue
+- 訂單列表：apps/lean-admin/src/views/OrderListView.vue
+- 訂單編輯：apps/lean-admin/src/views/OrderEditView.vue
+- 訂單異動紀錄：apps/lean-admin/src/views/OrderEditView.vue
+- 訂單取消對話框：apps/lean-admin/src/views/OrderEditView.vue
 - 員工列表：apps/lean-admin/src/views/EmployeeListView.vue
 - 員工編輯對話框：apps/lean-admin/src/views/EmployeeListView.vue
 - 公司資料：apps/lean-admin/src/views/CompanyProfileView.vue
@@ -30,5 +34,8 @@
 - /quotes：報價單列表｜老闆、業務
 - /quotes/new：報價單編輯、報價單異動紀錄、報價單作廢對話框、印出來的報價單｜老闆、業務
 - /quotes/:id(\\d+)：報價單編輯、報價單異動紀錄、報價單作廢對話框、印出來的報價單｜老闆、業務
+- /orders：訂單列表｜老闆、業務
+- /orders/new：訂單編輯、訂單異動紀錄、訂單取消對話框｜老闆、業務
+- /orders/:id(\\d+)：訂單編輯、訂單異動紀錄、訂單取消對話框｜老闆、業務
 - /employees：員工列表、員工編輯對話框｜老闆
 - /company：公司資料｜老闆

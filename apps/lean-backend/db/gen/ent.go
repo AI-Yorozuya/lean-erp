@@ -16,6 +16,8 @@ import (
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"lean-backend/db/gen/refreshtoken"
+	"lean-backend/db/gen/salesorder"
+	"lean-backend/db/gen/salesorderitem"
 	"lean-backend/db/gen/staff"
 	"reflect"
 	"sync"
@@ -93,6 +95,8 @@ func checkColumn(t, c string) error {
 			quote.Table:               quote.ValidColumn,
 			quoteitem.Table:           quoteitem.ValidColumn,
 			refreshtoken.Table:        refreshtoken.ValidColumn,
+			salesorder.Table:          salesorder.ValidColumn,
+			salesorderitem.Table:      salesorderitem.ValidColumn,
 			staff.Table:               staff.ValidColumn,
 		})
 	})

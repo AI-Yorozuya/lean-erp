@@ -32,6 +32,10 @@ type Tx struct {
 	QuoteItem *QuoteItemClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
 	RefreshToken *RefreshTokenClient
+	// SalesOrder is the client for interacting with the SalesOrder builders.
+	SalesOrder *SalesOrderClient
+	// SalesOrderItem is the client for interacting with the SalesOrderItem builders.
+	SalesOrderItem *SalesOrderItemClient
 	// Staff is the client for interacting with the Staff builders.
 	Staff *StaffClient
 
@@ -175,6 +179,8 @@ func (tx *Tx) init() {
 	tx.Quote = NewQuoteClient(tx.config)
 	tx.QuoteItem = NewQuoteItemClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
+	tx.SalesOrder = NewSalesOrderClient(tx.config)
+	tx.SalesOrderItem = NewSalesOrderItemClient(tx.config)
 	tx.Staff = NewStaffClient(tx.config)
 }
 

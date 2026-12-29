@@ -50,15 +50,15 @@ type Quote struct {
 	CancelReason string `json:"cancel_reason,omitempty"`
 	// 第一次列印的時間
 	PrintTime *time.Time `json:"print_time,omitempty"`
-	// 送出時的公司資料
+	// 成交時的公司資料
 	CompanyProfileID *int `json:"company_profile_id,omitempty"`
-	// 送出時的客戶名稱
+	// 成交時的客戶名稱
 	CustomerName string `json:"customer_name,omitempty"`
-	// 送出時的客戶統編
+	// 成交時的客戶統編
 	CustomerTaxID string `json:"customer_tax_id,omitempty"`
-	// 送出時的客戶聯絡人
+	// 成交時的客戶聯絡人
 	CustomerContact string `json:"customer_contact,omitempty"`
-	// 送出時的客戶電話
+	// 成交時的客戶電話
 	CustomerPhone string `json:"customer_phone,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the QuoteQuery when eager-loading is set.
@@ -74,11 +74,13 @@ type QuoteEdges struct {
 	Staff *Staff `json:"staff,omitempty"`
 	// CompanyProfile holds the value of the company_profile edge.
 	CompanyProfile *CompanyProfile `json:"company_profile,omitempty"`
+	// SalesOrders holds the value of the sales_orders edge.
+	SalesOrders []*SalesOrder `json:"sales_orders,omitempty"`
 	// Items holds the value of the items edge.
 	Items []*QuoteItem `json:"items,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // CustomerOrErr returns the Customer value or an error if the edge
@@ -114,10 +116,19 @@ func (e QuoteEdges) CompanyProfileOrErr() (*CompanyProfile, error) {
 	return nil, &NotLoadedError{edge: "company_profile"}
 }
 
+// SalesOrdersOrErr returns the SalesOrders value or an error if the edge
+// was not loaded in eager-loading.
+func (e QuoteEdges) SalesOrdersOrErr() ([]*SalesOrder, error) {
+	if e.loadedTypes[3] {
+		return e.SalesOrders, nil
+	}
+	return nil, &NotLoadedError{edge: "sales_orders"}
+}
+
 // ItemsOrErr returns the Items value or an error if the edge
 // was not loaded in eager-loading.
 func (e QuoteEdges) ItemsOrErr() ([]*QuoteItem, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[4] {
 		return e.Items, nil
 	}
 	return nil, &NotLoadedError{edge: "items"}
@@ -306,6 +317,11 @@ func (_m *Quote) QueryStaff() *StaffQuery {
 // QueryCompanyProfile queries the "company_profile" edge of the Quote entity.
 func (_m *Quote) QueryCompanyProfile() *CompanyProfileQuery {
 	return NewQuoteClient(_m.config).QueryCompanyProfile(_m)
+}
+
+// QuerySalesOrders queries the "sales_orders" edge of the Quote entity.
+func (_m *Quote) QuerySalesOrders() *SalesOrderQuery {
+	return NewQuoteClient(_m.config).QuerySalesOrders(_m)
 }
 
 // QueryItems queries the "items" edge of the Quote entity.

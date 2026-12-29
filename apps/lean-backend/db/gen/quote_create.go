@@ -10,6 +10,7 @@ import (
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
+	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/staff"
 	"time"
 
@@ -285,6 +286,21 @@ func (_c *QuoteCreate) SetStaff(v *Staff) *QuoteCreate {
 // SetCompanyProfile sets the "company_profile" edge to the CompanyProfile entity.
 func (_c *QuoteCreate) SetCompanyProfile(v *CompanyProfile) *QuoteCreate {
 	return _c.SetCompanyProfileID(v.ID)
+}
+
+// AddSalesOrderIDs adds the "sales_orders" edge to the SalesOrder entity by IDs.
+func (_c *QuoteCreate) AddSalesOrderIDs(ids ...int) *QuoteCreate {
+	_c.mutation.AddSalesOrderIDs(ids...)
+	return _c
+}
+
+// AddSalesOrders adds the "sales_orders" edges to the SalesOrder entity.
+func (_c *QuoteCreate) AddSalesOrders(v ...*SalesOrder) *QuoteCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddSalesOrderIDs(ids...)
 }
 
 // AddItemIDs adds the "items" edge to the QuoteItem entity by IDs.
@@ -648,6 +664,22 @@ func (_c *QuoteCreate) createSpec() (*Quote, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.CompanyProfileID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SalesOrdersIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   quote.SalesOrdersTable,
+			Columns: []string{quote.SalesOrdersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ItemsIDs(); len(nodes) > 0 {

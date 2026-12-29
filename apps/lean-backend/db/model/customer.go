@@ -38,6 +38,7 @@ func (Customer) Fields() []ent.Field {
 func (Customer) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("quotes", Quote.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
+		edge.To("sales_orders", SalesOrder.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("contacts", CustomerContact.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("bank_accounts", CustomerBankAccount.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 	}

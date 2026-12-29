@@ -33,7 +33,10 @@ func (Item) Fields() []ent.Field {
 }
 
 func (Item) Edges() []ent.Edge {
-	return []ent.Edge{edge.To("quote_items", QuoteItem.Type).Annotations(entsql.OnDelete(entsql.Restrict))}
+	return []ent.Edge{
+		edge.To("quote_items", QuoteItem.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
+		edge.To("sales_order_items", SalesOrderItem.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
+	}
 }
 
 func (Item) Indexes() []ent.Index {

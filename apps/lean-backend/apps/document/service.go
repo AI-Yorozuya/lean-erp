@@ -6,10 +6,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"lean-backend/core/dbx"
 	"lean-backend/core/errs"
+)
+
+const (
+	taxPercent   = 5
+	maxLineCents = 1_000_000_000_000
 )
 
 func Today() time.Time {
@@ -112,7 +118,7 @@ func History(ctx context.Context, q dbx.Querier, docType DocType, docID int) ([]
 	}
 	out := make([]LogOut, len(rows))
 	for i, row := range rows {
-		out[i] = LogOut{ID: row.ID, Time: row.Time, Action: row.Action, ActionLabel: actionLabel(row.Action), StaffName: row.StaffName, Total: row.Total, TotalBefore: row.Before, Comparable: row.Comparable}
+		out[i] = LogOut{ID: row.ID, Time: row.Time, Action: row.Action, ActionLabel: actionLabel(docType, row.Action), StaffName: row.StaffName, Total: row.Total, TotalBefore: row.Before, Comparable: row.Comparable}
 		if err := json.Unmarshal(row.Changes, &out[i].Changes); err != nil {
 			return nil, err
 		}
@@ -212,6 +218,105 @@ func repeated(lists ...[]Item) map[string]bool {
 			out[item.Name] = out[item.Name] || seen[item.Name]
 			seen[item.Name] = true
 		}
+	}
+	return out
+}
+
+func (b LineBody) sized() bool {
+	switch b.Pricing {
+	case Area:
+		return b.WidthMM > 0 && b.HeightMM > 0
+	case Length:
+		return b.LengthMM > 0
+	case Weight:
+		return b.WeightGrams > 0
+	}
+	return true
+}
+
+func (b LineBody) cleaned() LineBody {
+	b.Name, b.Spec, b.Unit = strings.TrimSpace(b.Name), strings.TrimSpace(b.Spec), strings.TrimSpace(b.Unit)
+	if b.Pricing != Area {
+		b.WidthMM, b.HeightMM, b.MinCaiHundredths = 0, 0, 0
+	}
+	if b.Pricing != Length {
+		b.LengthMM = 0
+	}
+	if b.Pricing != Weight {
+		b.WeightGrams = 0
+	}
+	return b
+}
+
+func (b LineBody) priced(caiMM2 int) LineOut {
+	out := LineOut{
+		Name: b.Name, Spec: b.Spec, Pricing: b.Pricing, WidthMM: b.WidthMM, HeightMM: b.HeightMM, LengthMM: b.LengthMM,
+		WeightGrams: b.WeightGrams, MinCaiHundredths: b.MinCaiHundredths, PieceCents: b.UnitPriceCents, Unit: b.Unit,
+		QuantityHundredths: b.QuantityHundredths, UnitPriceCents: b.UnitPriceCents, ItemID: b.ItemID,
+	}
+	switch b.Pricing {
+	case Area:
+		out.CaiHundredths = max(rounded(b.WidthMM*b.HeightMM*100, caiMM2), b.MinCaiHundredths)
+		out.PieceCents = rounded(out.CaiHundredths*b.UnitPriceCents, 100)
+	case Length:
+		out.PieceCents = rounded(b.LengthMM*b.UnitPriceCents, 1000)
+	case Weight:
+		out.PieceCents = rounded(b.WeightGrams*b.UnitPriceCents, 1000)
+	}
+	out.Amount = rounded(out.PieceCents*b.QuantityHundredths, 100*100)
+	return out
+}
+
+func rounded(value, unit int) int {
+	return (value + unit/2) / unit
+}
+
+func CheckLines(lines []LineBody) error {
+	if len(lines) == 0 {
+		return errs.BadRequest("至少要有一個品項", "ITEMS_REQUIRED")
+	}
+	for i, line := range lines {
+		if strings.TrimSpace(line.Name) == "" {
+			return errs.BadRequest(fmt.Sprintf("第 %d 項的品名要填", i+1), "ITEM_NAME_REQUIRED")
+		}
+		if !line.sized() {
+			return errs.BadRequest(fmt.Sprintf("第 %d 項照%s算，尺寸要填", i+1, PricingLabel(line.Pricing)), "ITEM_SIZE_REQUIRED")
+		}
+	}
+	return nil
+}
+
+func CleanLines(lines []LineBody, caiMM2 int) ([]LineBody, error) {
+	out := make([]LineBody, len(lines))
+	for i, line := range lines {
+		out[i] = line.cleaned()
+		if out[i].priced(caiMM2).PieceCents > maxLineCents*100/line.QuantityHundredths {
+			return nil, errs.BadRequest(fmt.Sprintf("第 %d 項的金額太大，檢查一下尺寸、數量和單價", i+1), "AMOUNT_TOO_LARGE")
+		}
+	}
+	return out, nil
+}
+
+type Totals struct {
+	Lines    []LineOut
+	Subtotal int
+	Tax      int
+}
+
+type TotalsParams struct {
+	Lines       []LineBody
+	CaiMM2      int
+	TaxIncluded bool
+}
+
+func TotalsOf(p TotalsParams) Totals {
+	out := Totals{Lines: make([]LineOut, len(p.Lines))}
+	for i, line := range p.Lines {
+		out.Lines[i] = line.priced(p.CaiMM2)
+		out.Subtotal += out.Lines[i].Amount
+	}
+	if !p.TaxIncluded {
+		out.Tax = rounded(out.Subtotal*taxPercent, 100)
 	}
 	return out
 }

@@ -65,13 +65,16 @@ type CustomerRow struct {
 	Phone        string `json:"phone" doc:"公司電話；沒填就是主要聯絡人的"`
 	Source       string `json:"source"`
 	PaymentTerms string `json:"payment_terms"`
+	Address      string `json:"address"`
+	ShipAddress  string `json:"ship_address"`
 	Active       bool   `json:"active"`
 }
 
 func toCustomerRow(e *gen.Customer) CustomerRow {
 	contact, phone := Reach(e)
 	return CustomerRow{
-		ID: e.ID, Name: e.Name, TaxID: e.TaxID, Contact: contact, Phone: phone, Source: e.Source, PaymentTerms: e.PaymentTerms, Active: e.Active,
+		ID: e.ID, Name: e.Name, TaxID: e.TaxID, Contact: contact, Phone: phone, Source: e.Source, PaymentTerms: e.PaymentTerms,
+		Address: e.Address, ShipAddress: e.ShipAddress, Active: e.Active,
 	}
 }
 

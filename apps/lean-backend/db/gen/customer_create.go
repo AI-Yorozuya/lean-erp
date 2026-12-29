@@ -10,6 +10,7 @@ import (
 	"lean-backend/db/gen/customerbankaccount"
 	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/quote"
+	"lean-backend/db/gen/salesorder"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -224,6 +225,21 @@ func (_c *CustomerCreate) AddQuotes(v ...*Quote) *CustomerCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddQuoteIDs(ids...)
+}
+
+// AddSalesOrderIDs adds the "sales_orders" edge to the SalesOrder entity by IDs.
+func (_c *CustomerCreate) AddSalesOrderIDs(ids ...int) *CustomerCreate {
+	_c.mutation.AddSalesOrderIDs(ids...)
+	return _c
+}
+
+// AddSalesOrders adds the "sales_orders" edges to the SalesOrder entity.
+func (_c *CustomerCreate) AddSalesOrders(v ...*SalesOrder) *CustomerCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddSalesOrderIDs(ids...)
 }
 
 // AddContactIDs adds the "contacts" edge to the CustomerContact entity by IDs.
@@ -539,6 +555,22 @@ func (_c *CustomerCreate) createSpec() (*Customer, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(quote.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SalesOrdersIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.SalesOrdersTable,
+			Columns: []string{customer.SalesOrdersColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

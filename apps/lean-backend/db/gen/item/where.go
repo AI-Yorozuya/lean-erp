@@ -643,6 +643,29 @@ func HasQuoteItemsWith(preds ...predicate.QuoteItem) predicate.Item {
 	})
 }
 
+// HasSalesOrderItems applies the HasEdge predicate on the "sales_order_items" edge.
+func HasSalesOrderItems() predicate.Item {
+	return predicate.Item(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SalesOrderItemsTable, SalesOrderItemsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSalesOrderItemsWith applies the HasEdge predicate on the "sales_order_items" edge with a given conditions (other predicates).
+func HasSalesOrderItemsWith(preds ...predicate.SalesOrderItem) predicate.Item {
+	return predicate.Item(func(s *sql.Selector) {
+		step := newSalesOrderItemsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Item) predicate.Item {
 	return predicate.Item(sql.AndPredicates(predicates...))

@@ -40,6 +40,8 @@ const (
 	FieldActive = "active"
 	// EdgeQuoteItems holds the string denoting the quote_items edge name in mutations.
 	EdgeQuoteItems = "quote_items"
+	// EdgeSalesOrderItems holds the string denoting the sales_order_items edge name in mutations.
+	EdgeSalesOrderItems = "sales_order_items"
 	// Table holds the table name of the item in the database.
 	Table = "items"
 	// QuoteItemsTable is the table that holds the quote_items relation/edge.
@@ -49,6 +51,13 @@ const (
 	QuoteItemsInverseTable = "quote_items"
 	// QuoteItemsColumn is the table column denoting the quote_items relation/edge.
 	QuoteItemsColumn = "item_id"
+	// SalesOrderItemsTable is the table that holds the sales_order_items relation/edge.
+	SalesOrderItemsTable = "sales_order_items"
+	// SalesOrderItemsInverseTable is the table name for the SalesOrderItem entity.
+	// It exists in this package in order to avoid circular dependency with the "salesorderitem" package.
+	SalesOrderItemsInverseTable = "sales_order_items"
+	// SalesOrderItemsColumn is the table column denoting the sales_order_items relation/edge.
+	SalesOrderItemsColumn = "item_id"
 )
 
 // Columns holds all SQL columns for item fields.
@@ -224,10 +233,31 @@ func ByQuoteItems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newQuoteItemsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// BySalesOrderItemsCount orders the results by sales_order_items count.
+func BySalesOrderItemsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSalesOrderItemsStep(), opts...)
+	}
+}
+
+// BySalesOrderItems orders the results by sales_order_items terms.
+func BySalesOrderItems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSalesOrderItemsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newQuoteItemsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(QuoteItemsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, QuoteItemsTable, QuoteItemsColumn),
+	)
+}
+func newSalesOrderItemsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SalesOrderItemsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SalesOrderItemsTable, SalesOrderItemsColumn),
 	)
 }

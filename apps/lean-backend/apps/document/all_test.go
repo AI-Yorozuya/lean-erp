@@ -80,7 +80,7 @@ func TestHistoryIsAppendOnly(t *testing.T) {
 			t.Errorf("異動紀錄不能改也不能刪：%s", query)
 		}
 	}
-	if label := actionLabel("OTHER"); label != "OTHER" {
+	if label := actionLabel(Quote, "OTHER"); label != "OTHER" {
 		t.Errorf("不認得的動作照原樣顯示：%s", label)
 	}
 }
@@ -119,6 +119,27 @@ func TestVersionsReturnOlderFirst(t *testing.T) {
 	} {
 		if _, _, err := Versions(ctx, db.Q(), p); err == nil {
 			t.Errorf("%s不能比對", name)
+		}
+	}
+}
+
+func TestLineAmounts(t *testing.T) {
+	for name, c := range map[string]struct {
+		in     LineBody
+		caiMM2 int
+		want   [3]int
+	}{
+		"玻璃 900×2100 是 21 才": {LineBody{Pricing: Area, WidthMM: 900, HeightMM: 2100, UnitPriceCents: 18000, QuantityHundredths: 200}, 90000, [3]int{2100, 378000, 7560}},
+		"一才 30.3 公分的，才數比較少":  {LineBody{Pricing: Area, WidthMM: 900, HeightMM: 2100, UnitPriceCents: 18000, QuantityHundredths: 200}, 91809, [3]int{2059, 370620, 7412}},
+		"不到最低才數，用最低才數":       {LineBody{Pricing: Area, WidthMM: 200, HeightMM: 200, MinCaiHundredths: 100, UnitPriceCents: 18000, QuantityHundredths: 100}, 90000, [3]int{100, 18000, 180}},
+		"3 公尺半，每公尺 150":      {LineBody{Pricing: Length, LengthMM: 3500, UnitPriceCents: 15000, QuantityHundredths: 400}, 90000, [3]int{0, 52500, 2100}},
+		"一件 2.345 公斤，每公斤 65": {LineBody{Pricing: Weight, WeightGrams: 2345, UnitPriceCents: 6500, QuantityHundredths: 1000}, 90000, [3]int{0, 15243, 1524}},
+		"便宜的小零件，一件不先進位到元":    {LineBody{Pricing: Count, UnitPriceCents: 450, QuantityHundredths: 1_000_000}, 90000, [3]int{0, 450, 45000}},
+		"數量有小數":              {LineBody{Pricing: Count, UnitPriceCents: 10000, QuantityHundredths: 250}, 90000, [3]int{0, 10000, 250}},
+	} {
+		line := c.in.priced(c.caiMM2)
+		if got := [3]int{line.CaiHundredths, line.PieceCents, line.Amount}; got != c.want {
+			t.Errorf("%s：要 %+v，算出 %+v", name, c.want, got)
 		}
 	}
 }

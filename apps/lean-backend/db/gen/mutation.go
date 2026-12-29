@@ -17,6 +17,8 @@ import (
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"lean-backend/db/gen/refreshtoken"
+	"lean-backend/db/gen/salesorder"
+	"lean-backend/db/gen/salesorderitem"
 	"lean-backend/db/gen/staff"
 	"sync"
 	"time"
@@ -44,6 +46,8 @@ const (
 	TypeQuote               = "Quote"
 	TypeQuoteItem           = "QuoteItem"
 	TypeRefreshToken        = "RefreshToken"
+	TypeSalesOrder          = "SalesOrder"
+	TypeSalesOrderItem      = "SalesOrderItem"
 	TypeStaff               = "Staff"
 )
 
@@ -1035,6 +1039,9 @@ type CustomerMutation struct {
 	quotes               map[int]struct{}
 	removedquotes        map[int]struct{}
 	clearedquotes        bool
+	sales_orders         map[int]struct{}
+	removedsales_orders  map[int]struct{}
+	clearedsales_orders  bool
 	contacts             map[int]struct{}
 	removedcontacts      map[int]struct{}
 	clearedcontacts      bool
@@ -1722,6 +1729,60 @@ func (m *CustomerMutation) ResetQuotes() {
 	m.removedquotes = nil
 }
 
+// AddSalesOrderIDs adds the "sales_orders" edge to the SalesOrder entity by ids.
+func (m *CustomerMutation) AddSalesOrderIDs(ids ...int) {
+	if m.sales_orders == nil {
+		m.sales_orders = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.sales_orders[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSalesOrders clears the "sales_orders" edge to the SalesOrder entity.
+func (m *CustomerMutation) ClearSalesOrders() {
+	m.clearedsales_orders = true
+}
+
+// SalesOrdersCleared reports if the "sales_orders" edge to the SalesOrder entity was cleared.
+func (m *CustomerMutation) SalesOrdersCleared() bool {
+	return m.clearedsales_orders
+}
+
+// RemoveSalesOrderIDs removes the "sales_orders" edge to the SalesOrder entity by IDs.
+func (m *CustomerMutation) RemoveSalesOrderIDs(ids ...int) {
+	if m.removedsales_orders == nil {
+		m.removedsales_orders = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.sales_orders, ids[i])
+		m.removedsales_orders[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSalesOrders returns the removed IDs of the "sales_orders" edge to the SalesOrder entity.
+func (m *CustomerMutation) RemovedSalesOrdersIDs() (ids []int) {
+	for id := range m.removedsales_orders {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SalesOrdersIDs returns the "sales_orders" edge IDs in the mutation.
+func (m *CustomerMutation) SalesOrdersIDs() (ids []int) {
+	for id := range m.sales_orders {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSalesOrders resets all changes to the "sales_orders" edge.
+func (m *CustomerMutation) ResetSalesOrders() {
+	m.sales_orders = nil
+	m.clearedsales_orders = false
+	m.removedsales_orders = nil
+}
+
 // AddContactIDs adds the "contacts" edge to the CustomerContact entity by ids.
 func (m *CustomerMutation) AddContactIDs(ids ...int) {
 	if m.contacts == nil {
@@ -2199,9 +2260,12 @@ func (m *CustomerMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CustomerMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.quotes != nil {
 		edges = append(edges, customer.EdgeQuotes)
+	}
+	if m.sales_orders != nil {
+		edges = append(edges, customer.EdgeSalesOrders)
 	}
 	if m.contacts != nil {
 		edges = append(edges, customer.EdgeContacts)
@@ -2219,6 +2283,12 @@ func (m *CustomerMutation) AddedIDs(name string) []ent.Value {
 	case customer.EdgeQuotes:
 		ids := make([]ent.Value, 0, len(m.quotes))
 		for id := range m.quotes {
+			ids = append(ids, id)
+		}
+		return ids
+	case customer.EdgeSalesOrders:
+		ids := make([]ent.Value, 0, len(m.sales_orders))
+		for id := range m.sales_orders {
 			ids = append(ids, id)
 		}
 		return ids
@@ -2240,9 +2310,12 @@ func (m *CustomerMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CustomerMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.removedquotes != nil {
 		edges = append(edges, customer.EdgeQuotes)
+	}
+	if m.removedsales_orders != nil {
+		edges = append(edges, customer.EdgeSalesOrders)
 	}
 	if m.removedcontacts != nil {
 		edges = append(edges, customer.EdgeContacts)
@@ -2260,6 +2333,12 @@ func (m *CustomerMutation) RemovedIDs(name string) []ent.Value {
 	case customer.EdgeQuotes:
 		ids := make([]ent.Value, 0, len(m.removedquotes))
 		for id := range m.removedquotes {
+			ids = append(ids, id)
+		}
+		return ids
+	case customer.EdgeSalesOrders:
+		ids := make([]ent.Value, 0, len(m.removedsales_orders))
+		for id := range m.removedsales_orders {
 			ids = append(ids, id)
 		}
 		return ids
@@ -2281,9 +2360,12 @@ func (m *CustomerMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CustomerMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.clearedquotes {
 		edges = append(edges, customer.EdgeQuotes)
+	}
+	if m.clearedsales_orders {
+		edges = append(edges, customer.EdgeSalesOrders)
 	}
 	if m.clearedcontacts {
 		edges = append(edges, customer.EdgeContacts)
@@ -2300,6 +2382,8 @@ func (m *CustomerMutation) EdgeCleared(name string) bool {
 	switch name {
 	case customer.EdgeQuotes:
 		return m.clearedquotes
+	case customer.EdgeSalesOrders:
+		return m.clearedsales_orders
 	case customer.EdgeContacts:
 		return m.clearedcontacts
 	case customer.EdgeBankAccounts:
@@ -2322,6 +2406,9 @@ func (m *CustomerMutation) ResetEdge(name string) error {
 	switch name {
 	case customer.EdgeQuotes:
 		m.ResetQuotes()
+		return nil
+	case customer.EdgeSalesOrders:
+		m.ResetSalesOrders()
 		return nil
 	case customer.EdgeContacts:
 		m.ResetContacts()
@@ -3978,29 +4065,32 @@ func (m *CustomerContactMutation) ResetEdge(name string) error {
 // ItemMutation represents an operation that mutates the Item nodes in the graph.
 type ItemMutation struct {
 	config
-	op                    Op
-	typ                   string
-	id                    *int
-	create_time           *time.Time
-	update_time           *time.Time
-	code                  *string
-	name                  *string
-	spec                  *string
-	category              *string
-	pricing               *item.Pricing
-	min_cai_hundredths    *int
-	addmin_cai_hundredths *int
-	unit                  *string
-	unit_price_cents      *int
-	addunit_price_cents   *int
-	active                *bool
-	clearedFields         map[string]struct{}
-	quote_items           map[int]struct{}
-	removedquote_items    map[int]struct{}
-	clearedquote_items    bool
-	done                  bool
-	oldValue              func(context.Context) (*Item, error)
-	predicates            []predicate.Item
+	op                       Op
+	typ                      string
+	id                       *int
+	create_time              *time.Time
+	update_time              *time.Time
+	code                     *string
+	name                     *string
+	spec                     *string
+	category                 *string
+	pricing                  *item.Pricing
+	min_cai_hundredths       *int
+	addmin_cai_hundredths    *int
+	unit                     *string
+	unit_price_cents         *int
+	addunit_price_cents      *int
+	active                   *bool
+	clearedFields            map[string]struct{}
+	quote_items              map[int]struct{}
+	removedquote_items       map[int]struct{}
+	clearedquote_items       bool
+	sales_order_items        map[int]struct{}
+	removedsales_order_items map[int]struct{}
+	clearedsales_order_items bool
+	done                     bool
+	oldValue                 func(context.Context) (*Item, error)
+	predicates               []predicate.Item
 }
 
 var _ ent.Mutation = (*ItemMutation)(nil)
@@ -4591,6 +4681,60 @@ func (m *ItemMutation) ResetQuoteItems() {
 	m.removedquote_items = nil
 }
 
+// AddSalesOrderItemIDs adds the "sales_order_items" edge to the SalesOrderItem entity by ids.
+func (m *ItemMutation) AddSalesOrderItemIDs(ids ...int) {
+	if m.sales_order_items == nil {
+		m.sales_order_items = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.sales_order_items[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSalesOrderItems clears the "sales_order_items" edge to the SalesOrderItem entity.
+func (m *ItemMutation) ClearSalesOrderItems() {
+	m.clearedsales_order_items = true
+}
+
+// SalesOrderItemsCleared reports if the "sales_order_items" edge to the SalesOrderItem entity was cleared.
+func (m *ItemMutation) SalesOrderItemsCleared() bool {
+	return m.clearedsales_order_items
+}
+
+// RemoveSalesOrderItemIDs removes the "sales_order_items" edge to the SalesOrderItem entity by IDs.
+func (m *ItemMutation) RemoveSalesOrderItemIDs(ids ...int) {
+	if m.removedsales_order_items == nil {
+		m.removedsales_order_items = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.sales_order_items, ids[i])
+		m.removedsales_order_items[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSalesOrderItems returns the removed IDs of the "sales_order_items" edge to the SalesOrderItem entity.
+func (m *ItemMutation) RemovedSalesOrderItemsIDs() (ids []int) {
+	for id := range m.removedsales_order_items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SalesOrderItemsIDs returns the "sales_order_items" edge IDs in the mutation.
+func (m *ItemMutation) SalesOrderItemsIDs() (ids []int) {
+	for id := range m.sales_order_items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSalesOrderItems resets all changes to the "sales_order_items" edge.
+func (m *ItemMutation) ResetSalesOrderItems() {
+	m.sales_order_items = nil
+	m.clearedsales_order_items = false
+	m.removedsales_order_items = nil
+}
+
 // Where appends a list predicates to the ItemMutation builder.
 func (m *ItemMutation) Where(ps ...predicate.Item) {
 	m.predicates = append(m.predicates, ps...)
@@ -4921,9 +5065,12 @@ func (m *ItemMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ItemMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.quote_items != nil {
 		edges = append(edges, item.EdgeQuoteItems)
+	}
+	if m.sales_order_items != nil {
+		edges = append(edges, item.EdgeSalesOrderItems)
 	}
 	return edges
 }
@@ -4938,15 +5085,24 @@ func (m *ItemMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case item.EdgeSalesOrderItems:
+		ids := make([]ent.Value, 0, len(m.sales_order_items))
+		for id := range m.sales_order_items {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ItemMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.removedquote_items != nil {
 		edges = append(edges, item.EdgeQuoteItems)
+	}
+	if m.removedsales_order_items != nil {
+		edges = append(edges, item.EdgeSalesOrderItems)
 	}
 	return edges
 }
@@ -4961,15 +5117,24 @@ func (m *ItemMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case item.EdgeSalesOrderItems:
+		ids := make([]ent.Value, 0, len(m.removedsales_order_items))
+		for id := range m.removedsales_order_items {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ItemMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.clearedquote_items {
 		edges = append(edges, item.EdgeQuoteItems)
+	}
+	if m.clearedsales_order_items {
+		edges = append(edges, item.EdgeSalesOrderItems)
 	}
 	return edges
 }
@@ -4980,6 +5145,8 @@ func (m *ItemMutation) EdgeCleared(name string) bool {
 	switch name {
 	case item.EdgeQuoteItems:
 		return m.clearedquote_items
+	case item.EdgeSalesOrderItems:
+		return m.clearedsales_order_items
 	}
 	return false
 }
@@ -4998,6 +5165,9 @@ func (m *ItemMutation) ResetEdge(name string) error {
 	switch name {
 	case item.EdgeQuoteItems:
 		m.ResetQuoteItems()
+		return nil
+	case item.EdgeSalesOrderItems:
+		m.ResetSalesOrderItems()
 		return nil
 	}
 	return fmt.Errorf("unknown Item edge %s", name)
@@ -6316,6 +6486,9 @@ type QuoteMutation struct {
 	clearedstaff           bool
 	company_profile        *int
 	clearedcompany_profile bool
+	sales_orders           map[int]struct{}
+	removedsales_orders    map[int]struct{}
+	clearedsales_orders    bool
 	items                  map[int]struct{}
 	removeditems           map[int]struct{}
 	cleareditems           bool
@@ -7282,6 +7455,60 @@ func (m *QuoteMutation) ResetCompanyProfile() {
 	m.clearedcompany_profile = false
 }
 
+// AddSalesOrderIDs adds the "sales_orders" edge to the SalesOrder entity by ids.
+func (m *QuoteMutation) AddSalesOrderIDs(ids ...int) {
+	if m.sales_orders == nil {
+		m.sales_orders = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.sales_orders[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSalesOrders clears the "sales_orders" edge to the SalesOrder entity.
+func (m *QuoteMutation) ClearSalesOrders() {
+	m.clearedsales_orders = true
+}
+
+// SalesOrdersCleared reports if the "sales_orders" edge to the SalesOrder entity was cleared.
+func (m *QuoteMutation) SalesOrdersCleared() bool {
+	return m.clearedsales_orders
+}
+
+// RemoveSalesOrderIDs removes the "sales_orders" edge to the SalesOrder entity by IDs.
+func (m *QuoteMutation) RemoveSalesOrderIDs(ids ...int) {
+	if m.removedsales_orders == nil {
+		m.removedsales_orders = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.sales_orders, ids[i])
+		m.removedsales_orders[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSalesOrders returns the removed IDs of the "sales_orders" edge to the SalesOrder entity.
+func (m *QuoteMutation) RemovedSalesOrdersIDs() (ids []int) {
+	for id := range m.removedsales_orders {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SalesOrdersIDs returns the "sales_orders" edge IDs in the mutation.
+func (m *QuoteMutation) SalesOrdersIDs() (ids []int) {
+	for id := range m.sales_orders {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSalesOrders resets all changes to the "sales_orders" edge.
+func (m *QuoteMutation) ResetSalesOrders() {
+	m.sales_orders = nil
+	m.clearedsales_orders = false
+	m.removedsales_orders = nil
+}
+
 // AddItemIDs adds the "items" edge to the QuoteItem entity by ids.
 func (m *QuoteMutation) AddItemIDs(ids ...int) {
 	if m.items == nil {
@@ -7828,7 +8055,7 @@ func (m *QuoteMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *QuoteMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.customer != nil {
 		edges = append(edges, quote.EdgeCustomer)
 	}
@@ -7837,6 +8064,9 @@ func (m *QuoteMutation) AddedEdges() []string {
 	}
 	if m.company_profile != nil {
 		edges = append(edges, quote.EdgeCompanyProfile)
+	}
+	if m.sales_orders != nil {
+		edges = append(edges, quote.EdgeSalesOrders)
 	}
 	if m.items != nil {
 		edges = append(edges, quote.EdgeItems)
@@ -7860,6 +8090,12 @@ func (m *QuoteMutation) AddedIDs(name string) []ent.Value {
 		if id := m.company_profile; id != nil {
 			return []ent.Value{*id}
 		}
+	case quote.EdgeSalesOrders:
+		ids := make([]ent.Value, 0, len(m.sales_orders))
+		for id := range m.sales_orders {
+			ids = append(ids, id)
+		}
+		return ids
 	case quote.EdgeItems:
 		ids := make([]ent.Value, 0, len(m.items))
 		for id := range m.items {
@@ -7872,7 +8108,10 @@ func (m *QuoteMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *QuoteMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
+	if m.removedsales_orders != nil {
+		edges = append(edges, quote.EdgeSalesOrders)
+	}
 	if m.removeditems != nil {
 		edges = append(edges, quote.EdgeItems)
 	}
@@ -7883,6 +8122,12 @@ func (m *QuoteMutation) RemovedEdges() []string {
 // the given name in this mutation.
 func (m *QuoteMutation) RemovedIDs(name string) []ent.Value {
 	switch name {
+	case quote.EdgeSalesOrders:
+		ids := make([]ent.Value, 0, len(m.removedsales_orders))
+		for id := range m.removedsales_orders {
+			ids = append(ids, id)
+		}
+		return ids
 	case quote.EdgeItems:
 		ids := make([]ent.Value, 0, len(m.removeditems))
 		for id := range m.removeditems {
@@ -7895,7 +8140,7 @@ func (m *QuoteMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *QuoteMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedcustomer {
 		edges = append(edges, quote.EdgeCustomer)
 	}
@@ -7904,6 +8149,9 @@ func (m *QuoteMutation) ClearedEdges() []string {
 	}
 	if m.clearedcompany_profile {
 		edges = append(edges, quote.EdgeCompanyProfile)
+	}
+	if m.clearedsales_orders {
+		edges = append(edges, quote.EdgeSalesOrders)
 	}
 	if m.cleareditems {
 		edges = append(edges, quote.EdgeItems)
@@ -7921,6 +8169,8 @@ func (m *QuoteMutation) EdgeCleared(name string) bool {
 		return m.clearedstaff
 	case quote.EdgeCompanyProfile:
 		return m.clearedcompany_profile
+	case quote.EdgeSalesOrders:
+		return m.clearedsales_orders
 	case quote.EdgeItems:
 		return m.cleareditems
 	}
@@ -7956,6 +8206,9 @@ func (m *QuoteMutation) ResetEdge(name string) error {
 		return nil
 	case quote.EdgeCompanyProfile:
 		m.ResetCompanyProfile()
+		return nil
+	case quote.EdgeSalesOrders:
+		m.ResetSalesOrders()
 		return nil
 	case quote.EdgeItems:
 		m.ResetItems()
@@ -10272,6 +10525,2994 @@ func (m *RefreshTokenMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown RefreshToken edge %s", name)
 }
 
+// SalesOrderMutation represents an operation that mutates the SalesOrder nodes in the graph.
+type SalesOrderMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int
+	create_time     *time.Time
+	update_time     *time.Time
+	draft_number    *string
+	number          *string
+	customer_po     *string
+	order_date      *time.Time
+	ship_address    *string
+	payment_terms   *string
+	tax_included    *bool
+	cai_mm2         *int
+	addcai_mm2      *int
+	status          *salesorder.Status
+	cancel_reason   *string
+	clearedFields   map[string]struct{}
+	quote           *int
+	clearedquote    bool
+	customer        *int
+	clearedcustomer bool
+	staff           *int
+	clearedstaff    bool
+	items           map[int]struct{}
+	removeditems    map[int]struct{}
+	cleareditems    bool
+	done            bool
+	oldValue        func(context.Context) (*SalesOrder, error)
+	predicates      []predicate.SalesOrder
+}
+
+var _ ent.Mutation = (*SalesOrderMutation)(nil)
+
+// salesorderOption allows management of the mutation configuration using functional options.
+type salesorderOption func(*SalesOrderMutation)
+
+// newSalesOrderMutation creates new mutation for the SalesOrder entity.
+func newSalesOrderMutation(c config, op Op, opts ...salesorderOption) *SalesOrderMutation {
+	m := &SalesOrderMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSalesOrder,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSalesOrderID sets the ID field of the mutation.
+func withSalesOrderID(id int) salesorderOption {
+	return func(m *SalesOrderMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SalesOrder
+		)
+		m.oldValue = func(ctx context.Context) (*SalesOrder, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SalesOrder.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSalesOrder sets the old SalesOrder of the mutation.
+func withSalesOrder(node *SalesOrder) salesorderOption {
+	return func(m *SalesOrderMutation) {
+		m.oldValue = func(context.Context) (*SalesOrder, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SalesOrderMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SalesOrderMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SalesOrderMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SalesOrderMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SalesOrder.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *SalesOrderMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *SalesOrderMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *SalesOrderMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *SalesOrderMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *SalesOrderMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *SalesOrderMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetDraftNumber sets the "draft_number" field.
+func (m *SalesOrderMutation) SetDraftNumber(s string) {
+	m.draft_number = &s
+}
+
+// DraftNumber returns the value of the "draft_number" field in the mutation.
+func (m *SalesOrderMutation) DraftNumber() (r string, exists bool) {
+	v := m.draft_number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDraftNumber returns the old "draft_number" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldDraftNumber(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDraftNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDraftNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDraftNumber: %w", err)
+	}
+	return oldValue.DraftNumber, nil
+}
+
+// ResetDraftNumber resets all changes to the "draft_number" field.
+func (m *SalesOrderMutation) ResetDraftNumber() {
+	m.draft_number = nil
+}
+
+// SetNumber sets the "number" field.
+func (m *SalesOrderMutation) SetNumber(s string) {
+	m.number = &s
+}
+
+// Number returns the value of the "number" field in the mutation.
+func (m *SalesOrderMutation) Number() (r string, exists bool) {
+	v := m.number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNumber returns the old "number" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldNumber(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNumber: %w", err)
+	}
+	return oldValue.Number, nil
+}
+
+// ClearNumber clears the value of the "number" field.
+func (m *SalesOrderMutation) ClearNumber() {
+	m.number = nil
+	m.clearedFields[salesorder.FieldNumber] = struct{}{}
+}
+
+// NumberCleared returns if the "number" field was cleared in this mutation.
+func (m *SalesOrderMutation) NumberCleared() bool {
+	_, ok := m.clearedFields[salesorder.FieldNumber]
+	return ok
+}
+
+// ResetNumber resets all changes to the "number" field.
+func (m *SalesOrderMutation) ResetNumber() {
+	m.number = nil
+	delete(m.clearedFields, salesorder.FieldNumber)
+}
+
+// SetQuoteID sets the "quote_id" field.
+func (m *SalesOrderMutation) SetQuoteID(i int) {
+	m.quote = &i
+}
+
+// QuoteID returns the value of the "quote_id" field in the mutation.
+func (m *SalesOrderMutation) QuoteID() (r int, exists bool) {
+	v := m.quote
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuoteID returns the old "quote_id" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldQuoteID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuoteID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuoteID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuoteID: %w", err)
+	}
+	return oldValue.QuoteID, nil
+}
+
+// ClearQuoteID clears the value of the "quote_id" field.
+func (m *SalesOrderMutation) ClearQuoteID() {
+	m.quote = nil
+	m.clearedFields[salesorder.FieldQuoteID] = struct{}{}
+}
+
+// QuoteIDCleared returns if the "quote_id" field was cleared in this mutation.
+func (m *SalesOrderMutation) QuoteIDCleared() bool {
+	_, ok := m.clearedFields[salesorder.FieldQuoteID]
+	return ok
+}
+
+// ResetQuoteID resets all changes to the "quote_id" field.
+func (m *SalesOrderMutation) ResetQuoteID() {
+	m.quote = nil
+	delete(m.clearedFields, salesorder.FieldQuoteID)
+}
+
+// SetCustomerID sets the "customer_id" field.
+func (m *SalesOrderMutation) SetCustomerID(i int) {
+	m.customer = &i
+}
+
+// CustomerID returns the value of the "customer_id" field in the mutation.
+func (m *SalesOrderMutation) CustomerID() (r int, exists bool) {
+	v := m.customer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerID returns the old "customer_id" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldCustomerID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerID: %w", err)
+	}
+	return oldValue.CustomerID, nil
+}
+
+// ResetCustomerID resets all changes to the "customer_id" field.
+func (m *SalesOrderMutation) ResetCustomerID() {
+	m.customer = nil
+}
+
+// SetStaffID sets the "staff_id" field.
+func (m *SalesOrderMutation) SetStaffID(i int) {
+	m.staff = &i
+}
+
+// StaffID returns the value of the "staff_id" field in the mutation.
+func (m *SalesOrderMutation) StaffID() (r int, exists bool) {
+	v := m.staff
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStaffID returns the old "staff_id" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldStaffID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStaffID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStaffID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStaffID: %w", err)
+	}
+	return oldValue.StaffID, nil
+}
+
+// ResetStaffID resets all changes to the "staff_id" field.
+func (m *SalesOrderMutation) ResetStaffID() {
+	m.staff = nil
+}
+
+// SetCustomerPo sets the "customer_po" field.
+func (m *SalesOrderMutation) SetCustomerPo(s string) {
+	m.customer_po = &s
+}
+
+// CustomerPo returns the value of the "customer_po" field in the mutation.
+func (m *SalesOrderMutation) CustomerPo() (r string, exists bool) {
+	v := m.customer_po
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerPo returns the old "customer_po" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldCustomerPo(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerPo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerPo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerPo: %w", err)
+	}
+	return oldValue.CustomerPo, nil
+}
+
+// ResetCustomerPo resets all changes to the "customer_po" field.
+func (m *SalesOrderMutation) ResetCustomerPo() {
+	m.customer_po = nil
+}
+
+// SetOrderDate sets the "order_date" field.
+func (m *SalesOrderMutation) SetOrderDate(t time.Time) {
+	m.order_date = &t
+}
+
+// OrderDate returns the value of the "order_date" field in the mutation.
+func (m *SalesOrderMutation) OrderDate() (r time.Time, exists bool) {
+	v := m.order_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrderDate returns the old "order_date" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldOrderDate(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrderDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrderDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrderDate: %w", err)
+	}
+	return oldValue.OrderDate, nil
+}
+
+// ResetOrderDate resets all changes to the "order_date" field.
+func (m *SalesOrderMutation) ResetOrderDate() {
+	m.order_date = nil
+}
+
+// SetShipAddress sets the "ship_address" field.
+func (m *SalesOrderMutation) SetShipAddress(s string) {
+	m.ship_address = &s
+}
+
+// ShipAddress returns the value of the "ship_address" field in the mutation.
+func (m *SalesOrderMutation) ShipAddress() (r string, exists bool) {
+	v := m.ship_address
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShipAddress returns the old "ship_address" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldShipAddress(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShipAddress is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShipAddress requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShipAddress: %w", err)
+	}
+	return oldValue.ShipAddress, nil
+}
+
+// ResetShipAddress resets all changes to the "ship_address" field.
+func (m *SalesOrderMutation) ResetShipAddress() {
+	m.ship_address = nil
+}
+
+// SetPaymentTerms sets the "payment_terms" field.
+func (m *SalesOrderMutation) SetPaymentTerms(s string) {
+	m.payment_terms = &s
+}
+
+// PaymentTerms returns the value of the "payment_terms" field in the mutation.
+func (m *SalesOrderMutation) PaymentTerms() (r string, exists bool) {
+	v := m.payment_terms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaymentTerms returns the old "payment_terms" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldPaymentTerms(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaymentTerms is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaymentTerms requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaymentTerms: %w", err)
+	}
+	return oldValue.PaymentTerms, nil
+}
+
+// ResetPaymentTerms resets all changes to the "payment_terms" field.
+func (m *SalesOrderMutation) ResetPaymentTerms() {
+	m.payment_terms = nil
+}
+
+// SetTaxIncluded sets the "tax_included" field.
+func (m *SalesOrderMutation) SetTaxIncluded(b bool) {
+	m.tax_included = &b
+}
+
+// TaxIncluded returns the value of the "tax_included" field in the mutation.
+func (m *SalesOrderMutation) TaxIncluded() (r bool, exists bool) {
+	v := m.tax_included
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTaxIncluded returns the old "tax_included" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldTaxIncluded(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTaxIncluded is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTaxIncluded requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTaxIncluded: %w", err)
+	}
+	return oldValue.TaxIncluded, nil
+}
+
+// ResetTaxIncluded resets all changes to the "tax_included" field.
+func (m *SalesOrderMutation) ResetTaxIncluded() {
+	m.tax_included = nil
+}
+
+// SetCaiMm2 sets the "cai_mm2" field.
+func (m *SalesOrderMutation) SetCaiMm2(i int) {
+	m.cai_mm2 = &i
+	m.addcai_mm2 = nil
+}
+
+// CaiMm2 returns the value of the "cai_mm2" field in the mutation.
+func (m *SalesOrderMutation) CaiMm2() (r int, exists bool) {
+	v := m.cai_mm2
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCaiMm2 returns the old "cai_mm2" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldCaiMm2(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCaiMm2 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCaiMm2 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCaiMm2: %w", err)
+	}
+	return oldValue.CaiMm2, nil
+}
+
+// AddCaiMm2 adds i to the "cai_mm2" field.
+func (m *SalesOrderMutation) AddCaiMm2(i int) {
+	if m.addcai_mm2 != nil {
+		*m.addcai_mm2 += i
+	} else {
+		m.addcai_mm2 = &i
+	}
+}
+
+// AddedCaiMm2 returns the value that was added to the "cai_mm2" field in this mutation.
+func (m *SalesOrderMutation) AddedCaiMm2() (r int, exists bool) {
+	v := m.addcai_mm2
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCaiMm2 resets all changes to the "cai_mm2" field.
+func (m *SalesOrderMutation) ResetCaiMm2() {
+	m.cai_mm2 = nil
+	m.addcai_mm2 = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *SalesOrderMutation) SetStatus(s salesorder.Status) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *SalesOrderMutation) Status() (r salesorder.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldStatus(ctx context.Context) (v salesorder.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *SalesOrderMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetCancelReason sets the "cancel_reason" field.
+func (m *SalesOrderMutation) SetCancelReason(s string) {
+	m.cancel_reason = &s
+}
+
+// CancelReason returns the value of the "cancel_reason" field in the mutation.
+func (m *SalesOrderMutation) CancelReason() (r string, exists bool) {
+	v := m.cancel_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCancelReason returns the old "cancel_reason" field's value of the SalesOrder entity.
+// If the SalesOrder object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderMutation) OldCancelReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCancelReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCancelReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCancelReason: %w", err)
+	}
+	return oldValue.CancelReason, nil
+}
+
+// ResetCancelReason resets all changes to the "cancel_reason" field.
+func (m *SalesOrderMutation) ResetCancelReason() {
+	m.cancel_reason = nil
+}
+
+// ClearQuote clears the "quote" edge to the Quote entity.
+func (m *SalesOrderMutation) ClearQuote() {
+	m.clearedquote = true
+	m.clearedFields[salesorder.FieldQuoteID] = struct{}{}
+}
+
+// QuoteCleared reports if the "quote" edge to the Quote entity was cleared.
+func (m *SalesOrderMutation) QuoteCleared() bool {
+	return m.QuoteIDCleared() || m.clearedquote
+}
+
+// QuoteIDs returns the "quote" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// QuoteID instead. It exists only for internal usage by the builders.
+func (m *SalesOrderMutation) QuoteIDs() (ids []int) {
+	if id := m.quote; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetQuote resets all changes to the "quote" edge.
+func (m *SalesOrderMutation) ResetQuote() {
+	m.quote = nil
+	m.clearedquote = false
+}
+
+// ClearCustomer clears the "customer" edge to the Customer entity.
+func (m *SalesOrderMutation) ClearCustomer() {
+	m.clearedcustomer = true
+	m.clearedFields[salesorder.FieldCustomerID] = struct{}{}
+}
+
+// CustomerCleared reports if the "customer" edge to the Customer entity was cleared.
+func (m *SalesOrderMutation) CustomerCleared() bool {
+	return m.clearedcustomer
+}
+
+// CustomerIDs returns the "customer" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CustomerID instead. It exists only for internal usage by the builders.
+func (m *SalesOrderMutation) CustomerIDs() (ids []int) {
+	if id := m.customer; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCustomer resets all changes to the "customer" edge.
+func (m *SalesOrderMutation) ResetCustomer() {
+	m.customer = nil
+	m.clearedcustomer = false
+}
+
+// ClearStaff clears the "staff" edge to the Staff entity.
+func (m *SalesOrderMutation) ClearStaff() {
+	m.clearedstaff = true
+	m.clearedFields[salesorder.FieldStaffID] = struct{}{}
+}
+
+// StaffCleared reports if the "staff" edge to the Staff entity was cleared.
+func (m *SalesOrderMutation) StaffCleared() bool {
+	return m.clearedstaff
+}
+
+// StaffIDs returns the "staff" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// StaffID instead. It exists only for internal usage by the builders.
+func (m *SalesOrderMutation) StaffIDs() (ids []int) {
+	if id := m.staff; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetStaff resets all changes to the "staff" edge.
+func (m *SalesOrderMutation) ResetStaff() {
+	m.staff = nil
+	m.clearedstaff = false
+}
+
+// AddItemIDs adds the "items" edge to the SalesOrderItem entity by ids.
+func (m *SalesOrderMutation) AddItemIDs(ids ...int) {
+	if m.items == nil {
+		m.items = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.items[ids[i]] = struct{}{}
+	}
+}
+
+// ClearItems clears the "items" edge to the SalesOrderItem entity.
+func (m *SalesOrderMutation) ClearItems() {
+	m.cleareditems = true
+}
+
+// ItemsCleared reports if the "items" edge to the SalesOrderItem entity was cleared.
+func (m *SalesOrderMutation) ItemsCleared() bool {
+	return m.cleareditems
+}
+
+// RemoveItemIDs removes the "items" edge to the SalesOrderItem entity by IDs.
+func (m *SalesOrderMutation) RemoveItemIDs(ids ...int) {
+	if m.removeditems == nil {
+		m.removeditems = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.items, ids[i])
+		m.removeditems[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedItems returns the removed IDs of the "items" edge to the SalesOrderItem entity.
+func (m *SalesOrderMutation) RemovedItemsIDs() (ids []int) {
+	for id := range m.removeditems {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ItemsIDs returns the "items" edge IDs in the mutation.
+func (m *SalesOrderMutation) ItemsIDs() (ids []int) {
+	for id := range m.items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetItems resets all changes to the "items" edge.
+func (m *SalesOrderMutation) ResetItems() {
+	m.items = nil
+	m.cleareditems = false
+	m.removeditems = nil
+}
+
+// Where appends a list predicates to the SalesOrderMutation builder.
+func (m *SalesOrderMutation) Where(ps ...predicate.SalesOrder) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SalesOrderMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SalesOrderMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SalesOrder, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SalesOrderMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SalesOrderMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SalesOrder).
+func (m *SalesOrderMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SalesOrderMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.create_time != nil {
+		fields = append(fields, salesorder.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, salesorder.FieldUpdateTime)
+	}
+	if m.draft_number != nil {
+		fields = append(fields, salesorder.FieldDraftNumber)
+	}
+	if m.number != nil {
+		fields = append(fields, salesorder.FieldNumber)
+	}
+	if m.quote != nil {
+		fields = append(fields, salesorder.FieldQuoteID)
+	}
+	if m.customer != nil {
+		fields = append(fields, salesorder.FieldCustomerID)
+	}
+	if m.staff != nil {
+		fields = append(fields, salesorder.FieldStaffID)
+	}
+	if m.customer_po != nil {
+		fields = append(fields, salesorder.FieldCustomerPo)
+	}
+	if m.order_date != nil {
+		fields = append(fields, salesorder.FieldOrderDate)
+	}
+	if m.ship_address != nil {
+		fields = append(fields, salesorder.FieldShipAddress)
+	}
+	if m.payment_terms != nil {
+		fields = append(fields, salesorder.FieldPaymentTerms)
+	}
+	if m.tax_included != nil {
+		fields = append(fields, salesorder.FieldTaxIncluded)
+	}
+	if m.cai_mm2 != nil {
+		fields = append(fields, salesorder.FieldCaiMm2)
+	}
+	if m.status != nil {
+		fields = append(fields, salesorder.FieldStatus)
+	}
+	if m.cancel_reason != nil {
+		fields = append(fields, salesorder.FieldCancelReason)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SalesOrderMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case salesorder.FieldCreateTime:
+		return m.CreateTime()
+	case salesorder.FieldUpdateTime:
+		return m.UpdateTime()
+	case salesorder.FieldDraftNumber:
+		return m.DraftNumber()
+	case salesorder.FieldNumber:
+		return m.Number()
+	case salesorder.FieldQuoteID:
+		return m.QuoteID()
+	case salesorder.FieldCustomerID:
+		return m.CustomerID()
+	case salesorder.FieldStaffID:
+		return m.StaffID()
+	case salesorder.FieldCustomerPo:
+		return m.CustomerPo()
+	case salesorder.FieldOrderDate:
+		return m.OrderDate()
+	case salesorder.FieldShipAddress:
+		return m.ShipAddress()
+	case salesorder.FieldPaymentTerms:
+		return m.PaymentTerms()
+	case salesorder.FieldTaxIncluded:
+		return m.TaxIncluded()
+	case salesorder.FieldCaiMm2:
+		return m.CaiMm2()
+	case salesorder.FieldStatus:
+		return m.Status()
+	case salesorder.FieldCancelReason:
+		return m.CancelReason()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SalesOrderMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case salesorder.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case salesorder.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case salesorder.FieldDraftNumber:
+		return m.OldDraftNumber(ctx)
+	case salesorder.FieldNumber:
+		return m.OldNumber(ctx)
+	case salesorder.FieldQuoteID:
+		return m.OldQuoteID(ctx)
+	case salesorder.FieldCustomerID:
+		return m.OldCustomerID(ctx)
+	case salesorder.FieldStaffID:
+		return m.OldStaffID(ctx)
+	case salesorder.FieldCustomerPo:
+		return m.OldCustomerPo(ctx)
+	case salesorder.FieldOrderDate:
+		return m.OldOrderDate(ctx)
+	case salesorder.FieldShipAddress:
+		return m.OldShipAddress(ctx)
+	case salesorder.FieldPaymentTerms:
+		return m.OldPaymentTerms(ctx)
+	case salesorder.FieldTaxIncluded:
+		return m.OldTaxIncluded(ctx)
+	case salesorder.FieldCaiMm2:
+		return m.OldCaiMm2(ctx)
+	case salesorder.FieldStatus:
+		return m.OldStatus(ctx)
+	case salesorder.FieldCancelReason:
+		return m.OldCancelReason(ctx)
+	}
+	return nil, fmt.Errorf("unknown SalesOrder field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SalesOrderMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case salesorder.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case salesorder.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case salesorder.FieldDraftNumber:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDraftNumber(v)
+		return nil
+	case salesorder.FieldNumber:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNumber(v)
+		return nil
+	case salesorder.FieldQuoteID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuoteID(v)
+		return nil
+	case salesorder.FieldCustomerID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerID(v)
+		return nil
+	case salesorder.FieldStaffID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStaffID(v)
+		return nil
+	case salesorder.FieldCustomerPo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerPo(v)
+		return nil
+	case salesorder.FieldOrderDate:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrderDate(v)
+		return nil
+	case salesorder.FieldShipAddress:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShipAddress(v)
+		return nil
+	case salesorder.FieldPaymentTerms:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaymentTerms(v)
+		return nil
+	case salesorder.FieldTaxIncluded:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTaxIncluded(v)
+		return nil
+	case salesorder.FieldCaiMm2:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCaiMm2(v)
+		return nil
+	case salesorder.FieldStatus:
+		v, ok := value.(salesorder.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case salesorder.FieldCancelReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCancelReason(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrder field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SalesOrderMutation) AddedFields() []string {
+	var fields []string
+	if m.addcai_mm2 != nil {
+		fields = append(fields, salesorder.FieldCaiMm2)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SalesOrderMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case salesorder.FieldCaiMm2:
+		return m.AddedCaiMm2()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SalesOrderMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case salesorder.FieldCaiMm2:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCaiMm2(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrder numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SalesOrderMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(salesorder.FieldNumber) {
+		fields = append(fields, salesorder.FieldNumber)
+	}
+	if m.FieldCleared(salesorder.FieldQuoteID) {
+		fields = append(fields, salesorder.FieldQuoteID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SalesOrderMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SalesOrderMutation) ClearField(name string) error {
+	switch name {
+	case salesorder.FieldNumber:
+		m.ClearNumber()
+		return nil
+	case salesorder.FieldQuoteID:
+		m.ClearQuoteID()
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrder nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SalesOrderMutation) ResetField(name string) error {
+	switch name {
+	case salesorder.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case salesorder.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case salesorder.FieldDraftNumber:
+		m.ResetDraftNumber()
+		return nil
+	case salesorder.FieldNumber:
+		m.ResetNumber()
+		return nil
+	case salesorder.FieldQuoteID:
+		m.ResetQuoteID()
+		return nil
+	case salesorder.FieldCustomerID:
+		m.ResetCustomerID()
+		return nil
+	case salesorder.FieldStaffID:
+		m.ResetStaffID()
+		return nil
+	case salesorder.FieldCustomerPo:
+		m.ResetCustomerPo()
+		return nil
+	case salesorder.FieldOrderDate:
+		m.ResetOrderDate()
+		return nil
+	case salesorder.FieldShipAddress:
+		m.ResetShipAddress()
+		return nil
+	case salesorder.FieldPaymentTerms:
+		m.ResetPaymentTerms()
+		return nil
+	case salesorder.FieldTaxIncluded:
+		m.ResetTaxIncluded()
+		return nil
+	case salesorder.FieldCaiMm2:
+		m.ResetCaiMm2()
+		return nil
+	case salesorder.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case salesorder.FieldCancelReason:
+		m.ResetCancelReason()
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrder field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SalesOrderMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.quote != nil {
+		edges = append(edges, salesorder.EdgeQuote)
+	}
+	if m.customer != nil {
+		edges = append(edges, salesorder.EdgeCustomer)
+	}
+	if m.staff != nil {
+		edges = append(edges, salesorder.EdgeStaff)
+	}
+	if m.items != nil {
+		edges = append(edges, salesorder.EdgeItems)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SalesOrderMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case salesorder.EdgeQuote:
+		if id := m.quote; id != nil {
+			return []ent.Value{*id}
+		}
+	case salesorder.EdgeCustomer:
+		if id := m.customer; id != nil {
+			return []ent.Value{*id}
+		}
+	case salesorder.EdgeStaff:
+		if id := m.staff; id != nil {
+			return []ent.Value{*id}
+		}
+	case salesorder.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.items))
+		for id := range m.items {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SalesOrderMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.removeditems != nil {
+		edges = append(edges, salesorder.EdgeItems)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SalesOrderMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case salesorder.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.removeditems))
+		for id := range m.removeditems {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SalesOrderMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedquote {
+		edges = append(edges, salesorder.EdgeQuote)
+	}
+	if m.clearedcustomer {
+		edges = append(edges, salesorder.EdgeCustomer)
+	}
+	if m.clearedstaff {
+		edges = append(edges, salesorder.EdgeStaff)
+	}
+	if m.cleareditems {
+		edges = append(edges, salesorder.EdgeItems)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SalesOrderMutation) EdgeCleared(name string) bool {
+	switch name {
+	case salesorder.EdgeQuote:
+		return m.clearedquote
+	case salesorder.EdgeCustomer:
+		return m.clearedcustomer
+	case salesorder.EdgeStaff:
+		return m.clearedstaff
+	case salesorder.EdgeItems:
+		return m.cleareditems
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SalesOrderMutation) ClearEdge(name string) error {
+	switch name {
+	case salesorder.EdgeQuote:
+		m.ClearQuote()
+		return nil
+	case salesorder.EdgeCustomer:
+		m.ClearCustomer()
+		return nil
+	case salesorder.EdgeStaff:
+		m.ClearStaff()
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrder unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SalesOrderMutation) ResetEdge(name string) error {
+	switch name {
+	case salesorder.EdgeQuote:
+		m.ResetQuote()
+		return nil
+	case salesorder.EdgeCustomer:
+		m.ResetCustomer()
+		return nil
+	case salesorder.EdgeStaff:
+		m.ResetStaff()
+		return nil
+	case salesorder.EdgeItems:
+		m.ResetItems()
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrder edge %s", name)
+}
+
+// SalesOrderItemMutation represents an operation that mutates the SalesOrderItem nodes in the graph.
+type SalesOrderItemMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *int
+	create_time            *time.Time
+	update_time            *time.Time
+	position               *int
+	addposition            *int
+	name                   *string
+	spec                   *string
+	pricing                *salesorderitem.Pricing
+	width_mm               *int
+	addwidth_mm            *int
+	height_mm              *int
+	addheight_mm           *int
+	length_mm              *int
+	addlength_mm           *int
+	weight_grams           *int
+	addweight_grams        *int
+	min_cai_hundredths     *int
+	addmin_cai_hundredths  *int
+	unit                   *string
+	quantity_hundredths    *int
+	addquantity_hundredths *int
+	unit_price_cents       *int
+	addunit_price_cents    *int
+	due_date               *time.Time
+	clearedFields          map[string]struct{}
+	sales_order            *int
+	clearedsales_order     bool
+	item                   *int
+	cleareditem            bool
+	done                   bool
+	oldValue               func(context.Context) (*SalesOrderItem, error)
+	predicates             []predicate.SalesOrderItem
+}
+
+var _ ent.Mutation = (*SalesOrderItemMutation)(nil)
+
+// salesorderitemOption allows management of the mutation configuration using functional options.
+type salesorderitemOption func(*SalesOrderItemMutation)
+
+// newSalesOrderItemMutation creates new mutation for the SalesOrderItem entity.
+func newSalesOrderItemMutation(c config, op Op, opts ...salesorderitemOption) *SalesOrderItemMutation {
+	m := &SalesOrderItemMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSalesOrderItem,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSalesOrderItemID sets the ID field of the mutation.
+func withSalesOrderItemID(id int) salesorderitemOption {
+	return func(m *SalesOrderItemMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SalesOrderItem
+		)
+		m.oldValue = func(ctx context.Context) (*SalesOrderItem, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SalesOrderItem.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSalesOrderItem sets the old SalesOrderItem of the mutation.
+func withSalesOrderItem(node *SalesOrderItem) salesorderitemOption {
+	return func(m *SalesOrderItemMutation) {
+		m.oldValue = func(context.Context) (*SalesOrderItem, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SalesOrderItemMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SalesOrderItemMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SalesOrderItemMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SalesOrderItemMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SalesOrderItem.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *SalesOrderItemMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *SalesOrderItemMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *SalesOrderItemMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *SalesOrderItemMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *SalesOrderItemMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *SalesOrderItemMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetSalesOrderID sets the "sales_order_id" field.
+func (m *SalesOrderItemMutation) SetSalesOrderID(i int) {
+	m.sales_order = &i
+}
+
+// SalesOrderID returns the value of the "sales_order_id" field in the mutation.
+func (m *SalesOrderItemMutation) SalesOrderID() (r int, exists bool) {
+	v := m.sales_order
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSalesOrderID returns the old "sales_order_id" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldSalesOrderID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSalesOrderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSalesOrderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSalesOrderID: %w", err)
+	}
+	return oldValue.SalesOrderID, nil
+}
+
+// ResetSalesOrderID resets all changes to the "sales_order_id" field.
+func (m *SalesOrderItemMutation) ResetSalesOrderID() {
+	m.sales_order = nil
+}
+
+// SetPosition sets the "position" field.
+func (m *SalesOrderItemMutation) SetPosition(i int) {
+	m.position = &i
+	m.addposition = nil
+}
+
+// Position returns the value of the "position" field in the mutation.
+func (m *SalesOrderItemMutation) Position() (r int, exists bool) {
+	v := m.position
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPosition returns the old "position" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldPosition(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPosition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPosition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPosition: %w", err)
+	}
+	return oldValue.Position, nil
+}
+
+// AddPosition adds i to the "position" field.
+func (m *SalesOrderItemMutation) AddPosition(i int) {
+	if m.addposition != nil {
+		*m.addposition += i
+	} else {
+		m.addposition = &i
+	}
+}
+
+// AddedPosition returns the value that was added to the "position" field in this mutation.
+func (m *SalesOrderItemMutation) AddedPosition() (r int, exists bool) {
+	v := m.addposition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPosition resets all changes to the "position" field.
+func (m *SalesOrderItemMutation) ResetPosition() {
+	m.position = nil
+	m.addposition = nil
+}
+
+// SetName sets the "name" field.
+func (m *SalesOrderItemMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *SalesOrderItemMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *SalesOrderItemMutation) ResetName() {
+	m.name = nil
+}
+
+// SetSpec sets the "spec" field.
+func (m *SalesOrderItemMutation) SetSpec(s string) {
+	m.spec = &s
+}
+
+// Spec returns the value of the "spec" field in the mutation.
+func (m *SalesOrderItemMutation) Spec() (r string, exists bool) {
+	v := m.spec
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSpec returns the old "spec" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldSpec(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSpec is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSpec requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSpec: %w", err)
+	}
+	return oldValue.Spec, nil
+}
+
+// ResetSpec resets all changes to the "spec" field.
+func (m *SalesOrderItemMutation) ResetSpec() {
+	m.spec = nil
+}
+
+// SetPricing sets the "pricing" field.
+func (m *SalesOrderItemMutation) SetPricing(s salesorderitem.Pricing) {
+	m.pricing = &s
+}
+
+// Pricing returns the value of the "pricing" field in the mutation.
+func (m *SalesOrderItemMutation) Pricing() (r salesorderitem.Pricing, exists bool) {
+	v := m.pricing
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPricing returns the old "pricing" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldPricing(ctx context.Context) (v salesorderitem.Pricing, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPricing is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPricing requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPricing: %w", err)
+	}
+	return oldValue.Pricing, nil
+}
+
+// ResetPricing resets all changes to the "pricing" field.
+func (m *SalesOrderItemMutation) ResetPricing() {
+	m.pricing = nil
+}
+
+// SetWidthMm sets the "width_mm" field.
+func (m *SalesOrderItemMutation) SetWidthMm(i int) {
+	m.width_mm = &i
+	m.addwidth_mm = nil
+}
+
+// WidthMm returns the value of the "width_mm" field in the mutation.
+func (m *SalesOrderItemMutation) WidthMm() (r int, exists bool) {
+	v := m.width_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWidthMm returns the old "width_mm" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldWidthMm(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWidthMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWidthMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWidthMm: %w", err)
+	}
+	return oldValue.WidthMm, nil
+}
+
+// AddWidthMm adds i to the "width_mm" field.
+func (m *SalesOrderItemMutation) AddWidthMm(i int) {
+	if m.addwidth_mm != nil {
+		*m.addwidth_mm += i
+	} else {
+		m.addwidth_mm = &i
+	}
+}
+
+// AddedWidthMm returns the value that was added to the "width_mm" field in this mutation.
+func (m *SalesOrderItemMutation) AddedWidthMm() (r int, exists bool) {
+	v := m.addwidth_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWidthMm resets all changes to the "width_mm" field.
+func (m *SalesOrderItemMutation) ResetWidthMm() {
+	m.width_mm = nil
+	m.addwidth_mm = nil
+}
+
+// SetHeightMm sets the "height_mm" field.
+func (m *SalesOrderItemMutation) SetHeightMm(i int) {
+	m.height_mm = &i
+	m.addheight_mm = nil
+}
+
+// HeightMm returns the value of the "height_mm" field in the mutation.
+func (m *SalesOrderItemMutation) HeightMm() (r int, exists bool) {
+	v := m.height_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeightMm returns the old "height_mm" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldHeightMm(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeightMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeightMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeightMm: %w", err)
+	}
+	return oldValue.HeightMm, nil
+}
+
+// AddHeightMm adds i to the "height_mm" field.
+func (m *SalesOrderItemMutation) AddHeightMm(i int) {
+	if m.addheight_mm != nil {
+		*m.addheight_mm += i
+	} else {
+		m.addheight_mm = &i
+	}
+}
+
+// AddedHeightMm returns the value that was added to the "height_mm" field in this mutation.
+func (m *SalesOrderItemMutation) AddedHeightMm() (r int, exists bool) {
+	v := m.addheight_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHeightMm resets all changes to the "height_mm" field.
+func (m *SalesOrderItemMutation) ResetHeightMm() {
+	m.height_mm = nil
+	m.addheight_mm = nil
+}
+
+// SetLengthMm sets the "length_mm" field.
+func (m *SalesOrderItemMutation) SetLengthMm(i int) {
+	m.length_mm = &i
+	m.addlength_mm = nil
+}
+
+// LengthMm returns the value of the "length_mm" field in the mutation.
+func (m *SalesOrderItemMutation) LengthMm() (r int, exists bool) {
+	v := m.length_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLengthMm returns the old "length_mm" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldLengthMm(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLengthMm is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLengthMm requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLengthMm: %w", err)
+	}
+	return oldValue.LengthMm, nil
+}
+
+// AddLengthMm adds i to the "length_mm" field.
+func (m *SalesOrderItemMutation) AddLengthMm(i int) {
+	if m.addlength_mm != nil {
+		*m.addlength_mm += i
+	} else {
+		m.addlength_mm = &i
+	}
+}
+
+// AddedLengthMm returns the value that was added to the "length_mm" field in this mutation.
+func (m *SalesOrderItemMutation) AddedLengthMm() (r int, exists bool) {
+	v := m.addlength_mm
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLengthMm resets all changes to the "length_mm" field.
+func (m *SalesOrderItemMutation) ResetLengthMm() {
+	m.length_mm = nil
+	m.addlength_mm = nil
+}
+
+// SetWeightGrams sets the "weight_grams" field.
+func (m *SalesOrderItemMutation) SetWeightGrams(i int) {
+	m.weight_grams = &i
+	m.addweight_grams = nil
+}
+
+// WeightGrams returns the value of the "weight_grams" field in the mutation.
+func (m *SalesOrderItemMutation) WeightGrams() (r int, exists bool) {
+	v := m.weight_grams
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWeightGrams returns the old "weight_grams" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldWeightGrams(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWeightGrams is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWeightGrams requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWeightGrams: %w", err)
+	}
+	return oldValue.WeightGrams, nil
+}
+
+// AddWeightGrams adds i to the "weight_grams" field.
+func (m *SalesOrderItemMutation) AddWeightGrams(i int) {
+	if m.addweight_grams != nil {
+		*m.addweight_grams += i
+	} else {
+		m.addweight_grams = &i
+	}
+}
+
+// AddedWeightGrams returns the value that was added to the "weight_grams" field in this mutation.
+func (m *SalesOrderItemMutation) AddedWeightGrams() (r int, exists bool) {
+	v := m.addweight_grams
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWeightGrams resets all changes to the "weight_grams" field.
+func (m *SalesOrderItemMutation) ResetWeightGrams() {
+	m.weight_grams = nil
+	m.addweight_grams = nil
+}
+
+// SetMinCaiHundredths sets the "min_cai_hundredths" field.
+func (m *SalesOrderItemMutation) SetMinCaiHundredths(i int) {
+	m.min_cai_hundredths = &i
+	m.addmin_cai_hundredths = nil
+}
+
+// MinCaiHundredths returns the value of the "min_cai_hundredths" field in the mutation.
+func (m *SalesOrderItemMutation) MinCaiHundredths() (r int, exists bool) {
+	v := m.min_cai_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMinCaiHundredths returns the old "min_cai_hundredths" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldMinCaiHundredths(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMinCaiHundredths is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMinCaiHundredths requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMinCaiHundredths: %w", err)
+	}
+	return oldValue.MinCaiHundredths, nil
+}
+
+// AddMinCaiHundredths adds i to the "min_cai_hundredths" field.
+func (m *SalesOrderItemMutation) AddMinCaiHundredths(i int) {
+	if m.addmin_cai_hundredths != nil {
+		*m.addmin_cai_hundredths += i
+	} else {
+		m.addmin_cai_hundredths = &i
+	}
+}
+
+// AddedMinCaiHundredths returns the value that was added to the "min_cai_hundredths" field in this mutation.
+func (m *SalesOrderItemMutation) AddedMinCaiHundredths() (r int, exists bool) {
+	v := m.addmin_cai_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMinCaiHundredths resets all changes to the "min_cai_hundredths" field.
+func (m *SalesOrderItemMutation) ResetMinCaiHundredths() {
+	m.min_cai_hundredths = nil
+	m.addmin_cai_hundredths = nil
+}
+
+// SetUnit sets the "unit" field.
+func (m *SalesOrderItemMutation) SetUnit(s string) {
+	m.unit = &s
+}
+
+// Unit returns the value of the "unit" field in the mutation.
+func (m *SalesOrderItemMutation) Unit() (r string, exists bool) {
+	v := m.unit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnit returns the old "unit" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldUnit(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnit: %w", err)
+	}
+	return oldValue.Unit, nil
+}
+
+// ResetUnit resets all changes to the "unit" field.
+func (m *SalesOrderItemMutation) ResetUnit() {
+	m.unit = nil
+}
+
+// SetQuantityHundredths sets the "quantity_hundredths" field.
+func (m *SalesOrderItemMutation) SetQuantityHundredths(i int) {
+	m.quantity_hundredths = &i
+	m.addquantity_hundredths = nil
+}
+
+// QuantityHundredths returns the value of the "quantity_hundredths" field in the mutation.
+func (m *SalesOrderItemMutation) QuantityHundredths() (r int, exists bool) {
+	v := m.quantity_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuantityHundredths returns the old "quantity_hundredths" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldQuantityHundredths(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuantityHundredths is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuantityHundredths requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuantityHundredths: %w", err)
+	}
+	return oldValue.QuantityHundredths, nil
+}
+
+// AddQuantityHundredths adds i to the "quantity_hundredths" field.
+func (m *SalesOrderItemMutation) AddQuantityHundredths(i int) {
+	if m.addquantity_hundredths != nil {
+		*m.addquantity_hundredths += i
+	} else {
+		m.addquantity_hundredths = &i
+	}
+}
+
+// AddedQuantityHundredths returns the value that was added to the "quantity_hundredths" field in this mutation.
+func (m *SalesOrderItemMutation) AddedQuantityHundredths() (r int, exists bool) {
+	v := m.addquantity_hundredths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetQuantityHundredths resets all changes to the "quantity_hundredths" field.
+func (m *SalesOrderItemMutation) ResetQuantityHundredths() {
+	m.quantity_hundredths = nil
+	m.addquantity_hundredths = nil
+}
+
+// SetUnitPriceCents sets the "unit_price_cents" field.
+func (m *SalesOrderItemMutation) SetUnitPriceCents(i int) {
+	m.unit_price_cents = &i
+	m.addunit_price_cents = nil
+}
+
+// UnitPriceCents returns the value of the "unit_price_cents" field in the mutation.
+func (m *SalesOrderItemMutation) UnitPriceCents() (r int, exists bool) {
+	v := m.unit_price_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnitPriceCents returns the old "unit_price_cents" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldUnitPriceCents(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnitPriceCents is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnitPriceCents requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnitPriceCents: %w", err)
+	}
+	return oldValue.UnitPriceCents, nil
+}
+
+// AddUnitPriceCents adds i to the "unit_price_cents" field.
+func (m *SalesOrderItemMutation) AddUnitPriceCents(i int) {
+	if m.addunit_price_cents != nil {
+		*m.addunit_price_cents += i
+	} else {
+		m.addunit_price_cents = &i
+	}
+}
+
+// AddedUnitPriceCents returns the value that was added to the "unit_price_cents" field in this mutation.
+func (m *SalesOrderItemMutation) AddedUnitPriceCents() (r int, exists bool) {
+	v := m.addunit_price_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUnitPriceCents resets all changes to the "unit_price_cents" field.
+func (m *SalesOrderItemMutation) ResetUnitPriceCents() {
+	m.unit_price_cents = nil
+	m.addunit_price_cents = nil
+}
+
+// SetDueDate sets the "due_date" field.
+func (m *SalesOrderItemMutation) SetDueDate(t time.Time) {
+	m.due_date = &t
+}
+
+// DueDate returns the value of the "due_date" field in the mutation.
+func (m *SalesOrderItemMutation) DueDate() (r time.Time, exists bool) {
+	v := m.due_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDueDate returns the old "due_date" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldDueDate(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDueDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDueDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDueDate: %w", err)
+	}
+	return oldValue.DueDate, nil
+}
+
+// ClearDueDate clears the value of the "due_date" field.
+func (m *SalesOrderItemMutation) ClearDueDate() {
+	m.due_date = nil
+	m.clearedFields[salesorderitem.FieldDueDate] = struct{}{}
+}
+
+// DueDateCleared returns if the "due_date" field was cleared in this mutation.
+func (m *SalesOrderItemMutation) DueDateCleared() bool {
+	_, ok := m.clearedFields[salesorderitem.FieldDueDate]
+	return ok
+}
+
+// ResetDueDate resets all changes to the "due_date" field.
+func (m *SalesOrderItemMutation) ResetDueDate() {
+	m.due_date = nil
+	delete(m.clearedFields, salesorderitem.FieldDueDate)
+}
+
+// SetItemID sets the "item_id" field.
+func (m *SalesOrderItemMutation) SetItemID(i int) {
+	m.item = &i
+}
+
+// ItemID returns the value of the "item_id" field in the mutation.
+func (m *SalesOrderItemMutation) ItemID() (r int, exists bool) {
+	v := m.item
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldItemID returns the old "item_id" field's value of the SalesOrderItem entity.
+// If the SalesOrderItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SalesOrderItemMutation) OldItemID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldItemID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldItemID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldItemID: %w", err)
+	}
+	return oldValue.ItemID, nil
+}
+
+// ClearItemID clears the value of the "item_id" field.
+func (m *SalesOrderItemMutation) ClearItemID() {
+	m.item = nil
+	m.clearedFields[salesorderitem.FieldItemID] = struct{}{}
+}
+
+// ItemIDCleared returns if the "item_id" field was cleared in this mutation.
+func (m *SalesOrderItemMutation) ItemIDCleared() bool {
+	_, ok := m.clearedFields[salesorderitem.FieldItemID]
+	return ok
+}
+
+// ResetItemID resets all changes to the "item_id" field.
+func (m *SalesOrderItemMutation) ResetItemID() {
+	m.item = nil
+	delete(m.clearedFields, salesorderitem.FieldItemID)
+}
+
+// ClearSalesOrder clears the "sales_order" edge to the SalesOrder entity.
+func (m *SalesOrderItemMutation) ClearSalesOrder() {
+	m.clearedsales_order = true
+	m.clearedFields[salesorderitem.FieldSalesOrderID] = struct{}{}
+}
+
+// SalesOrderCleared reports if the "sales_order" edge to the SalesOrder entity was cleared.
+func (m *SalesOrderItemMutation) SalesOrderCleared() bool {
+	return m.clearedsales_order
+}
+
+// SalesOrderIDs returns the "sales_order" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SalesOrderID instead. It exists only for internal usage by the builders.
+func (m *SalesOrderItemMutation) SalesOrderIDs() (ids []int) {
+	if id := m.sales_order; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSalesOrder resets all changes to the "sales_order" edge.
+func (m *SalesOrderItemMutation) ResetSalesOrder() {
+	m.sales_order = nil
+	m.clearedsales_order = false
+}
+
+// ClearItem clears the "item" edge to the Item entity.
+func (m *SalesOrderItemMutation) ClearItem() {
+	m.cleareditem = true
+	m.clearedFields[salesorderitem.FieldItemID] = struct{}{}
+}
+
+// ItemCleared reports if the "item" edge to the Item entity was cleared.
+func (m *SalesOrderItemMutation) ItemCleared() bool {
+	return m.ItemIDCleared() || m.cleareditem
+}
+
+// ItemIDs returns the "item" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ItemID instead. It exists only for internal usage by the builders.
+func (m *SalesOrderItemMutation) ItemIDs() (ids []int) {
+	if id := m.item; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetItem resets all changes to the "item" edge.
+func (m *SalesOrderItemMutation) ResetItem() {
+	m.item = nil
+	m.cleareditem = false
+}
+
+// Where appends a list predicates to the SalesOrderItemMutation builder.
+func (m *SalesOrderItemMutation) Where(ps ...predicate.SalesOrderItem) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SalesOrderItemMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SalesOrderItemMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SalesOrderItem, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SalesOrderItemMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SalesOrderItemMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SalesOrderItem).
+func (m *SalesOrderItemMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SalesOrderItemMutation) Fields() []string {
+	fields := make([]string, 0, 17)
+	if m.create_time != nil {
+		fields = append(fields, salesorderitem.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, salesorderitem.FieldUpdateTime)
+	}
+	if m.sales_order != nil {
+		fields = append(fields, salesorderitem.FieldSalesOrderID)
+	}
+	if m.position != nil {
+		fields = append(fields, salesorderitem.FieldPosition)
+	}
+	if m.name != nil {
+		fields = append(fields, salesorderitem.FieldName)
+	}
+	if m.spec != nil {
+		fields = append(fields, salesorderitem.FieldSpec)
+	}
+	if m.pricing != nil {
+		fields = append(fields, salesorderitem.FieldPricing)
+	}
+	if m.width_mm != nil {
+		fields = append(fields, salesorderitem.FieldWidthMm)
+	}
+	if m.height_mm != nil {
+		fields = append(fields, salesorderitem.FieldHeightMm)
+	}
+	if m.length_mm != nil {
+		fields = append(fields, salesorderitem.FieldLengthMm)
+	}
+	if m.weight_grams != nil {
+		fields = append(fields, salesorderitem.FieldWeightGrams)
+	}
+	if m.min_cai_hundredths != nil {
+		fields = append(fields, salesorderitem.FieldMinCaiHundredths)
+	}
+	if m.unit != nil {
+		fields = append(fields, salesorderitem.FieldUnit)
+	}
+	if m.quantity_hundredths != nil {
+		fields = append(fields, salesorderitem.FieldQuantityHundredths)
+	}
+	if m.unit_price_cents != nil {
+		fields = append(fields, salesorderitem.FieldUnitPriceCents)
+	}
+	if m.due_date != nil {
+		fields = append(fields, salesorderitem.FieldDueDate)
+	}
+	if m.item != nil {
+		fields = append(fields, salesorderitem.FieldItemID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SalesOrderItemMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case salesorderitem.FieldCreateTime:
+		return m.CreateTime()
+	case salesorderitem.FieldUpdateTime:
+		return m.UpdateTime()
+	case salesorderitem.FieldSalesOrderID:
+		return m.SalesOrderID()
+	case salesorderitem.FieldPosition:
+		return m.Position()
+	case salesorderitem.FieldName:
+		return m.Name()
+	case salesorderitem.FieldSpec:
+		return m.Spec()
+	case salesorderitem.FieldPricing:
+		return m.Pricing()
+	case salesorderitem.FieldWidthMm:
+		return m.WidthMm()
+	case salesorderitem.FieldHeightMm:
+		return m.HeightMm()
+	case salesorderitem.FieldLengthMm:
+		return m.LengthMm()
+	case salesorderitem.FieldWeightGrams:
+		return m.WeightGrams()
+	case salesorderitem.FieldMinCaiHundredths:
+		return m.MinCaiHundredths()
+	case salesorderitem.FieldUnit:
+		return m.Unit()
+	case salesorderitem.FieldQuantityHundredths:
+		return m.QuantityHundredths()
+	case salesorderitem.FieldUnitPriceCents:
+		return m.UnitPriceCents()
+	case salesorderitem.FieldDueDate:
+		return m.DueDate()
+	case salesorderitem.FieldItemID:
+		return m.ItemID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SalesOrderItemMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case salesorderitem.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case salesorderitem.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case salesorderitem.FieldSalesOrderID:
+		return m.OldSalesOrderID(ctx)
+	case salesorderitem.FieldPosition:
+		return m.OldPosition(ctx)
+	case salesorderitem.FieldName:
+		return m.OldName(ctx)
+	case salesorderitem.FieldSpec:
+		return m.OldSpec(ctx)
+	case salesorderitem.FieldPricing:
+		return m.OldPricing(ctx)
+	case salesorderitem.FieldWidthMm:
+		return m.OldWidthMm(ctx)
+	case salesorderitem.FieldHeightMm:
+		return m.OldHeightMm(ctx)
+	case salesorderitem.FieldLengthMm:
+		return m.OldLengthMm(ctx)
+	case salesorderitem.FieldWeightGrams:
+		return m.OldWeightGrams(ctx)
+	case salesorderitem.FieldMinCaiHundredths:
+		return m.OldMinCaiHundredths(ctx)
+	case salesorderitem.FieldUnit:
+		return m.OldUnit(ctx)
+	case salesorderitem.FieldQuantityHundredths:
+		return m.OldQuantityHundredths(ctx)
+	case salesorderitem.FieldUnitPriceCents:
+		return m.OldUnitPriceCents(ctx)
+	case salesorderitem.FieldDueDate:
+		return m.OldDueDate(ctx)
+	case salesorderitem.FieldItemID:
+		return m.OldItemID(ctx)
+	}
+	return nil, fmt.Errorf("unknown SalesOrderItem field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SalesOrderItemMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case salesorderitem.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case salesorderitem.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case salesorderitem.FieldSalesOrderID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSalesOrderID(v)
+		return nil
+	case salesorderitem.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPosition(v)
+		return nil
+	case salesorderitem.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case salesorderitem.FieldSpec:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSpec(v)
+		return nil
+	case salesorderitem.FieldPricing:
+		v, ok := value.(salesorderitem.Pricing)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPricing(v)
+		return nil
+	case salesorderitem.FieldWidthMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWidthMm(v)
+		return nil
+	case salesorderitem.FieldHeightMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeightMm(v)
+		return nil
+	case salesorderitem.FieldLengthMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLengthMm(v)
+		return nil
+	case salesorderitem.FieldWeightGrams:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWeightGrams(v)
+		return nil
+	case salesorderitem.FieldMinCaiHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMinCaiHundredths(v)
+		return nil
+	case salesorderitem.FieldUnit:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnit(v)
+		return nil
+	case salesorderitem.FieldQuantityHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuantityHundredths(v)
+		return nil
+	case salesorderitem.FieldUnitPriceCents:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnitPriceCents(v)
+		return nil
+	case salesorderitem.FieldDueDate:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDueDate(v)
+		return nil
+	case salesorderitem.FieldItemID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetItemID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrderItem field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SalesOrderItemMutation) AddedFields() []string {
+	var fields []string
+	if m.addposition != nil {
+		fields = append(fields, salesorderitem.FieldPosition)
+	}
+	if m.addwidth_mm != nil {
+		fields = append(fields, salesorderitem.FieldWidthMm)
+	}
+	if m.addheight_mm != nil {
+		fields = append(fields, salesorderitem.FieldHeightMm)
+	}
+	if m.addlength_mm != nil {
+		fields = append(fields, salesorderitem.FieldLengthMm)
+	}
+	if m.addweight_grams != nil {
+		fields = append(fields, salesorderitem.FieldWeightGrams)
+	}
+	if m.addmin_cai_hundredths != nil {
+		fields = append(fields, salesorderitem.FieldMinCaiHundredths)
+	}
+	if m.addquantity_hundredths != nil {
+		fields = append(fields, salesorderitem.FieldQuantityHundredths)
+	}
+	if m.addunit_price_cents != nil {
+		fields = append(fields, salesorderitem.FieldUnitPriceCents)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SalesOrderItemMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case salesorderitem.FieldPosition:
+		return m.AddedPosition()
+	case salesorderitem.FieldWidthMm:
+		return m.AddedWidthMm()
+	case salesorderitem.FieldHeightMm:
+		return m.AddedHeightMm()
+	case salesorderitem.FieldLengthMm:
+		return m.AddedLengthMm()
+	case salesorderitem.FieldWeightGrams:
+		return m.AddedWeightGrams()
+	case salesorderitem.FieldMinCaiHundredths:
+		return m.AddedMinCaiHundredths()
+	case salesorderitem.FieldQuantityHundredths:
+		return m.AddedQuantityHundredths()
+	case salesorderitem.FieldUnitPriceCents:
+		return m.AddedUnitPriceCents()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SalesOrderItemMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case salesorderitem.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPosition(v)
+		return nil
+	case salesorderitem.FieldWidthMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWidthMm(v)
+		return nil
+	case salesorderitem.FieldHeightMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHeightMm(v)
+		return nil
+	case salesorderitem.FieldLengthMm:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLengthMm(v)
+		return nil
+	case salesorderitem.FieldWeightGrams:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWeightGrams(v)
+		return nil
+	case salesorderitem.FieldMinCaiHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMinCaiHundredths(v)
+		return nil
+	case salesorderitem.FieldQuantityHundredths:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQuantityHundredths(v)
+		return nil
+	case salesorderitem.FieldUnitPriceCents:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUnitPriceCents(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrderItem numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SalesOrderItemMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(salesorderitem.FieldDueDate) {
+		fields = append(fields, salesorderitem.FieldDueDate)
+	}
+	if m.FieldCleared(salesorderitem.FieldItemID) {
+		fields = append(fields, salesorderitem.FieldItemID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SalesOrderItemMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SalesOrderItemMutation) ClearField(name string) error {
+	switch name {
+	case salesorderitem.FieldDueDate:
+		m.ClearDueDate()
+		return nil
+	case salesorderitem.FieldItemID:
+		m.ClearItemID()
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrderItem nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SalesOrderItemMutation) ResetField(name string) error {
+	switch name {
+	case salesorderitem.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case salesorderitem.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case salesorderitem.FieldSalesOrderID:
+		m.ResetSalesOrderID()
+		return nil
+	case salesorderitem.FieldPosition:
+		m.ResetPosition()
+		return nil
+	case salesorderitem.FieldName:
+		m.ResetName()
+		return nil
+	case salesorderitem.FieldSpec:
+		m.ResetSpec()
+		return nil
+	case salesorderitem.FieldPricing:
+		m.ResetPricing()
+		return nil
+	case salesorderitem.FieldWidthMm:
+		m.ResetWidthMm()
+		return nil
+	case salesorderitem.FieldHeightMm:
+		m.ResetHeightMm()
+		return nil
+	case salesorderitem.FieldLengthMm:
+		m.ResetLengthMm()
+		return nil
+	case salesorderitem.FieldWeightGrams:
+		m.ResetWeightGrams()
+		return nil
+	case salesorderitem.FieldMinCaiHundredths:
+		m.ResetMinCaiHundredths()
+		return nil
+	case salesorderitem.FieldUnit:
+		m.ResetUnit()
+		return nil
+	case salesorderitem.FieldQuantityHundredths:
+		m.ResetQuantityHundredths()
+		return nil
+	case salesorderitem.FieldUnitPriceCents:
+		m.ResetUnitPriceCents()
+		return nil
+	case salesorderitem.FieldDueDate:
+		m.ResetDueDate()
+		return nil
+	case salesorderitem.FieldItemID:
+		m.ResetItemID()
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrderItem field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SalesOrderItemMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.sales_order != nil {
+		edges = append(edges, salesorderitem.EdgeSalesOrder)
+	}
+	if m.item != nil {
+		edges = append(edges, salesorderitem.EdgeItem)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SalesOrderItemMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case salesorderitem.EdgeSalesOrder:
+		if id := m.sales_order; id != nil {
+			return []ent.Value{*id}
+		}
+	case salesorderitem.EdgeItem:
+		if id := m.item; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SalesOrderItemMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SalesOrderItemMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SalesOrderItemMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedsales_order {
+		edges = append(edges, salesorderitem.EdgeSalesOrder)
+	}
+	if m.cleareditem {
+		edges = append(edges, salesorderitem.EdgeItem)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SalesOrderItemMutation) EdgeCleared(name string) bool {
+	switch name {
+	case salesorderitem.EdgeSalesOrder:
+		return m.clearedsales_order
+	case salesorderitem.EdgeItem:
+		return m.cleareditem
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SalesOrderItemMutation) ClearEdge(name string) error {
+	switch name {
+	case salesorderitem.EdgeSalesOrder:
+		m.ClearSalesOrder()
+		return nil
+	case salesorderitem.EdgeItem:
+		m.ClearItem()
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrderItem unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SalesOrderItemMutation) ResetEdge(name string) error {
+	switch name {
+	case salesorderitem.EdgeSalesOrder:
+		m.ResetSalesOrder()
+		return nil
+	case salesorderitem.EdgeItem:
+		m.ResetItem()
+		return nil
+	}
+	return fmt.Errorf("unknown SalesOrderItem edge %s", name)
+}
+
 // StaffMutation represents an operation that mutates the Staff nodes in the graph.
 type StaffMutation struct {
 	config
@@ -10292,6 +13533,9 @@ type StaffMutation struct {
 	quotes                map[int]struct{}
 	removedquotes         map[int]struct{}
 	clearedquotes         bool
+	sales_orders          map[int]struct{}
+	removedsales_orders   map[int]struct{}
+	clearedsales_orders   bool
 	done                  bool
 	oldValue              func(context.Context) (*Staff, error)
 	predicates            []predicate.Staff
@@ -10755,6 +13999,60 @@ func (m *StaffMutation) ResetQuotes() {
 	m.removedquotes = nil
 }
 
+// AddSalesOrderIDs adds the "sales_orders" edge to the SalesOrder entity by ids.
+func (m *StaffMutation) AddSalesOrderIDs(ids ...int) {
+	if m.sales_orders == nil {
+		m.sales_orders = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.sales_orders[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSalesOrders clears the "sales_orders" edge to the SalesOrder entity.
+func (m *StaffMutation) ClearSalesOrders() {
+	m.clearedsales_orders = true
+}
+
+// SalesOrdersCleared reports if the "sales_orders" edge to the SalesOrder entity was cleared.
+func (m *StaffMutation) SalesOrdersCleared() bool {
+	return m.clearedsales_orders
+}
+
+// RemoveSalesOrderIDs removes the "sales_orders" edge to the SalesOrder entity by IDs.
+func (m *StaffMutation) RemoveSalesOrderIDs(ids ...int) {
+	if m.removedsales_orders == nil {
+		m.removedsales_orders = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.sales_orders, ids[i])
+		m.removedsales_orders[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSalesOrders returns the removed IDs of the "sales_orders" edge to the SalesOrder entity.
+func (m *StaffMutation) RemovedSalesOrdersIDs() (ids []int) {
+	for id := range m.removedsales_orders {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SalesOrdersIDs returns the "sales_orders" edge IDs in the mutation.
+func (m *StaffMutation) SalesOrdersIDs() (ids []int) {
+	for id := range m.sales_orders {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSalesOrders resets all changes to the "sales_orders" edge.
+func (m *StaffMutation) ResetSalesOrders() {
+	m.sales_orders = nil
+	m.clearedsales_orders = false
+	m.removedsales_orders = nil
+}
+
 // Where appends a list predicates to the StaffMutation builder.
 func (m *StaffMutation) Where(ps ...predicate.Staff) {
 	m.predicates = append(m.predicates, ps...)
@@ -10990,12 +14288,15 @@ func (m *StaffMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *StaffMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.refresh_tokens != nil {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
 	if m.quotes != nil {
 		edges = append(edges, staff.EdgeQuotes)
+	}
+	if m.sales_orders != nil {
+		edges = append(edges, staff.EdgeSalesOrders)
 	}
 	return edges
 }
@@ -11016,18 +14317,27 @@ func (m *StaffMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case staff.EdgeSalesOrders:
+		ids := make([]ent.Value, 0, len(m.sales_orders))
+		for id := range m.sales_orders {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *StaffMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.removedrefresh_tokens != nil {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
 	if m.removedquotes != nil {
 		edges = append(edges, staff.EdgeQuotes)
+	}
+	if m.removedsales_orders != nil {
+		edges = append(edges, staff.EdgeSalesOrders)
 	}
 	return edges
 }
@@ -11048,18 +14358,27 @@ func (m *StaffMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case staff.EdgeSalesOrders:
+		ids := make([]ent.Value, 0, len(m.removedsales_orders))
+		for id := range m.removedsales_orders {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *StaffMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedrefresh_tokens {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
 	if m.clearedquotes {
 		edges = append(edges, staff.EdgeQuotes)
+	}
+	if m.clearedsales_orders {
+		edges = append(edges, staff.EdgeSalesOrders)
 	}
 	return edges
 }
@@ -11072,6 +14391,8 @@ func (m *StaffMutation) EdgeCleared(name string) bool {
 		return m.clearedrefresh_tokens
 	case staff.EdgeQuotes:
 		return m.clearedquotes
+	case staff.EdgeSalesOrders:
+		return m.clearedsales_orders
 	}
 	return false
 }
@@ -11093,6 +14414,9 @@ func (m *StaffMutation) ResetEdge(name string) error {
 		return nil
 	case staff.EdgeQuotes:
 		m.ResetQuotes()
+		return nil
+	case staff.EdgeSalesOrders:
+		m.ResetSalesOrders()
 		return nil
 	}
 	return fmt.Errorf("unknown Staff edge %s", name)

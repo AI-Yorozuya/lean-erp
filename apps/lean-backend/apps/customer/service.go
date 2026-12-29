@@ -181,6 +181,27 @@ func WithContacts(ctx context.Context, client *gen.Client, id int) (*gen.Custome
 	return withContacts(client.Customer.Query().Where(entcustomer.ID(id))).Only(ctx)
 }
 
+func CheckActive(ctx context.Context, client *gen.Client, id int) error {
+	found, err := client.Customer.Get(ctx, id)
+	if gen.IsNotFound(err) {
+		return errs.BadRequest("找不到這個客戶", "CUSTOMER_NOT_FOUND")
+	}
+	if err != nil {
+		return err
+	}
+	if !found.Active {
+		return errs.Conflict("「"+found.Name+"」停用了，不能選；要用先到「客戶」啟用", "CUSTOMER_INACTIVE")
+	}
+	return nil
+}
+
+func ShipTo(e *gen.Customer) string {
+	if e.ShipAddress != "" {
+		return e.ShipAddress
+	}
+	return e.Address
+}
+
 func Reach(e *gen.Customer) (contact, phone string) {
 	phone = e.Phone
 	if len(e.Edges.Contacts) == 0 {

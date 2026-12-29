@@ -128,6 +128,30 @@ func (f RefreshTokenFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.RefreshTokenMutation", m)
 }
 
+// The SalesOrderFunc type is an adapter to allow the use of ordinary
+// function as SalesOrder mutator.
+type SalesOrderFunc func(context.Context, *gen.SalesOrderMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SalesOrderFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.SalesOrderMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.SalesOrderMutation", m)
+}
+
+// The SalesOrderItemFunc type is an adapter to allow the use of ordinary
+// function as SalesOrderItem mutator.
+type SalesOrderItemFunc func(context.Context, *gen.SalesOrderItemMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SalesOrderItemFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.SalesOrderItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.SalesOrderItemMutation", m)
+}
+
 // The StaffFunc type is an adapter to allow the use of ordinary
 // function as Staff mutator.
 type StaffFunc func(context.Context, *gen.StaffMutation) (gen.Value, error)

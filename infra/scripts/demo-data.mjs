@@ -59,6 +59,7 @@ for (const [category, pricing, unit, base, names, specs] of ITEMS) {
 }
 
 const QUOTES = 50
+let orders = 0
 for (let q = 0; q < QUOTES; q++) {
   const api = people[q % people.length]
   const customer = customers[(q * 7) % customers.length]
@@ -75,10 +76,15 @@ for (let q = 0; q < QUOTES; q++) {
       }
     }),
   })
-  const end = ['draft', 'send', 'win', 'win', 'lose', 'cancel'][q % 6]
-  if (end === 'draft') continue
-  await api('POST', `/quotes/${id}/send`)
-  if (end === 'cancel') await api('POST', `/quotes/${id}/cancel`, { reason: '客戶改圖' })
-  else if (end !== 'send') await api('POST', `/quotes/${id}/${end}`)
+  if (q % 6 === 5) await api('POST', `/quotes/${id}/cancel`, { reason: '客戶改圖' })
+  if (q % 6 !== 2 && q % 6 !== 3) continue
+  const order = await api('POST', '/sales-orders/from-quote', { quote_id: id, again: false })
+  const { customer_id, order_date, ship_address, payment_terms, tax_included } = order
+  await api('PUT', `/sales-orders/${order.id}`, {
+    customer_id, customer_po: `PO-${q + 101}`, order_date, ship_address, payment_terms, tax_included,
+    items: order.items.map(({ cai_hundredths, piece_cents, amount, ...item }) => ({ ...item, due_date: day(q % 12 === 3 ? -14 : 3) })),
+  })
+  if (q < 40) await api('POST', `/sales-orders/${order.id}/confirm`)
+  orders++
 }
-console.log(`灌好了：客戶 ${customers.length} 家、品項 ${items.length} 個、報價單 ${QUOTES} 張`)
+console.log(`灌好了：客戶 ${customers.length} 家、品項 ${items.length} 個、報價單 ${QUOTES} 張、訂單 ${orders} 張`)

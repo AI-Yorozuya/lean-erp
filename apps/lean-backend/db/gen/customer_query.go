@@ -11,6 +11,7 @@ import (
 	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/quote"
+	"lean-backend/db/gen/salesorder"
 	"math"
 
 	"entgo.io/ent"
@@ -28,6 +29,7 @@ type CustomerQuery struct {
 	inters           []Interceptor
 	predicates       []predicate.Customer
 	withQuotes       *QuoteQuery
+	withSalesOrders  *SalesOrderQuery
 	withContacts     *CustomerContactQuery
 	withBankAccounts *CustomerBankAccountQuery
 	modifiers        []func(*sql.Selector)
@@ -82,6 +84,28 @@ func (_q *CustomerQuery) QueryQuotes() *QuoteQuery {
 			sqlgraph.From(customer.Table, customer.FieldID, selector),
 			sqlgraph.To(quote.Table, quote.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, customer.QuotesTable, customer.QuotesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QuerySalesOrders chains the current query on the "sales_orders" edge.
+func (_q *CustomerQuery) QuerySalesOrders() *SalesOrderQuery {
+	query := (&SalesOrderClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(customer.Table, customer.FieldID, selector),
+			sqlgraph.To(salesorder.Table, salesorder.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, customer.SalesOrdersTable, customer.SalesOrdersColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -326,6 +350,7 @@ func (_q *CustomerQuery) Clone() *CustomerQuery {
 		inters:           append([]Interceptor{}, _q.inters...),
 		predicates:       append([]predicate.Customer{}, _q.predicates...),
 		withQuotes:       _q.withQuotes.Clone(),
+		withSalesOrders:  _q.withSalesOrders.Clone(),
 		withContacts:     _q.withContacts.Clone(),
 		withBankAccounts: _q.withBankAccounts.Clone(),
 		// clone intermediate query.
@@ -342,6 +367,17 @@ func (_q *CustomerQuery) WithQuotes(opts ...func(*QuoteQuery)) *CustomerQuery {
 		opt(query)
 	}
 	_q.withQuotes = query
+	return _q
+}
+
+// WithSalesOrders tells the query-builder to eager-load the nodes that are connected to
+// the "sales_orders" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CustomerQuery) WithSalesOrders(opts ...func(*SalesOrderQuery)) *CustomerQuery {
+	query := (&SalesOrderClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSalesOrders = query
 	return _q
 }
 
@@ -445,8 +481,9 @@ func (_q *CustomerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cus
 	var (
 		nodes       = []*Customer{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withQuotes != nil,
+			_q.withSalesOrders != nil,
 			_q.withContacts != nil,
 			_q.withBankAccounts != nil,
 		}
@@ -476,6 +513,13 @@ func (_q *CustomerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cus
 		if err := _q.loadQuotes(ctx, query, nodes,
 			func(n *Customer) { n.Edges.Quotes = []*Quote{} },
 			func(n *Customer, e *Quote) { n.Edges.Quotes = append(n.Edges.Quotes, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withSalesOrders; query != nil {
+		if err := _q.loadSalesOrders(ctx, query, nodes,
+			func(n *Customer) { n.Edges.SalesOrders = []*SalesOrder{} },
+			func(n *Customer, e *SalesOrder) { n.Edges.SalesOrders = append(n.Edges.SalesOrders, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -511,6 +555,36 @@ func (_q *CustomerQuery) loadQuotes(ctx context.Context, query *QuoteQuery, node
 	}
 	query.Where(predicate.Quote(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(customer.QuotesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CustomerID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "customer_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *CustomerQuery) loadSalesOrders(ctx context.Context, query *SalesOrderQuery, nodes []*Customer, init func(*Customer), assign func(*Customer, *SalesOrder)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Customer)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(salesorder.FieldCustomerID)
+	}
+	query.Where(predicate.SalesOrder(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(customer.SalesOrdersColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

@@ -13,6 +13,8 @@ import (
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
 	"lean-backend/db/gen/refreshtoken"
+	"lean-backend/db/gen/salesorder"
+	"lean-backend/db/gen/salesorderitem"
 	"lean-backend/db/gen/staff"
 	"lean-backend/db/model"
 	"time"
@@ -684,6 +686,164 @@ func init() {
 	refreshtoken.DefaultUpdateTime = refreshtokenDescUpdateTime.Default.(func() time.Time)
 	// refreshtoken.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
 	refreshtoken.UpdateDefaultUpdateTime = refreshtokenDescUpdateTime.UpdateDefault.(func() time.Time)
+	salesorderMixin := model.SalesOrder{}.Mixin()
+	salesorderMixinFields0 := salesorderMixin[0].Fields()
+	_ = salesorderMixinFields0
+	salesorderFields := model.SalesOrder{}.Fields()
+	_ = salesorderFields
+	// salesorderDescCreateTime is the schema descriptor for create_time field.
+	salesorderDescCreateTime := salesorderMixinFields0[0].Descriptor()
+	// salesorder.DefaultCreateTime holds the default value on creation for the create_time field.
+	salesorder.DefaultCreateTime = salesorderDescCreateTime.Default.(func() time.Time)
+	// salesorderDescUpdateTime is the schema descriptor for update_time field.
+	salesorderDescUpdateTime := salesorderMixinFields0[1].Descriptor()
+	// salesorder.DefaultUpdateTime holds the default value on creation for the update_time field.
+	salesorder.DefaultUpdateTime = salesorderDescUpdateTime.Default.(func() time.Time)
+	// salesorder.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	salesorder.UpdateDefaultUpdateTime = salesorderDescUpdateTime.UpdateDefault.(func() time.Time)
+	// salesorderDescDraftNumber is the schema descriptor for draft_number field.
+	salesorderDescDraftNumber := salesorderFields[0].Descriptor()
+	// salesorder.DraftNumberValidator is a validator for the "draft_number" field. It is called by the builders before save.
+	salesorder.DraftNumberValidator = func() func(string) error {
+		validators := salesorderDescDraftNumber.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(draft_number string) error {
+			for _, fn := range fns {
+				if err := fn(draft_number); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// salesorderDescNumber is the schema descriptor for number field.
+	salesorderDescNumber := salesorderFields[1].Descriptor()
+	// salesorder.NumberValidator is a validator for the "number" field. It is called by the builders before save.
+	salesorder.NumberValidator = salesorderDescNumber.Validators[0].(func(string) error)
+	// salesorderDescCustomerPo is the schema descriptor for customer_po field.
+	salesorderDescCustomerPo := salesorderFields[5].Descriptor()
+	// salesorder.DefaultCustomerPo holds the default value on creation for the customer_po field.
+	salesorder.DefaultCustomerPo = salesorderDescCustomerPo.Default.(string)
+	// salesorder.CustomerPoValidator is a validator for the "customer_po" field. It is called by the builders before save.
+	salesorder.CustomerPoValidator = salesorderDescCustomerPo.Validators[0].(func(string) error)
+	// salesorderDescShipAddress is the schema descriptor for ship_address field.
+	salesorderDescShipAddress := salesorderFields[7].Descriptor()
+	// salesorder.DefaultShipAddress holds the default value on creation for the ship_address field.
+	salesorder.DefaultShipAddress = salesorderDescShipAddress.Default.(string)
+	// salesorder.ShipAddressValidator is a validator for the "ship_address" field. It is called by the builders before save.
+	salesorder.ShipAddressValidator = salesorderDescShipAddress.Validators[0].(func(string) error)
+	// salesorderDescPaymentTerms is the schema descriptor for payment_terms field.
+	salesorderDescPaymentTerms := salesorderFields[8].Descriptor()
+	// salesorder.DefaultPaymentTerms holds the default value on creation for the payment_terms field.
+	salesorder.DefaultPaymentTerms = salesorderDescPaymentTerms.Default.(string)
+	// salesorder.PaymentTermsValidator is a validator for the "payment_terms" field. It is called by the builders before save.
+	salesorder.PaymentTermsValidator = salesorderDescPaymentTerms.Validators[0].(func(string) error)
+	// salesorderDescTaxIncluded is the schema descriptor for tax_included field.
+	salesorderDescTaxIncluded := salesorderFields[9].Descriptor()
+	// salesorder.DefaultTaxIncluded holds the default value on creation for the tax_included field.
+	salesorder.DefaultTaxIncluded = salesorderDescTaxIncluded.Default.(bool)
+	// salesorderDescCaiMm2 is the schema descriptor for cai_mm2 field.
+	salesorderDescCaiMm2 := salesorderFields[10].Descriptor()
+	// salesorder.DefaultCaiMm2 holds the default value on creation for the cai_mm2 field.
+	salesorder.DefaultCaiMm2 = salesorderDescCaiMm2.Default.(int)
+	// salesorder.CaiMm2Validator is a validator for the "cai_mm2" field. It is called by the builders before save.
+	salesorder.CaiMm2Validator = salesorderDescCaiMm2.Validators[0].(func(int) error)
+	// salesorderDescCancelReason is the schema descriptor for cancel_reason field.
+	salesorderDescCancelReason := salesorderFields[12].Descriptor()
+	// salesorder.DefaultCancelReason holds the default value on creation for the cancel_reason field.
+	salesorder.DefaultCancelReason = salesorderDescCancelReason.Default.(string)
+	// salesorder.CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
+	salesorder.CancelReasonValidator = salesorderDescCancelReason.Validators[0].(func(string) error)
+	salesorderitemMixin := model.SalesOrderItem{}.Mixin()
+	salesorderitemMixinFields0 := salesorderitemMixin[0].Fields()
+	_ = salesorderitemMixinFields0
+	salesorderitemFields := model.SalesOrderItem{}.Fields()
+	_ = salesorderitemFields
+	// salesorderitemDescCreateTime is the schema descriptor for create_time field.
+	salesorderitemDescCreateTime := salesorderitemMixinFields0[0].Descriptor()
+	// salesorderitem.DefaultCreateTime holds the default value on creation for the create_time field.
+	salesorderitem.DefaultCreateTime = salesorderitemDescCreateTime.Default.(func() time.Time)
+	// salesorderitemDescUpdateTime is the schema descriptor for update_time field.
+	salesorderitemDescUpdateTime := salesorderitemMixinFields0[1].Descriptor()
+	// salesorderitem.DefaultUpdateTime holds the default value on creation for the update_time field.
+	salesorderitem.DefaultUpdateTime = salesorderitemDescUpdateTime.Default.(func() time.Time)
+	// salesorderitem.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	salesorderitem.UpdateDefaultUpdateTime = salesorderitemDescUpdateTime.UpdateDefault.(func() time.Time)
+	// salesorderitemDescPosition is the schema descriptor for position field.
+	salesorderitemDescPosition := salesorderitemFields[1].Descriptor()
+	// salesorderitem.PositionValidator is a validator for the "position" field. It is called by the builders before save.
+	salesorderitem.PositionValidator = salesorderitemDescPosition.Validators[0].(func(int) error)
+	// salesorderitemDescName is the schema descriptor for name field.
+	salesorderitemDescName := salesorderitemFields[2].Descriptor()
+	// salesorderitem.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	salesorderitem.NameValidator = func() func(string) error {
+		validators := salesorderitemDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// salesorderitemDescSpec is the schema descriptor for spec field.
+	salesorderitemDescSpec := salesorderitemFields[3].Descriptor()
+	// salesorderitem.DefaultSpec holds the default value on creation for the spec field.
+	salesorderitem.DefaultSpec = salesorderitemDescSpec.Default.(string)
+	// salesorderitem.SpecValidator is a validator for the "spec" field. It is called by the builders before save.
+	salesorderitem.SpecValidator = salesorderitemDescSpec.Validators[0].(func(string) error)
+	// salesorderitemDescWidthMm is the schema descriptor for width_mm field.
+	salesorderitemDescWidthMm := salesorderitemFields[5].Descriptor()
+	// salesorderitem.DefaultWidthMm holds the default value on creation for the width_mm field.
+	salesorderitem.DefaultWidthMm = salesorderitemDescWidthMm.Default.(int)
+	// salesorderitem.WidthMmValidator is a validator for the "width_mm" field. It is called by the builders before save.
+	salesorderitem.WidthMmValidator = salesorderitemDescWidthMm.Validators[0].(func(int) error)
+	// salesorderitemDescHeightMm is the schema descriptor for height_mm field.
+	salesorderitemDescHeightMm := salesorderitemFields[6].Descriptor()
+	// salesorderitem.DefaultHeightMm holds the default value on creation for the height_mm field.
+	salesorderitem.DefaultHeightMm = salesorderitemDescHeightMm.Default.(int)
+	// salesorderitem.HeightMmValidator is a validator for the "height_mm" field. It is called by the builders before save.
+	salesorderitem.HeightMmValidator = salesorderitemDescHeightMm.Validators[0].(func(int) error)
+	// salesorderitemDescLengthMm is the schema descriptor for length_mm field.
+	salesorderitemDescLengthMm := salesorderitemFields[7].Descriptor()
+	// salesorderitem.DefaultLengthMm holds the default value on creation for the length_mm field.
+	salesorderitem.DefaultLengthMm = salesorderitemDescLengthMm.Default.(int)
+	// salesorderitem.LengthMmValidator is a validator for the "length_mm" field. It is called by the builders before save.
+	salesorderitem.LengthMmValidator = salesorderitemDescLengthMm.Validators[0].(func(int) error)
+	// salesorderitemDescWeightGrams is the schema descriptor for weight_grams field.
+	salesorderitemDescWeightGrams := salesorderitemFields[8].Descriptor()
+	// salesorderitem.DefaultWeightGrams holds the default value on creation for the weight_grams field.
+	salesorderitem.DefaultWeightGrams = salesorderitemDescWeightGrams.Default.(int)
+	// salesorderitem.WeightGramsValidator is a validator for the "weight_grams" field. It is called by the builders before save.
+	salesorderitem.WeightGramsValidator = salesorderitemDescWeightGrams.Validators[0].(func(int) error)
+	// salesorderitemDescMinCaiHundredths is the schema descriptor for min_cai_hundredths field.
+	salesorderitemDescMinCaiHundredths := salesorderitemFields[9].Descriptor()
+	// salesorderitem.DefaultMinCaiHundredths holds the default value on creation for the min_cai_hundredths field.
+	salesorderitem.DefaultMinCaiHundredths = salesorderitemDescMinCaiHundredths.Default.(int)
+	// salesorderitem.MinCaiHundredthsValidator is a validator for the "min_cai_hundredths" field. It is called by the builders before save.
+	salesorderitem.MinCaiHundredthsValidator = salesorderitemDescMinCaiHundredths.Validators[0].(func(int) error)
+	// salesorderitemDescUnit is the schema descriptor for unit field.
+	salesorderitemDescUnit := salesorderitemFields[10].Descriptor()
+	// salesorderitem.DefaultUnit holds the default value on creation for the unit field.
+	salesorderitem.DefaultUnit = salesorderitemDescUnit.Default.(string)
+	// salesorderitem.UnitValidator is a validator for the "unit" field. It is called by the builders before save.
+	salesorderitem.UnitValidator = salesorderitemDescUnit.Validators[0].(func(string) error)
+	// salesorderitemDescQuantityHundredths is the schema descriptor for quantity_hundredths field.
+	salesorderitemDescQuantityHundredths := salesorderitemFields[11].Descriptor()
+	// salesorderitem.QuantityHundredthsValidator is a validator for the "quantity_hundredths" field. It is called by the builders before save.
+	salesorderitem.QuantityHundredthsValidator = salesorderitemDescQuantityHundredths.Validators[0].(func(int) error)
+	// salesorderitemDescUnitPriceCents is the schema descriptor for unit_price_cents field.
+	salesorderitemDescUnitPriceCents := salesorderitemFields[12].Descriptor()
+	// salesorderitem.UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
+	salesorderitem.UnitPriceCentsValidator = salesorderitemDescUnitPriceCents.Validators[0].(func(int) error)
 	staffMixin := model.Staff{}.Mixin()
 	staffHooks := model.Staff{}.Hooks()
 	staff.Hooks[0] = staffHooks[0]

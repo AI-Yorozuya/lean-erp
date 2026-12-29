@@ -204,7 +204,7 @@ var (
 		{Name: "note", Type: field.TypeString, Size: 500, Default: ""},
 		{Name: "tax_included", Type: field.TypeBool, Default: false},
 		{Name: "cai_mm2", Type: field.TypeInt, Default: 90000},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"DRAFT", "SENT", "WON", "LOST", "CANCELLED"}, Default: "DRAFT"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"QUOTING", "WON", "CANCELLED"}, Default: "QUOTING"},
 		{Name: "cancel_reason", Type: field.TypeString, Size: 200, Default: ""},
 		{Name: "print_time", Type: field.TypeTime, Nullable: true},
 		{Name: "customer_name", Type: field.TypeString, Size: 100, Default: ""},
@@ -363,6 +363,136 @@ var (
 			},
 		},
 	}
+	// SalesOrdersColumns holds the columns for the "sales_orders" table.
+	SalesOrdersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "draft_number", Type: field.TypeString, Unique: true, Size: 30},
+		{Name: "number", Type: field.TypeString, Unique: true, Nullable: true, Size: 30},
+		{Name: "customer_po", Type: field.TypeString, Size: 50, Default: ""},
+		{Name: "order_date", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "ship_address", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "payment_terms", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "tax_included", Type: field.TypeBool, Default: false},
+		{Name: "cai_mm2", Type: field.TypeInt, Default: 90000},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"DRAFT", "CONFIRMED", "CANCELLED"}, Default: "DRAFT"},
+		{Name: "cancel_reason", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "customer_id", Type: field.TypeInt},
+		{Name: "quote_id", Type: field.TypeInt, Nullable: true},
+		{Name: "staff_id", Type: field.TypeInt},
+	}
+	// SalesOrdersTable holds the schema information for the "sales_orders" table.
+	SalesOrdersTable = &schema.Table{
+		Name:       "sales_orders",
+		Columns:    SalesOrdersColumns,
+		PrimaryKey: []*schema.Column{SalesOrdersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "sales_orders_customers_sales_orders",
+				Columns:    []*schema.Column{SalesOrdersColumns[13]},
+				RefColumns: []*schema.Column{CustomersColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "sales_orders_quotes_sales_orders",
+				Columns:    []*schema.Column{SalesOrdersColumns[14]},
+				RefColumns: []*schema.Column{QuotesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "sales_orders_staff_sales_orders",
+				Columns:    []*schema.Column{SalesOrdersColumns[15]},
+				RefColumns: []*schema.Column{StaffColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "salesorder_status_order_date",
+				Unique:  false,
+				Columns: []*schema.Column{SalesOrdersColumns[11], SalesOrdersColumns[6]},
+			},
+			{
+				Name:    "salesorder_order_date",
+				Unique:  false,
+				Columns: []*schema.Column{SalesOrdersColumns[6]},
+			},
+			{
+				Name:    "salesorder_quote_id",
+				Unique:  false,
+				Columns: []*schema.Column{SalesOrdersColumns[14]},
+			},
+			{
+				Name:    "salesorder_customer_id",
+				Unique:  false,
+				Columns: []*schema.Column{SalesOrdersColumns[13]},
+			},
+			{
+				Name:    "salesorder_staff_id",
+				Unique:  false,
+				Columns: []*schema.Column{SalesOrdersColumns[15]},
+			},
+		},
+	}
+	// SalesOrderItemsColumns holds the columns for the "sales_order_items" table.
+	SalesOrderItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "position", Type: field.TypeInt},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "spec", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "pricing", Type: field.TypeEnum, Enums: []string{"COUNT", "AREA", "LENGTH", "WEIGHT"}, Default: "COUNT"},
+		{Name: "width_mm", Type: field.TypeInt, Default: 0},
+		{Name: "height_mm", Type: field.TypeInt, Default: 0},
+		{Name: "length_mm", Type: field.TypeInt, Default: 0},
+		{Name: "weight_grams", Type: field.TypeInt, Default: 0},
+		{Name: "min_cai_hundredths", Type: field.TypeInt, Default: 0},
+		{Name: "unit", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "quantity_hundredths", Type: field.TypeInt},
+		{Name: "unit_price_cents", Type: field.TypeInt},
+		{Name: "due_date", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "item_id", Type: field.TypeInt, Nullable: true},
+		{Name: "sales_order_id", Type: field.TypeInt},
+	}
+	// SalesOrderItemsTable holds the schema information for the "sales_order_items" table.
+	SalesOrderItemsTable = &schema.Table{
+		Name:       "sales_order_items",
+		Columns:    SalesOrderItemsColumns,
+		PrimaryKey: []*schema.Column{SalesOrderItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "sales_order_items_items_sales_order_items",
+				Columns:    []*schema.Column{SalesOrderItemsColumns[16]},
+				RefColumns: []*schema.Column{ItemsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "sales_order_items_sales_orders_items",
+				Columns:    []*schema.Column{SalesOrderItemsColumns[17]},
+				RefColumns: []*schema.Column{SalesOrdersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "salesorderitem_sales_order_id_position",
+				Unique:  true,
+				Columns: []*schema.Column{SalesOrderItemsColumns[17], SalesOrderItemsColumns[3]},
+			},
+			{
+				Name:    "salesorderitem_item_id",
+				Unique:  false,
+				Columns: []*schema.Column{SalesOrderItemsColumns[16]},
+			},
+			{
+				Name:    "salesorderitem_due_date",
+				Unique:  false,
+				Columns: []*schema.Column{SalesOrderItemsColumns[15]},
+			},
+		},
+	}
 	// StaffColumns holds the columns for the "staff" table.
 	StaffColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -392,6 +522,8 @@ var (
 		QuotesTable,
 		QuoteItemsTable,
 		RefreshTokensTable,
+		SalesOrdersTable,
+		SalesOrderItemsTable,
 		StaffTable,
 	}
 )
@@ -413,7 +545,7 @@ func init() {
 	QuotesTable.Annotation = &entsql.Annotation{}
 	QuotesTable.Annotation.Checks = map[string]string{
 		"quotes_cancel_needs_reason": "status <> 'CANCELLED' OR cancel_reason <> ''",
-		"quotes_sent_keeps_parties":  "status IN ('DRAFT', 'CANCELLED') OR (company_profile_id IS NOT NULL AND customer_name <> '')",
+		"quotes_won_keeps_customer":  "status <> 'WON' OR customer_name <> ''",
 	}
 	QuoteItemsTable.ForeignKeys[0].RefTable = ItemsTable
 	QuoteItemsTable.ForeignKeys[1].RefTable = QuotesTable
@@ -422,6 +554,20 @@ func init() {
 		"quote_items_size_filled": "CASE pricing WHEN 'AREA' THEN width_mm > 0 AND height_mm > 0 WHEN 'LENGTH' THEN length_mm > 0 WHEN 'WEIGHT' THEN weight_grams > 0 ELSE true END",
 	}
 	RefreshTokensTable.ForeignKeys[0].RefTable = StaffTable
+	SalesOrdersTable.ForeignKeys[0].RefTable = CustomersTable
+	SalesOrdersTable.ForeignKeys[1].RefTable = QuotesTable
+	SalesOrdersTable.ForeignKeys[2].RefTable = StaffTable
+	SalesOrdersTable.Annotation = &entsql.Annotation{}
+	SalesOrdersTable.Annotation.Checks = map[string]string{
+		"sales_orders_cancel_needs_reason":   "status <> 'CANCELLED' OR cancel_reason <> ''",
+		"sales_orders_number_once_confirmed": "(status = 'DRAFT') = (number IS NULL)",
+	}
+	SalesOrderItemsTable.ForeignKeys[0].RefTable = ItemsTable
+	SalesOrderItemsTable.ForeignKeys[1].RefTable = SalesOrdersTable
+	SalesOrderItemsTable.Annotation = &entsql.Annotation{}
+	SalesOrderItemsTable.Annotation.Checks = map[string]string{
+		"sales_order_items_size_filled": "CASE pricing WHEN 'AREA' THEN width_mm > 0 AND height_mm > 0 WHEN 'LENGTH' THEN length_mm > 0 WHEN 'WEIGHT' THEN weight_grams > 0 ELSE true END",
+	}
 	StaffTable.Annotation = &entsql.Annotation{
 		Table: "staff",
 	}

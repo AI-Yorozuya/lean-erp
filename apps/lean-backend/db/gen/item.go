@@ -49,9 +49,11 @@ type Item struct {
 type ItemEdges struct {
 	// QuoteItems holds the value of the quote_items edge.
 	QuoteItems []*QuoteItem `json:"quote_items,omitempty"`
+	// SalesOrderItems holds the value of the sales_order_items edge.
+	SalesOrderItems []*SalesOrderItem `json:"sales_order_items,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // QuoteItemsOrErr returns the QuoteItems value or an error if the edge
@@ -61,6 +63,15 @@ func (e ItemEdges) QuoteItemsOrErr() ([]*QuoteItem, error) {
 		return e.QuoteItems, nil
 	}
 	return nil, &NotLoadedError{edge: "quote_items"}
+}
+
+// SalesOrderItemsOrErr returns the SalesOrderItems value or an error if the edge
+// was not loaded in eager-loading.
+func (e ItemEdges) SalesOrderItemsOrErr() ([]*SalesOrderItem, error) {
+	if e.loadedTypes[1] {
+		return e.SalesOrderItems, nil
+	}
+	return nil, &NotLoadedError{edge: "sales_order_items"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -179,6 +190,11 @@ func (_m *Item) Value(name string) (ent.Value, error) {
 // QueryQuoteItems queries the "quote_items" edge of the Item entity.
 func (_m *Item) QueryQuoteItems() *QuoteItemQuery {
 	return NewItemClient(_m.config).QueryQuoteItems(_m)
+}
+
+// QuerySalesOrderItems queries the "sales_order_items" edge of the Item entity.
+func (_m *Item) QuerySalesOrderItems() *SalesOrderItemQuery {
+	return NewItemClient(_m.config).QuerySalesOrderItems(_m)
 }
 
 // Update returns a builder for updating this Item.

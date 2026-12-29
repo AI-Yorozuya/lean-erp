@@ -45,6 +45,8 @@ const (
 	FieldActive = "active"
 	// EdgeQuotes holds the string denoting the quotes edge name in mutations.
 	EdgeQuotes = "quotes"
+	// EdgeSalesOrders holds the string denoting the sales_orders edge name in mutations.
+	EdgeSalesOrders = "sales_orders"
 	// EdgeContacts holds the string denoting the contacts edge name in mutations.
 	EdgeContacts = "contacts"
 	// EdgeBankAccounts holds the string denoting the bank_accounts edge name in mutations.
@@ -58,6 +60,13 @@ const (
 	QuotesInverseTable = "quotes"
 	// QuotesColumn is the table column denoting the quotes relation/edge.
 	QuotesColumn = "customer_id"
+	// SalesOrdersTable is the table that holds the sales_orders relation/edge.
+	SalesOrdersTable = "sales_orders"
+	// SalesOrdersInverseTable is the table name for the SalesOrder entity.
+	// It exists in this package in order to avoid circular dependency with the "salesorder" package.
+	SalesOrdersInverseTable = "sales_orders"
+	// SalesOrdersColumn is the table column denoting the sales_orders relation/edge.
+	SalesOrdersColumn = "customer_id"
 	// ContactsTable is the table that holds the contacts relation/edge.
 	ContactsTable = "customer_contacts"
 	// ContactsInverseTable is the table name for the CustomerContact entity.
@@ -252,6 +261,20 @@ func ByQuotes(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// BySalesOrdersCount orders the results by sales_orders count.
+func BySalesOrdersCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSalesOrdersStep(), opts...)
+	}
+}
+
+// BySalesOrders orders the results by sales_orders terms.
+func BySalesOrders(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSalesOrdersStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByContactsCount orders the results by contacts count.
 func ByContactsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -284,6 +307,13 @@ func newQuotesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(QuotesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, QuotesTable, QuotesColumn),
+	)
+}
+func newSalesOrdersStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SalesOrdersInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SalesOrdersTable, SalesOrdersColumn),
 	)
 }
 func newContactsStep() *sqlgraph.Step {

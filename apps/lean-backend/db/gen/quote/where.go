@@ -1164,6 +1164,29 @@ func HasCompanyProfileWith(preds ...predicate.CompanyProfile) predicate.Quote {
 	})
 }
 
+// HasSalesOrders applies the HasEdge predicate on the "sales_orders" edge.
+func HasSalesOrders() predicate.Quote {
+	return predicate.Quote(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SalesOrdersTable, SalesOrdersColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSalesOrdersWith applies the HasEdge predicate on the "sales_orders" edge with a given conditions (other predicates).
+func HasSalesOrdersWith(preds ...predicate.SalesOrder) predicate.Quote {
+	return predicate.Quote(func(s *sql.Selector) {
+		step := newSalesOrdersStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasItems applies the HasEdge predicate on the "items" edge.
 func HasItems() predicate.Quote {
 	return predicate.Quote(func(s *sql.Selector) {

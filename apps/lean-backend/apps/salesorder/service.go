@@ -1,0 +1,557 @@
+package salesorder
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"strings"
+	"time"
+
+	"lean-backend/apps/company"
+	"lean-backend/apps/customer"
+	"lean-backend/apps/document"
+	"lean-backend/apps/quote"
+	"lean-backend/core/dbx"
+	"lean-backend/core/errs"
+	"lean-backend/core/page"
+	"lean-backend/db/gen"
+	entcustomer "lean-backend/db/gen/customer"
+	"lean-backend/db/gen/predicate"
+	entquote "lean-backend/db/gen/quote"
+	"lean-backend/db/gen/quoteitem"
+	entorder "lean-backend/db/gen/salesorder"
+	"lean-backend/db/gen/salesorderitem"
+	"lean-backend/db/store"
+)
+
+const (
+	numberPrefix = "SO"
+	draftPrefix  = "TSO"
+)
+
+type Service struct {
+	DB  *dbx.DB
+	Ent *gen.Client
+}
+
+type SaveParams struct {
+	ID   int
+	ByID int
+	SalesOrderBody
+}
+
+func parseDue(raw string, position int) (*time.Time, error) {
+	if raw == "" {
+		return nil, nil
+	}
+	day, err := time.Parse(document.DateFormat, raw)
+	if err != nil {
+		return nil, errs.BadRequest(fmt.Sprintf("第 %d 項的交期不對", position), "DUE_DATE_INVALID")
+	}
+	return &day, nil
+}
+
+type checked struct {
+	orderDate time.Time
+	lines     []document.LineBody
+	dues      []*time.Time
+}
+
+func (p SaveParams) check() (*checked, error) {
+	if p.CustomerID == 0 {
+		return nil, errs.BadRequest("要選客戶", "CUSTOMER_REQUIRED")
+	}
+	out := &checked{lines: make([]document.LineBody, len(p.Items)), dues: make([]*time.Time, len(p.Items))}
+	for i, item := range p.Items {
+		due, err := parseDue(item.DueDate, i+1)
+		if err != nil {
+			return nil, err
+		}
+		out.lines[i], out.dues[i] = item.LineBody, due
+	}
+	if err := document.CheckLines(out.lines); err != nil {
+		return nil, err
+	}
+	day, err := time.Parse(document.DateFormat, p.OrderDate)
+	if err != nil {
+		return nil, errs.BadRequest("訂單日不對", "ORDER_DATE_INVALID")
+	}
+	out.orderDate = day
+	return out, nil
+}
+
+func (s *Service) Create(ctx context.Context, p SaveParams) (*SalesOrderOut, error) {
+	c, err := p.check()
+	if err != nil {
+		return nil, err
+	}
+	return s.add(ctx, p.ByID, func(tx *sql.Tx, client *gen.Client, draftNumber string) (*gen.SalesOrder, error) {
+		if err := customer.CheckActive(ctx, client, p.CustomerID); err != nil {
+			return nil, err
+		}
+		caiMM2, err := company.CaiNow(ctx, client)
+		if err != nil {
+			return nil, err
+		}
+		created, err := client.SalesOrder.Create().
+			SetDraftNumber(draftNumber).SetCustomerID(p.CustomerID).SetStaffID(p.ByID).SetCaiMm2(caiMM2).SetOrderDate(c.orderDate).
+			SetCustomerPo(strings.TrimSpace(p.CustomerPO)).SetShipAddress(strings.TrimSpace(p.ShipAddress)).
+			SetPaymentTerms(strings.TrimSpace(p.PaymentTerms)).SetTaxIncluded(p.TaxIncluded).
+			Save(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return created, insertItems(ctx, client, created, c.lines, c.dues)
+	})
+}
+
+type ConvertParams struct {
+	QuoteID int
+	ByID    int
+	Again   bool
+}
+
+func (s *Service) Convert(ctx context.Context, p ConvertParams) (*SalesOrderOut, error) {
+	return s.add(ctx, p.ByID, func(tx *sql.Tx, client *gen.Client, draftNumber string) (*gen.SalesOrder, error) {
+		if err := quote.Win(ctx, tx, quote.OrderedParams{ID: p.QuoteID, ByID: p.ByID}); err != nil {
+			return nil, err
+		}
+		if !p.Again {
+			if err := checkNotConverted(ctx, client, p.QuoteID); err != nil {
+				return nil, err
+			}
+		}
+		source, err := client.Quote.Get(ctx, p.QuoteID)
+		if err != nil {
+			return nil, err
+		}
+		buyer, err := client.Customer.Get(ctx, source.CustomerID)
+		if err != nil {
+			return nil, err
+		}
+		items, err := client.QuoteItem.Query().Where(quoteitem.QuoteID(source.ID)).Order(gen.Asc(quoteitem.FieldPosition)).All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		created, err := client.SalesOrder.Create().
+			SetDraftNumber(draftNumber).SetQuoteID(source.ID).SetCustomerID(source.CustomerID).SetStaffID(source.StaffID).SetCaiMm2(source.CaiMm2).SetOrderDate(document.Today()).
+			SetShipAddress(customer.ShipTo(buyer)).SetPaymentTerms(source.PaymentTerms).SetTaxIncluded(source.TaxIncluded).
+			Save(ctx)
+		if err != nil {
+			return nil, err
+		}
+		lines := make([]document.LineBody, len(items))
+		for i, item := range items {
+			lines[i] = quote.ToLineBody(item)
+		}
+		return created, insertItems(ctx, client, created, lines, make([]*time.Time, len(lines)))
+	})
+}
+
+func checkNotConverted(ctx context.Context, client *gen.Client, quoteID int) error {
+	found, err := client.SalesOrder.Query().Where(entorder.QuoteID(quoteID), entorder.StatusNEQ(Cancelled)).Order(gen.Asc(entorder.FieldID)).All(ctx)
+	if err != nil {
+		return err
+	}
+	if len(found) == 0 {
+		return nil
+	}
+	numbers := make([]string, len(found))
+	for i, order := range found {
+		numbers[i] = numberOf(order)
+	}
+	return errs.Conflict("這張報價單已經有訂單 "+strings.Join(numbers, "、"), "QUOTE_ALREADY_ORDERED")
+}
+
+func (s *Service) add(ctx context.Context, byID int, create func(tx *sql.Tx, client *gen.Client, draftNumber string) (*gen.SalesOrder, error)) (*SalesOrderOut, error) {
+	var out *SalesOrderOut
+	err := s.DB.WithTx(ctx, func(tx *sql.Tx) error {
+		client := store.InTx(tx)
+		draftNumber, err := document.NextNumber(ctx, tx, document.NumberParams{DocType: document.SalesOrderDraft, Prefix: draftPrefix, Day: document.Today()})
+		if err != nil {
+			return err
+		}
+		created, err := create(tx, client, draftNumber)
+		if err != nil {
+			return err
+		}
+		if out, err = load(ctx, client, created.ID); err != nil {
+			return err
+		}
+		return document.Record(ctx, tx, document.RecordParams{
+			DocType: document.SalesOrder, DocID: created.ID, Action: document.Created, StaffID: byID,
+			After: auditFields(*out), AfterItems: auditItems(*out), Total: &out.Total, Snapshot: out,
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Service) Update(ctx context.Context, p SaveParams) (*SalesOrderOut, error) {
+	c, err := p.check()
+	if err != nil {
+		return nil, err
+	}
+	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Updated}, func(tx *sql.Tx, client *gen.Client, before *gen.SalesOrder) error {
+		if before.Status != Draft {
+			return errs.Conflict("只有草稿可以改全部內容，這張已經是「"+statusLabel(before.Status)+"」", "ORDER_LOCKED")
+		}
+		if p.CustomerID != before.CustomerID {
+			if before.QuoteID != nil {
+				return errs.Conflict("從報價單轉來的訂單不能換客戶", "CUSTOMER_LOCKED")
+			}
+			if err := customer.CheckActive(ctx, client, p.CustomerID); err != nil {
+				return err
+			}
+		}
+		if err := client.SalesOrder.UpdateOneID(p.ID).
+			SetCustomerID(p.CustomerID).SetOrderDate(c.orderDate).
+			SetCustomerPo(strings.TrimSpace(p.CustomerPO)).SetShipAddress(strings.TrimSpace(p.ShipAddress)).
+			SetPaymentTerms(strings.TrimSpace(p.PaymentTerms)).SetTaxIncluded(p.TaxIncluded).
+			Exec(ctx); err != nil {
+			return err
+		}
+		if _, err := client.SalesOrderItem.Delete().Where(salesorderitem.SalesOrderID(p.ID)).Exec(ctx); err != nil {
+			return err
+		}
+		return insertItems(ctx, client, before, c.lines, c.dues)
+	})
+}
+
+type AdjustParams struct {
+	ID    int
+	ByID  int
+	Items []AdjustItemBody
+}
+
+func (s *Service) Adjust(ctx context.Context, p AdjustParams) (*SalesOrderOut, error) {
+	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Updated}, func(tx *sql.Tx, client *gen.Client, before *gen.SalesOrder) error {
+		if before.Status != Confirmed {
+			return errs.Conflict("已確認的訂單才用這裡改數量和交期，這張是「"+statusLabel(before.Status)+"」", "ADJUST_NOT_ALLOWED")
+		}
+		items, err := client.SalesOrderItem.Query().Where(salesorderitem.SalesOrderID(p.ID)).Order(gen.Asc(salesorderitem.FieldPosition)).All(ctx)
+		if err != nil {
+			return err
+		}
+		if len(items) != len(p.Items) {
+			return errs.BadRequest("品項的數目跟訂單不一樣，重新整理再改一次", "ITEMS_MISMATCH")
+		}
+		lines := make([]document.LineBody, len(items))
+		for i, item := range items {
+			lines[i] = toItemBody(item)
+			lines[i].QuantityHundredths = p.Items[i].QuantityHundredths
+		}
+		if _, err := document.CleanLines(lines, before.CaiMm2); err != nil {
+			return err
+		}
+		for i, item := range items {
+			due, err := parseDue(p.Items[i].DueDate, i+1)
+			if err != nil {
+				return err
+			}
+			update := client.SalesOrderItem.UpdateOneID(item.ID).SetQuantityHundredths(p.Items[i].QuantityHundredths)
+			if due == nil {
+				update.ClearDueDate()
+			} else {
+				update.SetDueDate(*due)
+			}
+			if err := update.Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+type ConfirmParams struct {
+	ID   int
+	ByID int
+}
+
+func (s *Service) Confirm(ctx context.Context, p ConfirmParams) (*SalesOrderOut, error) {
+	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Moved}, func(tx *sql.Tx, client *gen.Client, before *gen.SalesOrder) error {
+		if before.Status != Draft {
+			return errs.Conflict("只有草稿可以確認，這張是「"+statusLabel(before.Status)+"」", "STATUS_NOT_ALLOWED")
+		}
+		number, err := document.NextNumber(ctx, tx, document.NumberParams{DocType: document.SalesOrder, Prefix: numberPrefix, Day: document.Today()})
+		if err != nil {
+			return err
+		}
+		return client.SalesOrder.UpdateOneID(p.ID).SetStatus(Confirmed).SetNumber(number).Exec(ctx)
+	})
+}
+
+type CancelParams struct {
+	ID     int
+	ByID   int
+	Reason string
+}
+
+func (s *Service) Cancel(ctx context.Context, p CancelParams) (*SalesOrderOut, error) {
+	reason := strings.TrimSpace(p.Reason)
+	if reason == "" {
+		return nil, errs.BadRequest("取消要填原因", "REASON_REQUIRED")
+	}
+	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Cancelled}, func(tx *sql.Tx, client *gen.Client, before *gen.SalesOrder) error {
+		if before.Status != Confirmed {
+			return errs.Conflict("已確認的訂單才能取消，這張是「"+statusLabel(before.Status)+"」", "CANCEL_NOT_ALLOWED")
+		}
+		if err := client.SalesOrder.UpdateOneID(p.ID).SetStatus(Cancelled).SetCancelReason(reason).Exec(ctx); err != nil {
+			return err
+		}
+		return reopenQuote(ctx, tx, before, p.ByID)
+	})
+}
+
+func reopenQuote(ctx context.Context, tx *sql.Tx, order *gen.SalesOrder, byID int) error {
+	if order.QuoteID == nil {
+		return nil
+	}
+	return quote.Reopen(ctx, tx, quote.OrderedParams{ID: *order.QuoteID, ByID: byID})
+}
+
+type DeleteParams struct {
+	ID   int
+	ByID int
+}
+
+func (s *Service) Delete(ctx context.Context, p DeleteParams) error {
+	return s.DB.WithTx(ctx, func(tx *sql.Tx) error {
+		client := store.InTx(tx)
+		locked, err := lock(ctx, client, p.ID)
+		if err != nil {
+			return err
+		}
+		if locked.Status != Draft {
+			return errs.Conflict("只有草稿可以刪，確認過的只能取消", "DELETE_NOT_ALLOWED")
+		}
+		before, err := load(ctx, client, p.ID)
+		if err != nil {
+			return err
+		}
+		if err := client.SalesOrder.DeleteOneID(p.ID).Exec(ctx); err != nil {
+			return err
+		}
+		if err := reopenQuote(ctx, tx, locked, p.ByID); err != nil {
+			return err
+		}
+		return document.Record(ctx, tx, document.RecordParams{
+			DocType: document.SalesOrder, DocID: p.ID, Action: document.Deleted, StaffID: p.ByID,
+			Before: auditFields(*before), BeforeItems: auditItems(*before),
+		})
+	})
+}
+
+type changeParams struct {
+	ID     int
+	ByID   int
+	Action document.Action
+}
+
+func (s *Service) change(ctx context.Context, p changeParams, apply func(tx *sql.Tx, client *gen.Client, before *gen.SalesOrder) error) (*SalesOrderOut, error) {
+	var after *SalesOrderOut
+	err := s.DB.WithTx(ctx, func(tx *sql.Tx) error {
+		client := store.InTx(tx)
+		locked, err := lock(ctx, client, p.ID)
+		if err != nil {
+			return err
+		}
+		before, err := load(ctx, client, p.ID)
+		if err != nil {
+			return err
+		}
+		if err := apply(tx, client, locked); err != nil {
+			return err
+		}
+		if after, err = load(ctx, client, p.ID); err != nil {
+			return err
+		}
+		return document.Record(ctx, tx, document.RecordParams{
+			DocType: document.SalesOrder, DocID: p.ID, Action: p.Action, StaffID: p.ByID,
+			Before: auditFields(*before), After: auditFields(*after), BeforeItems: auditItems(*before), AfterItems: auditItems(*after), Total: &after.Total, Snapshot: after,
+		})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return after, nil
+}
+
+func notFound(err error) error {
+	if gen.IsNotFound(err) {
+		return errs.NotFound("找不到這張訂單")
+	}
+	return err
+}
+
+func lock(ctx context.Context, client *gen.Client, id int) (*gen.SalesOrder, error) {
+	found, err := client.SalesOrder.Query().Where(entorder.ID(id)).ForUpdate().Only(ctx)
+	return found, notFound(err)
+}
+
+func withDetails(query *gen.SalesOrderQuery) *gen.SalesOrderQuery {
+	return query.WithCustomer().WithStaff().WithQuote().WithItems(func(items *gen.SalesOrderItemQuery) {
+		items.Order(gen.Asc(salesorderitem.FieldPosition))
+	})
+}
+
+func load(ctx context.Context, client *gen.Client, id int) (*SalesOrderOut, error) {
+	found, err := withDetails(client.SalesOrder.Query().Where(entorder.ID(id))).Only(ctx)
+	if err != nil {
+		return nil, notFound(err)
+	}
+	out := toSalesOrderOut(found, totalsOf(found))
+	return &out, nil
+}
+
+func totalsOf(e *gen.SalesOrder) document.Totals {
+	lines := make([]document.LineBody, len(e.Edges.Items))
+	for i, item := range e.Edges.Items {
+		lines[i] = toItemBody(item)
+	}
+	return document.TotalsOf(document.TotalsParams{Lines: lines, CaiMM2: e.CaiMm2, TaxIncluded: e.TaxIncluded})
+}
+
+func (s *Service) Get(ctx context.Context, id int) (*SalesOrderOut, error) {
+	return load(ctx, s.Ent, id)
+}
+
+func (s *Service) History(ctx context.Context, id int) ([]document.LogOut, error) {
+	return document.History(ctx, s.DB.Q(), document.SalesOrder, id)
+}
+
+type CompareParams struct {
+	ID     int
+	LogIDs [2]int
+}
+
+func (s *Service) Compare(ctx context.Context, p CompareParams) (*SalesOrderCompareOut, error) {
+	older, newer, err := document.Versions(ctx, s.DB.Q(), document.VersionsParams{DocType: document.SalesOrder, DocID: p.ID, LogIDs: p.LogIDs})
+	if err != nil {
+		return nil, err
+	}
+	before, err := toVersionOut(older)
+	if err != nil {
+		return nil, err
+	}
+	after, err := toVersionOut(newer)
+	if err != nil {
+		return nil, err
+	}
+	return &SalesOrderCompareOut{Before: *before, After: *after, Items: document.Pairs(auditItems(before.Order), auditItems(after.Order))}, nil
+}
+
+type ListParams struct {
+	page.Params
+	Status     string
+	CustomerID int
+	QuoteID    int
+}
+
+func (s *Service) List(ctx context.Context, p ListParams) (*SalesOrderList, error) {
+	found, exact, err := s.matching(ctx, strings.TrimSpace(p.Search))
+	if err != nil {
+		return nil, err
+	}
+	if p.CustomerID != 0 {
+		found = append(found, entorder.CustomerIDEQ(p.CustomerID))
+	}
+	if p.QuoteID != 0 {
+		found = append(found, entorder.QuoteIDEQ(p.QuoteID))
+	}
+	counts, err := s.countByStatus(ctx, found)
+	if err != nil {
+		return nil, err
+	}
+	query := withDetails(s.Ent.SalesOrder.Query()).Order(gen.Desc(entorder.FieldOrderDate), gen.Desc(entorder.FieldID)).Where(found...)
+	switch {
+	case exact, p.Status == "ALL":
+	case p.Status == "" || p.Status == "ACTIVE":
+		query = query.Where(entorder.StatusNEQ(Cancelled))
+	default:
+		query = query.Where(entorder.StatusEQ(Status(p.Status)))
+	}
+	result, err := page.Paginate(ctx, query, p.Params, rowOf)
+	if err != nil {
+		return nil, err
+	}
+	return &SalesOrderList{Result: result, Counts: counts}, nil
+}
+
+func (s *Service) matching(ctx context.Context, search string) (found []predicate.SalesOrder, exact bool, err error) {
+	if search == "" {
+		return nil, false, nil
+	}
+	number := entorder.Or(entorder.NumberEqualFold(search), entorder.DraftNumberEqualFold(search))
+	exact, err = s.Ent.SalesOrder.Query().Where(number).Exist(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	if exact {
+		return []predicate.SalesOrder{number}, true, nil
+	}
+	return []predicate.SalesOrder{entorder.Or(
+		entorder.NumberContainsFold(search),
+		entorder.And(entorder.StatusEQ(Draft), entorder.DraftNumberContainsFold(search)),
+		entorder.CustomerPoContainsFold(search),
+		entorder.HasQuoteWith(entquote.NumberEqualFold(search)),
+		entorder.HasCustomerWith(entcustomer.NameContainsFold(search)),
+		entorder.HasItemsWith(salesorderitem.Or(salesorderitem.NameContainsFold(search), salesorderitem.SpecContainsFold(search))),
+	)}, false, nil
+}
+
+func (s *Service) countByStatus(ctx context.Context, found []predicate.SalesOrder) (map[string]int, error) {
+	var rows []struct {
+		Status Status
+		Count  int
+	}
+	if err := s.Ent.SalesOrder.Query().Where(found...).GroupBy(entorder.FieldStatus).Aggregate(gen.Count()).Scan(ctx, &rows); err != nil {
+		return nil, err
+	}
+	counts := map[string]int{"ACTIVE": 0}
+	for _, row := range rows {
+		counts[string(row.Status)] = row.Count
+		if row.Status != Cancelled {
+			counts["ACTIVE"] += row.Count
+		}
+	}
+	return counts, nil
+}
+
+func rowOf(e *gen.SalesOrder) SalesOrderRow {
+	out := toSalesOrderOut(e, totalsOf(e))
+	due := ""
+	for _, item := range out.Items {
+		if item.DueDate != "" && (due == "" || item.DueDate < due) {
+			due = item.DueDate
+		}
+	}
+	return SalesOrderRow{
+		ID: out.ID, Number: out.Number, CustomerName: out.CustomerName, StaffName: out.StaffName, OrderDate: out.OrderDate,
+		DueDate: due, Overdue: out.Status == Confirmed && due != "" && due < document.Today().Format(document.DateFormat),
+		Status: out.Status, StatusLabel: out.StatusLabel, ItemsText: document.LinesText(linesOf(out)), Total: out.Total,
+	}
+}
+
+func insertItems(ctx context.Context, client *gen.Client, order *gen.SalesOrder, items []document.LineBody, dues []*time.Time) error {
+	lines, err := document.CleanLines(items, order.CaiMm2)
+	if err != nil {
+		return err
+	}
+	builders := make([]*gen.SalesOrderItemCreate, len(lines))
+	for i, line := range lines {
+		builders[i] = client.SalesOrderItem.Create().
+			SetSalesOrderID(order.ID).SetPosition(i + 1).
+			SetName(line.Name).SetSpec(line.Spec).
+			SetPricing(salesorderitem.Pricing(line.Pricing)).SetWidthMm(line.WidthMM).SetHeightMm(line.HeightMM).SetLengthMm(line.LengthMM).
+			SetWeightGrams(line.WeightGrams).SetMinCaiHundredths(line.MinCaiHundredths).
+			SetUnit(line.Unit).SetQuantityHundredths(line.QuantityHundredths).SetUnitPriceCents(line.UnitPriceCents).
+			SetNillableDueDate(dues[i])
+		if line.ItemID != 0 {
+			builders[i].SetItemID(line.ItemID)
+		}
+	}
+	return client.SalesOrderItem.CreateBulk(builders...).Exec(ctx)
+}

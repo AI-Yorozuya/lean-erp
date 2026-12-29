@@ -3,7 +3,6 @@ package quote
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"strings"
 	"time"
 
@@ -18,83 +17,15 @@ import (
 	"lean-backend/db/gen/predicate"
 	entquote "lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
+	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/store"
 )
 
-const (
-	numberPrefix = "Q"
-	taxPercent   = 5
-	maxLineCents = 1_000_000_000_000
-)
+const numberPrefix = "Q"
 
 type Service struct {
 	DB  *dbx.DB
 	Ent *gen.Client
-}
-
-type QuoteItemParams struct {
-	Name               string
-	Spec               string
-	Pricing            Pricing
-	WidthMM            int
-	HeightMM           int
-	LengthMM           int
-	WeightGrams        int
-	MinCaiHundredths   int
-	Unit               string
-	QuantityHundredths int
-	UnitPriceCents     int
-	ItemID             int
-}
-
-func (p QuoteItemParams) sized() bool {
-	switch p.Pricing {
-	case Area:
-		return p.WidthMM > 0 && p.HeightMM > 0
-	case Length:
-		return p.LengthMM > 0
-	case Weight:
-		return p.WeightGrams > 0
-	}
-	return true
-}
-
-func (p QuoteItemParams) cleaned() QuoteItemParams {
-	if p.Pricing != Area {
-		p.WidthMM, p.HeightMM, p.MinCaiHundredths = 0, 0, 0
-	}
-	if p.Pricing != Length {
-		p.LengthMM = 0
-	}
-	if p.Pricing != Weight {
-		p.WeightGrams = 0
-	}
-	return p
-}
-
-type line struct {
-	cai    int
-	piece  int
-	amount int
-}
-
-func (p QuoteItemParams) line(caiMM2 int) line {
-	out := line{piece: p.UnitPriceCents}
-	switch p.Pricing {
-	case Area:
-		out.cai = max(rounded(p.WidthMM*p.HeightMM*100, caiMM2), p.MinCaiHundredths)
-		out.piece = rounded(out.cai*p.UnitPriceCents, 100)
-	case Length:
-		out.piece = rounded(p.LengthMM*p.UnitPriceCents, 1000)
-	case Weight:
-		out.piece = rounded(p.WeightGrams*p.UnitPriceCents, 1000)
-	}
-	out.amount = rounded(out.piece*p.QuantityHundredths, 100*100)
-	return out
-}
-
-func (p QuoteItemParams) tooLarge(caiMM2 int) bool {
-	return p.line(caiMM2).piece > maxLineCents*100/p.QuantityHundredths
 }
 
 type SaveParams struct {
@@ -107,7 +38,7 @@ type SaveParams struct {
 	PaymentTerms string
 	Note         string
 	TaxIncluded  bool
-	Items        []QuoteItemParams
+	Items        []document.LineBody
 }
 
 type dates struct {
@@ -119,24 +50,16 @@ func (p SaveParams) check() (*dates, error) {
 	if p.CustomerID == 0 {
 		return nil, errs.BadRequest("要選客戶", "CUSTOMER_REQUIRED")
 	}
-	if len(p.Items) == 0 {
-		return nil, errs.BadRequest("至少要有一個品項", "ITEMS_REQUIRED")
+	if err := document.CheckLines(p.Items); err != nil {
+		return nil, err
 	}
-	for i, item := range p.Items {
-		if strings.TrimSpace(item.Name) == "" {
-			return nil, errs.BadRequest(fmt.Sprintf("第 %d 項的品名要填", i+1), "ITEM_NAME_REQUIRED")
-		}
-		if !item.sized() {
-			return nil, errs.BadRequest(fmt.Sprintf("第 %d 項照%s算，尺寸要填", i+1, pricingLabel(item.Pricing)), "ITEM_SIZE_REQUIRED")
-		}
-	}
-	day, err := time.Parse(dateFormat, p.QuoteDate)
+	day, err := time.Parse(document.DateFormat, p.QuoteDate)
 	if err != nil {
 		return nil, errs.BadRequest("報價日不對", "QUOTE_DATE_INVALID")
 	}
 	out := &dates{quote: day}
 	if p.ValidUntil != "" {
-		until, err := time.Parse(dateFormat, p.ValidUntil)
+		until, err := time.Parse(document.DateFormat, p.ValidUntil)
 		if err != nil {
 			return nil, errs.BadRequest("有效期不對", "VALID_UNTIL_INVALID")
 		}
@@ -156,18 +79,18 @@ func (s *Service) Create(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 	var out *QuoteOut
 	err = s.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		client := store.InTx(tx)
-		if err := checkCustomer(ctx, client, p.CustomerID); err != nil {
+		if err := customer.CheckActive(ctx, client, p.CustomerID); err != nil {
 			return err
 		}
 		number, err := document.NextNumber(ctx, tx, document.NumberParams{DocType: document.Quote, Prefix: numberPrefix, Day: document.Today()})
 		if err != nil {
 			return err
 		}
-		current, err := settings(ctx, client)
+		caiMM2, err := company.CaiNow(ctx, client)
 		if err != nil {
 			return err
 		}
-		created, err := client.Quote.Create().SetCaiMm2(current.CaiMM2).
+		created, err := client.Quote.Create().SetCaiMm2(caiMM2).
 			SetNumber(number).SetCustomerID(p.CustomerID).SetStaffID(p.ByID).
 			SetQuoteDate(d.quote).SetNillableValidUntil(d.validUntil).
 			SetDelivery(strings.TrimSpace(p.Delivery)).SetPaymentTerms(strings.TrimSpace(p.PaymentTerms)).SetNote(strings.TrimSpace(p.Note)).SetTaxIncluded(p.TaxIncluded).
@@ -183,7 +106,7 @@ func (s *Service) Create(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 		}
 		return document.Record(ctx, tx, document.RecordParams{
 			DocType: document.Quote, DocID: created.ID, Action: document.Created, StaffID: p.ByID,
-			After: auditFields(*out), AfterItems: auditItems(*out), Total: &out.Total, Snapshot: out,
+			After: auditFields(*out), AfterItems: document.LineItems(out.Items), Total: &out.Total, Snapshot: out,
 		})
 	})
 	if err != nil {
@@ -198,11 +121,11 @@ func (s *Service) Update(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 		return nil, err
 	}
 	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Updated}, func(client *gen.Client, before *gen.Quote) error {
-		if before.Status != Draft {
-			return errs.Conflict("只有草稿可以改，這張已經是「"+statusLabel(before.Status)+"」；要改請作廢後重開一張", "QUOTE_LOCKED")
+		if before.Status != Quoting {
+			return errs.Conflict("報價中才能改，這張已經是「"+statusLabel(before.Status)+"」", "QUOTE_LOCKED")
 		}
 		if p.CustomerID != before.CustomerID {
-			if err := checkCustomer(ctx, client, p.CustomerID); err != nil {
+			if err := customer.CheckActive(ctx, client, p.CustomerID); err != nil {
 				return err
 			}
 		}
@@ -224,54 +147,47 @@ func (s *Service) Update(ctx context.Context, p SaveParams) (*QuoteOut, error) {
 	})
 }
 
-type MoveParams struct {
+type OrderedParams struct {
 	ID   int
 	ByID int
-	To   Status
 }
 
-func (s *Service) Move(ctx context.Context, p MoveParams) (*QuoteOut, error) {
-	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Moved}, func(client *gen.Client, before *gen.Quote) error {
-		if !canMove(before.Status, p.To) {
-			return errs.Conflict("「"+statusLabel(before.Status)+"」的報價單不能改成「"+statusLabel(p.To)+"」", "STATUS_NOT_ALLOWED")
+func Win(ctx context.Context, tx *sql.Tx, p OrderedParams) error {
+	_, err := changeIn(ctx, tx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Moved}, func(client *gen.Client, before *gen.Quote) error {
+		if before.Status == Cancelled {
+			return errs.Conflict("作廢的報價單不能轉成訂單", "QUOTE_CANCELLED")
 		}
-		update := client.Quote.UpdateOneID(p.ID).SetStatus(p.To)
-		if p.To == Sent {
-			if err := keepParties(ctx, client, update, before.CustomerID); err != nil {
-				return err
-			}
+		if before.Status == Won {
+			return nil
+		}
+		buyer, err := currentBuyer(ctx, client, before.CustomerID)
+		if err != nil {
+			return err
+		}
+		update := client.Quote.UpdateOneID(p.ID).SetStatus(Won).
+			SetCustomerName(buyer.Name).SetCustomerTaxID(buyer.TaxID).SetCustomerContact(buyer.Contact).SetCustomerPhone(buyer.Phone)
+		profile, err := company.Latest(ctx, client)
+		if err != nil && !gen.IsNotFound(err) {
+			return err
+		}
+		if err == nil {
+			update.SetCompanyProfileID(profile.ID)
 		}
 		return update.Exec(ctx)
 	})
+	return err
 }
 
-func keepParties(ctx context.Context, client *gen.Client, update *gen.QuoteUpdateOne, customerID int) error {
-	profile, err := company.Latest(ctx, client)
-	if gen.IsNotFound(err) {
-		return errs.Conflict("還沒填公司名稱，不能送出；請老闆先到「公司資料」填好", "COMPANY_REQUIRED")
-	}
-	if err != nil {
-		return err
-	}
-	buyer, err := currentBuyer(ctx, client, customerID)
-	if err != nil {
-		return err
-	}
-	update.SetCompanyProfileID(profile.ID).
-		SetCustomerName(buyer.Name).SetCustomerTaxID(buyer.TaxID).SetCustomerContact(buyer.Contact).SetCustomerPhone(buyer.Phone)
-	return nil
-}
-
-func canMove(from, to Status) bool {
-	switch to {
-	case Sent:
-		return from == Draft
-	case Won:
-		return from == Sent || from == Lost
-	case Lost:
-		return from == Sent || from == Won
-	}
-	return false
+func Reopen(ctx context.Context, tx *sql.Tx, p OrderedParams) error {
+	_, err := changeIn(ctx, tx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Moved}, func(client *gen.Client, before *gen.Quote) error {
+		ordered, err := client.SalesOrder.Query().Where(salesorder.QuoteID(p.ID), salesorder.StatusNEQ(salesorder.StatusCANCELLED)).Exist(ctx)
+		if err != nil || ordered || before.Status != Won {
+			return err
+		}
+		return client.Quote.UpdateOneID(p.ID).SetStatus(Quoting).ClearCompanyProfileID().
+			SetCustomerName("").SetCustomerTaxID("").SetCustomerContact("").SetCustomerPhone("").Exec(ctx)
+	})
+	return err
 }
 
 type CancelParams struct {
@@ -288,6 +204,9 @@ func (s *Service) Cancel(ctx context.Context, p CancelParams) (*QuoteOut, error)
 	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Cancelled}, func(client *gen.Client, before *gen.Quote) error {
 		if before.Status == Cancelled {
 			return errs.Conflict("這張已經作廢了", "ALREADY_CANCELLED")
+		}
+		if before.Status == Won {
+			return errs.Conflict("這張報價單已經有訂單，要先取消訂單，或刪掉訂單草稿", "QUOTE_HAS_ORDER")
 		}
 		return client.Quote.UpdateOneID(p.ID).SetStatus(Cancelled).SetCancelReason(reason).Exec(ctx)
 	})
@@ -309,7 +228,7 @@ func (s *Service) Print(ctx context.Context, p PrintParams) (*PrintOut, error) {
 				return err
 			}
 		}
-		if before.Status == Draft {
+		if before.Status == Quoting {
 			return currentParties(ctx, client, before, &out)
 		}
 		return keptParties(ctx, client, before, &out)
@@ -321,20 +240,27 @@ func (s *Service) Print(ctx context.Context, p PrintParams) (*PrintOut, error) {
 	return &out, nil
 }
 
-func currentParties(ctx context.Context, client *gen.Client, e *gen.Quote, out *PrintOut) error {
+func currentCompany(ctx context.Context, client *gen.Client) (company.ProfileOut, error) {
 	profile, err := company.Latest(ctx, client)
-	if err != nil && !gen.IsNotFound(err) {
-		return err
+	if gen.IsNotFound(err) {
+		return company.ProfileOut{}, errs.Conflict("還沒填公司名稱，不能列印；請老闆先到「公司資料」填好", "COMPANY_REQUIRED")
 	}
-	if err == nil {
-		out.Company = company.ToProfileOut(profile)
-		out.Company.Stamp = ""
+	if err != nil {
+		return company.ProfileOut{}, err
+	}
+	return company.ToProfileOut(profile), nil
+}
+
+func currentParties(ctx context.Context, client *gen.Client, e *gen.Quote, out *PrintOut) error {
+	profile, err := currentCompany(ctx, client)
+	if err != nil {
+		return err
 	}
 	buyer, err := currentBuyer(ctx, client, e.CustomerID)
 	if err != nil {
 		return err
 	}
-	out.Customer = *buyer
+	out.Company, out.Customer = profile, *buyer
 	return nil
 }
 
@@ -348,12 +274,17 @@ func currentBuyer(ctx context.Context, client *gen.Client, customerID int) (*Pri
 }
 
 func keptParties(ctx context.Context, client *gen.Client, e *gen.Quote, out *PrintOut) error {
+	out.Customer = PrintCustomer{Name: e.CustomerName, TaxID: e.CustomerTaxID, Contact: e.CustomerContact, Phone: e.CustomerPhone}
+	if e.CompanyProfileID == nil {
+		profile, err := currentCompany(ctx, client)
+		out.Company = profile
+		return err
+	}
 	profile, err := client.CompanyProfile.Get(ctx, *e.CompanyProfileID)
 	if err != nil {
 		return err
 	}
 	out.Company = company.ToProfileOut(profile)
-	out.Customer = PrintCustomer{Name: e.CustomerName, TaxID: e.CustomerTaxID, Contact: e.CustomerContact, Phone: e.CustomerPhone}
 	return nil
 }
 
@@ -369,11 +300,18 @@ func (s *Service) Delete(ctx context.Context, p DeleteParams) error {
 		if err != nil {
 			return err
 		}
-		if locked.Status != Draft {
-			return errs.Conflict("只有草稿可以刪，送出過的只能作廢", "DELETE_NOT_ALLOWED")
+		if locked.Status != Quoting {
+			return errs.Conflict("報價中才能刪，這張已經是「"+statusLabel(locked.Status)+"」", "DELETE_NOT_ALLOWED")
 		}
 		if locked.PrintTime != nil {
-			return errs.Conflict("印過的草稿不能刪，只能作廢", "DELETE_NOT_ALLOWED")
+			return errs.Conflict("印過的不能刪，只能作廢", "DELETE_NOT_ALLOWED")
+		}
+		ordered, err := client.SalesOrder.Query().Where(salesorder.QuoteID(p.ID)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if ordered {
+			return errs.Conflict("轉過訂單的不能刪，只能作廢", "DELETE_NOT_ALLOWED")
 		}
 		before, err := load(ctx, client, p.ID)
 		if err != nil {
@@ -384,7 +322,7 @@ func (s *Service) Delete(ctx context.Context, p DeleteParams) error {
 		}
 		return document.Record(ctx, tx, document.RecordParams{
 			DocType: document.Quote, DocID: p.ID, Action: document.Deleted, StaffID: p.ByID,
-			Before: append([]document.Field{{Name: "單號", Value: before.Number}}, auditFields(*before)...), BeforeItems: auditItems(*before),
+			Before: append([]document.Field{{Name: "單號", Value: before.Number}}, auditFields(*before)...), BeforeItems: document.LineItems(before.Items),
 		})
 	})
 }
@@ -407,7 +345,7 @@ func (s *Service) Compare(ctx context.Context, p CompareParams) (*CompareOut, er
 	if err != nil {
 		return nil, err
 	}
-	return &CompareOut{Before: *before, After: *after, Items: document.Pairs(auditItems(before.Quote), auditItems(after.Quote))}, nil
+	return &CompareOut{Before: *before, After: *after, Items: document.Pairs(document.LineItems(before.Quote.Items), document.LineItems(after.Quote.Items))}, nil
 }
 
 type changeParams struct {
@@ -419,30 +357,40 @@ type changeParams struct {
 func (s *Service) change(ctx context.Context, p changeParams, apply func(client *gen.Client, before *gen.Quote) error) (*QuoteOut, error) {
 	var after *QuoteOut
 	err := s.DB.WithTx(ctx, func(tx *sql.Tx) error {
-		client := store.InTx(tx)
-		locked, err := lock(ctx, client, p.ID)
-		if err != nil {
-			return err
-		}
-		before, err := load(ctx, client, p.ID)
-		if err != nil {
-			return err
-		}
-		if err := apply(client, locked); err != nil {
-			return err
-		}
-		if after, err = load(ctx, client, p.ID); err != nil {
-			return err
-		}
-		return document.Record(ctx, tx, document.RecordParams{
-			DocType: document.Quote, DocID: p.ID, Action: p.Action, StaffID: p.ByID,
-			Before: auditFields(*before), After: auditFields(*after), BeforeItems: auditItems(*before), AfterItems: auditItems(*after), Total: &after.Total, Snapshot: after,
-		})
+		var err error
+		after, err = changeIn(ctx, tx, p, apply)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return after, nil
+}
+
+func changeIn(ctx context.Context, tx *sql.Tx, p changeParams, apply func(client *gen.Client, before *gen.Quote) error) (*QuoteOut, error) {
+	client := store.InTx(tx)
+	locked, err := lock(ctx, client, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	before, err := load(ctx, client, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	if err := apply(client, locked); err != nil {
+		return nil, err
+	}
+	after, err := load(ctx, client, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	if p.Action == document.Moved && before.Status == after.Status {
+		return after, nil
+	}
+	return after, document.Record(ctx, tx, document.RecordParams{
+		DocType: document.Quote, DocID: p.ID, Action: p.Action, StaffID: p.ByID,
+		Before: auditFields(*before), After: auditFields(*after), BeforeItems: document.LineItems(before.Items), AfterItems: document.LineItems(after.Items), Total: &after.Total, Snapshot: after,
+	})
 }
 
 func lock(ctx context.Context, client *gen.Client, id int) (*gen.Quote, error) {
@@ -471,44 +419,20 @@ func load(ctx context.Context, client *gen.Client, id int) (*QuoteOut, error) {
 	return &out, nil
 }
 
-type totals struct {
-	lines    []line
-	subtotal int
-	tax      int
-}
-
-func totalsOf(e *gen.Quote) totals {
-	out := totals{lines: make([]line, len(e.Edges.Items))}
+func totalsOf(e *gen.Quote) document.Totals {
+	lines := make([]document.LineBody, len(e.Edges.Items))
 	for i, item := range e.Edges.Items {
-		out.lines[i] = QuoteItemParams{
-			Pricing: item.Pricing, WidthMM: item.WidthMm, HeightMM: item.HeightMm, LengthMM: item.LengthMm, WeightGrams: item.WeightGrams,
-			MinCaiHundredths: item.MinCaiHundredths, QuantityHundredths: item.QuantityHundredths, UnitPriceCents: item.UnitPriceCents,
-		}.line(e.CaiMm2)
-		out.subtotal += out.lines[i].amount
+		lines[i] = ToLineBody(item)
 	}
-	if !e.TaxIncluded {
-		out.tax = rounded(out.subtotal*taxPercent, 100)
-	}
-	return out
-}
-
-func rounded(value, unit int) int {
-	return (value + unit/2) / unit
+	return document.TotalsOf(document.TotalsParams{Lines: lines, CaiMM2: e.CaiMm2, TaxIncluded: e.TaxIncluded})
 }
 
 func (s *Service) Settings(ctx context.Context) (*SettingsOut, error) {
-	return settings(ctx, s.Ent)
-}
-
-func settings(ctx context.Context, client *gen.Client) (*SettingsOut, error) {
-	profile, err := company.Latest(ctx, client)
-	if gen.IsNotFound(err) {
-		return &SettingsOut{CaiMM2: company.CaiDefault}, nil
-	}
+	caiMM2, err := company.CaiNow(ctx, s.Ent)
 	if err != nil {
 		return nil, err
 	}
-	return &SettingsOut{CaiMM2: profile.CaiMm2}, nil
+	return &SettingsOut{CaiMM2: caiMM2}, nil
 }
 
 func (s *Service) Get(ctx context.Context, id int) (*QuoteOut, error) {
@@ -522,6 +446,7 @@ func (s *Service) History(ctx context.Context, id int) ([]document.LogOut, error
 type LastPriceParams struct {
 	CustomerID int
 	ItemIDs    []int
+	QuoteID    int
 }
 
 func (s *Service) LastPrices(ctx context.Context, p LastPriceParams) ([]LastPriceOut, error) {
@@ -611,35 +536,21 @@ func rowOf(e *gen.Quote) QuoteRow {
 	return toQuoteRow(toQuoteOut(e, totalsOf(e)))
 }
 
-func checkCustomer(ctx context.Context, client *gen.Client, id int) error {
-	found, err := client.Customer.Get(ctx, id)
-	if gen.IsNotFound(err) {
-		return errs.BadRequest("找不到這個客戶", "CUSTOMER_NOT_FOUND")
-	}
+func insertItems(ctx context.Context, client *gen.Client, quote *gen.Quote, items []document.LineBody) error {
+	lines, err := document.CleanLines(items, quote.CaiMm2)
 	if err != nil {
 		return err
 	}
-	if !found.Active {
-		return errs.Conflict("「"+found.Name+"」停用了，不能選；要用先到「客戶」啟用", "CUSTOMER_INACTIVE")
-	}
-	return nil
-}
-
-func insertItems(ctx context.Context, client *gen.Client, quote *gen.Quote, items []QuoteItemParams) error {
-	builders := make([]*gen.QuoteItemCreate, len(items))
-	for i, raw := range items {
-		item := raw.cleaned()
-		if item.tooLarge(quote.CaiMm2) {
-			return errs.BadRequest(fmt.Sprintf("第 %d 項的金額太大，檢查一下尺寸、數量和單價", i+1), "AMOUNT_TOO_LARGE")
-		}
+	builders := make([]*gen.QuoteItemCreate, len(lines))
+	for i, line := range lines {
 		builders[i] = client.QuoteItem.Create().
 			SetQuoteID(quote.ID).SetPosition(i + 1).
-			SetName(strings.TrimSpace(item.Name)).SetSpec(strings.TrimSpace(item.Spec)).
-			SetPricing(item.Pricing).SetWidthMm(item.WidthMM).SetHeightMm(item.HeightMM).SetLengthMm(item.LengthMM).
-			SetWeightGrams(item.WeightGrams).SetMinCaiHundredths(item.MinCaiHundredths).
-			SetUnit(strings.TrimSpace(item.Unit)).SetQuantityHundredths(item.QuantityHundredths).SetUnitPriceCents(item.UnitPriceCents)
-		if item.ItemID != 0 {
-			builders[i].SetItemID(item.ItemID)
+			SetName(line.Name).SetSpec(line.Spec).
+			SetPricing(quoteitem.Pricing(line.Pricing)).SetWidthMm(line.WidthMM).SetHeightMm(line.HeightMM).SetLengthMm(line.LengthMM).
+			SetWeightGrams(line.WeightGrams).SetMinCaiHundredths(line.MinCaiHundredths).
+			SetUnit(line.Unit).SetQuantityHundredths(line.QuantityHundredths).SetUnitPriceCents(line.UnitPriceCents)
+		if line.ItemID != 0 {
+			builders[i].SetItemID(line.ItemID)
 		}
 	}
 	return client.QuoteItem.CreateBulk(builders...).Exec(ctx)
