@@ -25,16 +25,16 @@ const STATUS = [
 ]
 const session = useSession()
 
-const { query, list, total, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
+const { ready, query, list, total, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
   defaults: { status: 'active', search: '' },
   fetcher: listStaff,
 })
 
 const columns = [
-  { key: 'display_name', label: '姓名', width: '180px', fixed: 'left' },
-  { key: 'username', label: '帳號', width: '180px' },
-  { key: 'role_label', label: '角色', width: '140px' },
-  { key: 'active', label: '狀態', width: '120px' },
+  { key: 'display_name', label: '姓名', width: '180px', fixed: 'left', card: 'title' },
+  { key: 'username', label: '帳號', width: '180px', card: 'meta' },
+  { key: 'role_label', label: '角色', width: '140px', card: 'meta' },
+  { key: 'active', label: '狀態', width: '120px', card: 'side' },
   { key: 'actions', label: '操作', width: '110px', align: 'center', fixed: 'right' },
 ]
 
@@ -82,6 +82,8 @@ const { confirm, ask, submit: submitConfirm } = useRowConfirm({
   after: refresh,
 })
 const isSelf = (row) => row.username === session.user.value?.username
+
+await ready
 </script>
 
 <template>
@@ -89,12 +91,12 @@ const isSelf = (row) => row.username === session.user.value?.username
     <BasePageTitle title="員工列表" />
 
     <BasePageCard class="pb-[13px]">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
         <div class="contents min-w-0 items-center gap-2 sm:flex">
-          <BaseSelect v-model="query.status" :options="STATUS" aria-label="在職狀態" class="w-28 shrink-0" @change="onSearch" />
+          <BaseSelect v-model="query.status" :options="STATUS" aria-label="在職狀態" class="w-auto flex-auto sm:w-28 sm:flex-none" @change="onSearch" />
           <BaseSearchInput v-model="query.search" placeholder="姓名或帳號" class="order-last w-full min-w-0 sm:order-none sm:w-80" @search="onSearch" />
         </div>
-        <Button class="h-control shrink-0" @click="openDialog()"><Plus class="size-4" />新增員工</Button>
+        <Button class="h-control shrink-0 max-sm:grow" @click="openDialog()"><Plus class="size-4" />新增員工</Button>
       </div>
 
       <BaseTable

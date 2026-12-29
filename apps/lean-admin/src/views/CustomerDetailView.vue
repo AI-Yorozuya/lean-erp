@@ -6,34 +6,35 @@ import { Plus, Trash2 } from '@lucide/vue'
 import { createCustomer, getCustomer, updateCustomer } from '@/api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { BaseBackHeader, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseIconButton, BaseInput, BaseSelect, BaseTable, BaseTabs, BaseTextarea } from '@/components/base'
+import { BaseBackHeader, BasePageLoading, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseIconButton, BaseInput, BaseSelect, BaseTable, BaseTabs, BaseTextarea } from '@/components/base'
 import CustomerQuotes from '@/components/CustomerQuotes.vue'
 import { useDirty } from '@/composables/useDirty'
 import { SETTLEMENT, blankAccount, blankContact, blankCustomer, customerErrors, customerPayload } from '@/lib/customer'
 import { errorText } from '@/lib/errors'
 import { showFirstError } from '@/lib/scroll'
+import { pageReady } from '@/lib/pageReady'
 import { toast, toastDone } from '@/lib/toast'
 
 const MAX_ROWS = 20
 const CONTACT_COLUMNS = [
-  { key: 'name', label: '姓名', width: '150px' },
-  { key: 'title', label: '職稱', width: '130px' },
+  { key: 'name', label: '姓名', width: '150px', half: true },
+  { key: 'title', label: '職稱', width: '130px', half: true },
   { key: 'phone', label: '電話', width: '170px' },
   { key: 'line_id', label: 'LINE', width: '160px' },
   { key: 'email', label: 'Email', minWidth: '200px', grow: true },
-  { key: 'primary', label: '主要聯絡人', width: '100px', align: 'center' },
+  { key: 'primary', label: '主要聯絡人', width: '100px', align: 'center', card: 'title' },
   { key: 'actions', label: '操作', width: '56px', align: 'center' },
 ]
 const ACCOUNT_COLUMNS = [
-  { key: 'bank', label: '銀行', width: '190px' },
-  { key: 'branch', label: '分行', width: '190px' },
+  { key: 'bank', label: '銀行', width: '190px', half: true },
+  { key: 'branch', label: '分行', width: '190px', half: true },
   { key: 'account', label: '帳號', width: '230px' },
   { key: 'note', label: '備註', minWidth: '200px', grow: true },
   { key: 'actions', label: '操作', width: '56px', align: 'center' },
 ]
 const route = useRoute()
 const router = useRouter()
-const isNew = computed(() => route.name === 'customer-new')
+const isNew = ref(false)
 let nextKey = 0
 const keyed = (row) => ({ ...row, key: ++nextKey })
 const withoutKey = (row) => Object.fromEntries(Object.entries(row).filter(([k]) => k !== 'key'))
@@ -71,26 +72,25 @@ const contactRows = computed(() => form.value.contacts.map((row) => ({ id: row.k
 const accountRows = computed(() => form.value.bank_accounts.map((row) => ({ id: row.key })))
 
 let seq = 0
-watch(
-  () => route.fullPath,
-  async () => {
-    if (!['customer-new', 'customer'].includes(route.name)) return
-    const id = route.params.id
-    if (id && String(customer.value?.id) === id) return
-    const mine = ++seq
-    customer.value = null
-    failed.value = ''
-    fill(blankCustomer())
-    if (!id) return
-    try {
-      const found = await getCustomer(id)
-      if (mine === seq) show(found)
-    } catch (err) {
-      if (mine === seq) failed.value = errorText(err, '載入失敗，重新整理再試一次')
-    }
-  },
-  { immediate: true },
-)
+async function load() {
+  if (!['customer-new', 'customer'].includes(route.name)) return
+  const id = route.params.id
+  if (id && String(customer.value?.id) === id) return
+  const mine = ++seq
+  isNew.value = !id
+  customer.value = null
+  failed.value = ''
+  fill(blankCustomer())
+  if (!id) return
+  try {
+    const found = await getCustomer(id)
+    if (mine === seq) show(found)
+  } catch (err) {
+    if (mine === seq) failed.value = errorText(err, '載入失敗，重新整理再試一次')
+  }
+}
+const loaded = load()
+watch(() => route.fullPath, load)
 
 function makePrimary(i) {
   const [picked] = form.value.contacts.splice(i, 1)
@@ -117,17 +117,19 @@ async function save() {
     saving.value = false
   }
 }
+
+await pageReady(loaded)
 </script>
 
 <template>
   <div ref="page" class="space-y-4">
     <BaseBackHeader :title="customer?.name || (isNew ? '新增客戶' : '客戶')" fallback="/customers">
       <Badge v-if="customer && !customer.active" variant="neutral">停用</Badge>
-      <span v-if="customer && dirty" class="text-sm text-muted-foreground">有改動還沒儲存</span>
-      <Button v-if="customer || isNew" size="sm" class="ml-auto" :disabled="!!customer && !dirty" :loading="saving" @click="save">儲存</Button>
+      <span v-if="customer && dirty" class="text-sm max-md:hidden text-muted-foreground">有改動還沒儲存</span>
+      <template v-if="customer || isNew" #actions><Button size="sm" :disabled="!!customer && !dirty" :loading="saving" @click="save">儲存</Button></template>
     </BaseBackHeader>
 
-    <p v-if="!customer && !isNew" class="py-12 text-center text-sm text-muted-foreground">{{ failed || '載入中...' }}</p>
+    <BasePageLoading v-if="!customer && !isNew" :failed="failed" />
     <div v-else class="card-surface">
       <BaseTabs v-model="tab" :tabs="tabs" aria-label="客戶頁籤" />
       <CustomerQuotes v-if="tab === 'quotes'" :key="customer.id" :customer-id="customer.id" :unsaved="dirty" class="p-card pb-[13px]" />

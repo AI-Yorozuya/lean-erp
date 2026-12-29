@@ -55,7 +55,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       :placeholder="placeholder"
       :aria-label="label"
       autocomplete="off"
-      class="h-control w-full rounded-md border border-input bg-card pr-[72px] pl-3 sm:pr-[118px] text-base text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+      class="h-control w-full rounded-md border border-input bg-card pr-[72px] pl-3 sm:pr-[118px] text-base text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-ring focus:outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
       @input="onInput"
       @compositionstart="composing = true"
       @compositionend="onCompositionEnd"

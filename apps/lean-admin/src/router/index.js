@@ -30,6 +30,14 @@ router.beforeEach(async (to) => {
   return true
 })
 
+const PRELOAD_AFTER_MS = 800
+let preloaded = false
+router.afterEach((to) => {
+  if (preloaded || to.meta.public) return
+  preloaded = true
+  setTimeout(() => routes.forEach((r) => r.component?.().catch(() => {})), PRELOAD_AFTER_MS)
+})
+
 let staleBuild = false
 window.addEventListener('vite:preloadError', () => { staleBuild = true })
 router.onError((err, to, from) => {

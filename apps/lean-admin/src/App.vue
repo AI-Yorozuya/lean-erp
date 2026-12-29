@@ -6,7 +6,5 @@ const route = useRoute()
 
 <template>
   <router-view v-if="route.meta.public" />
-  <AppShell v-else>
-    <router-view />
-  </AppShell>
+  <AppShell v-else />
 </template>

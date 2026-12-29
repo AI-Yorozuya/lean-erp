@@ -2,6 +2,7 @@
 // 畫面：報價單版本比對對話框
 import { computed, ref } from 'vue'
 import { BaseCheckbox, BaseFormDialog } from '@/components/base'
+import { useDevice } from '@/composables/useDevice'
 import { localTime, money, quantity } from '@/lib/format'
 import { perUnit, sizeText } from '@/lib/pricing'
 import { price } from '@/lib/quote'
@@ -9,6 +10,7 @@ import { price } from '@/lib/quote'
 const props = defineProps({ open: Boolean, number: { type: String, default: '' }, result: { type: Object, default: null } })
 const emit = defineEmits(['update:open'])
 
+const { isMobile } = useDevice()
 const onlyChanged = ref(false)
 
 const FIELDS = [
@@ -76,7 +78,44 @@ const gap = computed(() => quotes.value[1].total - quotes.value[0].total)
         <BaseCheckbox v-model="onlyChanged" label="只看有改的" />
       </div>
       <div class="overflow-hidden rounded-md border border-border">
-        <table class="compare">
+        <table v-if="isMobile" class="compare stacked">
+          <colgroup><col style="width: 80px" /><col /><col /></colgroup>
+          <thead>
+            <tr>
+              <th />
+              <th v-for="(version, i) in [result.before, result.after]" :key="i" scope="col">
+                {{ i ? '新版' : '舊版' }}<span class="block text-xs font-normal text-muted-foreground tabular-nums">{{ localTime(version.time) }}<br />{{ version.staff_name }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in shownFields" :key="row.label">
+              <th scope="row" class="label">{{ row.label }}</th>
+              <td v-for="key in ['before', 'after']" :key="key" class="break-words whitespace-pre-line" :class="{ changed: row.changed }">{{ row[key] }}</td>
+            </tr>
+          </tbody>
+          <tbody v-for="row in shownItems" :key="row.id">
+            <tr>
+              <th colspan="3" scope="rowgroup">{{ (row.sides[1] ?? row.sides[0]).name }}<span v-if="!row.sides[0]" class="tag">新增</span><span v-if="!row.sides[1]" class="tag">已刪除</span></th>
+            </tr>
+            <tr v-if="row.name && row.sides[0] && row.sides[1]">
+              <th scope="row" class="label">品名規格</th>
+              <td v-for="(cells, i) in row.sides" :key="i" class="changed break-words">{{ cells.name }}<span class="block text-xs text-muted-foreground">{{ cells.detail }}</span></td>
+            </tr>
+            <tr v-for="(label, n) in ITEM_HEAD.slice(1)" :key="label">
+              <th scope="row" class="label">{{ label }}</th>
+              <td v-for="(cells, i) in row.sides" :key="i" class="tabular-nums" :class="{ changed: row.numbers[n] }">{{ cells ? cells.numbers[n] : '-' }}</td>
+            </tr>
+          </tbody>
+          <tbody>
+            <tr><th colspan="3" scope="rowgroup">合計</th></tr>
+            <tr v-for="row in sums" :key="row.label" :class="{ 'font-semibold': row.label === '總計' }">
+              <th scope="row" class="label">{{ row.label }}</th>
+              <td v-for="key in ['before', 'after']" :key="key" class="tabular-nums" :class="{ changed: row.changed }">{{ money(row[key]) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <table v-else class="compare">
           <colgroup>
             <template v-for="side in 2" :key="side"><col style="width: 21%" /><col style="width: 10%" /><col style="width: 8%" /><col style="width: 11%" /></template>
           </colgroup>
@@ -162,6 +201,10 @@ const gap = computed(() => quotes.value[1].total - quotes.value[0].total)
 }
 .compare tbody:last-child tr:last-child td {
   border-bottom: 0;
+}
+.compare.stacked th,
+.compare.stacked td {
+  padding: 6px 8px;
 }
 .compare .changed {
   background: color-mix(in srgb, var(--tag-warning) 60%, var(--card));

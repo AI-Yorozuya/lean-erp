@@ -1,5 +1,6 @@
 import { ref, reactive, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { pageReady } from '@/lib/pageReady'
 
 export function useListQuery({ defaults = {}, fetcher, pageSize = 20 }) {
   const route = useRoute()
@@ -61,6 +62,7 @@ export function useListQuery({ defaults = {}, fetcher, pageSize = 20 }) {
   }
 
   const name = route.name
+  let loaded
   watch(
     () => route.query,
     () => {
@@ -70,10 +72,10 @@ export function useListQuery({ defaults = {}, fetcher, pageSize = 20 }) {
         if (typeof query[k] === 'string' && typeof v === 'string' && query[k].trim() === v) continue
         query[k] = v
       }
-      refresh()
+      loaded = refresh()
     },
     { immediate: true },
   )
 
-  return { query, list, total, extra, loading, failed, refresh, onSearch, onPageChange, pageSize }
+  return { ready: pageReady(loaded), query, list, total, extra, loading, failed, refresh, onSearch, onPageChange, pageSize }
 }

@@ -2,6 +2,7 @@
 import { ref, computed, inject, watch } from 'vue'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { LOCKED } from '@/lib/field'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -17,7 +18,7 @@ const item = inject('formItem', null)
 const triggerClass = computed(() =>
   props.bare
     ? 'hover:bg-muted/30 focus:bg-muted/30 inline-flex h-control w-full cursor-pointer items-center gap-2 px-3 text-sm transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
-    : 'border-input bg-card hover:bg-muted/50 focus:border-ring focus:ring-ring/50 data-[state=open]:border-ring inline-flex h-control w-full cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors focus:outline-none focus:ring-[3px] disabled:cursor-not-allowed disabled:opacity-60'
+    : 'border-input bg-card focus:border-ring focus:ring-ring/50 data-[state=open]:border-ring inline-flex h-control w-full cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors focus:outline-none focus:ring-[3px] ' + LOCKED
 )
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -163,6 +164,7 @@ function clearValue() {
     <PopoverPortal>
       <PopoverContent
         :side-offset="6"
+        :collision-padding="12"
         align="start"
         class="bg-popover text-popover-foreground z-50 w-[280px] rounded-md border p-3 shadow-md outline-none"
       >

@@ -13,12 +13,12 @@ const { query, list, total, loading, failed, onPageChange, pageSize } = useListQ
   fetcher: ({ page, page_size }) => listQuotes({ customer_id: props.customerId, status: 'ALL', page, page_size }),
 })
 const COLUMNS = [
-  { key: 'number', label: '單號', width: '146px' },
-  { key: 'quote_date', label: '報價日', width: '120px' },
-  { key: 'status_label', label: '狀態', width: '80px' },
-  { key: 'items_text', label: '品項', minWidth: '200px', grow: true },
-  { key: 'total', label: '總計', width: '140px', align: 'right' },
-  { key: 'staff_name', label: '業務', width: '90px' },
+  { key: 'number', label: '單號', width: '146px', card: 'title' },
+  { key: 'quote_date', label: '報價日', width: '120px', card: 'meta' },
+  { key: 'status_label', label: '狀態', width: '80px', card: 'side' },
+  { key: 'items_text', label: '品項', minWidth: '200px', grow: true, card: 'text' },
+  { key: 'total', label: '總計', width: '140px', align: 'right', card: 'end' },
+  { key: 'staff_name', label: '業務', width: '90px', card: 'meta' },
 ]
 function open(row) {
   if (props.unsaved) toast('客戶資料有改動還沒儲存，先儲存再打開報價單')

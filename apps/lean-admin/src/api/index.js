@@ -1,5 +1,8 @@
 import axios from 'axios'
 import router from '@/router'
+import { useConnection } from '@/composables/useConnection'
+
+const HEALTH = '/health/ready'
 
 const http = axios.create({
   baseURL: '/api/v1',
@@ -23,6 +26,7 @@ function refreshOnce() {
 http.interceptors.response.use(
   (res) => res,
   async (err) => {
+    if (err.config?.url !== HEALTH && err.code !== 'ERR_CANCELED' && !(err.response?.status < 500)) useConnection().check()
     if (err.response?.status !== 401) throw err
     if (canRefresh(err.config)) {
       const refreshed = await refreshOnce().then(() => true, () => false)
@@ -36,7 +40,7 @@ http.interceptors.response.use(
 )
 
 export function getHealth() {
-  return http.get('/health/ready').then((res) => res.data)
+  return http.get(HEALTH, { timeout: 5000 }).then((res) => res.data)
 }
 
 export function login(username, password) {

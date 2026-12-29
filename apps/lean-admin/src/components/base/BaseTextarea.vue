@@ -1,6 +1,7 @@
 <script setup>
 import { inject } from 'vue'
 import { cn } from '@/lib/utils'
+import { LOCKED } from '@/lib/field'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps({
@@ -27,9 +28,9 @@ const item = inject('formItem', null)
     :aria-invalid="error || undefined"
     :class="
       cn(
-        'flex w-full resize-y rounded-md border bg-card px-3 py-2 text-base text-foreground transition-all sm:text-sm',
+        'flex w-full resize-y rounded-md border bg-card px-3 py-2 text-base text-foreground transition-all md:text-sm',
         'placeholder:text-muted-foreground/70 focus:border-transparent focus:ring-2 focus:ring-ring focus:outline-none',
-        'disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground',
+        LOCKED,
         error ? 'border-destructive focus:ring-destructive/30' : 'border-input',
         props.class
       )

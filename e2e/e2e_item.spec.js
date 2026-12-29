@@ -123,8 +123,9 @@ test('流程｜品項', async ({ page }) => {
     await expect(lineOf(1)).toContainText(NEW.name)
   })
 
-  await test.step(`回品項列表，看得到「臨時墊片」；把 ${NEW.name} 停用 → 列表上不見了`, async () => {
+  await test.step(`報價單不儲存，回品項列表，看得到「臨時墊片」；把 ${NEW.name} 停用 → 列表上不見了`, async () => {
     await page.getByRole('link', { name: '品項' }).click()
+    await page.getByRole('dialog', { name: '還沒儲存' }).getByRole('button', { name: '不儲存，離開' }).click()
     await expect(rowOf('臨時墊片')).toContainText('T-901')
     await rowOf(NEW.name).getByRole('button', { name: '停用' }).click()
     await page.getByRole('dialog').getByRole('button', { name: '停用' }).click()

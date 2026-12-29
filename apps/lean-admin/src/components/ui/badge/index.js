@@ -13,7 +13,7 @@ export const badgeVariants = cva(
           "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
         destructive:
           "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20",
-        neutral: "border-transparent bg-[var(--tab-strip)] text-[var(--tab-text)]",
+        neutral: "border-input bg-card text-muted-foreground",
         info: "border-transparent bg-[var(--tag-info)] text-brand",
         warning: "border-transparent bg-[var(--tag-warning)] text-warning",
         success: "border-transparent bg-[var(--tag-success)] text-success",

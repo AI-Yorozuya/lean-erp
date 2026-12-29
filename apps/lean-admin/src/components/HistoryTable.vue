@@ -10,17 +10,17 @@ const props = defineProps({ logs: { type: Array, required: true }, docName: { ty
 const emit = defineEmits(['compare'])
 
 const COLUMNS = [
-  { key: 'pick', label: '', width: '48px', align: 'center' },
-  { key: 'time', label: '異動時間', width: '172px' },
-  { key: 'staff_name', label: '編輯人員', width: '110px' },
-  { key: 'action_label', label: '類型', width: '104px', align: 'center' },
-  { key: 'summary', label: '說明', minWidth: '360px', grow: true },
+  { key: 'pick', label: '', width: '48px', align: 'center', card: 'lead' },
+  { key: 'time', label: '異動時間', width: '172px', card: 'title' },
+  { key: 'staff_name', label: '編輯人員', width: '110px', card: 'meta' },
+  { key: 'action_label', label: '類型', width: '104px', align: 'center', card: 'side' },
+  { key: 'summary', label: '說明', minWidth: '360px', grow: true, card: 'text' },
   { key: 'actions', label: '操作', width: '90px', align: 'center' },
 ]
 const DETAIL_COLUMNS = [
-  { key: 'target', label: '異動項目', width: '200px' },
-  { key: 'kind', label: '類型', width: '90px', align: 'center' },
-  { key: 'lines', label: '異動內容', minWidth: '440px' },
+  { key: 'target', label: '異動項目', width: '200px', card: 'title' },
+  { key: 'kind', label: '類型', width: '90px', align: 'center', card: 'side' },
+  { key: 'lines', label: '異動內容', minWidth: '440px', card: 'text' },
 ]
 const VERB = { CREATE: '新增', UPDATE: '修改', CANCEL: '作廢', DELETE: '刪除' }
 const KIND_LABEL = { ADD: '新增', REMOVE: '刪除' }
@@ -120,7 +120,7 @@ const facts = computed(() => [
 
   <BaseFormDialog v-model:open="open" title="編輯內容明細" width="820px" hide-confirm cancel-text="關閉">
     <template v-if="selected">
-      <dl class="mb-4 grid grid-cols-[max-content_1fr_max-content_1fr] gap-x-4 gap-y-2 text-sm">
+      <dl class="mb-4 grid grid-cols-[max-content_1fr] md:grid-cols-[max-content_1fr_max-content_1fr] gap-x-4 gap-y-2 text-sm">
         <template v-for="[name, value] in facts" :key="name">
           <dt class="text-muted-foreground">{{ name }}</dt>
           <dd class="tabular-nums">{{ value }}</dd>

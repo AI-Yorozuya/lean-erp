@@ -7,7 +7,7 @@ import { getQuote, createQuote, updateQuote, deleteQuote, moveQuote, cancelQuote
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-  BaseBackHeader, BaseTabs, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseInput, BaseTextarea, BaseSelect, BaseConfirmDialog, BaseFormDialog, BaseIconButton, BaseTable,
+  BaseBackHeader, BasePageLoading, BaseTabs, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseInput, BaseTextarea, BaseSelect, BaseConfirmDialog, BaseFormDialog, BaseIconButton, BaseTable,
 } from '@/components/base'
 import CustomerSelect from '@/components/CustomerSelect.vue'
 import DatePicker from '@/components/DatePicker.vue'
@@ -15,6 +15,7 @@ import HistoryTable from '@/components/HistoryTable.vue'
 import QuoteCompareDialog from '@/components/QuoteCompareDialog.vue'
 import QuoteItemDialog from '@/components/QuoteItemDialog.vue'
 import QuotePrint from '@/components/QuotePrint.vue'
+import { useDevice } from '@/composables/useDevice'
 import { useDirty } from '@/composables/useDirty'
 import { errorText } from '@/lib/errors'
 import { money, quantity, today } from '@/lib/format'
@@ -23,12 +24,14 @@ import { STATUS_VARIANT, price, totalsOf } from '@/lib/quote'
 import { itemErrors, itemForm, itemPayload } from '@/lib/quoteItem'
 import { openPrint } from '@/lib/print'
 import { showFirstError } from '@/lib/scroll'
+import { pageReady } from '@/lib/pageReady'
 import { toast, toastDone } from '@/lib/toast'
 
 const TAX = [
   { value: false, label: '未稅，另加 5%' },
   { value: true, label: '含稅' },
 ]
+const { isMobile } = useDevice()
 const route = useRoute()
 const router = useRouter()
 
@@ -49,6 +52,7 @@ const tab = ref('detail')
 const compareDialog = ref({ open: false, busy: false, result: null })
 const loading = ref(false)
 const failed = ref('')
+const isNew = ref(false)
 const busy = ref(false)
 
 const payload = computed(() => {
@@ -100,44 +104,43 @@ async function compare(ids) {
 
 let filledTerms = ''
 let seq = 0
-watch(
-  () => route.fullPath,
-  async () => {
-    if (!['quote-new', 'quote'].includes(route.name)) return
-    const id = route.params.id
-    if (id && String(quote.value?.id) === id) return
-    const mine = ++seq
-    failed.value = ''
-    history.value = []
-    tab.value = 'detail'
-    if (!id) {
-      quote.value = null
-      filledTerms = ''
-      form.value = blankForm()
-      markSaved()
-      errors.value = {}
-      try {
-        const { cai_mm2 } = await getQuoteSettings()
-        if (mine === seq) form.value.cai_mm2 = cai_mm2
-      } catch {
-        if (mine === seq) failed.value = '載入失敗，重新整理再試一次'
-      }
-      return
-    }
-    loading.value = true
+async function load() {
+  if (!['quote-new', 'quote'].includes(route.name)) return
+  const id = route.params.id
+  if (id && String(quote.value?.id) === id) return
+  const mine = ++seq
+  isNew.value = !id
+  failed.value = ''
+  history.value = []
+  tab.value = 'detail'
+  if (!id) {
+    quote.value = null
+    filledTerms = ''
+    form.value = blankForm()
+    markSaved()
+    errors.value = {}
     try {
-      const found = await getQuote(id)
-      if (mine !== seq) return
-      show(found)
-      loadHistory(found.id)
-    } catch (err) {
-      if (mine === seq) failed.value = errorText(err, '載入失敗，重新整理再試一次')
-    } finally {
-      if (mine === seq) loading.value = false
+      const { cai_mm2 } = await getQuoteSettings()
+      if (mine === seq) form.value.cai_mm2 = cai_mm2
+    } catch {
+      if (mine === seq) failed.value = '載入失敗，重新整理再試一次'
     }
-  },
-  { immediate: true },
-)
+    return
+  }
+  loading.value = true
+  try {
+    const found = await getQuote(id)
+    if (mine !== seq) return
+    show(found)
+    loadHistory(found.id)
+  } catch (err) {
+    if (mine === seq) failed.value = errorText(err, '載入失敗，重新整理再試一次')
+  } finally {
+    if (mine === seq) loading.value = false
+  }
+}
+const loaded = load()
+watch(() => route.fullPath, load)
 
 function check() {
   const e = {}
@@ -190,16 +193,16 @@ function pickCustomer({ id, name, payment_terms }) {
   filledTerms = payment_terms
 }
 const columns = computed(() => [
-  { key: 'no', label: '#', width: '40px' },
-  { key: 'name', label: '品名', minWidth: '99px', grow: true },
-  { key: 'spec', label: '規格', minWidth: '99px', grow: true },
-  { key: 'size', label: '尺寸', width: '114px' },
-  { key: 'measure', label: '計量', width: '84px', align: 'right' },
-  { key: 'rate', label: '計價', width: '114px', align: 'right' },
-  { key: 'piece', label: '單價', width: '96px', align: 'right' },
-  { key: 'quantity', label: '數量', width: '70px', align: 'right' },
-  { key: 'unit', label: '單位', width: '48px', align: 'center' },
-  { key: 'amount', label: '金額', width: '100px', align: 'right' },
+  { key: 'no', label: '#', width: '40px', card: 'lead' },
+  { key: 'name', label: '品名', minWidth: '99px', grow: true, card: 'title' },
+  { key: 'spec', label: '規格', minWidth: '99px', grow: true, card: 'text' },
+  { key: 'size', label: '尺寸', width: '114px', card: 'text' },
+  { key: 'measure', label: '計量', width: '84px', align: 'right', card: 'text' },
+  { key: 'rate', label: '計價', width: '114px', align: 'right', half: true },
+  { key: 'piece', label: '單價', width: '96px', align: 'right', half: true },
+  { key: 'quantity', label: '數量', width: '70px', align: 'right', half: true },
+  { key: 'unit', label: '單位', width: '48px', align: 'center', card: 'hide' },
+  { key: 'amount', label: '金額', width: '100px', align: 'right', half: true },
   ...(editable.value ? [{ key: 'actions', label: '操作', width: '94px', align: 'center' }] : []),
 ])
 const rowErrors = computed(() => payload.value.items.map(itemErrors))
@@ -269,6 +272,7 @@ async function remove() {
   const ok = await run(() => deleteQuote(quote.value.id), '已刪除')
   if (!ok) return
   confirm.value = ''
+  markSaved()
   router.replace('/quotes')
 }
 
@@ -283,14 +287,16 @@ async function cancel() {
   }, '已作廢')
   if (ok) cancelDialog.value.open = false
 }
+
+await pageReady(loaded)
 </script>
 
 <template>
   <div ref="page" class="space-y-4">
-    <BaseBackHeader :title="quote ? `報價單 ${quote.number}` : '新增報價單'" fallback="/quotes">
+    <BaseBackHeader :title="quote ? `報價單 ${quote.number}` : isNew ? '新增報價單' : '報價單'" fallback="/quotes">
       <Badge v-if="quote" :variant="STATUS_VARIANT[status]">{{ quote.status_label }}</Badge>
-      <span v-if="quote && dirty" class="text-sm text-muted-foreground">有改動還沒儲存</span>
-      <div v-if="!loading && !failed" class="ml-auto flex flex-wrap items-center gap-2">
+      <span v-if="quote && dirty" class="text-sm max-md:hidden text-muted-foreground">有改動還沒儲存</span>
+      <template v-if="!loading && !failed" #actions>
         <Button v-if="status === 'DRAFT' && !quote.printed" size="sm" variant="outline" class="text-destructive" :disabled="busy" @click="confirm = 'delete'">刪除</Button>
         <Button
           v-if="quote && status !== 'CANCELLED'"
@@ -306,10 +312,10 @@ async function cancel() {
         <Button v-if="status === 'SENT' || status === 'LOST'" size="sm" :disabled="busy" @click="move('win', '改成成交了')">成交</Button>
         <Button v-if="status === 'DRAFT'" size="sm" variant="outline" :disabled="busy" @click="askSend">送出</Button>
         <Button v-if="editable" size="sm" :disabled="busy || (!!quote && !dirty)" @click="save">儲存</Button>
-      </div>
+      </template>
     </BaseBackHeader>
 
-    <p v-if="loading || failed" class="py-12 text-center text-sm text-muted-foreground">{{ failed || '載入中...' }}</p>
+    <BasePageLoading v-if="loading || failed" :failed="failed" />
     <template v-else>
       <BaseTitleCard v-if="status === 'CANCELLED'" title="作廢原因"><p class="text-sm">{{ quote.cancel_reason }}</p></BaseTitleCard>
 
@@ -358,8 +364,8 @@ async function cancel() {
                 <span v-else class="tabular-nums">{{ row.piece_cents === undefined ? '-' : `$${price(row.piece_cents)}` }}</span>
               </template>
               <template #quantity="{ row, index }">
-                <BaseInput v-if="editable" v-model="form.items[index].quantity" compact :aria-label="`第 ${index + 1} 項數量`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.quantity" />
-                <span v-else class="tabular-nums">{{ quantity(row.quantity_hundredths) }}</span>
+                <BaseInput v-if="editable" v-model="form.items[index].quantity" compact :aria-label="`第 ${index + 1} 項數量`" inputmode="decimal" autocomplete="off" :error="!!rowErrors[index]?.quantity"><template v-if="isMobile && row.unit" #append>{{ row.unit }}</template></BaseInput>
+                <span v-else class="tabular-nums">{{ quantity(row.quantity_hundredths) }}{{ isMobile ? ` ${row.unit}` : '' }}</span>
               </template>
               <template #amount="{ value }"><span class="tabular-nums">{{ money(value) || '-' }}</span></template>
               <template #actions="{ index }">
@@ -372,7 +378,7 @@ async function cancel() {
             </BaseTable>
             <ul v-if="wrongRows.length" class="mt-2 text-xs text-destructive" role="alert"><li v-for="text in wrongRows" :key="text">{{ text }}</li></ul>
             <div class="-mx-card mt-card -mb-card grid border-t border-border sm:grid-cols-[1fr_360px]">
-              <label v-if="editable" class="flex items-center p-card text-sm">
+              <label v-if="editable" class="flex items-center p-card text-sm max-md:items-start">
                 <span class="shrink-0 pr-3">備註</span>
                 <BaseTextarea v-model="form.note" aria-label="備註" class="h-full min-w-0 flex-1 resize-none" :rows="3" maxlength="500" placeholder="例：不含安裝、運費另計" />
               </label>

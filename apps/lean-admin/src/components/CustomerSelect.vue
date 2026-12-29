@@ -6,16 +6,17 @@ import { listCustomers } from '@/api'
 import { Button } from '@/components/ui/button'
 import CustomerCreateDialog from '@/components/CustomerCreateDialog.vue'
 import PickerDialog from '@/components/PickerDialog.vue'
+import { LOCKED } from '@/lib/field'
 
 defineProps({ name: { type: String, default: '' }, disabled: Boolean, error: Boolean })
 const emit = defineEmits(['select'])
 const item = inject('formItem', null)
 
 const columns = [
-  { key: 'name', label: '名稱', minWidth: '200px' },
-  { key: 'tax_id', label: '統編', width: '120px' },
-  { key: 'contact', label: '聯絡人', width: '130px' },
-  { key: 'phone', label: '電話', width: '160px' },
+  { key: 'name', label: '名稱', minWidth: '200px', card: 'title' },
+  { key: 'tax_id', label: '統編', width: '120px', card: 'meta' },
+  { key: 'contact', label: '聯絡人', width: '130px', card: 'text' },
+  { key: 'phone', label: '電話', width: '160px', card: 'text' },
 ]
 const open = ref(false)
 const lastSearch = ref('')
@@ -48,7 +49,7 @@ function created(customer) {
     :disabled="disabled"
     :aria-describedby="item?.describedBy.value"
     class="w-full justify-between px-3 font-normal"
-    :class="[error ? 'border-destructive' : 'border-input', !name && 'text-muted-foreground']"
+    :class="[error ? 'border-destructive' : 'border-input', !name && 'text-muted-foreground', LOCKED]"
     @click="choose"
   >
     <span class="truncate">{{ name || '選擇客戶' }}</span>

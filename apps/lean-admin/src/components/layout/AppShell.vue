@@ -1,12 +1,15 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { LayoutDashboard, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Handshake, Building2, LogOut } from '@lucide/vue'
-import { getHealth } from '@/api'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { LayoutDashboard, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Handshake, Building2, FileText, LogOut, Package, Store } from '@lucide/vue'
 import { useSession } from '@/session'
-import HealthBadge from '@/components/HealthBadge.vue'
-import MobileShell from '@/components/layout/MobileShell.vue'
+import ConnectionStatus from '@/components/ConnectionStatus.vue'
+import { BaseConfirmDialog } from '@/components/base'
+import MobileHeader from '@/components/layout/MobileHeader.vue'
+import MobileNav from '@/components/layout/MobileNav.vue'
+import { useConnection } from '@/composables/useConnection'
 import { useDevice } from '@/composables/useDevice'
+import { useUnsaved } from '@/composables/useUnsaved'
 import { errorText } from '@/lib/errors'
 import { toast } from '@/lib/toast'
 import Toaster from '@/components/Toaster.vue'
@@ -15,8 +18,8 @@ import brandWordmark from '@/assets/brand/wordmark.svg'
 
 const nav = [
   { to: '/', label: '儀表板', icon: LayoutDashboard },
-  { label: '銷售', icon: Handshake, roles: ['BOSS', 'SALES'], children: [{ to: '/quotes', label: '報價單' }, { to: '/customers', label: '客戶' }, { to: '/items', label: '品項' }] },
-  { label: '人事', icon: Users, roles: ['BOSS'], children: [{ to: '/employees', label: '員工' }] },
+  { label: '銷售', icon: Handshake, roles: ['BOSS', 'SALES'], children: [{ to: '/quotes', label: '報價單', icon: FileText }, { to: '/customers', label: '客戶', icon: Store }, { to: '/items', label: '品項', icon: Package }] },
+  { label: '人事', icon: Users, roles: ['BOSS'], children: [{ to: '/employees', label: '員工', icon: Users }] },
   { to: '/company', label: '公司資料', icon: Building2, roles: ['BOSS'] },
 ]
 
@@ -25,18 +28,20 @@ const router = useRouter()
 
 const { isMobile, isDesktop } = useDevice()
 const mainRef = ref(null)
-const mobileRef = ref(null)
-const scrollEl = () => (isMobile.value ? mobileRef.value?.main : mainRef.value)
 // 外部限制：vue-router 的 savedPosition 只記視窗的捲動位置，這裡捲的是 <main>，所以自己記。https://router.vuejs.org/guide/advanced/scroll-behavior.html
 const scrollMemory = new Map()
+const pageOf = (to) => to.matched[0]?.components.default
+function restoreScroll() {
+  if (mainRef.value) mainRef.value.scrollTop = scrollMemory.get(route.fullPath) ?? 0
+}
+const { asking, isUnsaved, confirmLeave, discard, reply } = useUnsaved()
 const stopGuards = [
+  router.beforeEach((to, from) => to.path === from.path || confirmLeave()),
   router.beforeEach((to, from) => {
-    if (scrollEl()) scrollMemory.set(from.fullPath, scrollEl().scrollTop)
+    if (mainRef.value) scrollMemory.set(from.fullPath, mainRef.value.scrollTop)
   }),
-  router.afterEach((to) => {
-    nextTick(() => {
-      if (scrollEl()) scrollEl().scrollTop = scrollMemory.get(to.fullPath) ?? 0
-    })
+  router.afterEach((to, from) => {
+    if (pageOf(to) === pageOf(from)) nextTick(restoreScroll)
   }),
 ]
 
@@ -79,22 +84,24 @@ function setExpanded(on) {
   localStorage.setItem(STORAGE_KEY, String(on))
 }
 
-const status = ref('checking')
-
 const session = useSession()
 const userMenuOpen = ref(false)
 const canSee = (roles) => !roles || session.user.value?.role === 'ADMIN' || roles.includes(session.user.value?.role)
 const visibleNav = computed(() =>
   nav.filter((i) => canSee(i.roles)).map((i) => (i.children ? { ...i, children: i.children.filter((c) => canSee(c.roles)) } : i)),
 )
+const pages = computed(() => visibleNav.value.flatMap((i) => i.children ?? i))
+const title = computed(() => pages.value.find((p) => isItemActive(p.to))?.label ?? '')
 async function doLogout() {
   userMenuOpen.value = false
+  if (!(await confirmLeave())) return
   try {
     await session.logout()
   } catch (err) {
     toast(errorText(err, '登出失敗，稍後再試一次'))
     return
   }
+  discard()
   router.push({ name: 'login' })
 }
 const userMenuRef = ref(null)
@@ -102,29 +109,31 @@ function onClickOutside(e) {
   if (userMenuRef.value && !userMenuRef.value.contains(e.target)) userMenuOpen.value = false
 }
 
-onMounted(async () => {
+function onBeforeUnload(e) {
+  if (isUnsaved()) e.preventDefault()
+}
+
+const { check } = useConnection()
+onMounted(() => {
   document.addEventListener('click', onClickOutside)
-  try {
-    const data = await getHealth()
-    status.value = data.status === 'ok' ? 'ok' : 'error'
-  } catch (e) {
-    console.error('health check failed:', e)
-    status.value = 'error'
-  }
+  window.addEventListener('beforeunload', onBeforeUnload)
+  window.addEventListener('offline', check)
+  window.addEventListener('online', check)
+  check()
 })
 onBeforeUnmount(() => {
   stopGuards.forEach((stop) => stop())
   document.removeEventListener('click', onClickOutside)
+  window.removeEventListener('beforeunload', onBeforeUnload)
+  window.removeEventListener('offline', check)
+  window.removeEventListener('online', check)
 })
 </script>
 
 <template>
-  <MobileShell v-if="isMobile" ref="mobileRef" :nav="visibleNav" :status="status" :user="session.user.value" @logout="doLogout">
-    <slot />
-    <Toaster />
-  </MobileShell>
-  <div v-else class="flex h-screen w-screen overflow-hidden">
+  <div class="flex h-dvh w-screen overflow-hidden">
     <aside
+      v-if="!isMobile"
       class="flex h-full flex-col overflow-hidden border-r border-border bg-card transition-[width] duration-200"
       :class="expanded ? 'w-44' : 'w-16'"
     >
@@ -197,8 +206,9 @@ onBeforeUnmount(() => {
       </nav>
     </aside>
 
-    <div class="flex flex-1 flex-col overflow-hidden">
-      <header class="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-6">
+    <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <MobileHeader v-if="isMobile" :title="title" />
+      <header v-else class="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-6">
         <button
           v-ripple
           type="button"
@@ -213,7 +223,7 @@ onBeforeUnmount(() => {
         </button>
 
         <div class="flex items-center gap-4">
-          <HealthBadge :status="status" />
+          <ConnectionStatus />
           <div ref="userMenuRef" class="relative">
             <button
               v-ripple
@@ -246,16 +256,50 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <main ref="mainRef" class="min-w-0 flex-1 scroll-pt-16 overflow-auto bg-background px-[var(--page-x)] pt-[var(--page-top)] pb-6">
-        <slot />
+      <main ref="mainRef" class="page-main min-w-0 flex-1 scroll-pt-16 overflow-auto bg-background px-[var(--page-x)] pt-[var(--page-top)] pb-6">
+        <RouterView v-slot="{ Component }">
+          <Suspense @resolve="restoreScroll"><component :is="Component" class="page-in" /></Suspense>
+        </RouterView>
       </main>
+      <div id="page-actions" class="page-actions [&>*]:h-10 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:px-2" />
+      <MobileNav v-if="isMobile" :pages="pages" :is-active="isItemActive" :user="session.user.value" @logout="doLogout" />
     </div>
 
+    <BaseConfirmDialog
+      :open="asking"
+      title="還沒儲存"
+      message="這一頁有改動還沒儲存，離開後不會保留。"
+      confirm-text="不儲存，離開"
+      cancel-text="繼續編輯"
+      variant="danger"
+      @update:open="reply(false)"
+      @confirm="reply(true)"
+    />
     <Toaster />
   </div>
 </template>
 
 <style scoped>
+:global(html.sheet-open) .page-main {
+  overflow: hidden;
+}
+.page-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 8px var(--page-x);
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+.page-actions:empty {
+  display: none;
+}
+@media (display-mode: standalone) and (width < 768px) {
+  .page-main:has(+ .page-actions:empty),
+  .page-actions {
+    padding-bottom: var(--bottom-reserve);
+  }
+}
 .nav-on {
   position: relative;
   background: var(--nav-active);

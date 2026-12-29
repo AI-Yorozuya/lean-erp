@@ -16,17 +16,17 @@ const STATUS = [
   { value: 'inactive', label: '停用' },
   { value: 'all', label: '全部' },
 ]
-const { query, list, total, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
+const { ready, query, list, total, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
   defaults: { status: 'active', search: '' },
   fetcher: listCustomers,
 })
 
 const columns = [
-  { key: 'name', label: '名稱', minWidth: '180px', fixed: 'left' },
-  { key: 'tax_id', label: '統編', width: '110px' },
-  { key: 'contact', label: '聯絡人', width: '110px' },
-  { key: 'phone', label: '電話', width: '140px' },
-  { key: 'source', label: '來源', width: '110px' },
+  { key: 'name', label: '名稱', minWidth: '180px', fixed: 'left', card: 'title' },
+  { key: 'tax_id', label: '統編', width: '110px', card: 'meta' },
+  { key: 'contact', label: '聯絡人', width: '110px', card: 'text' },
+  { key: 'phone', label: '電話', width: '140px', card: 'text' },
+  { key: 'source', label: '來源', width: '110px', card: 'meta' },
   { key: 'actions', label: '操作', width: '110px', align: 'center', fixed: 'right' },
 ]
 
@@ -38,6 +38,8 @@ const { confirm, ask, submit: submitConfirm } = useRowConfirm({
   failed: '改不成功，稍後再試一次',
   after: refresh,
 })
+
+await ready
 </script>
 
 <template>
@@ -45,12 +47,12 @@ const { confirm, ask, submit: submitConfirm } = useRowConfirm({
     <BasePageTitle title="客戶列表" />
 
     <BasePageCard class="pb-[13px]">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
         <div class="contents min-w-0 items-center gap-2 sm:flex">
-          <BaseSelect v-model="query.status" :options="STATUS" aria-label="客戶狀態" class="w-28 shrink-0" @change="onSearch" />
+          <BaseSelect v-model="query.status" :options="STATUS" aria-label="客戶狀態" class="w-auto flex-auto sm:w-28 sm:flex-none" @change="onSearch" />
           <BaseSearchInput v-model="query.search" placeholder="名稱、統編、聯絡人、電話" class="order-last w-full min-w-0 sm:order-none sm:w-80" @search="onSearch" />
         </div>
-        <Button class="h-control shrink-0" @click="router.push('/customers/new')"><Plus class="size-4" />新增客戶</Button>
+        <Button class="h-control shrink-0 max-sm:grow" @click="router.push('/customers/new')"><Plus class="size-4" />新增客戶</Button>
       </div>
 
       <BaseTable

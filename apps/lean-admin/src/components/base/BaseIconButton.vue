@@ -14,7 +14,7 @@ defineProps({
   <Button
     variant="ghost"
     size="icon"
-    :class="[compact ? 'size-7.5' : 'hit-44 size-8', danger && 'text-destructive']"
+    :class="[compact ? 'size-7.5' : 'hit-44 size-8', 'max-md:size-10', danger && 'text-destructive']"
     :title="title || label"
     :aria-label="label"
   >

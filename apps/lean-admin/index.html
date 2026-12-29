@@ -13,17 +13,19 @@
       #app-splash {
         position: fixed; inset: 0; z-index: 9999;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-        background: #f0f4f9;
+        background: #f8fafd;
         font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
       }
       #app-splash .ring { position: relative; display: flex; width: 64px; height: 64px; align-items: center; justify-content: center; }
       #app-splash .ring::before {
         content: ''; position: absolute; inset: 0; border-radius: 9999px;
-        border: 2px solid #d5d7d2; border-top-color: #17191f;
+        border: 2px solid #e0e6f0; border-top-color: #1b3a70;
         animation: app-spin 0.7s linear infinite;
       }
       #app-splash img { width: 32px; height: 32px; animation: app-pulse 1.5s ease-in-out infinite; }
-      #app-splash p { margin: 0; font-size: 14px; color: #5f646c; }
+      #app-splash p { margin: 0; font-size: 14px; color: #3f4c66; }
+      #app-splash .ring, #app-splash p { animation: app-in 0.2s 0.25s both; }
+      @keyframes app-in { from { opacity: 0; } }
       @keyframes app-spin { to { transform: rotate(360deg); } }
       @keyframes app-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
     </style>

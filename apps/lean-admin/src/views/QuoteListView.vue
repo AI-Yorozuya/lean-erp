@@ -19,20 +19,20 @@ const STATUS = [
   { key: 'CANCELLED', label: '作廢' },
 ]
 const router = useRouter()
-const { query, list, total, extra, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
+const { ready, query, list, total, extra, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
   defaults: { status: 'ACTIVE', search: '' },
   fetcher: listQuotes,
 })
 const tabs = computed(() => STATUS.map((s) => ({ ...s, count: extra.value.counts?.[s.key] ?? 0 })))
 
 const columns = [
-  { key: 'number', label: '單號', width: '146px', fixed: 'left' },
-  { key: 'status_label', label: '狀態', width: '70px' },
-  { key: 'staff_name', label: '業務', width: '70px' },
-  { key: 'customer_name', label: '客戶', minWidth: '170px' },
-  { key: 'total', label: '總計', width: '122px', align: 'right' },
-  { key: 'items_text', label: '品項', minWidth: '166px' },
-  { key: 'quote_date', label: '報價日', width: '110px' },
+  { key: 'number', label: '單號', width: '146px', fixed: 'left', card: 'title' },
+  { key: 'status_label', label: '狀態', width: '70px', card: 'side' },
+  { key: 'staff_name', label: '業務', width: '70px', card: 'meta' },
+  { key: 'customer_name', label: '客戶', minWidth: '170px', card: 'text' },
+  { key: 'total', label: '總計', width: '122px', align: 'right', card: 'end' },
+  { key: 'items_text', label: '品項', minWidth: '166px', card: 'meta' },
+  { key: 'quote_date', label: '報價日', width: '110px', card: 'meta' },
   { key: 'actions', label: '操作', width: '96px', align: 'center' },
 ]
 const open = (row) => router.push(`/quotes/${row.id}`)
@@ -48,6 +48,8 @@ const { confirm, ask, submit: submitConfirm } = useRowConfirm({
   failed: '刪不掉，稍後再試一次',
   after: refresh,
 })
+
+await ready
 </script>
 
 <template>
@@ -56,11 +58,11 @@ const { confirm, ask, submit: submitConfirm } = useRowConfirm({
 
     <BasePageCard class="pt-0 pb-[13px]">
       <BaseTabs v-model="query.status" :tabs="tabs" aria-label="報價單狀態" class="-mx-card mb-card" @change="onSearch" />
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <div class="flex min-w-0 items-center gap-2">
-          <BaseSearchInput v-model="query.search" placeholder="單號、客戶、品名、規格" class="w-80 min-w-0" @search="onSearch" />
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-3">
+        <div class="flex min-w-[240px] flex-1 items-center gap-2">
+          <BaseSearchInput v-model="query.search" placeholder="單號、客戶、品名、規格" class="w-full min-w-0 sm:w-80" @search="onSearch" />
         </div>
-        <Button class="h-control shrink-0" @click="router.push('/quotes/new')"><Plus class="size-4" />新增報價單</Button>
+        <Button class="h-control shrink-0 max-md:grow" @click="router.push('/quotes/new')"><Plus class="size-4" />新增報價單</Button>
       </div>
 
       <BaseTable

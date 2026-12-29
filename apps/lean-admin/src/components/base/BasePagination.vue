@@ -22,17 +22,17 @@ const visiblePages = computed(() => {
 })
 const go = (p) => typeof p === 'number' && p !== props.page && p >= 1 && p <= totalPages.value && emit('update:page', p)
 const btn =
-  'state-layer relative flex h-7 min-w-7 cursor-pointer items-center justify-center rounded px-2 text-sm disabled:cursor-not-allowed disabled:opacity-40'
+  'state-layer relative flex size-10 md:h-7 md:w-auto md:min-w-7 cursor-pointer items-center justify-center rounded px-2 text-sm disabled:cursor-not-allowed disabled:opacity-40'
 </script>
 
 <template>
   <nav :class="cn('mt-[13px] flex justify-center', $props.class)" aria-label="分頁">
-    <div class="flex items-center gap-1">
+    <div class="flex items-center md:gap-1">
       <button v-ripple type="button" :class="btn" :disabled="page <= 1" aria-label="上一頁" @click="go(page - 1)">
         <ChevronLeft class="size-4" />
       </button>
       <template v-for="(p, i) in visiblePages" :key="i">
-        <span v-if="p === '…'" class="flex h-7 w-7 items-center justify-center text-sm text-muted-foreground">…</span>
+        <span v-if="p === '…'" class="flex h-7 w-5 items-center md:w-7 justify-center text-sm text-muted-foreground">…</span>
         <button
           v-else
           v-ripple

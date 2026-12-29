@@ -25,24 +25,24 @@ function handleCancel() {
 <template>
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent
-      class="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-3xl"
+      class="flex max-h-[90dvh] md:max-h-[85vh] flex-col gap-0 p-0 sm:max-w-3xl"
       @close-auto-focus="emit('close-auto-focus', $event)"
       :style="width ? { width, maxWidth: `min(${width}, calc(100% - 2rem))` } : undefined"
     >
-      <DialogHeader class="shrink-0 border-b border-border/60 px-8 py-5">
+      <DialogHeader class="shrink-0 border-b border-border/60 px-5 py-4 md:px-8 md:py-5">
         <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription class="sr-only">{{ title }}</DialogDescription>
       </DialogHeader>
 
       <form
-        class="scroll-hidden flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-8 py-6"
+        class="scroll-hidden flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 py-5 md:px-8 md:py-6"
         @submit.prevent="!loading && emit('confirm')"
       >
         <slot />
         <button type="submit" class="hidden" tabindex="-1" />
       </form>
 
-      <DialogFooter v-if="!hideFooter" class="flex shrink-0 justify-end gap-3 border-t border-border/60 px-8 py-3">
+      <DialogFooter v-if="!hideFooter" class="flex shrink-0 justify-end gap-3 border-t border-border/60 px-5 py-3 md:px-8">
         <slot name="footer">
           <BaseCancelButton :disabled="loading" @click="handleCancel">{{ cancelText }}</BaseCancelButton>
           <BaseConfirmButton v-if="!hideConfirm" :variant="confirmVariant" :loading="loading" @click="emit('confirm')">{{

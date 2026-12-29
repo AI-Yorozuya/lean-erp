@@ -20,19 +20,19 @@ const STATUS = [
   { value: 'inactive', label: '停用' },
   { value: 'all', label: '全部' },
 ]
-const { query, list, total, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
+const { ready, query, list, total, loading, failed, refresh, onSearch, onPageChange, pageSize } = useListQuery({
   defaults: { status: 'active', category: '', search: '' },
   fetcher: listItems,
 })
 
 const columns = [
-  { key: 'name', label: '品名', minWidth: '160px', fixed: 'left' },
-  { key: 'code', label: '料號', width: '120px' },
-  { key: 'spec', label: '規格', minWidth: '150px' },
-  { key: 'unit_price_cents', label: '計價', width: '154px', align: 'right' },
-  { key: 'category', label: '分類', width: '100px' },
-  { key: 'unit', label: '單位', width: '70px' },
-  { key: 'active', label: '狀態', width: '80px' },
+  { key: 'name', label: '品名', minWidth: '160px', fixed: 'left', card: 'title' },
+  { key: 'code', label: '料號', width: '120px', card: 'meta' },
+  { key: 'spec', label: '規格', minWidth: '150px', card: 'text' },
+  { key: 'unit_price_cents', label: '計價', width: '154px', align: 'right', card: 'end' },
+  { key: 'category', label: '分類', width: '100px', card: 'meta' },
+  { key: 'unit', label: '單位', width: '70px', card: 'hide' },
+  { key: 'active', label: '狀態', width: '80px', card: 'side' },
   { key: 'actions', label: '操作', width: '150px', align: 'center', fixed: 'right' },
 ]
 
@@ -102,6 +102,8 @@ const { confirm, ask, submit: submitConfirm } = useRowConfirm({
   failed: '改不成功，稍後再試一次',
   after: refresh,
 })
+
+await ready
 </script>
 
 <template>
@@ -109,13 +111,13 @@ const { confirm, ask, submit: submitConfirm } = useRowConfirm({
     <BasePageTitle title="品項列表" />
 
     <BasePageCard class="pb-[13px]">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
         <div class="contents min-w-0 items-center gap-2 sm:flex">
-          <BaseSelect v-model="query.status" :options="STATUS" aria-label="品項狀態" class="w-28 shrink-0" @change="onSearch" />
-          <BaseSelect v-if="categories.length" v-model="query.category" :options="categoryOptions" aria-label="品項分類" class="w-32 shrink-0" @change="onSearch" />
+          <BaseSelect v-model="query.status" :options="STATUS" aria-label="品項狀態" class="w-auto flex-auto sm:w-28 sm:flex-none" @change="onSearch" />
+          <BaseSelect v-if="categories.length" v-model="query.category" :options="categoryOptions" aria-label="品項分類" class="w-auto flex-auto sm:w-32 sm:flex-none" @change="onSearch" />
           <BaseSearchInput v-model="query.search" placeholder="品名、料號、規格、分類" class="order-last w-full min-w-0 sm:order-none sm:w-80" @search="onSearch" />
         </div>
-        <Button class="h-control shrink-0" @click="openDialog()"><Plus class="size-4" />新增品項</Button>
+        <Button class="h-control shrink-0 max-sm:grow" @click="openDialog()"><Plus class="size-4" />新增品項</Button>
       </div>
 
       <BaseTable

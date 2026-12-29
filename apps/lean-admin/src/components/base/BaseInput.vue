@@ -2,6 +2,7 @@
 import { computed, useSlots, inject } from 'vue'
 import { X } from '@lucide/vue'
 import { cn } from '@/lib/utils'
+import { LOCKED } from '@/lib/field'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps({
@@ -20,9 +21,9 @@ const item = inject('formItem', null)
 
 const inputClasses = computed(() =>
   cn(
-    'flex h-control w-full border bg-card px-3 py-2 text-base text-foreground transition-all sm:text-sm',
+    'flex h-control w-full border bg-card px-3 py-2 text-base text-foreground transition-all md:text-sm',
     'placeholder:text-muted-foreground/70 focus:border-transparent focus:ring-2 focus:ring-ring focus:outline-none',
-    'disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground',
+    LOCKED,
     props.error ? 'border-destructive focus:ring-destructive/30' : 'border-input',
     props.clearable && 'pr-9',
     props.compact && 'px-1.5 text-right tabular-nums',
@@ -61,7 +62,7 @@ const showClear = computed(() => props.clearable && !props.disabled && props.mod
     </div>
     <div
       v-if="slots.append"
-      :class="cn('flex items-center rounded-r-md border border-l-0 border-input bg-muted px-3 text-sm text-muted-foreground', compact && 'w-[42px] justify-center px-0')"
+      :class="cn('flex items-center rounded-r-md border border-l-0 border-input bg-card px-3 text-sm text-muted-foreground', compact && 'w-[42px] justify-center px-0')"
     >
       <slot name="append" />
     </div>

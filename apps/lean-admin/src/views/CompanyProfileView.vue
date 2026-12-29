@@ -1,11 +1,12 @@
 <script setup>
 // 畫面：公司資料
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { getCompanyProfile, saveCompanyProfile } from '@/api'
 import { Button } from '@/components/ui/button'
-import { BasePageTitle, BasePageCard, BaseFormGrid, BaseFormItem, BaseInput, BaseSelect, BaseTextarea, BaseImageUpload } from '@/components/base'
+import { BasePageTitle, BasePageCard, BasePageLoading, BaseFormGrid, BaseFormItem, BaseInput, BaseSelect, BaseTextarea, BaseImageUpload } from '@/components/base'
 import { useDirty } from '@/composables/useDirty'
 import { errorText } from '@/lib/errors'
+import { pageReady } from '@/lib/pageReady'
 import { toast, toastDone } from '@/lib/toast'
 
 const CAI = [
@@ -25,13 +26,14 @@ function show(profile) {
   form.value = { name: profile.name, tax_id: profile.tax_id, phone: profile.phone, address: profile.address, terms: profile.terms, cai_mm2: profile.cai_mm2, stamp: profile.stamp }
   markSaved()
 }
-onMounted(async () => {
+async function load() {
   try {
     show(await getCompanyProfile())
   } catch (err) {
     failed.value = errorText(err, '載入失敗，重新整理再試一次')
   }
-})
+}
+const loaded = load()
 
 function pickStamp(file) {
   if (!file) return
@@ -67,13 +69,15 @@ async function save() {
     saving.value = false
   }
 }
+
+await pageReady(loaded)
 </script>
 
 <template>
   <div>
     <BasePageTitle title="公司資料" />
 
-    <p v-if="!form" class="py-12 text-center text-sm text-muted-foreground">{{ failed || '載入中...' }}</p>
+    <BasePageLoading v-if="!form" :failed="failed" class="border-0 p-0 shadow-none" />
     <BasePageCard v-else class="max-w-2xl">
       <form novalidate @submit.prevent="save">
         <BaseFormGrid>

@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { LOCKED } from '@/lib/field'
 
 // 外部限制：reka-ui 的 Select 不收 '' 和 null 當值，所以空值轉成哨兵字串，外面照常用 null。
 const NONE = '__none__'
@@ -42,7 +43,7 @@ const value = computed({
       :aria-describedby="item?.describedBy.value"
       :aria-label="item ? undefined : ariaLabel || placeholder"
       :aria-invalid="error || undefined"
-      :class="cn('h-control w-full cursor-pointer bg-card pr-3 text-base sm:text-sm', props.class)"
+      :class="cn('h-control w-full cursor-pointer bg-card pr-3 text-sm', LOCKED, props.class)"
     >
       <SelectValue :placeholder="placeholder" />
     </SelectTrigger>

@@ -17,7 +17,7 @@ const props = defineProps({
   <div
     data-slot="dialog-footer"
     :class="
-      cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', props.class)
+      cn('flex flex-wrap justify-end gap-2 max-sm:[&>button]:flex-1 sm:flex-nowrap', props.class)
     "
   >
     <slot />

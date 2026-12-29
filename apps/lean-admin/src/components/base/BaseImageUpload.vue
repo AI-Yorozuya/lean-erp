@@ -34,7 +34,7 @@ function onChange(e) {
 </script>
 
 <template>
-  <div class="flex items-center gap-3">
+  <div class="flex min-w-0 items-center gap-3">
     <div
       :class="[
         'flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted',

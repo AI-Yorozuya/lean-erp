@@ -66,14 +66,14 @@ function pick(row) {
 <template>
   <BaseFormDialog :open="open" :title="title" width="880px" hide-footer @update:open="emit('update:open', $event)">
     <div class="mb-4 flex flex-wrap items-center gap-2">
-      <BaseSearchInput v-model="query.search" :label="searchLabel" :placeholder="placeholder" class="w-80 max-w-full" @search="turnTo(1)" />
+      <BaseSearchInput v-model="query.search" :label="searchLabel" :placeholder="placeholder" class="w-full sm:w-80" @search="turnTo(1)" />
       <slot name="filters" />
-      <div class="ml-auto"><slot name="actions" :search="query.search.trim()" /></div>
+      <div class="ml-auto max-sm:w-full max-sm:[&>*]:w-full"><slot name="actions" :search="query.search.trim()" /></div>
     </div>
     <BaseTable
       :columns="columns"
       :data="list"
-      :loading="loading && !list.length"
+      :loading="loading"
       :empty-text="failed ? '載入失敗，稍後再試一次' : emptyText"
       height="min(52vh, 480px)"
       row-click

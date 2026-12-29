@@ -5,7 +5,7 @@ defineProps({ class: String })
 </script>
 
 <template>
-  <div :class="cn('card-surface mt-3 p-card', $props.class)">
+  <div :class="cn('card-surface p-card md:mt-3', $props.class)">
     <slot />
   </div>
 </template>
