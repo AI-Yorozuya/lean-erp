@@ -1,0 +1,115 @@
+import { test, expect, addItem } from './base.js'
+
+async function login(page, username) {
+  await page.goto('/login')
+  await page.getByLabel('帳號').fill(username)
+  await page.getByLabel('密碼').fill(`${username}1234`)
+  await page.getByRole('button', { name: '登入' }).click()
+}
+
+test('流程｜對帳單整批列印、關帳', async ({ page, browser }) => {
+  const main = page.getByRole('main')
+  const row = (within, text) => within.getByRole('row').filter({ hasText: text })
+  const now = new Date()
+  const last = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const lastMonth = `${last.getFullYear()} 年 ${last.getMonth() + 1} 月`
+  const thisMonth = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月`
+  let oldNote = ''
+
+  await test.step('業務登入，開訂單：假想設備行，支架 10 個、單價 100，確認；部分出貨 4 個、出貨日選上個月 10 日 → $420；再全部出貨 → $630', async () => {
+    await login(page, 'xiaomei')
+    await page.getByRole('link', { name: '訂單', exact: true }).click()
+    await page.getByRole('button', { name: '新增訂單' }).click()
+    await page.getByLabel('客戶', { exact: true }).click()
+    await page.getByRole('dialog', { name: '選擇客戶' }).getByRole('button', { name: '假想設備行' }).click()
+    await addItem(page, { 品名: '支架', 數量: '10', 單價: '100' })
+    await page.getByRole('button', { name: '儲存' }).click()
+    await page.getByRole('button', { name: '確認', exact: true }).click()
+    await page.getByRole('dialog', { name: '確認訂單' }).getByRole('button', { name: '確認' }).click()
+    await expect(main.getByText('未出貨', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: '部分出貨' }).click()
+    await page.getByLabel('第 1 項這次出').fill('4')
+    await page.getByLabel('出貨日').click()
+    await page.getByRole('button', { name: '上個月' }).click()
+    await page.getByRole('button', { name: '10', exact: true }).click()
+    await page.getByRole('button', { name: '出貨', exact: true }).click()
+    const title = page.getByRole('heading', { name: /銷貨單 DN\d{6}-0001/ })
+    await expect(title).toBeVisible()
+    await expect(page.getByTestId('total')).toHaveText('$420')
+    oldNote = (await title.textContent()).replace('銷貨單', '').trim()
+
+    await main.getByRole('link', { name: /SO\d{6}-0001/ }).click()
+    await page.getByRole('button', { name: '全部出貨' }).click()
+    await page.getByRole('dialog', { name: '全部出貨' }).getByRole('button', { name: '出貨', exact: true }).click()
+    await expect(page.getByRole('heading', { name: /銷貨單 DN\d{6}-0002/ })).toBeVisible()
+    await expect(page.getByTestId('total')).toHaveText('$630')
+  })
+
+  const books = await (await browser.newContext()).newPage()
+  const desk = books.getByRole('main')
+
+  await test.step('會計小惠登入，從側欄按「對帳單」 → 這個月有假想設備行 1 張 $630，已經勾好；按「列印 1 份」 → 紙上有公司、客戶、本期未收 $630', async () => {
+    await login(books, 'xiaohui')
+    await expect(books.getByRole('heading', { name: '應收帳款' })).toBeVisible()
+    await books.getByRole('link', { name: '對帳單', exact: true }).click()
+    await expect(books.getByRole('heading', { name: '對帳單', exact: true })).toBeVisible()
+    const mine = row(desk, '假想設備行')
+    await expect(mine).toContainText('1 張')
+    await expect(mine).toContainText('$630')
+    await expect(books.getByLabel('列印 假想設備行')).toBeChecked()
+    await books.evaluate('window.print = () => {}')
+    await books.getByRole('button', { name: '列印 1 份' }).click()
+    const paper = books.getByLabel('對帳單列印')
+    for (const text of ['示範精密有限公司', '假想設備行', '本期未收', '$630', '客戶簽章']) await expect(paper).toContainText(text)
+    await books.keyboard.press('Escape')
+    await expect(paper).toHaveCount(0)
+    await books.getByLabel('全選').uncheck()
+    await expect(books.getByRole('button', { name: '列印 0 份' })).toBeDisabled()
+  })
+
+  await test.step('從側欄按「關帳」 → 上個月 1 張 $420 未關帳、可以關；這個月還沒過完，沒有關帳按鈕。按上個月的「關帳」 → 已關帳，關帳人員小惠；會計沒有「重開」', async () => {
+    await books.getByRole('link', { name: '關帳', exact: true }).click()
+    await expect(books.getByRole('heading', { name: '關帳', exact: true })).toBeVisible()
+    const old = row(desk, lastMonth).first()
+    await expect(old).toContainText('1 張')
+    await expect(old).toContainText('$420')
+    await expect(old).toContainText('未關帳')
+    await expect(books.getByRole('button', { name: `${thisMonth} 關帳` })).toHaveCount(0)
+    await books.getByRole('button', { name: `${lastMonth} 關帳` }).click()
+    await books.getByRole('dialog', { name: '關帳' }).getByRole('button', { name: '關帳' }).click()
+    await expect(books.getByText('已關帳').first()).toBeVisible()
+    await expect(old).toContainText('已關帳')
+    await expect(old).toContainText('小惠')
+    await expect(books.getByRole('button', { name: `${lastMonth} 重開` })).toHaveCount(0)
+  })
+
+  await test.step('業務想作廢上個月那張銷貨單 → 說那個月已經關帳了', async () => {
+    await page.getByRole('link', { name: '銷貨單' }).click()
+    await expect(page.getByRole('heading', { name: '銷貨單列表' })).toBeVisible()
+    await row(main, oldNote).click()
+    await page.getByRole('button', { name: '作廢' }).click()
+    const dlg = page.getByRole('dialog', { name: '作廢銷貨單' })
+    await dlg.getByLabel('作廢原因').fill('開錯')
+    await dlg.getByRole('button', { name: '作廢' }).click()
+    await expect(page.getByText(`${lastMonth}已經關帳了，要改請記在還沒關帳的月份`)).toBeVisible()
+  })
+
+  await test.step('老闆登入，到「關帳」按上個月的「重開」，沒填原因 → 說要填；填「補一張單」 → 回到未關帳，關帳紀錄有重開和原因', async () => {
+    const boss = await (await browser.newContext()).newPage()
+    await login(boss, 'boss')
+    await boss.getByRole('link', { name: '關帳', exact: true }).click()
+    await expect(boss.getByRole('heading', { name: '關帳', exact: true })).toBeVisible()
+    await boss.getByRole('button', { name: `${lastMonth} 重開` }).click()
+    const dlg = boss.getByRole('dialog', { name: `重開 ${lastMonth}` })
+    await dlg.getByRole('button', { name: '重開' }).click()
+    await expect(dlg.getByText('重開要填原因')).toBeVisible()
+    await dlg.getByLabel('重開原因').fill('補一張單')
+    await dlg.getByRole('button', { name: '重開' }).click()
+    await expect(boss.getByText('已重開')).toBeVisible()
+    const floor = boss.getByRole('main')
+    await expect(row(floor, lastMonth).first()).toContainText('未關帳')
+    await expect(row(floor, '補一張單')).toContainText('重開')
+    await expect(row(floor, '補一張單')).toContainText('王老闆')
+  })
+})

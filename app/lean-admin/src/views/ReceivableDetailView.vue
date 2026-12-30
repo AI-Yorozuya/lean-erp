@@ -83,7 +83,7 @@ await pageReady(loaded)
     <BaseBackHeader :title="customer ? `應收帳款 ${customer.customer_name}` : '應收帳款'" fallback="/receivables">
       <template v-if="customer" #actions>
         <Button size="sm" variant="outline" :disabled="busy" @click="printDialog = { open: true, month: today().slice(0, 7), error: '' }">列印對帳單</Button>
-        <Button v-if="books" size="sm" :disabled="!customer.items.length" @click="router.push(`/receipts/new?customer=${customer.customer_id}`)">登記收款</Button>
+        <Button v-if="books" size="sm" :disabled="!customer.items.length" @click="router.push(`/receipts/new?customer=${customer.customer_id}`)">新增收款單</Button>
       </template>
     </BaseBackHeader>
 

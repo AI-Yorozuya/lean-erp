@@ -1,10 +1,11 @@
 <script setup>
-// 畫面：登記收款
-import { computed, ref } from 'vue'
+// 畫面：新增收款單
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createReceipt, getReceivable } from '@/api'
 import { Button } from '@/components/ui/button'
 import { BaseBackHeader, BaseFormGrid, BaseFormItem, BaseInput, BasePageLoading, BaseSelect, BaseTable, BaseTextarea, BaseTitleCard } from '@/components/base'
+import CustomerSelect from '@/components/CustomerSelect.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import { useAction } from '@/composables/useAction'
 import { errorText } from '@/lib/errors'
@@ -27,10 +28,9 @@ const errors = ref({})
 
 async function load() {
   const id = Number(route.query.customer)
-  if (!id) {
-    failed.value = '要從「應收帳款」選客戶按「收款」'
-    return
-  }
+  failed.value = ''
+  customer.value = null
+  if (!id) return
   try {
     const found = await getReceivable(id)
     lines.value = Object.fromEntries(found.items.map((n) => [n.id, { amount: '', short: '', reason: '' }]))
@@ -40,6 +40,8 @@ async function load() {
   }
 }
 const loaded = load()
+watch(() => route.query.customer, () => route.name === 'receipt-new' && load())
+const choose = (picked) => router.replace({ query: { customer: picked.id } })
 
 const whole = (text) => {
   const raw = String(text ?? '').replaceAll(',', '').trim()
@@ -117,7 +119,7 @@ const payload = () => {
 }
 async function save() {
   if (!check()) return
-  const ok = await run(() => createReceipt(payload()), '已登記收款')
+  const ok = await run(() => createReceipt(payload()), '已新增收款單')
   if (ok) router.replace(`/receivables/${customer.value.customer_id}`)
 }
 
@@ -126,11 +128,15 @@ await pageReady(loaded)
 
 <template>
   <div ref="page" class="space-y-4">
-    <BaseBackHeader :title="customer ? `登記收款 ${customer.customer_name}` : '登記收款'" fallback="/receivables">
+    <BaseBackHeader :title="customer ? `新增收款單 ${customer.customer_name}` : '新增收款單'" fallback="/receipts">
       <template v-if="customer" #actions><Button size="sm" :disabled="busy" @click="save">儲存</Button></template>
     </BaseBackHeader>
 
-    <BasePageLoading v-if="!customer" :failed="failed" />
+    <BaseTitleCard v-if="!route.query.customer" title="客戶">
+      <p class="mb-3 text-sm text-muted-foreground">先選是哪個客戶付的錢，再選要沖哪幾張銷貨單。</p>
+      <div class="max-w-sm"><CustomerSelect @select="choose" /></div>
+    </BaseTitleCard>
+    <BasePageLoading v-else-if="!customer" :failed="failed" />
     <template v-else>
       <BaseTitleCard title="收款">
         <BaseFormGrid :columns="3" label-width="84px">
@@ -145,7 +151,7 @@ await pageReady(loaded)
           </template>
           <BaseFormItem label="備註" :span="3"><BaseTextarea v-model="form.note" :rows="2" maxlength="500" /></BaseFormItem>
         </BaseFormGrid>
-        <p v-if="form.method === 'CHECK'" class="mt-3 text-sm text-muted-foreground">支票要到「收款」按兌現，才算已收。</p>
+        <p v-if="form.method === 'CHECK'" class="mt-3 text-sm text-muted-foreground">支票要到「收款單」按兌現，才算已收。</p>
       </BaseTitleCard>
 
       <BaseTitleCard title="還沒結清的銷貨單">

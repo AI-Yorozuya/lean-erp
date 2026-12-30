@@ -165,6 +165,9 @@
   object-fit: contain;
 }
 
+.print-doc + .print-doc {
+  break-before: page;
+}
 @media print {
   body:has(> .print-doc) > :not(.print-doc) {
     display: none !important;

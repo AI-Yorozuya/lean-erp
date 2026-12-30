@@ -190,6 +190,7 @@ function clearValue() {
               v-ripple
               type="button"
               class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
+              aria-label="上個月"
               @click="prevMonth"
             >
               <ChevronLeft class="size-4" />
@@ -216,6 +217,7 @@ function clearValue() {
               v-ripple
               type="button"
               class="state-layer relative text-muted-foreground flex size-7 cursor-pointer items-center justify-center rounded-full"
+              aria-label="下個月"
               @click="nextMonth"
             >
               <ChevronRight class="size-4" />

@@ -60,7 +60,7 @@ defineExpose({ scrollToEnd: () => list.value?.lastElementChild?.scrollIntoView({
           <div v-for="col in parts.end" :key="col.key" class="shrink-0 font-medium"><Cell :col="col" :row="row" :index="index" /></div>
         </div>
         <dl v-if="parts.field.length" class="grid gap-x-3 min-[380px]:grid-cols-2 gap-y-2 pt-1">
-          <div v-for="col in parts.field" :key="col.key" class="flex min-w-0 items-center" :class="!col.half && 'min-[380px]:col-span-2'">
+          <div v-for="col in parts.field" :key="col.key" class="flex min-w-0 items-center gap-3" :class="!col.half && 'min-[380px]:col-span-2'">
             <dt class="min-w-10 shrink-0 text-muted-foreground">{{ col.label }}</dt>
             <dd class="min-w-0 flex-1" :class="col.align === 'right' && 'text-right'"><Cell :col="col" :row="row" :index="index" /></dd>
           </div>

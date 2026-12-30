@@ -56,7 +56,7 @@ test('流程｜應收帳款、收款', async ({ page, browser }) => {
     await expect(books.getByRole('heading', { name: '應收帳款' })).toBeVisible()
     await expect(books.getByRole('link', { name: '訂單', exact: true })).toHaveCount(0)
     await row(desk, '假想設備行').getByRole('button', { name: '收款' }).click()
-    await expect(books.getByRole('heading', { name: '登記收款 假想設備行' })).toBeVisible()
+    await expect(books.getByRole('heading', { name: '新增收款單 假想設備行' })).toBeVisible()
     await books.getByLabel('收款金額').fill('10000')
     await books.getByRole('button', { name: '從最舊的開始沖' }).click()
     await expect(books.getByLabel(`${numbers[0]} 這次沖帳`)).toHaveValue('7560')
@@ -70,7 +70,7 @@ test('流程｜應收帳款、收款', async ({ page, browser }) => {
     await expect(books.getByText('收款 $9,000 要等於沖帳合計 $10,000')).toBeVisible()
     await books.getByLabel('收款金額').fill('10000')
     await books.getByRole('button', { name: '儲存' }).click()
-    await expect(books.getByText('已登記收款')).toBeVisible()
+    await expect(books.getByText('已新增收款單')).toBeVisible()
     await expect(books.getByRole('heading', { name: '應收帳款 假想設備行' })).toBeVisible()
     await expect(sums).toContainText('$2,600')
     await expect(unpaid(numbers[1])).toContainText('$2,600')
@@ -79,8 +79,8 @@ test('流程｜應收帳款、收款', async ({ page, browser }) => {
     await expect(row(desk, /RC\d{6}-0001/)).toContainText('$10,000')
   })
 
-  await test.step('再按「登記收款」：客戶開支票 2,570、扣匯費 30，票號 AB123，到期日選今天，儲存 → 未收還是 $2,570，支票未兌現 $2,570', async () => {
-    await books.getByRole('button', { name: '登記收款' }).click()
+  await test.step('再按「新增收款單」：客戶開支票 2,570、扣匯費 30，票號 AB123，到期日選今天，儲存 → 未收還是 $2,570，支票未兌現 $2,570', async () => {
+    await books.getByRole('button', { name: '新增收款單' }).click()
     await books.getByLabel('收款金額').fill('2570')
     await books.getByLabel('收款方式').click()
     await books.getByRole('option', { name: '支票' }).click()
@@ -95,7 +95,7 @@ test('流程｜應收帳款、收款', async ({ page, browser }) => {
     await books.getByLabel('到期日').click()
     await books.getByRole('button', { name: '今天' }).click()
     await books.getByRole('button', { name: '儲存' }).click()
-    await expect(books.getByText('已登記收款')).toBeVisible()
+    await expect(books.getByText('已新增收款單')).toBeVisible()
     await expect(row(desk, /RC\d{6}-0002/)).toContainText('未兌現')
     await expect(unpaid(numbers[1])).toContainText('$2,570')
     await expect(sums).toContainText('$2,570')
@@ -122,9 +122,9 @@ test('流程｜應收帳款、收款', async ({ page, browser }) => {
     await expect(desk.getByText('假想設備行')).toHaveCount(0)
   })
 
-  await test.step('從側欄按「收款」，支票那一筆按「作廢」填「退票」 → 狀態作廢；應收帳款又看得到假想設備行未收 $2,600', async () => {
-    await books.getByRole('link', { name: '收款', exact: true }).click()
-    await expect(books.getByRole('heading', { name: '收款列表' })).toBeVisible()
+  await test.step('從側欄按「收款單」，支票那一筆按「作廢」填「退票」 → 狀態作廢；應收帳款又看得到假想設備行未收 $2,600', async () => {
+    await books.getByRole('link', { name: '收款單', exact: true }).click()
+    await expect(books.getByRole('heading', { name: '收款單列表' })).toBeVisible()
     await row(desk, /RC\d{6}-0002/).getByRole('button', { name: '作廢' }).click()
     const dlg = books.getByRole('dialog', { name: '作廢收款' })
     await dlg.getByRole('button', { name: '作廢', exact: true }).click()

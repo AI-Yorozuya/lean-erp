@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { LayoutDashboard, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Factory, Handshake, Building2, ClipboardList, FileText, ListChecks, ListOrdered, LogOut, Package, Store, Truck, Wallet, HandCoins, Receipt } from '@lucide/vue'
+import { LayoutDashboard, ChevronDown, ChevronsLeft, ChevronsRight, User, Users, Factory, Handshake, Building2, ClipboardList, FileText, ListChecks, ListOrdered, LogOut, Package, Store, Truck, Wallet, HandCoins, Receipt, ScrollText, Lock } from '@lucide/vue'
 import { useSession } from '@/session'
 import ConnectionStatus from '@/components/ConnectionStatus.vue'
 import { BaseConfirmDialog } from '@/components/base'
@@ -20,7 +20,7 @@ const nav = [
   { to: '/', label: '儀表板', icon: LayoutDashboard, roles: ['BOSS', 'SALES'] },
   { label: '銷售', icon: Handshake, roles: ['BOSS', 'SALES'], children: [{ to: '/quotes', label: '報價單', icon: FileText }, { to: '/orders', label: '訂單', icon: ClipboardList }, { to: '/deliveries', label: '銷貨單', icon: Truck, menuOnly: true }, { to: '/customers', label: '客戶', icon: Store }, { to: '/items', label: '品項', icon: Package }] },
   { label: '生產', icon: Factory, roles: ['BOSS', 'SALES', 'WORKER'], children: [{ to: '/production', label: '生產進度', icon: ListChecks }, { to: '/work-stations', label: '站別', icon: ListOrdered, roles: ['BOSS'] }] },
-  { label: '帳務', icon: Wallet, roles: ['BOSS', 'ACCOUNTANT', 'SALES'], children: [{ to: '/receivables', label: '應收帳款', icon: HandCoins }, { to: '/receipts', label: '收款', icon: Receipt }] },
+  { label: '帳款管理', icon: Wallet, roles: ['BOSS', 'ACCOUNTANT', 'SALES'], children: [{ to: '/receivables', label: '應收帳款', icon: HandCoins }, { to: '/statements', label: '對帳單', icon: ScrollText }, { to: '/receipts', label: '收款單', icon: Receipt }, { to: '/closings', label: '關帳', icon: Lock }] },
   { label: '人事', icon: Users, roles: ['BOSS'], children: [{ to: '/employees', label: '員工', icon: Users }] },
   { to: '/company', label: '公司資料', icon: Building2, roles: ['BOSS'] },
 ]

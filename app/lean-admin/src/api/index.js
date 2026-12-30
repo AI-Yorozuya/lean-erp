@@ -184,6 +184,18 @@ export function getReceivable(customerId) {
 export function getStatement(customerId, month) {
   return http.get(`/receivables/${customerId}/statement`, { params: { month } }).then((res) => res.data)
 }
+export function listStatements(month) {
+  return http.get('/statements', { params: { month } }).then((res) => res.data.results)
+}
+export function getClosings() {
+  return http.get('/closings').then((res) => res.data)
+}
+export function closeMonth(month) {
+  return http.post('/closings', { month }).then((res) => res.data)
+}
+export function reopenMonth(month, reason) {
+  return http.post('/closings/reopen', { month, reason }).then((res) => res.data)
+}
 export function listReceipts(params) {
   return http.get('/receipts', { params }).then((res) => res.data)
 }

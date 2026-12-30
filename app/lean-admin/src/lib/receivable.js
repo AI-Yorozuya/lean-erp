@@ -19,3 +19,4 @@ export const todayText = () => {
   const now = new Date()
   return `${now.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' })}｜${now.toLocaleDateString('zh-TW', { weekday: 'long' })}`
 }
+export const monthText = (month) => (month ? `${month.slice(0, 4)} 年 ${Number(month.slice(5, 7))} 月` : '')
