@@ -102,6 +102,7 @@ test('流程｜報價單', async ({ page }) => {
     await page.getByRole('dialog', { name: '刪除草稿' }).getByRole('button', { name: '刪除' }).click()
     await expect(page.getByText('還沒有訂單')).toBeVisible()
     await page.getByRole('link', { name: '報價單' }).click()
+    await expect(page.getByRole('heading', { name: '報價單列表' })).toBeVisible()
     await page.getByRole('row').filter({ hasText: number }).click()
     await expect(page.getByText('報價中', { exact: true })).toBeVisible()
     await expect(page.getByLabel('第 1 項單價')).toBeEditable()

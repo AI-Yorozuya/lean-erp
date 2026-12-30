@@ -57,12 +57,14 @@ test('流程｜離開前提醒還沒儲存、斷線提示', async ({ page }) => 
 
   await test.step('打開那張報價單改備註，按「客戶」再按「不儲存，離開」 → 到客戶列表，改的備註沒有留下', async () => {
     await page.getByRole('link', { name: '報價單' }).click()
+    await expect(page.getByRole('heading', { name: '報價單列表' })).toBeVisible()
     await page.getByRole('row').filter({ hasText: '假想設備行' }).click()
     await note.fill('改到一半')
     await page.getByRole('link', { name: '客戶' }).click()
     await ask.getByRole('button', { name: '不儲存，離開' }).click()
     await expect(page.getByRole('heading', { name: '客戶列表' })).toBeVisible()
     await page.getByRole('link', { name: '報價單' }).click()
+    await expect(page.getByRole('heading', { name: '報價單列表' })).toBeVisible()
     await page.getByRole('row').filter({ hasText: '假想設備行' }).click()
     await expect(note).toHaveValue('')
   })

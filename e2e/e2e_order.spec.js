@@ -89,6 +89,7 @@ test('流程｜報價轉訂單', async ({ page }) => {
     await page.getByPlaceholder('單號、客戶、採購單號、品名、規格').press('Enter')
     await expect(row(orderNumber)).toContainText('$504')
     await page.getByRole('link', { name: '客戶' }).click()
+    await expect(page.getByRole('heading', { name: '客戶列表' })).toBeVisible()
     await row('假想設備行').click()
     await page.getByRole('tab', { name: '訂單紀錄' }).click()
     await row(orderNumber).click()
