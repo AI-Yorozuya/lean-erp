@@ -1,4 +1,4 @@
-h1:duky3eoXSavaoOHO0+lbkHAiBH8E7mMmkY+p7RaQnsU=
+h1:rxgUdFmsKEAHh8xcbX0AWpc/PuIgu99m3uhtpz+L0Sk=
 20261215040338_init.sql h1:YXuIT4RaW5mGeXHtlquHPMUxtbEY1YwmWCTDkGoBy14=
 20261224063201_customer.sql h1:JoJGU0QaciF6OWGBQweWYXrEPQUSRVUIGb3vAohVfSM=
 20261224064040_quote.sql h1:/DMtid+efnDRE95u8uDev7X4ov2S+tScJ/yIABw6/iI=
@@ -18,3 +18,4 @@ h1:duky3eoXSavaoOHO0+lbkHAiBH8E7mMmkY+p7RaQnsU=
 20261229114520_production.sql h1:CEYz1u7xHaQEjL+ayUun87sNKjbo/E+pDEFtbqA/S3g=
 20261229150439_receivable.sql h1:QwUB2uJ91HupR4ddSA+N4xxK8e8ANANFEtkWo4kDsoc=
 20261229150442_delivery_note_total.sql h1:fc8zmyhAifx0fby6NcZdkz1NNUjejlxVaCByq5ND4jo=
+20261230094109_book_closings.sql h1:37ec4rSq9H+f39EkYn6vpYSSyRut8CvD0yQZYZMHJqI=

@@ -250,3 +250,7 @@ func LinesText(lines []LineOut) string {
 	}
 	return fmt.Sprintf("%s 等 %d 項", lines[0].Name, len(lines))
 }
+
+type closedRow struct {
+	ClosedThrough *time.Time `db:"closed_through"`
+}

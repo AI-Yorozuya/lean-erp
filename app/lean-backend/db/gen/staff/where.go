@@ -505,6 +505,29 @@ func HasReceiptsWith(preds ...predicate.Receipt) predicate.Staff {
 	})
 }
 
+// HasBookClosings applies the HasEdge predicate on the "book_closings" edge.
+func HasBookClosings() predicate.Staff {
+	return predicate.Staff(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, BookClosingsTable, BookClosingsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasBookClosingsWith applies the HasEdge predicate on the "book_closings" edge with a given conditions (other predicates).
+func HasBookClosingsWith(preds ...predicate.BookClosing) predicate.Staff {
+	return predicate.Staff(func(s *sql.Selector) {
+		step := newBookClosingsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Staff) predicate.Staff {
 	return predicate.Staff(sql.AndPredicates(predicates...))

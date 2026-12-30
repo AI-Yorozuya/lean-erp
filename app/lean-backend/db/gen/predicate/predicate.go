@@ -6,6 +6,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// BookClosing is the predicate function for bookclosing builders.
+type BookClosing func(*sql.Selector)
+
 // CompanyProfile is the predicate function for companyprofile builders.
 type CompanyProfile func(*sql.Selector)
 

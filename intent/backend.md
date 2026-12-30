@@ -4,6 +4,7 @@
 
 ## 資料
 
+- 關帳紀錄：BookClosing｜月份，存那個月的 1 日、關帳或重開、這一筆之後關到哪個月，存那個月的 1 日；都沒關是空的、按的人、重開的原因｜app/lean-backend/db/model/bookclosing.go
 - 公司資料：CompanyProfile｜公司名稱、統編、電話、地址、固定說明、每才尺寸（平方公厘）、公司章、公司章的圖檔格式｜app/lean-backend/db/model/companyprofile.go
 - 客戶：Customer｜名稱、統編、電話、來源、付款條件、結帳日（31 是月底）、付款期限從哪一天起算、幾天內付款、備註、發票抬頭、收發票的 email、公司地址、送貨地址、使用中｜app/lean-backend/db/model/customer.go
 - 客戶銀行帳號：CustomerBankAccount｜客戶、第幾個、銀行、分行、帳號、備註｜app/lean-backend/db/model/customerbankaccount.go
@@ -77,11 +78,15 @@
 - GET /api/v1/receivables：查看應收帳款｜customers｜app/lean-backend/apps/receivable/api.go
 - GET /api/v1/receivables/{customer_id}：查看應收帳款｜customer｜app/lean-backend/apps/receivable/api.go
 - GET /api/v1/receivables/{customer_id}/statement：列印對帳單｜statement｜app/lean-backend/apps/receivable/api.go
+- GET /api/v1/statements：列印對帳單｜statements｜app/lean-backend/apps/receivable/api.go
+- GET /api/v1/closings：帳務關帳｜closings｜app/lean-backend/apps/receivable/api.go
 - GET /api/v1/receipts：登記收款｜list｜app/lean-backend/apps/receivable/api.go
 - GET /api/v1/receipts/{id}：登記收款｜get｜app/lean-backend/apps/receivable/api.go
 - POST /api/v1/receipts：登記收款｜create｜app/lean-backend/apps/receivable/api.go
 - POST /api/v1/receipts/{id}/cash：登記收款｜cash｜app/lean-backend/apps/receivable/api.go
 - POST /api/v1/receipts/{id}/cancel：登記收款｜cancel｜app/lean-backend/apps/receivable/api.go
+- POST /api/v1/closings：帳務關帳｜closeMonth｜app/lean-backend/apps/receivable/api.go
+- POST /api/v1/closings/reopen：帳務關帳｜reopen｜app/lean-backend/apps/receivable/api.go
 - GET /api/v1/sales-orders：建立訂單｜list｜app/lean-backend/apps/salesorder/api.go
 - POST /api/v1/sales-orders：建立訂單｜create｜app/lean-backend/apps/salesorder/api.go
 - POST /api/v1/sales-orders/from-quote：建立訂單｜convert｜app/lean-backend/apps/salesorder/api.go

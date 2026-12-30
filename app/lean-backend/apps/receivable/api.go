@@ -14,6 +14,7 @@ import (
 type Logins struct {
 	Viewers web.Auth
 	Books   web.Auth
+	Boss    web.Auth
 }
 
 type handlers struct {
@@ -31,6 +32,8 @@ func (h *handlers) routes(api huma.API) {
 	huma.Get(viewers, "/receivables", h.customers)
 	huma.Get(viewers, "/receivables/{customer_id}", h.customer)
 	huma.Get(viewers, "/receivables/{customer_id}/statement", h.statement)
+	huma.Get(viewers, "/statements", h.statements)
+	huma.Get(viewers, "/closings", h.closings)
 	huma.Get(viewers, "/receipts", h.list)
 	huma.Get(viewers, "/receipts/{id}", h.get)
 
@@ -38,6 +41,10 @@ func (h *handlers) routes(api huma.API) {
 	huma.Post(books, "/receipts", h.create)
 	huma.Post(books, "/receipts/{id}/cash", h.cash)
 	huma.Post(books, "/receipts/{id}/cancel", h.cancel)
+	huma.Post(books, "/closings", h.closeMonth)
+
+	boss := web.Group(api, "", h.logins.Boss)
+	huma.Post(boss, "/closings/reopen", h.reopen)
 }
 
 // 功能：查看應收帳款
@@ -65,6 +72,37 @@ func (h *handlers) statement(ctx context.Context, in *StatementInput) (*Statemen
 		return nil, err
 	}
 	return &StatementOutput{Body: *found}, nil
+}
+
+// 功能：列印對帳單
+func (h *handlers) statements(ctx context.Context, in *StatementsInput) (*StatementsOutput, error) {
+	found, err := h.svc.Statements(ctx, in.Month)
+	if err != nil {
+		return nil, err
+	}
+	return &StatementsOutput{Body: *found}, nil
+}
+
+// 功能：帳務關帳
+func (h *handlers) closings(ctx context.Context, _ *ClosingsInput) (*ClosingsOutput, error) {
+	return closingsOutput(h.svc.Closings(ctx))
+}
+
+// 功能：帳務關帳
+func (h *handlers) closeMonth(ctx context.Context, in *CloseInput) (*ClosingsOutput, error) {
+	return closingsOutput(h.svc.Close(ctx, CloseParams{ByID: auth.ID(ctx, staff.Kind), Month: in.Body.Month}))
+}
+
+// 功能：帳務關帳
+func (h *handlers) reopen(ctx context.Context, in *ReopenInput) (*ClosingsOutput, error) {
+	return closingsOutput(h.svc.Reopen(ctx, ReopenParams{ByID: auth.ID(ctx, staff.Kind), Month: in.Body.Month, Reason: in.Body.Reason}))
+}
+
+func closingsOutput(found *ClosingsOut, err error) (*ClosingsOutput, error) {
+	if err != nil {
+		return nil, err
+	}
+	return &ClosingsOutput{Body: *found}, nil
 }
 
 // 功能：登記收款

@@ -3,6 +3,7 @@ package receivable
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	"lean-backend/apps/staff"
 	"lean-backend/core/app"
 	"lean-backend/core/auth"
+	"lean-backend/core/errs"
 	"lean-backend/core/testkit"
 	"lean-backend/core/web"
 	"lean-backend/db/migrations"
@@ -52,6 +54,7 @@ func setup(t *testing.T) *fixture {
 	f.api = testkit.NewClient(t, web.New(web.Options{Title: "test", Apps: []app.App{App(f.svc, Logins{
 		Viewers: staff.Require(people, tokens, staff.Boss, staff.Accountant, staff.Sales),
 		Books:   staff.Require(people, tokens, staff.Boss, staff.Accountant),
+		Boss:    staff.Require(people, tokens, staff.Boss),
 	})}}))
 	if status, _ := f.api.Do("GET", "/api/v1/receivables", nil, nil); status != 401 {
 		t.Fatalf("沒登入不能看應收帳款：%d", status)
@@ -337,6 +340,31 @@ func TestCustomersAndStatement(t *testing.T) {
 	if code := f.call("GET", "/receivables/1/statement?month=2026", nil, nil, 400); code != "MONTH_INVALID" {
 		t.Errorf("月份不對：%s", code)
 	}
+
+	var batch StatementList
+	f.call("GET", "/statements?month="+statement.Month, nil, &batch, 200)
+	mine := 0
+	for _, one := range batch.Results {
+		if len(one.Items) == 0 {
+			t.Errorf("這一期沒出貨的客戶不用列：%+v", one)
+		}
+		if one.CustomerID == 1 {
+			mine++
+			if one.Sums != statement.Sums || one.From != statement.From || one.To != statement.To || one.Items[0].Number != old[0].Number {
+				t.Errorf("整批印的要跟單印的一樣：%+v", one)
+			}
+		}
+	}
+	if mine != 1 {
+		t.Errorf("客戶 1 這一期有出貨，要列一份：%d", mine)
+	}
+	f.call("GET", "/statements?month="+today.AddDate(1, 0, 0).Format(monthFormat), nil, &batch, 200)
+	if len(batch.Results) != 0 {
+		t.Errorf("明年還沒出貨：%+v", batch.Results)
+	}
+	if code := f.call("GET", "/statements?month=2026", nil, nil, 400); code != "MONTH_INVALID" {
+		t.Errorf("月份不對：%s", code)
+	}
 }
 
 func settlementAfter(ship time.Time, settleDay int) time.Time {
@@ -360,5 +388,138 @@ func TestTwoReceiptsAtOnce(t *testing.T) {
 	group.Wait()
 	if ok := len(slices.DeleteFunc(slices.Clone(failed), func(err error) bool { return err != nil })); ok != 1 {
 		t.Errorf("1050 的單同時收 600，只有一筆算：%v", failed)
+	}
+}
+
+func codeOf(err error) string {
+	var failure *errs.Error
+	if errors.As(err, &failure) {
+		return failure.Code
+	}
+	return ""
+}
+
+func monthBody(month time.Time, reason string) map[string]string {
+	body := map[string]string{"month": month.Format(monthFormat)}
+	if reason != "" {
+		body["reason"] = reason
+	}
+	return body
+}
+
+func (f *fixture) books() map[string]ClosingMonth {
+	f.t.Helper()
+	var out ClosingsOut
+	f.call("GET", "/closings", nil, &out, 200)
+	found := map[string]ClosingMonth{}
+	for _, row := range out.Months {
+		found[row.Month] = row
+	}
+	return found
+}
+
+func TestCloseMonths(t *testing.T) {
+	f := setup(t)
+	current := document.MonthOf(document.Today())
+	monthA, monthB := current.AddDate(0, -4, 0), current.AddDate(0, -3, 0)
+	dayA, dayB := monthA.AddDate(0, 0, 9).Format(document.DateFormat), monthB.AddDate(0, 0, 9).Format(document.DateFormat)
+	keyA, keyB := monthA.Format(monthFormat), monthB.Format(monthFormat)
+
+	if got := f.books(); len(got) != 1 || got[current.Format(monthFormat)].CanClose {
+		t.Fatalf("還沒有單據，只列這個月、不能關：%+v", got)
+	}
+	inA := f.shipped(1, dayA, 10, 5)
+	inB := f.shipped(1, dayB, 20)
+	paid := receipt(1, 1050, AllocationBody{DeliveryNoteID: inA[0].ID, Amount: 1050})
+	paid.ReceiveDate = dayB
+	var transfer ReceiptOut
+	f.call("POST", "/receipts", paid, &transfer, 200)
+
+	got := f.books()
+	if a, b := got[keyA], got[keyB]; len(got) != 5 || a.Notes != 2 || a.Shipped != 1575 || a.Received != 0 || a.Unpaid != 525 || !a.CanClose || a.Closed ||
+		b.Shipped != 2100 || b.Received != 1050 || b.Unpaid != 2100 || b.CanClose {
+		t.Fatalf("每個月的出貨、已收、未收，只有最舊的能關：%+v", got)
+	}
+
+	f.as(staff.Sales)
+	f.call("POST", "/closings", monthBody(monthA, ""), nil, 403)
+	f.as(staff.Accountant)
+	for _, c := range []struct {
+		month string
+		want  int
+		code  string
+	}{
+		{keyB, 409, "CLOSE_OUT_OF_ORDER"},
+		{current.Format(monthFormat), 400, "MONTH_NOT_OVER"},
+		{"2026", 400, "MONTH_INVALID"},
+	} {
+		if code := f.call("POST", "/closings", map[string]string{"month": c.month}, nil, c.want); code != c.code {
+			t.Errorf("關 %s 要回 %s：%s", c.month, c.code, code)
+		}
+	}
+	f.call("POST", "/closings", monthBody(monthA, ""), nil, 200)
+	got = f.books()
+	if a := got[keyA]; !a.Closed || a.ClosedBy != "人ACCOUNTANT" || a.ClosedAt == nil || !a.CanReopen || a.CanClose || !got[keyB].CanClose {
+		t.Fatalf("關了第一個月，下一個月才能關：%+v", got)
+	}
+	if code := f.call("POST", "/closings", monthBody(monthA, ""), nil, 409); code != "ALREADY_CLOSED" {
+		t.Errorf("關過的不能再關：%s", code)
+	}
+
+	late := receipt(1, 100, AllocationBody{DeliveryNoteID: inB[0].ID, Amount: 100})
+	late.ReceiveDate = dayA
+	if code := f.call("POST", "/receipts", late, nil, 409); code != "MONTH_CLOSED" {
+		t.Errorf("收款日在關帳的月份不能登記：%s", code)
+	}
+	sales := f.people[staff.Sales]
+	if _, err := f.notes.Cancel(ctx, delivery.CancelParams{ID: inA[1].ID, ByID: sales, Reason: "打錯"}); codeOf(err) != "MONTH_CLOSED" {
+		t.Errorf("關帳月份的銷貨單不能作廢：%v", err)
+	}
+	moved := delivery.NoteBody{ShipDate: dayA, Items: []delivery.NoteItemBody{{SalesOrderItemID: inB[0].Items[0].SalesOrderItemID, QuantityHundredths: 2000}}}
+	if _, err := f.notes.Update(ctx, delivery.UpdateParams{ID: inB[0].ID, ByID: sales, NoteBody: moved}); codeOf(err) != "MONTH_CLOSED" {
+		t.Errorf("出貨日不能改到關帳的月份：%v", err)
+	}
+	moved.ShipDate = dayB
+	if _, err := f.notes.Update(ctx, delivery.UpdateParams{ID: inA[1].ID, ByID: sales, NoteBody: moved}); codeOf(err) != "MONTH_CLOSED" {
+		t.Errorf("關帳月份的銷貨單不能改：%v", err)
+	}
+
+	cheque := receipt(1, 100, AllocationBody{DeliveryNoteID: inB[0].ID, Amount: 100})
+	cheque.ReceiveDate, cheque.Method, cheque.CheckNumber, cheque.CheckDueDate = dayB, "CHECK", "AB1", dayB
+	var check ReceiptOut
+	f.call("POST", "/receipts", cheque, &check, 200)
+	if code := f.call("POST", fmt.Sprintf("/receipts/%d/cash", check.ID), map[string]string{"cashed_date": dayA}, nil, 409); code != "MONTH_CLOSED" {
+		t.Errorf("兌現日不能落在關帳的月份：%s", code)
+	}
+	f.call("POST", "/closings", monthBody(monthB, ""), nil, 200)
+	if code := f.call("POST", fmt.Sprintf("/receipts/%d/cancel", transfer.ID), map[string]string{"reason": "打錯"}, nil, 409); code != "MONTH_CLOSED" {
+		t.Errorf("關帳月份的收款不能作廢：%s", code)
+	}
+	f.call("POST", fmt.Sprintf("/receipts/%d/cancel", check.ID), map[string]string{"reason": "退票"}, nil, 200)
+
+	f.call("POST", "/closings/reopen", monthBody(monthB, "補一張"), nil, 403)
+	f.as(staff.Boss)
+	if code := f.call("POST", "/closings/reopen", monthBody(monthA, "補一張"), nil, 409); code != "REOPEN_OUT_OF_ORDER" {
+		t.Errorf("只能重開最後關的：%s", code)
+	}
+	if code := f.call("POST", "/closings/reopen", monthBody(monthB, " "), nil, 400); code != "REASON_REQUIRED" {
+		t.Errorf("重開要填原因：%s", code)
+	}
+	var out ClosingsOut
+	f.call("POST", "/closings/reopen", monthBody(monthB, "補一張"), &out, 200)
+	got = f.books()
+	if got[keyB].Closed || !got[keyB].CanClose || !got[keyA].Closed || !got[keyA].CanReopen {
+		t.Errorf("重開最後一個月，前一個月還是關的：%+v", got)
+	}
+	if len(out.Events) != 3 || out.Events[0].ActionLabel != "重開" || out.Events[0].Reason != "補一張" || out.Events[0].StaffName != "人BOSS" || out.Events[2].ActionLabel != "關帳" {
+		t.Errorf("關帳和重開都留紀錄：%+v", out.Events)
+	}
+	f.call("POST", fmt.Sprintf("/receipts/%d/cancel", transfer.ID), map[string]string{"reason": "打錯"}, nil, 200)
+	f.call("POST", "/closings/reopen", monthBody(monthA, "全部重來"), nil, 200)
+	if got = f.books(); got[keyA].Closed || !got[keyA].CanClose {
+		t.Errorf("都重開了，回到最舊的那個月能關：%+v", got)
+	}
+	if _, err := f.notes.Cancel(ctx, delivery.CancelParams{ID: inA[1].ID, ByID: sales, Reason: "打錯"}); err != nil {
+		t.Errorf("重開以後可以作廢：%v", err)
 	}
 }

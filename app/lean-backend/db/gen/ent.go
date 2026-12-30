@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/bookclosing"
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/customerbankaccount"
@@ -91,6 +92,7 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
+			bookclosing.Table:         bookclosing.ValidColumn,
 			companyprofile.Table:      companyprofile.ValidColumn,
 			customer.Table:            customer.ValidColumn,
 			customerbankaccount.Table: customerbankaccount.ValidColumn,

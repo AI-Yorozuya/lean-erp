@@ -64,3 +64,21 @@ func lockNotes(ctx context.Context, q dbx.Querier, customerID int, noteIDs []int
 	}
 	return out, err
 }
+
+func receivedByMonth(ctx context.Context, q dbx.Querier) ([]monthAmount, error) {
+	return dbx.Select[monthAmount](ctx, q, `
+		SELECT date_trunc('month', COALESCE(cashed_date, receive_date))::date AS month, SUM(amount)::bigint AS amount
+		FROM receipts
+		WHERE status = 'RECEIVED' AND (method <> 'CHECK' OR cashed_date IS NOT NULL)
+		GROUP BY 1
+		ORDER BY 1`)
+}
+
+func selectClosings(ctx context.Context, q dbx.Querier) ([]closingRow, error) {
+	return dbx.Select[closingRow](ctx, q, `
+		SELECT b.month, b.action, b.reason, b.create_time, s.display_name AS staff_name
+		FROM book_closings b
+		JOIN staff s ON s.id = b.staff_id
+		ORDER BY b.id DESC
+		LIMIT 200`)
+}

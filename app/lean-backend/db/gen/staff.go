@@ -49,9 +49,11 @@ type StaffEdges struct {
 	ProductionSteps []*ProductionStep `json:"production_steps,omitempty"`
 	// Receipts holds the value of the receipts edge.
 	Receipts []*Receipt `json:"receipts,omitempty"`
+	// BookClosings holds the value of the book_closings edge.
+	BookClosings []*BookClosing `json:"book_closings,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [6]bool
 }
 
 // RefreshTokensOrErr returns the RefreshTokens value or an error if the edge
@@ -97,6 +99,15 @@ func (e StaffEdges) ReceiptsOrErr() ([]*Receipt, error) {
 		return e.Receipts, nil
 	}
 	return nil, &NotLoadedError{edge: "receipts"}
+}
+
+// BookClosingsOrErr returns the BookClosings value or an error if the edge
+// was not loaded in eager-loading.
+func (e StaffEdges) BookClosingsOrErr() ([]*BookClosing, error) {
+	if e.loadedTypes[5] {
+		return e.BookClosings, nil
+	}
+	return nil, &NotLoadedError{edge: "book_closings"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -211,6 +222,11 @@ func (_m *Staff) QueryProductionSteps() *ProductionStepQuery {
 // QueryReceipts queries the "receipts" edge of the Staff entity.
 func (_m *Staff) QueryReceipts() *ReceiptQuery {
 	return NewStaffClient(_m.config).QueryReceipts(_m)
+}
+
+// QueryBookClosings queries the "book_closings" edge of the Staff entity.
+func (_m *Staff) QueryBookClosings() *BookClosingQuery {
+	return NewStaffClient(_m.config).QueryBookClosings(_m)
 }
 
 // Update returns a builder for updating this Staff.

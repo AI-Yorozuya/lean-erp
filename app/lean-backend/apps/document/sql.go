@@ -47,3 +47,17 @@ func selectVersions(ctx context.Context, q dbx.Querier, p VersionsParams) ([]Ver
 		WHERE a.doc_type = $1 AND a.doc_id = $2 AND a.id IN ($3, $4) AND a.action <> $5 AND a.snapshot IS NOT NULL
 		ORDER BY a.create_time, a.id`, string(p.DocType), p.DocID, p.LogIDs[0], p.LogIDs[1], string(Printed))
 }
+
+func lockBooksToWrite(ctx context.Context, q dbx.Querier) error {
+	_, err := q.ExecContext(ctx, `SELECT pg_advisory_xact_lock_shared(20261230)`)
+	return err
+}
+
+func lockBooksToClose(ctx context.Context, q dbx.Querier) error {
+	_, err := q.ExecContext(ctx, `SELECT pg_advisory_xact_lock(20261230)`)
+	return err
+}
+
+func selectClosedThrough(ctx context.Context, q dbx.Querier) ([]closedRow, error) {
+	return dbx.Select[closedRow](ctx, q, `SELECT closed_through FROM book_closings ORDER BY id DESC LIMIT 1`)
+}

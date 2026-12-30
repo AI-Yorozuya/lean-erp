@@ -35,6 +35,7 @@ func (Staff) Edges() []ent.Edge {
 		edge.To("sales_orders", SalesOrder.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("production_steps", ProductionStep.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("receipts", Receipt.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
+		edge.To("book_closings", BookClosing.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
 	}
 }
 

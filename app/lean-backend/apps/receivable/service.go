@@ -28,7 +28,6 @@ const (
 	endOfMonth   = 31
 	pendingOnly  = "PENDING"
 	overdueOnly  = "OVERDUE"
-	monthFormat  = "2006-01"
 )
 
 type Service struct {
@@ -170,10 +169,46 @@ type StatementParams struct {
 	Month      string
 }
 
-func (s *Service) Statement(ctx context.Context, p StatementParams) (*StatementOut, error) {
-	month, err := time.Parse(monthFormat, p.Month)
+func parseMonth(raw string) (time.Time, error) {
+	month, err := time.Parse(monthFormat, raw)
 	if err != nil {
-		return nil, errs.BadRequest("月份不對", "MONTH_INVALID")
+		return time.Time{}, errs.BadRequest("月份不對", "MONTH_INVALID")
+	}
+	return month, nil
+}
+
+func periodOf(month time.Time, settlementDay int) (from, to time.Time) {
+	to = settlementOf(month.Year(), month.Month(), settlementDay)
+	from = settlementOf(month.Year(), month.Month()-1, settlementDay).AddDate(0, 0, 1)
+	return from, to
+}
+
+type statementParts struct {
+	Buyer   *gen.Customer
+	Month   time.Time
+	Rows    []noteRow
+	Company company.ProfileOut
+}
+
+func statementOf(p statementParts) StatementOut {
+	from, to := periodOf(p.Month, p.Buyer.SettlementDay)
+	out := StatementOut{
+		CustomerID: p.Buyer.ID, CustomerName: p.Buyer.Name, TaxID: p.Buyer.TaxID, Address: p.Buyer.Address, PaymentTerms: p.Buyer.PaymentTerms,
+		Month: p.Month.Format(monthFormat), From: from.Format(document.DateFormat), To: to.Format(document.DateFormat), Items: notesOut(p.Rows), Company: p.Company,
+	}
+	if p.Buyer.PaymentFrom == entcustomer.PaymentFromSETTLEMENT {
+		out.DueDate = to.AddDate(0, 0, p.Buyer.PaymentDays).Format(document.DateFormat)
+	}
+	for _, note := range out.Items {
+		out.Sums.add(note)
+	}
+	return out
+}
+
+func (s *Service) Statement(ctx context.Context, p StatementParams) (*StatementOut, error) {
+	month, err := parseMonth(p.Month)
+	if err != nil {
+		return nil, err
 	}
 	buyer, err := s.customer(ctx, p.CustomerID)
 	if err != nil {
@@ -183,21 +218,48 @@ func (s *Service) Statement(ctx context.Context, p StatementParams) (*StatementO
 	if err != nil {
 		return nil, err
 	}
-	to := settlementOf(month.Year(), month.Month(), buyer.SettlementDay)
-	from := settlementOf(month.Year(), month.Month()-1, buyer.SettlementDay).AddDate(0, 0, 1)
+	from, to := periodOf(month, buyer.SettlementDay)
 	rows, err := selectNotes(ctx, s.DB.Q(), noteFilter{CustomerID: p.CustomerID, From: &from, To: &to})
 	if err != nil {
 		return nil, err
 	}
-	out := &StatementOut{
-		CustomerID: buyer.ID, CustomerName: buyer.Name, TaxID: buyer.TaxID, Address: buyer.Address, PaymentTerms: buyer.PaymentTerms,
-		Month: p.Month, From: from.Format(document.DateFormat), To: to.Format(document.DateFormat), Items: notesOut(rows), Company: profile,
+	out := statementOf(statementParts{Buyer: buyer, Month: month, Rows: rows, Company: profile})
+	return &out, nil
+}
+
+func (s *Service) Statements(ctx context.Context, rawMonth string) (*StatementList, error) {
+	month, err := parseMonth(rawMonth)
+	if err != nil {
+		return nil, err
 	}
-	if buyer.PaymentFrom == entcustomer.PaymentFromSETTLEMENT {
-		out.DueDate = to.AddDate(0, 0, buyer.PaymentDays).Format(document.DateFormat)
+	profile, err := company.ForPrint(ctx, s.Ent)
+	if err != nil {
+		return nil, err
 	}
-	for _, note := range out.Items {
-		out.Sums.add(note)
+	from, to := month.AddDate(0, -1, 0), month.AddDate(0, 1, -1)
+	rows, err := selectNotes(ctx, s.DB.Q(), noteFilter{From: &from, To: &to})
+	if err != nil {
+		return nil, err
+	}
+	mine := map[int][]noteRow{}
+	ids := []int{}
+	for _, row := range rows {
+		start, end := periodOf(month, row.SettlementDay)
+		if row.ShipDate.Before(start) || row.ShipDate.After(end) {
+			continue
+		}
+		if _, seen := mine[row.CustomerID]; !seen {
+			ids = append(ids, row.CustomerID)
+		}
+		mine[row.CustomerID] = append(mine[row.CustomerID], row)
+	}
+	buyers, err := s.Ent.Customer.Query().Where(entcustomer.IDIn(ids...)).Order(gen.Asc(entcustomer.FieldName), gen.Asc(entcustomer.FieldID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &StatementList{Results: make([]StatementOut, len(buyers))}
+	for i, buyer := range buyers {
+		out.Results[i] = statementOf(statementParts{Buyer: buyer, Month: month, Rows: mine[buyer.ID], Company: profile})
 	}
 	return out, nil
 }
@@ -292,6 +354,9 @@ func (s *Service) Create(ctx context.Context, p CreateParams) (*ReceiptOut, erro
 	var out *ReceiptOut
 	err = s.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		client := store.InTx(tx)
+		if err := document.CheckOpen(ctx, tx, ok.receiveDate); err != nil {
+			return err
+		}
 		if err := allowShort(ctx, client, p); err != nil {
 			return err
 		}
@@ -381,7 +446,7 @@ type changeParams struct {
 	Action document.Action
 }
 
-func (s *Service) change(ctx context.Context, p changeParams, apply func(client *gen.Client, before *gen.Receipt) error) (*ReceiptOut, error) {
+func (s *Service) change(ctx context.Context, p changeParams, apply func(tx *sql.Tx, before *gen.Receipt) error) (*ReceiptOut, error) {
 	var after *ReceiptOut
 	err := s.DB.WithTx(ctx, func(tx *sql.Tx) error {
 		client := store.InTx(tx)
@@ -393,7 +458,7 @@ func (s *Service) change(ctx context.Context, p changeParams, apply func(client 
 		if err != nil {
 			return err
 		}
-		if err := apply(client, locked); err != nil {
+		if err := apply(tx, locked); err != nil {
 			return err
 		}
 		if after, err = load(ctx, client, p.ID); err != nil {
@@ -410,6 +475,13 @@ func (s *Service) change(ctx context.Context, p changeParams, apply func(client 
 	return after, nil
 }
 
+func countedDate(e *gen.Receipt) *time.Time {
+	if e.Method != Check {
+		return &e.ReceiveDate
+	}
+	return e.CashedDate
+}
+
 type CashParams struct {
 	ID         int
 	ByID       int
@@ -421,11 +493,14 @@ func (s *Service) Cash(ctx context.Context, p CashParams) (*ReceiptOut, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Updated}, func(client *gen.Client, before *gen.Receipt) error {
+	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Updated}, func(tx *sql.Tx, before *gen.Receipt) error {
 		if before.Status != Received || before.Method != Check || before.CashedDate != nil {
 			return errs.Conflict("還沒兌現的支票才能按兌現", "CASH_NOT_ALLOWED")
 		}
-		return client.Receipt.UpdateOneID(p.ID).SetCashedDate(day).Exec(ctx)
+		if err := document.CheckOpen(ctx, tx, day); err != nil {
+			return err
+		}
+		return store.InTx(tx).Receipt.UpdateOneID(p.ID).SetCashedDate(day).Exec(ctx)
 	})
 }
 
@@ -440,11 +515,16 @@ func (s *Service) Cancel(ctx context.Context, p CancelParams) (*ReceiptOut, erro
 	if reason == "" {
 		return nil, errs.BadRequest("作廢要填原因", "REASON_REQUIRED")
 	}
-	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Cancelled}, func(client *gen.Client, before *gen.Receipt) error {
+	return s.change(ctx, changeParams{ID: p.ID, ByID: p.ByID, Action: document.Cancelled}, func(tx *sql.Tx, before *gen.Receipt) error {
 		if before.Status != Received {
 			return errs.Conflict("這筆收款已經作廢了", "CANCEL_NOT_ALLOWED")
 		}
-		return client.Receipt.UpdateOneID(p.ID).SetStatus(Cancelled).SetCancelReason(reason).Exec(ctx)
+		if counted := countedDate(before); counted != nil {
+			if err := document.CheckOpen(ctx, tx, *counted); err != nil {
+				return err
+			}
+		}
+		return store.InTx(tx).Receipt.UpdateOneID(p.ID).SetStatus(Cancelled).SetCancelReason(reason).Exec(ctx)
 	})
 }
 
@@ -492,4 +572,192 @@ func (s *Service) List(ctx context.Context, p ListParams) (*ReceiptList, error) 
 		return nil, err
 	}
 	return &ReceiptList{Result: result, Counts: counts}, nil
+}
+
+func firstDocMonth(notes []noteRow, paid []monthAmount) *time.Time {
+	var first *time.Time
+	for _, note := range notes {
+		if month := document.MonthOf(note.ShipDate); first == nil || month.Before(*first) {
+			first = &month
+		}
+	}
+	for _, row := range paid {
+		if month := document.MonthOf(row.Month); first == nil || month.Before(*first) {
+			first = &month
+		}
+	}
+	return first
+}
+
+type books struct {
+	closed *time.Time
+	first  *time.Time
+	next   *time.Time
+	out    *ClosingsOut
+}
+
+func readBooks(ctx context.Context, q dbx.Querier) (*books, error) {
+	closed, err := document.ClosedThrough(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	notes, err := selectNotes(ctx, q, noteFilter{})
+	if err != nil {
+		return nil, err
+	}
+	paid, err := receivedByMonth(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	events, err := selectClosings(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	b := &books{closed: closed, first: firstDocMonth(notes, paid), out: &ClosingsOut{Months: []ClosingMonth{}, Events: make([]ClosingEvent, len(events))}}
+	b.next = b.first
+	if closed != nil {
+		after := closed.AddDate(0, 1, 0)
+		b.next = &after
+	}
+	current := document.MonthOf(document.Today())
+	start := current
+	for _, month := range []*time.Time{b.first, closed} {
+		if month != nil && month.Before(start) {
+			start = *month
+		}
+	}
+	at := map[string]*ClosingMonth{}
+	for month := current; !month.Before(start); month = month.AddDate(0, -1, 0) {
+		b.out.Months = append(b.out.Months, ClosingMonth{
+			Month:     month.Format(monthFormat),
+			Closed:    closed != nil && !month.After(*closed),
+			CanClose:  b.next != nil && month.Equal(*b.next) && month.Before(current),
+			CanReopen: closed != nil && month.Equal(*closed),
+		})
+	}
+	for i := range b.out.Months {
+		at[b.out.Months[i].Month] = &b.out.Months[i]
+	}
+	for _, note := range notesOut(notes) {
+		if row := at[note.ShipDate[:len(monthFormat)]]; row != nil {
+			row.Notes++
+			row.Shipped += note.Total
+			row.Unpaid += note.Unpaid
+		}
+	}
+	for _, row := range paid {
+		if found := at[row.Month.Format(monthFormat)]; found != nil {
+			found.Received += row.Amount
+		}
+	}
+	for i := len(events) - 1; i >= 0; i-- {
+		event := events[i]
+		b.out.Events[i] = toClosingEvent(event)
+		if row := at[event.Month.Format(monthFormat)]; row != nil && row.Closed && event.Action == closeAction {
+			row.ClosedBy, row.ClosedAt = event.StaffName, &event.Time
+		}
+	}
+	return b, nil
+}
+
+func (s *Service) Closings(ctx context.Context) (*ClosingsOut, error) {
+	b, err := readBooks(ctx, s.DB.Q())
+	if err != nil {
+		return nil, err
+	}
+	return b.out, nil
+}
+
+func monthText(month time.Time) string {
+	return fmt.Sprintf("%d 年 %d 月", month.Year(), int(month.Month()))
+}
+
+type CloseParams struct {
+	ByID  int
+	Month string
+}
+
+func (s *Service) Close(ctx context.Context, p CloseParams) (*ClosingsOut, error) {
+	month, err := parseMonth(p.Month)
+	if err != nil {
+		return nil, err
+	}
+	var out *ClosingsOut
+	err = s.DB.WithTx(ctx, func(tx *sql.Tx) error {
+		if err := document.LockBooks(ctx, tx); err != nil {
+			return err
+		}
+		b, err := readBooks(ctx, tx)
+		if err != nil {
+			return err
+		}
+		switch {
+		case b.closed != nil && !month.After(*b.closed):
+			return errs.Conflict(monthText(month)+"已經關帳了", "ALREADY_CLOSED")
+		case !month.Before(document.MonthOf(document.Today())):
+			return errs.BadRequest(monthText(month)+"還沒過完，過完才能關", "MONTH_NOT_OVER")
+		case b.next == nil:
+			return errs.BadRequest("還沒有銷貨單和收款，沒有月份可以關", "NOTHING_TO_CLOSE")
+		case !month.Equal(*b.next):
+			return errs.Conflict("要照順序關，先關 "+monthText(*b.next), "CLOSE_OUT_OF_ORDER")
+		}
+		if err := store.InTx(tx).BookClosing.Create().SetMonth(month).SetAction(closeAction).SetClosedThrough(month).SetStaffID(p.ByID).Exec(ctx); err != nil {
+			return err
+		}
+		if b, err = readBooks(ctx, tx); err != nil {
+			return err
+		}
+		out = b.out
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+type ReopenParams struct {
+	ByID   int
+	Month  string
+	Reason string
+}
+
+func (s *Service) Reopen(ctx context.Context, p ReopenParams) (*ClosingsOut, error) {
+	month, err := parseMonth(p.Month)
+	if err != nil {
+		return nil, err
+	}
+	reason := strings.TrimSpace(p.Reason)
+	if reason == "" {
+		return nil, errs.BadRequest("重開要填原因", "REASON_REQUIRED")
+	}
+	var out *ClosingsOut
+	err = s.DB.WithTx(ctx, func(tx *sql.Tx) error {
+		if err := document.LockBooks(ctx, tx); err != nil {
+			return err
+		}
+		b, err := readBooks(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if b.closed == nil || !month.Equal(*b.closed) {
+			return errs.Conflict("只能重開最後關的那個月", "REOPEN_OUT_OF_ORDER")
+		}
+		create := store.InTx(tx).BookClosing.Create().SetMonth(month).SetAction(reopenAction).SetStaffID(p.ByID).SetReason(reason)
+		if b.first != nil && b.first.Before(month) {
+			create.SetClosedThrough(month.AddDate(0, -1, 0))
+		}
+		if err := create.Exec(ctx); err != nil {
+			return err
+		}
+		if b, err = readBooks(ctx, tx); err != nil {
+			return err
+		}
+		out = b.out
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }

@@ -11,6 +11,7 @@ import (
 
 	"lean-backend/db/gen/migrate"
 
+	"lean-backend/db/gen/bookclosing"
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/customerbankaccount"
@@ -42,6 +43,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// BookClosing is the client for interacting with the BookClosing builders.
+	BookClosing *BookClosingClient
 	// CompanyProfile is the client for interacting with the CompanyProfile builders.
 	CompanyProfile *CompanyProfileClient
 	// Customer is the client for interacting with the Customer builders.
@@ -91,6 +94,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.BookClosing = NewBookClosingClient(c.config)
 	c.CompanyProfile = NewCompanyProfileClient(c.config)
 	c.Customer = NewCustomerClient(c.config)
 	c.CustomerBankAccount = NewCustomerBankAccountClient(c.config)
@@ -202,6 +206,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	return &Tx{
 		ctx:                 ctx,
 		config:              cfg,
+		BookClosing:         NewBookClosingClient(cfg),
 		CompanyProfile:      NewCompanyProfileClient(cfg),
 		Customer:            NewCustomerClient(cfg),
 		CustomerBankAccount: NewCustomerBankAccountClient(cfg),
@@ -240,6 +245,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	return &Tx{
 		ctx:                 ctx,
 		config:              cfg,
+		BookClosing:         NewBookClosingClient(cfg),
 		CompanyProfile:      NewCompanyProfileClient(cfg),
 		Customer:            NewCustomerClient(cfg),
 		CustomerBankAccount: NewCustomerBankAccountClient(cfg),
@@ -265,7 +271,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		CompanyProfile.
+//		BookClosing.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -288,10 +294,11 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact,
-		c.DeliveryNote, c.DeliveryNoteItem, c.Item, c.NumberSequence, c.OutboxMessage,
-		c.ProductionStep, c.Quote, c.QuoteItem, c.Receipt, c.ReceiptAllocation,
-		c.RefreshToken, c.SalesOrder, c.SalesOrderItem, c.Staff, c.WorkStation,
+		c.BookClosing, c.CompanyProfile, c.Customer, c.CustomerBankAccount,
+		c.CustomerContact, c.DeliveryNote, c.DeliveryNoteItem, c.Item,
+		c.NumberSequence, c.OutboxMessage, c.ProductionStep, c.Quote, c.QuoteItem,
+		c.Receipt, c.ReceiptAllocation, c.RefreshToken, c.SalesOrder, c.SalesOrderItem,
+		c.Staff, c.WorkStation,
 	} {
 		n.Use(hooks...)
 	}
@@ -301,10 +308,11 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact,
-		c.DeliveryNote, c.DeliveryNoteItem, c.Item, c.NumberSequence, c.OutboxMessage,
-		c.ProductionStep, c.Quote, c.QuoteItem, c.Receipt, c.ReceiptAllocation,
-		c.RefreshToken, c.SalesOrder, c.SalesOrderItem, c.Staff, c.WorkStation,
+		c.BookClosing, c.CompanyProfile, c.Customer, c.CustomerBankAccount,
+		c.CustomerContact, c.DeliveryNote, c.DeliveryNoteItem, c.Item,
+		c.NumberSequence, c.OutboxMessage, c.ProductionStep, c.Quote, c.QuoteItem,
+		c.Receipt, c.ReceiptAllocation, c.RefreshToken, c.SalesOrder, c.SalesOrderItem,
+		c.Staff, c.WorkStation,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -313,6 +321,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *BookClosingMutation:
+		return c.BookClosing.mutate(ctx, m)
 	case *CompanyProfileMutation:
 		return c.CompanyProfile.mutate(ctx, m)
 	case *CustomerMutation:
@@ -353,6 +363,155 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.WorkStation.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("gen: unknown mutation type %T", m)
+	}
+}
+
+// BookClosingClient is a client for the BookClosing schema.
+type BookClosingClient struct {
+	config
+}
+
+// NewBookClosingClient returns a client for the BookClosing from the given config.
+func NewBookClosingClient(c config) *BookClosingClient {
+	return &BookClosingClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `bookclosing.Hooks(f(g(h())))`.
+func (c *BookClosingClient) Use(hooks ...Hook) {
+	c.hooks.BookClosing = append(c.hooks.BookClosing, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `bookclosing.Intercept(f(g(h())))`.
+func (c *BookClosingClient) Intercept(interceptors ...Interceptor) {
+	c.inters.BookClosing = append(c.inters.BookClosing, interceptors...)
+}
+
+// Create returns a builder for creating a BookClosing entity.
+func (c *BookClosingClient) Create() *BookClosingCreate {
+	mutation := newBookClosingMutation(c.config, OpCreate)
+	return &BookClosingCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of BookClosing entities.
+func (c *BookClosingClient) CreateBulk(builders ...*BookClosingCreate) *BookClosingCreateBulk {
+	return &BookClosingCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *BookClosingClient) MapCreateBulk(slice any, setFunc func(*BookClosingCreate, int)) *BookClosingCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &BookClosingCreateBulk{err: fmt.Errorf("calling to BookClosingClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*BookClosingCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &BookClosingCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for BookClosing.
+func (c *BookClosingClient) Update() *BookClosingUpdate {
+	mutation := newBookClosingMutation(c.config, OpUpdate)
+	return &BookClosingUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *BookClosingClient) UpdateOne(_m *BookClosing) *BookClosingUpdateOne {
+	mutation := newBookClosingMutation(c.config, OpUpdateOne, withBookClosing(_m))
+	return &BookClosingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *BookClosingClient) UpdateOneID(id int) *BookClosingUpdateOne {
+	mutation := newBookClosingMutation(c.config, OpUpdateOne, withBookClosingID(id))
+	return &BookClosingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for BookClosing.
+func (c *BookClosingClient) Delete() *BookClosingDelete {
+	mutation := newBookClosingMutation(c.config, OpDelete)
+	return &BookClosingDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *BookClosingClient) DeleteOne(_m *BookClosing) *BookClosingDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *BookClosingClient) DeleteOneID(id int) *BookClosingDeleteOne {
+	builder := c.Delete().Where(bookclosing.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &BookClosingDeleteOne{builder}
+}
+
+// Query returns a query builder for BookClosing.
+func (c *BookClosingClient) Query() *BookClosingQuery {
+	return &BookClosingQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeBookClosing},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a BookClosing entity by its id.
+func (c *BookClosingClient) Get(ctx context.Context, id int) (*BookClosing, error) {
+	return c.Query().Where(bookclosing.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *BookClosingClient) GetX(ctx context.Context, id int) *BookClosing {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryStaff queries the staff edge of a BookClosing.
+func (c *BookClosingClient) QueryStaff(_m *BookClosing) *StaffQuery {
+	query := (&StaffClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(bookclosing.Table, bookclosing.FieldID, id),
+			sqlgraph.To(staff.Table, staff.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, bookclosing.StaffTable, bookclosing.StaffColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *BookClosingClient) Hooks() []Hook {
+	return c.hooks.BookClosing
+}
+
+// Interceptors returns the client interceptors.
+func (c *BookClosingClient) Interceptors() []Interceptor {
+	return c.inters.BookClosing
+}
+
+func (c *BookClosingClient) mutate(ctx context.Context, m *BookClosingMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&BookClosingCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&BookClosingUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&BookClosingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&BookClosingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown BookClosing mutation op: %q", m.Op())
 	}
 }
 
@@ -3450,6 +3609,22 @@ func (c *StaffClient) QueryReceipts(_m *Staff) *ReceiptQuery {
 	return query
 }
 
+// QueryBookClosings queries the book_closings edge of a Staff.
+func (c *StaffClient) QueryBookClosings(_m *Staff) *BookClosingQuery {
+	query := (&BookClosingClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(staff.Table, staff.FieldID, id),
+			sqlgraph.To(bookclosing.Table, bookclosing.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, staff.BookClosingsTable, staff.BookClosingsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *StaffClient) Hooks() []Hook {
 	hooks := c.hooks.Staff
@@ -3629,15 +3804,15 @@ func (c *WorkStationClient) mutate(ctx context.Context, m *WorkStationMutation) 
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, DeliveryNote,
-		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, ProductionStep, Quote,
-		QuoteItem, Receipt, ReceiptAllocation, RefreshToken, SalesOrder,
-		SalesOrderItem, Staff, WorkStation []ent.Hook
+		BookClosing, CompanyProfile, Customer, CustomerBankAccount, CustomerContact,
+		DeliveryNote, DeliveryNoteItem, Item, NumberSequence, OutboxMessage,
+		ProductionStep, Quote, QuoteItem, Receipt, ReceiptAllocation, RefreshToken,
+		SalesOrder, SalesOrderItem, Staff, WorkStation []ent.Hook
 	}
 	inters struct {
-		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, DeliveryNote,
-		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, ProductionStep, Quote,
-		QuoteItem, Receipt, ReceiptAllocation, RefreshToken, SalesOrder,
-		SalesOrderItem, Staff, WorkStation []ent.Interceptor
+		BookClosing, CompanyProfile, Customer, CustomerBankAccount, CustomerContact,
+		DeliveryNote, DeliveryNoteItem, Item, NumberSequence, OutboxMessage,
+		ProductionStep, Quote, QuoteItem, Receipt, ReceiptAllocation, RefreshToken,
+		SalesOrder, SalesOrderItem, Staff, WorkStation []ent.Interceptor
 	}
 )

@@ -320,3 +320,33 @@ func TotalsOf(p TotalsParams) Totals {
 	}
 	return out
 }
+
+func MonthOf(day time.Time) time.Time {
+	return time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, time.UTC)
+}
+
+func ClosedThrough(ctx context.Context, q dbx.Querier) (*time.Time, error) {
+	rows, err := selectClosedThrough(ctx, q)
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	return rows[0].ClosedThrough, nil
+}
+
+func LockBooks(ctx context.Context, tx *sql.Tx) error {
+	return lockBooksToClose(ctx, tx)
+}
+
+func CheckOpen(ctx context.Context, tx *sql.Tx, day time.Time) error {
+	if err := lockBooksToWrite(ctx, tx); err != nil {
+		return err
+	}
+	closed, err := ClosedThrough(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if closed != nil && !MonthOf(day).After(*closed) {
+		return errs.Conflict(fmt.Sprintf("%d 年 %d 月已經關帳了，要改請記在還沒關帳的月份", day.Year(), int(day.Month())), "MONTH_CLOSED")
+	}
+	return nil
+}

@@ -8,6 +8,18 @@ import (
 	"lean-backend/db/gen"
 )
 
+// The BookClosingFunc type is an adapter to allow the use of ordinary
+// function as BookClosing mutator.
+type BookClosingFunc func(context.Context, *gen.BookClosingMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f BookClosingFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.BookClosingMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.BookClosingMutation", m)
+}
+
 // The CompanyProfileFunc type is an adapter to allow the use of ordinary
 // function as CompanyProfile mutator.
 type CompanyProfileFunc func(context.Context, *gen.CompanyProfileMutation) (gen.Value, error)

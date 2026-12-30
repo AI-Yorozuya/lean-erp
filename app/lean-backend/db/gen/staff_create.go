@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/bookclosing"
 	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/receipt"
@@ -164,6 +165,21 @@ func (_c *StaffCreate) AddReceipts(v ...*Receipt) *StaffCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddReceiptIDs(ids...)
+}
+
+// AddBookClosingIDs adds the "book_closings" edge to the BookClosing entity by IDs.
+func (_c *StaffCreate) AddBookClosingIDs(ids ...int) *StaffCreate {
+	_c.mutation.AddBookClosingIDs(ids...)
+	return _c
+}
+
+// AddBookClosings adds the "book_closings" edges to the BookClosing entity.
+func (_c *StaffCreate) AddBookClosings(v ...*BookClosing) *StaffCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddBookClosingIDs(ids...)
 }
 
 // Mutation returns the StaffMutation object of the builder.
@@ -389,6 +405,22 @@ func (_c *StaffCreate) createSpec() (*Staff, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.BookClosingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.BookClosingsTable,
+			Columns: []string{staff.BookClosingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(bookclosing.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

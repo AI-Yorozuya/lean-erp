@@ -40,6 +40,8 @@ const (
 	EdgeProductionSteps = "production_steps"
 	// EdgeReceipts holds the string denoting the receipts edge name in mutations.
 	EdgeReceipts = "receipts"
+	// EdgeBookClosings holds the string denoting the book_closings edge name in mutations.
+	EdgeBookClosings = "book_closings"
 	// Table holds the table name of the staff in the database.
 	Table = "staff"
 	// RefreshTokensTable is the table that holds the refresh_tokens relation/edge.
@@ -77,6 +79,13 @@ const (
 	ReceiptsInverseTable = "receipts"
 	// ReceiptsColumn is the table column denoting the receipts relation/edge.
 	ReceiptsColumn = "staff_id"
+	// BookClosingsTable is the table that holds the book_closings relation/edge.
+	BookClosingsTable = "book_closings"
+	// BookClosingsInverseTable is the table name for the BookClosing entity.
+	// It exists in this package in order to avoid circular dependency with the "bookclosing" package.
+	BookClosingsInverseTable = "book_closings"
+	// BookClosingsColumn is the table column denoting the book_closings relation/edge.
+	BookClosingsColumn = "staff_id"
 )
 
 // Columns holds all SQL columns for staff fields.
@@ -260,6 +269,20 @@ func ByReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByBookClosingsCount orders the results by book_closings count.
+func ByBookClosingsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newBookClosingsStep(), opts...)
+	}
+}
+
+// ByBookClosings orders the results by book_closings terms.
+func ByBookClosings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newBookClosingsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRefreshTokensStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -293,5 +316,12 @@ func newReceiptsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReceiptsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ReceiptsTable, ReceiptsColumn),
+	)
+}
+func newBookClosingsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(BookClosingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, BookClosingsTable, BookClosingsColumn),
 	)
 }

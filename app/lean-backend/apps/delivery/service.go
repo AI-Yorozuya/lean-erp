@@ -134,6 +134,9 @@ func (s *Service) add(ctx context.Context, p CreateParams, fill func(ctx context
 		if err != nil {
 			return err
 		}
+		if err := document.CheckOpen(ctx, tx, day); err != nil {
+			return err
+		}
 		buyer, err := client.Customer.Get(ctx, order.CustomerID)
 		if err != nil {
 			return err
@@ -235,6 +238,9 @@ func (s *Service) Update(ctx context.Context, p UpdateParams) (*NoteOut, error) 
 		if before.Status != Shipped {
 			return errs.Conflict("作廢的銷貨單不能改", "NOTE_LOCKED")
 		}
+		if err := document.CheckOpen(ctx, tx, day); err != nil {
+			return err
+		}
 		if err := store.InTx(tx).DeliveryNote.UpdateOneID(p.ID).
 			SetShipDate(day).SetShipAddress(strings.TrimSpace(p.ShipAddress)).
 			SetContact(strings.TrimSpace(p.Contact)).SetPhone(strings.TrimSpace(p.Phone)).SetNote(strings.TrimSpace(p.Note)).
@@ -298,6 +304,9 @@ func (s *Service) change(ctx context.Context, p changeParams, apply func(tx *sql
 		}
 		if paid {
 			return errs.Conflict("這張銷貨單已經收款了，先作廢收款才能改", "NOTE_HAS_RECEIPT")
+		}
+		if err := document.CheckOpen(ctx, tx, locked.ShipDate); err != nil {
+			return err
 		}
 		if err := apply(tx, locked); err != nil {
 			return err

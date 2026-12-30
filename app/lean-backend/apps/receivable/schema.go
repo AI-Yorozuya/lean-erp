@@ -30,7 +30,8 @@ const (
 	Rounding = receiptallocation.ShortReasonROUNDING
 	BadDebt  = receiptallocation.ShortReasonBAD_DEBT
 
-	fromShip = "SHIP"
+	fromShip    = "SHIP"
+	monthFormat = "2006-01"
 )
 
 func statusLabel(e *gen.Receipt) string {
@@ -334,4 +335,88 @@ func toReceiptRow(r ReceiptOut) ReceiptRow {
 		Method: r.Method, MethodLabel: r.MethodLabel, Amount: r.Amount, ShortAmount: r.ShortAmount,
 		CheckNumber: r.CheckNumber, CheckDueDate: r.CheckDueDate, NotesText: strings.Join(numbers, "、"), Status: r.Status, StatusLabel: r.StatusLabel,
 	}
+}
+
+const (
+	closeAction  = "CLOSE"
+	reopenAction = "REOPEN"
+)
+
+type monthAmount struct {
+	Month  time.Time `db:"month"`
+	Amount int       `db:"amount"`
+}
+
+type closingRow struct {
+	Month     time.Time `db:"month"`
+	Action    string    `db:"action"`
+	Reason    string    `db:"reason"`
+	Time      time.Time `db:"create_time"`
+	StaffName string    `db:"staff_name"`
+}
+
+type ClosingMonth struct {
+	Month     string     `json:"month" doc:"YYYY-MM"`
+	Notes     int        `json:"notes" doc:"這個月出貨的銷貨單有幾張"`
+	Shipped   int        `json:"shipped" doc:"這個月出貨的金額"`
+	Received  int        `json:"received" doc:"這個月收到的錢；支票算在兌現那個月"`
+	Unpaid    int        `json:"unpaid" doc:"這個月出貨的銷貨單，到現在還沒收的"`
+	Closed    bool       `json:"closed"`
+	ClosedBy  string     `json:"closed_by" doc:"關帳的人"`
+	ClosedAt  *time.Time `json:"closed_at" doc:"關帳的時間"`
+	CanClose  bool       `json:"can_close" doc:"下一個該關的月，而且已經過完"`
+	CanReopen bool       `json:"can_reopen" doc:"最後關的那個月"`
+}
+
+type ClosingEvent struct {
+	Month       string    `json:"month" doc:"YYYY-MM"`
+	Action      string    `json:"action" doc:"CLOSE、REOPEN"`
+	ActionLabel string    `json:"action_label"`
+	StaffName   string    `json:"staff_name"`
+	Reason      string    `json:"reason"`
+	Time        time.Time `json:"time"`
+}
+
+type ClosingsOut struct {
+	Months []ClosingMonth `json:"months" doc:"新的在前"`
+	Events []ClosingEvent `json:"events" doc:"關帳和重開的紀錄，新的在前"`
+}
+
+func toClosingEvent(r closingRow) ClosingEvent {
+	label := "關帳"
+	if r.Action == reopenAction {
+		label = "重開"
+	}
+	return ClosingEvent{Month: r.Month.Format(monthFormat), Action: r.Action, ActionLabel: label, StaffName: r.StaffName, Reason: r.Reason, Time: r.Time}
+}
+
+type ClosingsInput struct{}
+
+type ClosingsOutput struct {
+	Body ClosingsOut
+}
+
+type CloseInput struct {
+	Body struct {
+		Month string `json:"month" doc:"YYYY-MM"`
+	}
+}
+
+type ReopenInput struct {
+	Body struct {
+		Month  string `json:"month" doc:"YYYY-MM"`
+		Reason string `json:"reason" maxLength:"200"`
+	}
+}
+
+type StatementsInput struct {
+	Month string `query:"month" required:"true" doc:"YYYY-MM：結帳日落在這個月的那一期"`
+}
+
+type StatementList struct {
+	Results []StatementOut `json:"results" doc:"這一期有出貨的客戶，一個客戶一份"`
+}
+
+type StatementsOutput struct {
+	Body StatementList
 }

@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql/driver"
 	"fmt"
+	"lean-backend/db/gen/bookclosing"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
@@ -34,6 +35,7 @@ type StaffQuery struct {
 	withSalesOrders     *SalesOrderQuery
 	withProductionSteps *ProductionStepQuery
 	withReceipts        *ReceiptQuery
+	withBookClosings    *BookClosingQuery
 	modifiers           []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -174,6 +176,28 @@ func (_q *StaffQuery) QueryReceipts() *ReceiptQuery {
 			sqlgraph.From(staff.Table, staff.FieldID, selector),
 			sqlgraph.To(receipt.Table, receipt.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, staff.ReceiptsTable, staff.ReceiptsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryBookClosings chains the current query on the "book_closings" edge.
+func (_q *StaffQuery) QueryBookClosings() *BookClosingQuery {
+	query := (&BookClosingClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(staff.Table, staff.FieldID, selector),
+			sqlgraph.To(bookclosing.Table, bookclosing.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, staff.BookClosingsTable, staff.BookClosingsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -378,6 +402,7 @@ func (_q *StaffQuery) Clone() *StaffQuery {
 		withSalesOrders:     _q.withSalesOrders.Clone(),
 		withProductionSteps: _q.withProductionSteps.Clone(),
 		withReceipts:        _q.withReceipts.Clone(),
+		withBookClosings:    _q.withBookClosings.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -436,6 +461,17 @@ func (_q *StaffQuery) WithReceipts(opts ...func(*ReceiptQuery)) *StaffQuery {
 		opt(query)
 	}
 	_q.withReceipts = query
+	return _q
+}
+
+// WithBookClosings tells the query-builder to eager-load the nodes that are connected to
+// the "book_closings" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *StaffQuery) WithBookClosings(opts ...func(*BookClosingQuery)) *StaffQuery {
+	query := (&BookClosingClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withBookClosings = query
 	return _q
 }
 
@@ -517,12 +553,13 @@ func (_q *StaffQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Staff,
 	var (
 		nodes       = []*Staff{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [6]bool{
 			_q.withRefreshTokens != nil,
 			_q.withQuotes != nil,
 			_q.withSalesOrders != nil,
 			_q.withProductionSteps != nil,
 			_q.withReceipts != nil,
+			_q.withBookClosings != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -578,6 +615,13 @@ func (_q *StaffQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Staff,
 		if err := _q.loadReceipts(ctx, query, nodes,
 			func(n *Staff) { n.Edges.Receipts = []*Receipt{} },
 			func(n *Staff, e *Receipt) { n.Edges.Receipts = append(n.Edges.Receipts, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withBookClosings; query != nil {
+		if err := _q.loadBookClosings(ctx, query, nodes,
+			func(n *Staff) { n.Edges.BookClosings = []*BookClosing{} },
+			func(n *Staff, e *BookClosing) { n.Edges.BookClosings = append(n.Edges.BookClosings, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -722,6 +766,36 @@ func (_q *StaffQuery) loadReceipts(ctx context.Context, query *ReceiptQuery, nod
 	}
 	query.Where(predicate.Receipt(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(staff.ReceiptsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.StaffID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "staff_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *StaffQuery) loadBookClosings(ctx context.Context, query *BookClosingQuery, nodes []*Staff, init func(*Staff), assign func(*Staff, *BookClosing)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Staff)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(bookclosing.FieldStaffID)
+	}
+	query.Where(predicate.BookClosing(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(staff.BookClosingsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

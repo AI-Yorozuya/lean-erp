@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/bookclosing"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
@@ -184,6 +185,21 @@ func (_u *StaffUpdate) AddReceipts(v ...*Receipt) *StaffUpdate {
 	return _u.AddReceiptIDs(ids...)
 }
 
+// AddBookClosingIDs adds the "book_closings" edge to the BookClosing entity by IDs.
+func (_u *StaffUpdate) AddBookClosingIDs(ids ...int) *StaffUpdate {
+	_u.mutation.AddBookClosingIDs(ids...)
+	return _u
+}
+
+// AddBookClosings adds the "book_closings" edges to the BookClosing entity.
+func (_u *StaffUpdate) AddBookClosings(v ...*BookClosing) *StaffUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddBookClosingIDs(ids...)
+}
+
 // Mutation returns the StaffMutation object of the builder.
 func (_u *StaffUpdate) Mutation() *StaffMutation {
 	return _u.mutation
@@ -292,6 +308,27 @@ func (_u *StaffUpdate) RemoveReceipts(v ...*Receipt) *StaffUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReceiptIDs(ids...)
+}
+
+// ClearBookClosings clears all "book_closings" edges to the BookClosing entity.
+func (_u *StaffUpdate) ClearBookClosings() *StaffUpdate {
+	_u.mutation.ClearBookClosings()
+	return _u
+}
+
+// RemoveBookClosingIDs removes the "book_closings" edge to BookClosing entities by IDs.
+func (_u *StaffUpdate) RemoveBookClosingIDs(ids ...int) *StaffUpdate {
+	_u.mutation.RemoveBookClosingIDs(ids...)
+	return _u
+}
+
+// RemoveBookClosings removes "book_closings" edges to BookClosing entities.
+func (_u *StaffUpdate) RemoveBookClosings(v ...*BookClosing) *StaffUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveBookClosingIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -611,6 +648,51 @@ func (_u *StaffUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.BookClosingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.BookClosingsTable,
+			Columns: []string{staff.BookClosingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(bookclosing.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedBookClosingsIDs(); len(nodes) > 0 && !_u.mutation.BookClosingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.BookClosingsTable,
+			Columns: []string{staff.BookClosingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(bookclosing.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.BookClosingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.BookClosingsTable,
+			Columns: []string{staff.BookClosingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(bookclosing.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{staff.Label}
@@ -782,6 +864,21 @@ func (_u *StaffUpdateOne) AddReceipts(v ...*Receipt) *StaffUpdateOne {
 	return _u.AddReceiptIDs(ids...)
 }
 
+// AddBookClosingIDs adds the "book_closings" edge to the BookClosing entity by IDs.
+func (_u *StaffUpdateOne) AddBookClosingIDs(ids ...int) *StaffUpdateOne {
+	_u.mutation.AddBookClosingIDs(ids...)
+	return _u
+}
+
+// AddBookClosings adds the "book_closings" edges to the BookClosing entity.
+func (_u *StaffUpdateOne) AddBookClosings(v ...*BookClosing) *StaffUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddBookClosingIDs(ids...)
+}
+
 // Mutation returns the StaffMutation object of the builder.
 func (_u *StaffUpdateOne) Mutation() *StaffMutation {
 	return _u.mutation
@@ -890,6 +987,27 @@ func (_u *StaffUpdateOne) RemoveReceipts(v ...*Receipt) *StaffUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReceiptIDs(ids...)
+}
+
+// ClearBookClosings clears all "book_closings" edges to the BookClosing entity.
+func (_u *StaffUpdateOne) ClearBookClosings() *StaffUpdateOne {
+	_u.mutation.ClearBookClosings()
+	return _u
+}
+
+// RemoveBookClosingIDs removes the "book_closings" edge to BookClosing entities by IDs.
+func (_u *StaffUpdateOne) RemoveBookClosingIDs(ids ...int) *StaffUpdateOne {
+	_u.mutation.RemoveBookClosingIDs(ids...)
+	return _u
+}
+
+// RemoveBookClosings removes "book_closings" edges to BookClosing entities.
+func (_u *StaffUpdateOne) RemoveBookClosings(v ...*BookClosing) *StaffUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveBookClosingIDs(ids...)
 }
 
 // Where appends a list predicates to the StaffUpdate builder.
@@ -1232,6 +1350,51 @@ func (_u *StaffUpdateOne) sqlSave(ctx context.Context) (_node *Staff, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.BookClosingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.BookClosingsTable,
+			Columns: []string{staff.BookClosingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(bookclosing.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedBookClosingsIDs(); len(nodes) > 0 && !_u.mutation.BookClosingsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.BookClosingsTable,
+			Columns: []string{staff.BookClosingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(bookclosing.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.BookClosingsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.BookClosingsTable,
+			Columns: []string{staff.BookClosingsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(bookclosing.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

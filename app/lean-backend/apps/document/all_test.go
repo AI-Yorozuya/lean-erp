@@ -10,6 +10,7 @@ import (
 
 	"lean-backend/apps/staff"
 	"lean-backend/core/dbx"
+	"lean-backend/core/errs"
 	"lean-backend/core/testkit"
 	"lean-backend/db/migrations"
 	"lean-backend/db/store"
@@ -141,5 +142,51 @@ func TestLineAmounts(t *testing.T) {
 		if got := [3]int{line.CaiHundredths, line.PieceCents, line.Amount}; got != c.want {
 			t.Errorf("%s：要 %+v，算出 %+v", name, c.want, got)
 		}
+	}
+}
+
+func TestClosedMonthsAreLocked(t *testing.T) {
+	db := testkit.DB(t, migrations.FS)
+	client := store.Client(db)
+	who, err := (&staff.Service{DB: db, Ent: client}).Create(ctx, staff.CreateParams{Username: "boss", Password: "pass-1234", DisplayName: "老闆", Role: staff.Boss})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(day time.Time) error {
+		return db.WithTx(ctx, func(tx *sql.Tx) error { return CheckOpen(ctx, tx, day) })
+	}
+	march := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+	if closed, err := ClosedThrough(ctx, db.Q()); err != nil || closed != nil {
+		t.Fatalf("還沒關過帳：%v %v", closed, err)
+	}
+	if err := check(march); err != nil {
+		t.Fatalf("沒關帳都能寫：%v", err)
+	}
+	err = db.WithTx(ctx, func(tx *sql.Tx) error {
+		if err := LockBooks(ctx, tx); err != nil {
+			return err
+		}
+		return store.InTx(tx).BookClosing.Create().SetMonth(march).SetAction("CLOSE").SetClosedThrough(march).SetStaffID(who.ID).Exec(ctx)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var failure *errs.Error
+	for _, day := range []time.Time{march.AddDate(0, 1, -1), march, march.AddDate(0, -2, 0)} {
+		if err := check(day); !errors.As(err, &failure) || failure.Code != "MONTH_CLOSED" {
+			t.Errorf("%s 在關帳的月份以前，不能寫：%v", day.Format(DateFormat), err)
+		}
+	}
+	if err := check(march.AddDate(0, 1, 0)); err != nil {
+		t.Errorf("下個月還能寫：%v", err)
+	}
+	if err := client.BookClosing.Create().SetMonth(march).SetAction("REOPEN").SetStaffID(who.ID).Exec(ctx); err == nil {
+		t.Error("重開沒填原因，資料庫要擋")
+	}
+	if err := client.BookClosing.Create().SetMonth(march).SetAction("REOPEN").SetReason("補單").SetStaffID(who.ID).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := check(march); err != nil {
+		t.Errorf("重開以後能寫：%v", err)
 	}
 }

@@ -73,7 +73,7 @@ func main() {
 			salesorder.App(&salesorder.Service{DB: db, Ent: client}, sales),
 			production.App(&production.Service{DB: db, Ent: client}, production.Logins{Boss: boss, Sales: sales, Floor: floor}),
 			delivery.App(&delivery.Service{DB: db, Ent: client}, sales),
-			receivable.App(&receivable.Service{DB: db, Ent: client}, receivable.Logins{Viewers: money, Books: books}),
+			receivable.App(&receivable.Service{DB: db, Ent: client}, receivable.Logins{Viewers: money, Books: books, Boss: boss}),
 			outbox.App(&outbox.Service{Ent: client, RecordOnly: outboxOnly}, boss),
 		},
 	})

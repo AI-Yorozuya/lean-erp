@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"lean-backend/db/gen/bookclosing"
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/customerbankaccount"
@@ -42,6 +43,7 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
+	TypeBookClosing         = "BookClosing"
 	TypeCompanyProfile      = "CompanyProfile"
 	TypeCustomer            = "Customer"
 	TypeCustomerBankAccount = "CustomerBankAccount"
@@ -62,6 +64,735 @@ const (
 	TypeStaff               = "Staff"
 	TypeWorkStation         = "WorkStation"
 )
+
+// BookClosingMutation represents an operation that mutates the BookClosing nodes in the graph.
+type BookClosingMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *int
+	create_time    *time.Time
+	update_time    *time.Time
+	month          *time.Time
+	action         *bookclosing.Action
+	closed_through *time.Time
+	reason         *string
+	clearedFields  map[string]struct{}
+	staff          *int
+	clearedstaff   bool
+	done           bool
+	oldValue       func(context.Context) (*BookClosing, error)
+	predicates     []predicate.BookClosing
+}
+
+var _ ent.Mutation = (*BookClosingMutation)(nil)
+
+// bookclosingOption allows management of the mutation configuration using functional options.
+type bookclosingOption func(*BookClosingMutation)
+
+// newBookClosingMutation creates new mutation for the BookClosing entity.
+func newBookClosingMutation(c config, op Op, opts ...bookclosingOption) *BookClosingMutation {
+	m := &BookClosingMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeBookClosing,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withBookClosingID sets the ID field of the mutation.
+func withBookClosingID(id int) bookclosingOption {
+	return func(m *BookClosingMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *BookClosing
+		)
+		m.oldValue = func(ctx context.Context) (*BookClosing, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().BookClosing.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withBookClosing sets the old BookClosing of the mutation.
+func withBookClosing(node *BookClosing) bookclosingOption {
+	return func(m *BookClosingMutation) {
+		m.oldValue = func(context.Context) (*BookClosing, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m BookClosingMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m BookClosingMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *BookClosingMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *BookClosingMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().BookClosing.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *BookClosingMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *BookClosingMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the BookClosing entity.
+// If the BookClosing object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BookClosingMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *BookClosingMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *BookClosingMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *BookClosingMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the BookClosing entity.
+// If the BookClosing object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BookClosingMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *BookClosingMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetMonth sets the "month" field.
+func (m *BookClosingMutation) SetMonth(t time.Time) {
+	m.month = &t
+}
+
+// Month returns the value of the "month" field in the mutation.
+func (m *BookClosingMutation) Month() (r time.Time, exists bool) {
+	v := m.month
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMonth returns the old "month" field's value of the BookClosing entity.
+// If the BookClosing object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BookClosingMutation) OldMonth(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMonth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMonth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMonth: %w", err)
+	}
+	return oldValue.Month, nil
+}
+
+// ResetMonth resets all changes to the "month" field.
+func (m *BookClosingMutation) ResetMonth() {
+	m.month = nil
+}
+
+// SetAction sets the "action" field.
+func (m *BookClosingMutation) SetAction(b bookclosing.Action) {
+	m.action = &b
+}
+
+// Action returns the value of the "action" field in the mutation.
+func (m *BookClosingMutation) Action() (r bookclosing.Action, exists bool) {
+	v := m.action
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAction returns the old "action" field's value of the BookClosing entity.
+// If the BookClosing object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BookClosingMutation) OldAction(ctx context.Context) (v bookclosing.Action, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAction is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAction requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAction: %w", err)
+	}
+	return oldValue.Action, nil
+}
+
+// ResetAction resets all changes to the "action" field.
+func (m *BookClosingMutation) ResetAction() {
+	m.action = nil
+}
+
+// SetClosedThrough sets the "closed_through" field.
+func (m *BookClosingMutation) SetClosedThrough(t time.Time) {
+	m.closed_through = &t
+}
+
+// ClosedThrough returns the value of the "closed_through" field in the mutation.
+func (m *BookClosingMutation) ClosedThrough() (r time.Time, exists bool) {
+	v := m.closed_through
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClosedThrough returns the old "closed_through" field's value of the BookClosing entity.
+// If the BookClosing object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BookClosingMutation) OldClosedThrough(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClosedThrough is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClosedThrough requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClosedThrough: %w", err)
+	}
+	return oldValue.ClosedThrough, nil
+}
+
+// ClearClosedThrough clears the value of the "closed_through" field.
+func (m *BookClosingMutation) ClearClosedThrough() {
+	m.closed_through = nil
+	m.clearedFields[bookclosing.FieldClosedThrough] = struct{}{}
+}
+
+// ClosedThroughCleared returns if the "closed_through" field was cleared in this mutation.
+func (m *BookClosingMutation) ClosedThroughCleared() bool {
+	_, ok := m.clearedFields[bookclosing.FieldClosedThrough]
+	return ok
+}
+
+// ResetClosedThrough resets all changes to the "closed_through" field.
+func (m *BookClosingMutation) ResetClosedThrough() {
+	m.closed_through = nil
+	delete(m.clearedFields, bookclosing.FieldClosedThrough)
+}
+
+// SetStaffID sets the "staff_id" field.
+func (m *BookClosingMutation) SetStaffID(i int) {
+	m.staff = &i
+}
+
+// StaffID returns the value of the "staff_id" field in the mutation.
+func (m *BookClosingMutation) StaffID() (r int, exists bool) {
+	v := m.staff
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStaffID returns the old "staff_id" field's value of the BookClosing entity.
+// If the BookClosing object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BookClosingMutation) OldStaffID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStaffID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStaffID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStaffID: %w", err)
+	}
+	return oldValue.StaffID, nil
+}
+
+// ResetStaffID resets all changes to the "staff_id" field.
+func (m *BookClosingMutation) ResetStaffID() {
+	m.staff = nil
+}
+
+// SetReason sets the "reason" field.
+func (m *BookClosingMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *BookClosingMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the BookClosing entity.
+// If the BookClosing object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BookClosingMutation) OldReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *BookClosingMutation) ResetReason() {
+	m.reason = nil
+}
+
+// ClearStaff clears the "staff" edge to the Staff entity.
+func (m *BookClosingMutation) ClearStaff() {
+	m.clearedstaff = true
+	m.clearedFields[bookclosing.FieldStaffID] = struct{}{}
+}
+
+// StaffCleared reports if the "staff" edge to the Staff entity was cleared.
+func (m *BookClosingMutation) StaffCleared() bool {
+	return m.clearedstaff
+}
+
+// StaffIDs returns the "staff" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// StaffID instead. It exists only for internal usage by the builders.
+func (m *BookClosingMutation) StaffIDs() (ids []int) {
+	if id := m.staff; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetStaff resets all changes to the "staff" edge.
+func (m *BookClosingMutation) ResetStaff() {
+	m.staff = nil
+	m.clearedstaff = false
+}
+
+// Where appends a list predicates to the BookClosingMutation builder.
+func (m *BookClosingMutation) Where(ps ...predicate.BookClosing) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the BookClosingMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *BookClosingMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.BookClosing, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *BookClosingMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *BookClosingMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (BookClosing).
+func (m *BookClosingMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *BookClosingMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.create_time != nil {
+		fields = append(fields, bookclosing.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, bookclosing.FieldUpdateTime)
+	}
+	if m.month != nil {
+		fields = append(fields, bookclosing.FieldMonth)
+	}
+	if m.action != nil {
+		fields = append(fields, bookclosing.FieldAction)
+	}
+	if m.closed_through != nil {
+		fields = append(fields, bookclosing.FieldClosedThrough)
+	}
+	if m.staff != nil {
+		fields = append(fields, bookclosing.FieldStaffID)
+	}
+	if m.reason != nil {
+		fields = append(fields, bookclosing.FieldReason)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *BookClosingMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case bookclosing.FieldCreateTime:
+		return m.CreateTime()
+	case bookclosing.FieldUpdateTime:
+		return m.UpdateTime()
+	case bookclosing.FieldMonth:
+		return m.Month()
+	case bookclosing.FieldAction:
+		return m.Action()
+	case bookclosing.FieldClosedThrough:
+		return m.ClosedThrough()
+	case bookclosing.FieldStaffID:
+		return m.StaffID()
+	case bookclosing.FieldReason:
+		return m.Reason()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *BookClosingMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case bookclosing.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case bookclosing.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case bookclosing.FieldMonth:
+		return m.OldMonth(ctx)
+	case bookclosing.FieldAction:
+		return m.OldAction(ctx)
+	case bookclosing.FieldClosedThrough:
+		return m.OldClosedThrough(ctx)
+	case bookclosing.FieldStaffID:
+		return m.OldStaffID(ctx)
+	case bookclosing.FieldReason:
+		return m.OldReason(ctx)
+	}
+	return nil, fmt.Errorf("unknown BookClosing field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *BookClosingMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case bookclosing.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case bookclosing.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case bookclosing.FieldMonth:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMonth(v)
+		return nil
+	case bookclosing.FieldAction:
+		v, ok := value.(bookclosing.Action)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAction(v)
+		return nil
+	case bookclosing.FieldClosedThrough:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClosedThrough(v)
+		return nil
+	case bookclosing.FieldStaffID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStaffID(v)
+		return nil
+	case bookclosing.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	}
+	return fmt.Errorf("unknown BookClosing field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *BookClosingMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *BookClosingMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *BookClosingMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown BookClosing numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *BookClosingMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(bookclosing.FieldClosedThrough) {
+		fields = append(fields, bookclosing.FieldClosedThrough)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *BookClosingMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *BookClosingMutation) ClearField(name string) error {
+	switch name {
+	case bookclosing.FieldClosedThrough:
+		m.ClearClosedThrough()
+		return nil
+	}
+	return fmt.Errorf("unknown BookClosing nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *BookClosingMutation) ResetField(name string) error {
+	switch name {
+	case bookclosing.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case bookclosing.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case bookclosing.FieldMonth:
+		m.ResetMonth()
+		return nil
+	case bookclosing.FieldAction:
+		m.ResetAction()
+		return nil
+	case bookclosing.FieldClosedThrough:
+		m.ResetClosedThrough()
+		return nil
+	case bookclosing.FieldStaffID:
+		m.ResetStaffID()
+		return nil
+	case bookclosing.FieldReason:
+		m.ResetReason()
+		return nil
+	}
+	return fmt.Errorf("unknown BookClosing field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *BookClosingMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.staff != nil {
+		edges = append(edges, bookclosing.EdgeStaff)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *BookClosingMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case bookclosing.EdgeStaff:
+		if id := m.staff; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *BookClosingMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *BookClosingMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *BookClosingMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedstaff {
+		edges = append(edges, bookclosing.EdgeStaff)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *BookClosingMutation) EdgeCleared(name string) bool {
+	switch name {
+	case bookclosing.EdgeStaff:
+		return m.clearedstaff
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *BookClosingMutation) ClearEdge(name string) error {
+	switch name {
+	case bookclosing.EdgeStaff:
+		m.ClearStaff()
+		return nil
+	}
+	return fmt.Errorf("unknown BookClosing unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *BookClosingMutation) ResetEdge(name string) error {
+	switch name {
+	case bookclosing.EdgeStaff:
+		m.ResetStaff()
+		return nil
+	}
+	return fmt.Errorf("unknown BookClosing edge %s", name)
+}
 
 // CompanyProfileMutation represents an operation that mutates the CompanyProfile nodes in the graph.
 type CompanyProfileMutation struct {
@@ -19051,6 +19782,9 @@ type StaffMutation struct {
 	receipts                map[int]struct{}
 	removedreceipts         map[int]struct{}
 	clearedreceipts         bool
+	book_closings           map[int]struct{}
+	removedbook_closings    map[int]struct{}
+	clearedbook_closings    bool
 	done                    bool
 	oldValue                func(context.Context) (*Staff, error)
 	predicates              []predicate.Staff
@@ -19676,6 +20410,60 @@ func (m *StaffMutation) ResetReceipts() {
 	m.removedreceipts = nil
 }
 
+// AddBookClosingIDs adds the "book_closings" edge to the BookClosing entity by ids.
+func (m *StaffMutation) AddBookClosingIDs(ids ...int) {
+	if m.book_closings == nil {
+		m.book_closings = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.book_closings[ids[i]] = struct{}{}
+	}
+}
+
+// ClearBookClosings clears the "book_closings" edge to the BookClosing entity.
+func (m *StaffMutation) ClearBookClosings() {
+	m.clearedbook_closings = true
+}
+
+// BookClosingsCleared reports if the "book_closings" edge to the BookClosing entity was cleared.
+func (m *StaffMutation) BookClosingsCleared() bool {
+	return m.clearedbook_closings
+}
+
+// RemoveBookClosingIDs removes the "book_closings" edge to the BookClosing entity by IDs.
+func (m *StaffMutation) RemoveBookClosingIDs(ids ...int) {
+	if m.removedbook_closings == nil {
+		m.removedbook_closings = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.book_closings, ids[i])
+		m.removedbook_closings[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedBookClosings returns the removed IDs of the "book_closings" edge to the BookClosing entity.
+func (m *StaffMutation) RemovedBookClosingsIDs() (ids []int) {
+	for id := range m.removedbook_closings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// BookClosingsIDs returns the "book_closings" edge IDs in the mutation.
+func (m *StaffMutation) BookClosingsIDs() (ids []int) {
+	for id := range m.book_closings {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetBookClosings resets all changes to the "book_closings" edge.
+func (m *StaffMutation) ResetBookClosings() {
+	m.book_closings = nil
+	m.clearedbook_closings = false
+	m.removedbook_closings = nil
+}
+
 // Where appends a list predicates to the StaffMutation builder.
 func (m *StaffMutation) Where(ps ...predicate.Staff) {
 	m.predicates = append(m.predicates, ps...)
@@ -19911,7 +20699,7 @@ func (m *StaffMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *StaffMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.refresh_tokens != nil {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
@@ -19926,6 +20714,9 @@ func (m *StaffMutation) AddedEdges() []string {
 	}
 	if m.receipts != nil {
 		edges = append(edges, staff.EdgeReceipts)
+	}
+	if m.book_closings != nil {
+		edges = append(edges, staff.EdgeBookClosings)
 	}
 	return edges
 }
@@ -19964,13 +20755,19 @@ func (m *StaffMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case staff.EdgeBookClosings:
+		ids := make([]ent.Value, 0, len(m.book_closings))
+		for id := range m.book_closings {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *StaffMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.removedrefresh_tokens != nil {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
@@ -19985,6 +20782,9 @@ func (m *StaffMutation) RemovedEdges() []string {
 	}
 	if m.removedreceipts != nil {
 		edges = append(edges, staff.EdgeReceipts)
+	}
+	if m.removedbook_closings != nil {
+		edges = append(edges, staff.EdgeBookClosings)
 	}
 	return edges
 }
@@ -20023,13 +20823,19 @@ func (m *StaffMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case staff.EdgeBookClosings:
+		ids := make([]ent.Value, 0, len(m.removedbook_closings))
+		for id := range m.removedbook_closings {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *StaffMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.clearedrefresh_tokens {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
@@ -20044,6 +20850,9 @@ func (m *StaffMutation) ClearedEdges() []string {
 	}
 	if m.clearedreceipts {
 		edges = append(edges, staff.EdgeReceipts)
+	}
+	if m.clearedbook_closings {
+		edges = append(edges, staff.EdgeBookClosings)
 	}
 	return edges
 }
@@ -20062,6 +20871,8 @@ func (m *StaffMutation) EdgeCleared(name string) bool {
 		return m.clearedproduction_steps
 	case staff.EdgeReceipts:
 		return m.clearedreceipts
+	case staff.EdgeBookClosings:
+		return m.clearedbook_closings
 	}
 	return false
 }
@@ -20092,6 +20903,9 @@ func (m *StaffMutation) ResetEdge(name string) error {
 		return nil
 	case staff.EdgeReceipts:
 		m.ResetReceipts()
+		return nil
+	case staff.EdgeBookClosings:
+		m.ResetBookClosings()
 		return nil
 	}
 	return fmt.Errorf("unknown Staff edge %s", name)

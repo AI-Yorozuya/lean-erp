@@ -3,6 +3,7 @@
 package runtime
 
 import (
+	"lean-backend/db/gen/bookclosing"
 	"lean-backend/db/gen/companyprofile"
 	"lean-backend/db/gen/customer"
 	"lean-backend/db/gen/customerbankaccount"
@@ -30,6 +31,27 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	bookclosingMixin := model.BookClosing{}.Mixin()
+	bookclosingMixinFields0 := bookclosingMixin[0].Fields()
+	_ = bookclosingMixinFields0
+	bookclosingFields := model.BookClosing{}.Fields()
+	_ = bookclosingFields
+	// bookclosingDescCreateTime is the schema descriptor for create_time field.
+	bookclosingDescCreateTime := bookclosingMixinFields0[0].Descriptor()
+	// bookclosing.DefaultCreateTime holds the default value on creation for the create_time field.
+	bookclosing.DefaultCreateTime = bookclosingDescCreateTime.Default.(func() time.Time)
+	// bookclosingDescUpdateTime is the schema descriptor for update_time field.
+	bookclosingDescUpdateTime := bookclosingMixinFields0[1].Descriptor()
+	// bookclosing.DefaultUpdateTime holds the default value on creation for the update_time field.
+	bookclosing.DefaultUpdateTime = bookclosingDescUpdateTime.Default.(func() time.Time)
+	// bookclosing.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	bookclosing.UpdateDefaultUpdateTime = bookclosingDescUpdateTime.UpdateDefault.(func() time.Time)
+	// bookclosingDescReason is the schema descriptor for reason field.
+	bookclosingDescReason := bookclosingFields[4].Descriptor()
+	// bookclosing.DefaultReason holds the default value on creation for the reason field.
+	bookclosing.DefaultReason = bookclosingDescReason.Default.(string)
+	// bookclosing.ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
+	bookclosing.ReasonValidator = bookclosingDescReason.Validators[0].(func(string) error)
 	companyprofileMixin := model.CompanyProfile{}.Mixin()
 	companyprofileHooks := model.CompanyProfile{}.Hooks()
 	companyprofile.Hooks[0] = companyprofileHooks[0]

@@ -9,6 +9,43 @@ import (
 )
 
 var (
+	// BookClosingsColumns holds the columns for the "book_closings" table.
+	BookClosingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "month", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "action", Type: field.TypeEnum, Enums: []string{"CLOSE", "REOPEN"}},
+		{Name: "closed_through", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "reason", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "staff_id", Type: field.TypeInt},
+	}
+	// BookClosingsTable holds the schema information for the "book_closings" table.
+	BookClosingsTable = &schema.Table{
+		Name:       "book_closings",
+		Columns:    BookClosingsColumns,
+		PrimaryKey: []*schema.Column{BookClosingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "book_closings_staff_book_closings",
+				Columns:    []*schema.Column{BookClosingsColumns[7]},
+				RefColumns: []*schema.Column{StaffColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "bookclosing_staff_id",
+				Unique:  false,
+				Columns: []*schema.Column{BookClosingsColumns[7]},
+			},
+			{
+				Name:    "bookclosing_month",
+				Unique:  false,
+				Columns: []*schema.Column{BookClosingsColumns[3]},
+			},
+		},
+	}
 	// CompanyProfilesColumns holds the columns for the "company_profiles" table.
 	CompanyProfilesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -777,6 +814,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		BookClosingsTable,
 		CompanyProfilesTable,
 		CustomersTable,
 		CustomerBankAccountsTable,
@@ -800,6 +838,12 @@ var (
 )
 
 func init() {
+	BookClosingsTable.ForeignKeys[0].RefTable = StaffTable
+	BookClosingsTable.Annotation = &entsql.Annotation{}
+	BookClosingsTable.Annotation.Checks = map[string]string{
+		"book_closings_month_is_first_day":  "EXTRACT(DAY FROM month) = 1",
+		"book_closings_reopen_needs_reason": "action <> 'REOPEN' OR reason <> ''",
+	}
 	CompanyProfilesTable.Annotation = &entsql.Annotation{}
 	CompanyProfilesTable.Annotation.Checks = map[string]string{
 		"company_profiles_stamp_has_type": "(stamp_image IS NULL) = (stamp_content_type = '')",
