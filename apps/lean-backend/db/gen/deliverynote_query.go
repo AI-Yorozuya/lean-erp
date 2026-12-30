@@ -9,6 +9,7 @@ import (
 	"lean-backend/db/gen/deliverynote"
 	"lean-backend/db/gen/deliverynoteitem"
 	"lean-backend/db/gen/predicate"
+	"lean-backend/db/gen/receiptallocation"
 	"lean-backend/db/gen/salesorder"
 	"math"
 
@@ -22,13 +23,14 @@ import (
 // DeliveryNoteQuery is the builder for querying DeliveryNote entities.
 type DeliveryNoteQuery struct {
 	config
-	ctx            *QueryContext
-	order          []deliverynote.OrderOption
-	inters         []Interceptor
-	predicates     []predicate.DeliveryNote
-	withSalesOrder *SalesOrderQuery
-	withItems      *DeliveryNoteItemQuery
-	modifiers      []func(*sql.Selector)
+	ctx                    *QueryContext
+	order                  []deliverynote.OrderOption
+	inters                 []Interceptor
+	predicates             []predicate.DeliveryNote
+	withSalesOrder         *SalesOrderQuery
+	withItems              *DeliveryNoteItemQuery
+	withReceiptAllocations *ReceiptAllocationQuery
+	modifiers              []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -102,6 +104,28 @@ func (_q *DeliveryNoteQuery) QueryItems() *DeliveryNoteItemQuery {
 			sqlgraph.From(deliverynote.Table, deliverynote.FieldID, selector),
 			sqlgraph.To(deliverynoteitem.Table, deliverynoteitem.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, deliverynote.ItemsTable, deliverynote.ItemsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReceiptAllocations chains the current query on the "receipt_allocations" edge.
+func (_q *DeliveryNoteQuery) QueryReceiptAllocations() *ReceiptAllocationQuery {
+	query := (&ReceiptAllocationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deliverynote.Table, deliverynote.FieldID, selector),
+			sqlgraph.To(receiptallocation.Table, receiptallocation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, deliverynote.ReceiptAllocationsTable, deliverynote.ReceiptAllocationsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -296,13 +320,14 @@ func (_q *DeliveryNoteQuery) Clone() *DeliveryNoteQuery {
 		return nil
 	}
 	return &DeliveryNoteQuery{
-		config:         _q.config,
-		ctx:            _q.ctx.Clone(),
-		order:          append([]deliverynote.OrderOption{}, _q.order...),
-		inters:         append([]Interceptor{}, _q.inters...),
-		predicates:     append([]predicate.DeliveryNote{}, _q.predicates...),
-		withSalesOrder: _q.withSalesOrder.Clone(),
-		withItems:      _q.withItems.Clone(),
+		config:                 _q.config,
+		ctx:                    _q.ctx.Clone(),
+		order:                  append([]deliverynote.OrderOption{}, _q.order...),
+		inters:                 append([]Interceptor{}, _q.inters...),
+		predicates:             append([]predicate.DeliveryNote{}, _q.predicates...),
+		withSalesOrder:         _q.withSalesOrder.Clone(),
+		withItems:              _q.withItems.Clone(),
+		withReceiptAllocations: _q.withReceiptAllocations.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -328,6 +353,17 @@ func (_q *DeliveryNoteQuery) WithItems(opts ...func(*DeliveryNoteItemQuery)) *De
 		opt(query)
 	}
 	_q.withItems = query
+	return _q
+}
+
+// WithReceiptAllocations tells the query-builder to eager-load the nodes that are connected to
+// the "receipt_allocations" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *DeliveryNoteQuery) WithReceiptAllocations(opts ...func(*ReceiptAllocationQuery)) *DeliveryNoteQuery {
+	query := (&ReceiptAllocationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReceiptAllocations = query
 	return _q
 }
 
@@ -409,9 +445,10 @@ func (_q *DeliveryNoteQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	var (
 		nodes       = []*DeliveryNote{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withSalesOrder != nil,
 			_q.withItems != nil,
+			_q.withReceiptAllocations != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -445,6 +482,15 @@ func (_q *DeliveryNoteQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 		if err := _q.loadItems(ctx, query, nodes,
 			func(n *DeliveryNote) { n.Edges.Items = []*DeliveryNoteItem{} },
 			func(n *DeliveryNote, e *DeliveryNoteItem) { n.Edges.Items = append(n.Edges.Items, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReceiptAllocations; query != nil {
+		if err := _q.loadReceiptAllocations(ctx, query, nodes,
+			func(n *DeliveryNote) { n.Edges.ReceiptAllocations = []*ReceiptAllocation{} },
+			func(n *DeliveryNote, e *ReceiptAllocation) {
+				n.Edges.ReceiptAllocations = append(n.Edges.ReceiptAllocations, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -495,6 +541,36 @@ func (_q *DeliveryNoteQuery) loadItems(ctx context.Context, query *DeliveryNoteI
 	}
 	query.Where(predicate.DeliveryNoteItem(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(deliverynote.ItemsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.DeliveryNoteID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "delivery_note_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *DeliveryNoteQuery) loadReceiptAllocations(ctx context.Context, query *ReceiptAllocationQuery, nodes []*DeliveryNote, init func(*DeliveryNote), assign func(*DeliveryNote, *ReceiptAllocation)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*DeliveryNote)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(receiptallocation.FieldDeliveryNoteID)
+	}
+	query.Where(predicate.ReceiptAllocation(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(deliverynote.ReceiptAllocationsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

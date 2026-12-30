@@ -787,7 +787,7 @@ func TestCreateStaffThenLogIn(t *testing.T) {
 		{"new", "short", "小林", "SALES", 400, "密碼至少要 8 個字"},
 		{"new", "pass-5678", "  ", "SALES", 400, "姓名要填"},
 		{"  ", "pass-5678", "小林", "SALES", 400, "帳號要填"},
-		{"new", "pass-5678", "小林", "ACCOUNTANT", 400, "送出的資料格式不對"},
+		{"new", "pass-5678", "小林", "JANITOR", 400, "送出的資料格式不對"},
 	} {
 		var failure struct{ Detail string }
 		body := map[string]string{"username": c.username, "password": c.password, "display_name": c.name, "role": c.role}
@@ -883,8 +883,8 @@ func TestSeedCanRunAgain(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if count := f.svc.Ent.Staff.Query().CountX(ctx); count != 6 {
-		t.Errorf("重跑不能重複建：amy 加 5 個種子帳號，得到 %d 個", count)
+	if count := f.svc.Ent.Staff.Query().CountX(ctx); count != 7 {
+		t.Errorf("重跑不能重複建：amy 加 6 個種子帳號，得到 %d 個", count)
 	}
 	as(t, f, "boss", "boss1234")
 	as(t, f, "admin", "admin1234")

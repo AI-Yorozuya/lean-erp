@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lean-backend/db/gen/deliverynote"
 	"lean-backend/db/gen/deliverynoteitem"
+	"lean-backend/db/gen/receiptallocation"
 	"lean-backend/db/gen/salesorder"
 	"time"
 
@@ -144,6 +145,20 @@ func (_c *DeliveryNoteCreate) SetNillableCustomerTaxID(v *string) *DeliveryNoteC
 	return _c
 }
 
+// SetTotal sets the "total" field.
+func (_c *DeliveryNoteCreate) SetTotal(v int) *DeliveryNoteCreate {
+	_c.mutation.SetTotal(v)
+	return _c
+}
+
+// SetNillableTotal sets the "total" field if the given value is not nil.
+func (_c *DeliveryNoteCreate) SetNillableTotal(v *int) *DeliveryNoteCreate {
+	if v != nil {
+		_c.SetTotal(*v)
+	}
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *DeliveryNoteCreate) SetStatus(v deliverynote.Status) *DeliveryNoteCreate {
 	_c.mutation.SetStatus(v)
@@ -190,6 +205,21 @@ func (_c *DeliveryNoteCreate) AddItems(v ...*DeliveryNoteItem) *DeliveryNoteCrea
 		ids[i] = v[i].ID
 	}
 	return _c.AddItemIDs(ids...)
+}
+
+// AddReceiptAllocationIDs adds the "receipt_allocations" edge to the ReceiptAllocation entity by IDs.
+func (_c *DeliveryNoteCreate) AddReceiptAllocationIDs(ids ...int) *DeliveryNoteCreate {
+	_c.mutation.AddReceiptAllocationIDs(ids...)
+	return _c
+}
+
+// AddReceiptAllocations adds the "receipt_allocations" edges to the ReceiptAllocation entity.
+func (_c *DeliveryNoteCreate) AddReceiptAllocations(v ...*ReceiptAllocation) *DeliveryNoteCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReceiptAllocationIDs(ids...)
 }
 
 // Mutation returns the DeliveryNoteMutation object of the builder.
@@ -254,6 +284,10 @@ func (_c *DeliveryNoteCreate) defaults() {
 	if _, ok := _c.mutation.CustomerTaxID(); !ok {
 		v := deliverynote.DefaultCustomerTaxID
 		_c.mutation.SetCustomerTaxID(v)
+	}
+	if _, ok := _c.mutation.Total(); !ok {
+		v := deliverynote.DefaultTotal
+		_c.mutation.SetTotal(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := deliverynote.DefaultStatus
@@ -333,6 +367,14 @@ func (_c *DeliveryNoteCreate) check() error {
 	if v, ok := _c.mutation.CustomerTaxID(); ok {
 		if err := deliverynote.CustomerTaxIDValidator(v); err != nil {
 			return &ValidationError{Name: "customer_tax_id", err: fmt.Errorf(`gen: validator failed for field "DeliveryNote.customer_tax_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Total(); !ok {
+		return &ValidationError{Name: "total", err: errors.New(`gen: missing required field "DeliveryNote.total"`)}
+	}
+	if v, ok := _c.mutation.Total(); ok {
+		if err := deliverynote.TotalValidator(v); err != nil {
+			return &ValidationError{Name: "total", err: fmt.Errorf(`gen: validator failed for field "DeliveryNote.total": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
@@ -420,6 +462,10 @@ func (_c *DeliveryNoteCreate) createSpec() (*DeliveryNote, *sqlgraph.CreateSpec)
 		_spec.SetField(deliverynote.FieldCustomerTaxID, field.TypeString, value)
 		_node.CustomerTaxID = value
 	}
+	if value, ok := _c.mutation.Total(); ok {
+		_spec.SetField(deliverynote.FieldTotal, field.TypeInt, value)
+		_node.Total = value
+	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(deliverynote.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
@@ -454,6 +500,22 @@ func (_c *DeliveryNoteCreate) createSpec() (*DeliveryNote, *sqlgraph.CreateSpec)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReceiptAllocationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   deliverynote.ReceiptAllocationsTable,
+			Columns: []string{deliverynote.ReceiptAllocationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receiptallocation.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

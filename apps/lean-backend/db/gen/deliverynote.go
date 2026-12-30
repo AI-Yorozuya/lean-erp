@@ -40,6 +40,8 @@ type DeliveryNote struct {
 	CustomerName string `json:"customer_name,omitempty"`
 	// 出貨時的客戶統編
 	CustomerTaxID string `json:"customer_tax_id,omitempty"`
+	// 金額，含稅，單位是元
+	Total int `json:"total,omitempty"`
 	// 狀態
 	Status deliverynote.Status `json:"status,omitempty"`
 	// 作廢原因
@@ -56,9 +58,11 @@ type DeliveryNoteEdges struct {
 	SalesOrder *SalesOrder `json:"sales_order,omitempty"`
 	// Items holds the value of the items edge.
 	Items []*DeliveryNoteItem `json:"items,omitempty"`
+	// ReceiptAllocations holds the value of the receipt_allocations edge.
+	ReceiptAllocations []*ReceiptAllocation `json:"receipt_allocations,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // SalesOrderOrErr returns the SalesOrder value or an error if the edge
@@ -81,12 +85,21 @@ func (e DeliveryNoteEdges) ItemsOrErr() ([]*DeliveryNoteItem, error) {
 	return nil, &NotLoadedError{edge: "items"}
 }
 
+// ReceiptAllocationsOrErr returns the ReceiptAllocations value or an error if the edge
+// was not loaded in eager-loading.
+func (e DeliveryNoteEdges) ReceiptAllocationsOrErr() ([]*ReceiptAllocation, error) {
+	if e.loadedTypes[2] {
+		return e.ReceiptAllocations, nil
+	}
+	return nil, &NotLoadedError{edge: "receipt_allocations"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*DeliveryNote) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case deliverynote.FieldID, deliverynote.FieldSalesOrderID:
+		case deliverynote.FieldID, deliverynote.FieldSalesOrderID, deliverynote.FieldTotal:
 			values[i] = new(sql.NullInt64)
 		case deliverynote.FieldNumber, deliverynote.FieldShipAddress, deliverynote.FieldContact, deliverynote.FieldPhone, deliverynote.FieldNote, deliverynote.FieldCustomerName, deliverynote.FieldCustomerTaxID, deliverynote.FieldStatus, deliverynote.FieldCancelReason:
 			values[i] = new(sql.NullString)
@@ -179,6 +192,12 @@ func (_m *DeliveryNote) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CustomerTaxID = value.String
 			}
+		case deliverynote.FieldTotal:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field total", values[i])
+			} else if value.Valid {
+				_m.Total = int(value.Int64)
+			}
 		case deliverynote.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
@@ -212,6 +231,11 @@ func (_m *DeliveryNote) QuerySalesOrder() *SalesOrderQuery {
 // QueryItems queries the "items" edge of the DeliveryNote entity.
 func (_m *DeliveryNote) QueryItems() *DeliveryNoteItemQuery {
 	return NewDeliveryNoteClient(_m.config).QueryItems(_m)
+}
+
+// QueryReceiptAllocations queries the "receipt_allocations" edge of the DeliveryNote entity.
+func (_m *DeliveryNote) QueryReceiptAllocations() *ReceiptAllocationQuery {
+	return NewDeliveryNoteClient(_m.config).QueryReceiptAllocations(_m)
 }
 
 // Update returns a builder for updating this DeliveryNote.
@@ -269,6 +293,9 @@ func (_m *DeliveryNote) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("customer_tax_id=")
 	builder.WriteString(_m.CustomerTaxID)
+	builder.WriteString(", ")
+	builder.WriteString("total=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Total))
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))

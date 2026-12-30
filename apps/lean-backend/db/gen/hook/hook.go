@@ -152,6 +152,30 @@ func (f QuoteItemFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.QuoteItemMutation", m)
 }
 
+// The ReceiptFunc type is an adapter to allow the use of ordinary
+// function as Receipt mutator.
+type ReceiptFunc func(context.Context, *gen.ReceiptMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReceiptFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.ReceiptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.ReceiptMutation", m)
+}
+
+// The ReceiptAllocationFunc type is an adapter to allow the use of ordinary
+// function as ReceiptAllocation mutator.
+type ReceiptAllocationFunc func(context.Context, *gen.ReceiptAllocationMutation) (gen.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReceiptAllocationFunc) Mutate(ctx context.Context, m gen.Mutation) (gen.Value, error) {
+	if mv, ok := m.(*gen.ReceiptAllocationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *gen.ReceiptAllocationMutation", m)
+}
+
 // The RefreshTokenFunc type is an adapter to allow the use of ordinary
 // function as RefreshToken mutator.
 type RefreshTokenFunc func(context.Context, *gen.RefreshTokenMutation) (gen.Value, error)

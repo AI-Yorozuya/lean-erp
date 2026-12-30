@@ -19,6 +19,8 @@ import (
 	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
+	"lean-backend/db/gen/receipt"
+	"lean-backend/db/gen/receiptallocation"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
@@ -52,6 +54,8 @@ const (
 	TypeProductionStep      = "ProductionStep"
 	TypeQuote               = "Quote"
 	TypeQuoteItem           = "QuoteItem"
+	TypeReceipt             = "Receipt"
+	TypeReceiptAllocation   = "ReceiptAllocation"
 	TypeRefreshToken        = "RefreshToken"
 	TypeSalesOrder          = "SalesOrder"
 	TypeSalesOrderItem      = "SalesOrderItem"
@@ -1037,6 +1041,9 @@ type CustomerMutation struct {
 	payment_terms        *string
 	settlement_day       *int
 	addsettlement_day    *int
+	payment_from         *customer.PaymentFrom
+	payment_days         *int
+	addpayment_days      *int
 	note                 *string
 	invoice_title        *string
 	invoice_email        *string
@@ -1050,6 +1057,9 @@ type CustomerMutation struct {
 	sales_orders         map[int]struct{}
 	removedsales_orders  map[int]struct{}
 	clearedsales_orders  bool
+	receipts             map[int]struct{}
+	removedreceipts      map[int]struct{}
+	clearedreceipts      bool
 	contacts             map[int]struct{}
 	removedcontacts      map[int]struct{}
 	clearedcontacts      bool
@@ -1467,6 +1477,98 @@ func (m *CustomerMutation) ResetSettlementDay() {
 	m.addsettlement_day = nil
 }
 
+// SetPaymentFrom sets the "payment_from" field.
+func (m *CustomerMutation) SetPaymentFrom(cf customer.PaymentFrom) {
+	m.payment_from = &cf
+}
+
+// PaymentFrom returns the value of the "payment_from" field in the mutation.
+func (m *CustomerMutation) PaymentFrom() (r customer.PaymentFrom, exists bool) {
+	v := m.payment_from
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaymentFrom returns the old "payment_from" field's value of the Customer entity.
+// If the Customer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CustomerMutation) OldPaymentFrom(ctx context.Context) (v customer.PaymentFrom, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaymentFrom is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaymentFrom requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaymentFrom: %w", err)
+	}
+	return oldValue.PaymentFrom, nil
+}
+
+// ResetPaymentFrom resets all changes to the "payment_from" field.
+func (m *CustomerMutation) ResetPaymentFrom() {
+	m.payment_from = nil
+}
+
+// SetPaymentDays sets the "payment_days" field.
+func (m *CustomerMutation) SetPaymentDays(i int) {
+	m.payment_days = &i
+	m.addpayment_days = nil
+}
+
+// PaymentDays returns the value of the "payment_days" field in the mutation.
+func (m *CustomerMutation) PaymentDays() (r int, exists bool) {
+	v := m.payment_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaymentDays returns the old "payment_days" field's value of the Customer entity.
+// If the Customer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CustomerMutation) OldPaymentDays(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaymentDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaymentDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaymentDays: %w", err)
+	}
+	return oldValue.PaymentDays, nil
+}
+
+// AddPaymentDays adds i to the "payment_days" field.
+func (m *CustomerMutation) AddPaymentDays(i int) {
+	if m.addpayment_days != nil {
+		*m.addpayment_days += i
+	} else {
+		m.addpayment_days = &i
+	}
+}
+
+// AddedPaymentDays returns the value that was added to the "payment_days" field in this mutation.
+func (m *CustomerMutation) AddedPaymentDays() (r int, exists bool) {
+	v := m.addpayment_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPaymentDays resets all changes to the "payment_days" field.
+func (m *CustomerMutation) ResetPaymentDays() {
+	m.payment_days = nil
+	m.addpayment_days = nil
+}
+
 // SetNote sets the "note" field.
 func (m *CustomerMutation) SetNote(s string) {
 	m.note = &s
@@ -1791,6 +1893,60 @@ func (m *CustomerMutation) ResetSalesOrders() {
 	m.removedsales_orders = nil
 }
 
+// AddReceiptIDs adds the "receipts" edge to the Receipt entity by ids.
+func (m *CustomerMutation) AddReceiptIDs(ids ...int) {
+	if m.receipts == nil {
+		m.receipts = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.receipts[ids[i]] = struct{}{}
+	}
+}
+
+// ClearReceipts clears the "receipts" edge to the Receipt entity.
+func (m *CustomerMutation) ClearReceipts() {
+	m.clearedreceipts = true
+}
+
+// ReceiptsCleared reports if the "receipts" edge to the Receipt entity was cleared.
+func (m *CustomerMutation) ReceiptsCleared() bool {
+	return m.clearedreceipts
+}
+
+// RemoveReceiptIDs removes the "receipts" edge to the Receipt entity by IDs.
+func (m *CustomerMutation) RemoveReceiptIDs(ids ...int) {
+	if m.removedreceipts == nil {
+		m.removedreceipts = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.receipts, ids[i])
+		m.removedreceipts[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedReceipts returns the removed IDs of the "receipts" edge to the Receipt entity.
+func (m *CustomerMutation) RemovedReceiptsIDs() (ids []int) {
+	for id := range m.removedreceipts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ReceiptsIDs returns the "receipts" edge IDs in the mutation.
+func (m *CustomerMutation) ReceiptsIDs() (ids []int) {
+	for id := range m.receipts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetReceipts resets all changes to the "receipts" edge.
+func (m *CustomerMutation) ResetReceipts() {
+	m.receipts = nil
+	m.clearedreceipts = false
+	m.removedreceipts = nil
+}
+
 // AddContactIDs adds the "contacts" edge to the CustomerContact entity by ids.
 func (m *CustomerMutation) AddContactIDs(ids ...int) {
 	if m.contacts == nil {
@@ -1933,7 +2089,7 @@ func (m *CustomerMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CustomerMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 16)
 	if m.create_time != nil {
 		fields = append(fields, customer.FieldCreateTime)
 	}
@@ -1957,6 +2113,12 @@ func (m *CustomerMutation) Fields() []string {
 	}
 	if m.settlement_day != nil {
 		fields = append(fields, customer.FieldSettlementDay)
+	}
+	if m.payment_from != nil {
+		fields = append(fields, customer.FieldPaymentFrom)
+	}
+	if m.payment_days != nil {
+		fields = append(fields, customer.FieldPaymentDays)
 	}
 	if m.note != nil {
 		fields = append(fields, customer.FieldNote)
@@ -2000,6 +2162,10 @@ func (m *CustomerMutation) Field(name string) (ent.Value, bool) {
 		return m.PaymentTerms()
 	case customer.FieldSettlementDay:
 		return m.SettlementDay()
+	case customer.FieldPaymentFrom:
+		return m.PaymentFrom()
+	case customer.FieldPaymentDays:
+		return m.PaymentDays()
 	case customer.FieldNote:
 		return m.Note()
 	case customer.FieldInvoiceTitle:
@@ -2037,6 +2203,10 @@ func (m *CustomerMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldPaymentTerms(ctx)
 	case customer.FieldSettlementDay:
 		return m.OldSettlementDay(ctx)
+	case customer.FieldPaymentFrom:
+		return m.OldPaymentFrom(ctx)
+	case customer.FieldPaymentDays:
+		return m.OldPaymentDays(ctx)
 	case customer.FieldNote:
 		return m.OldNote(ctx)
 	case customer.FieldInvoiceTitle:
@@ -2114,6 +2284,20 @@ func (m *CustomerMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSettlementDay(v)
 		return nil
+	case customer.FieldPaymentFrom:
+		v, ok := value.(customer.PaymentFrom)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaymentFrom(v)
+		return nil
+	case customer.FieldPaymentDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaymentDays(v)
+		return nil
 	case customer.FieldNote:
 		v, ok := value.(string)
 		if !ok {
@@ -2167,6 +2351,9 @@ func (m *CustomerMutation) AddedFields() []string {
 	if m.addsettlement_day != nil {
 		fields = append(fields, customer.FieldSettlementDay)
 	}
+	if m.addpayment_days != nil {
+		fields = append(fields, customer.FieldPaymentDays)
+	}
 	return fields
 }
 
@@ -2177,6 +2364,8 @@ func (m *CustomerMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case customer.FieldSettlementDay:
 		return m.AddedSettlementDay()
+	case customer.FieldPaymentDays:
+		return m.AddedPaymentDays()
 	}
 	return nil, false
 }
@@ -2192,6 +2381,13 @@ func (m *CustomerMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddSettlementDay(v)
+		return nil
+	case customer.FieldPaymentDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPaymentDays(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Customer numeric field %s", name)
@@ -2244,6 +2440,12 @@ func (m *CustomerMutation) ResetField(name string) error {
 	case customer.FieldSettlementDay:
 		m.ResetSettlementDay()
 		return nil
+	case customer.FieldPaymentFrom:
+		m.ResetPaymentFrom()
+		return nil
+	case customer.FieldPaymentDays:
+		m.ResetPaymentDays()
+		return nil
 	case customer.FieldNote:
 		m.ResetNote()
 		return nil
@@ -2268,12 +2470,15 @@ func (m *CustomerMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *CustomerMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.quotes != nil {
 		edges = append(edges, customer.EdgeQuotes)
 	}
 	if m.sales_orders != nil {
 		edges = append(edges, customer.EdgeSalesOrders)
+	}
+	if m.receipts != nil {
+		edges = append(edges, customer.EdgeReceipts)
 	}
 	if m.contacts != nil {
 		edges = append(edges, customer.EdgeContacts)
@@ -2300,6 +2505,12 @@ func (m *CustomerMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case customer.EdgeReceipts:
+		ids := make([]ent.Value, 0, len(m.receipts))
+		for id := range m.receipts {
+			ids = append(ids, id)
+		}
+		return ids
 	case customer.EdgeContacts:
 		ids := make([]ent.Value, 0, len(m.contacts))
 		for id := range m.contacts {
@@ -2318,12 +2529,15 @@ func (m *CustomerMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *CustomerMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedquotes != nil {
 		edges = append(edges, customer.EdgeQuotes)
 	}
 	if m.removedsales_orders != nil {
 		edges = append(edges, customer.EdgeSalesOrders)
+	}
+	if m.removedreceipts != nil {
+		edges = append(edges, customer.EdgeReceipts)
 	}
 	if m.removedcontacts != nil {
 		edges = append(edges, customer.EdgeContacts)
@@ -2350,6 +2564,12 @@ func (m *CustomerMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case customer.EdgeReceipts:
+		ids := make([]ent.Value, 0, len(m.removedreceipts))
+		for id := range m.removedreceipts {
+			ids = append(ids, id)
+		}
+		return ids
 	case customer.EdgeContacts:
 		ids := make([]ent.Value, 0, len(m.removedcontacts))
 		for id := range m.removedcontacts {
@@ -2368,12 +2588,15 @@ func (m *CustomerMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *CustomerMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedquotes {
 		edges = append(edges, customer.EdgeQuotes)
 	}
 	if m.clearedsales_orders {
 		edges = append(edges, customer.EdgeSalesOrders)
+	}
+	if m.clearedreceipts {
+		edges = append(edges, customer.EdgeReceipts)
 	}
 	if m.clearedcontacts {
 		edges = append(edges, customer.EdgeContacts)
@@ -2392,6 +2615,8 @@ func (m *CustomerMutation) EdgeCleared(name string) bool {
 		return m.clearedquotes
 	case customer.EdgeSalesOrders:
 		return m.clearedsales_orders
+	case customer.EdgeReceipts:
+		return m.clearedreceipts
 	case customer.EdgeContacts:
 		return m.clearedcontacts
 	case customer.EdgeBankAccounts:
@@ -2417,6 +2642,9 @@ func (m *CustomerMutation) ResetEdge(name string) error {
 		return nil
 	case customer.EdgeSalesOrders:
 		m.ResetSalesOrders()
+		return nil
+	case customer.EdgeReceipts:
+		m.ResetReceipts()
 		return nil
 	case customer.EdgeContacts:
 		m.ResetContacts()
@@ -4073,30 +4301,35 @@ func (m *CustomerContactMutation) ResetEdge(name string) error {
 // DeliveryNoteMutation represents an operation that mutates the DeliveryNote nodes in the graph.
 type DeliveryNoteMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *int
-	create_time        *time.Time
-	update_time        *time.Time
-	number             *string
-	ship_date          *time.Time
-	ship_address       *string
-	contact            *string
-	phone              *string
-	note               *string
-	customer_name      *string
-	customer_tax_id    *string
-	status             *deliverynote.Status
-	cancel_reason      *string
-	clearedFields      map[string]struct{}
-	sales_order        *int
-	clearedsales_order bool
-	items              map[int]struct{}
-	removeditems       map[int]struct{}
-	cleareditems       bool
-	done               bool
-	oldValue           func(context.Context) (*DeliveryNote, error)
-	predicates         []predicate.DeliveryNote
+	op                         Op
+	typ                        string
+	id                         *int
+	create_time                *time.Time
+	update_time                *time.Time
+	number                     *string
+	ship_date                  *time.Time
+	ship_address               *string
+	contact                    *string
+	phone                      *string
+	note                       *string
+	customer_name              *string
+	customer_tax_id            *string
+	total                      *int
+	addtotal                   *int
+	status                     *deliverynote.Status
+	cancel_reason              *string
+	clearedFields              map[string]struct{}
+	sales_order                *int
+	clearedsales_order         bool
+	items                      map[int]struct{}
+	removeditems               map[int]struct{}
+	cleareditems               bool
+	receipt_allocations        map[int]struct{}
+	removedreceipt_allocations map[int]struct{}
+	clearedreceipt_allocations bool
+	done                       bool
+	oldValue                   func(context.Context) (*DeliveryNote, error)
+	predicates                 []predicate.DeliveryNote
 }
 
 var _ ent.Mutation = (*DeliveryNoteMutation)(nil)
@@ -4593,6 +4826,62 @@ func (m *DeliveryNoteMutation) ResetCustomerTaxID() {
 	m.customer_tax_id = nil
 }
 
+// SetTotal sets the "total" field.
+func (m *DeliveryNoteMutation) SetTotal(i int) {
+	m.total = &i
+	m.addtotal = nil
+}
+
+// Total returns the value of the "total" field in the mutation.
+func (m *DeliveryNoteMutation) Total() (r int, exists bool) {
+	v := m.total
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotal returns the old "total" field's value of the DeliveryNote entity.
+// If the DeliveryNote object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DeliveryNoteMutation) OldTotal(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotal: %w", err)
+	}
+	return oldValue.Total, nil
+}
+
+// AddTotal adds i to the "total" field.
+func (m *DeliveryNoteMutation) AddTotal(i int) {
+	if m.addtotal != nil {
+		*m.addtotal += i
+	} else {
+		m.addtotal = &i
+	}
+}
+
+// AddedTotal returns the value that was added to the "total" field in this mutation.
+func (m *DeliveryNoteMutation) AddedTotal() (r int, exists bool) {
+	v := m.addtotal
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotal resets all changes to the "total" field.
+func (m *DeliveryNoteMutation) ResetTotal() {
+	m.total = nil
+	m.addtotal = nil
+}
+
 // SetStatus sets the "status" field.
 func (m *DeliveryNoteMutation) SetStatus(d deliverynote.Status) {
 	m.status = &d
@@ -4746,6 +5035,60 @@ func (m *DeliveryNoteMutation) ResetItems() {
 	m.removeditems = nil
 }
 
+// AddReceiptAllocationIDs adds the "receipt_allocations" edge to the ReceiptAllocation entity by ids.
+func (m *DeliveryNoteMutation) AddReceiptAllocationIDs(ids ...int) {
+	if m.receipt_allocations == nil {
+		m.receipt_allocations = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.receipt_allocations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearReceiptAllocations clears the "receipt_allocations" edge to the ReceiptAllocation entity.
+func (m *DeliveryNoteMutation) ClearReceiptAllocations() {
+	m.clearedreceipt_allocations = true
+}
+
+// ReceiptAllocationsCleared reports if the "receipt_allocations" edge to the ReceiptAllocation entity was cleared.
+func (m *DeliveryNoteMutation) ReceiptAllocationsCleared() bool {
+	return m.clearedreceipt_allocations
+}
+
+// RemoveReceiptAllocationIDs removes the "receipt_allocations" edge to the ReceiptAllocation entity by IDs.
+func (m *DeliveryNoteMutation) RemoveReceiptAllocationIDs(ids ...int) {
+	if m.removedreceipt_allocations == nil {
+		m.removedreceipt_allocations = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.receipt_allocations, ids[i])
+		m.removedreceipt_allocations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedReceiptAllocations returns the removed IDs of the "receipt_allocations" edge to the ReceiptAllocation entity.
+func (m *DeliveryNoteMutation) RemovedReceiptAllocationsIDs() (ids []int) {
+	for id := range m.removedreceipt_allocations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ReceiptAllocationsIDs returns the "receipt_allocations" edge IDs in the mutation.
+func (m *DeliveryNoteMutation) ReceiptAllocationsIDs() (ids []int) {
+	for id := range m.receipt_allocations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetReceiptAllocations resets all changes to the "receipt_allocations" edge.
+func (m *DeliveryNoteMutation) ResetReceiptAllocations() {
+	m.receipt_allocations = nil
+	m.clearedreceipt_allocations = false
+	m.removedreceipt_allocations = nil
+}
+
 // Where appends a list predicates to the DeliveryNoteMutation builder.
 func (m *DeliveryNoteMutation) Where(ps ...predicate.DeliveryNote) {
 	m.predicates = append(m.predicates, ps...)
@@ -4780,7 +5123,7 @@ func (m *DeliveryNoteMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DeliveryNoteMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.create_time != nil {
 		fields = append(fields, deliverynote.FieldCreateTime)
 	}
@@ -4813,6 +5156,9 @@ func (m *DeliveryNoteMutation) Fields() []string {
 	}
 	if m.customer_tax_id != nil {
 		fields = append(fields, deliverynote.FieldCustomerTaxID)
+	}
+	if m.total != nil {
+		fields = append(fields, deliverynote.FieldTotal)
 	}
 	if m.status != nil {
 		fields = append(fields, deliverynote.FieldStatus)
@@ -4850,6 +5196,8 @@ func (m *DeliveryNoteMutation) Field(name string) (ent.Value, bool) {
 		return m.CustomerName()
 	case deliverynote.FieldCustomerTaxID:
 		return m.CustomerTaxID()
+	case deliverynote.FieldTotal:
+		return m.Total()
 	case deliverynote.FieldStatus:
 		return m.Status()
 	case deliverynote.FieldCancelReason:
@@ -4885,6 +5233,8 @@ func (m *DeliveryNoteMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldCustomerName(ctx)
 	case deliverynote.FieldCustomerTaxID:
 		return m.OldCustomerTaxID(ctx)
+	case deliverynote.FieldTotal:
+		return m.OldTotal(ctx)
 	case deliverynote.FieldStatus:
 		return m.OldStatus(ctx)
 	case deliverynote.FieldCancelReason:
@@ -4975,6 +5325,13 @@ func (m *DeliveryNoteMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCustomerTaxID(v)
 		return nil
+	case deliverynote.FieldTotal:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotal(v)
+		return nil
 	case deliverynote.FieldStatus:
 		v, ok := value.(deliverynote.Status)
 		if !ok {
@@ -4997,6 +5354,9 @@ func (m *DeliveryNoteMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *DeliveryNoteMutation) AddedFields() []string {
 	var fields []string
+	if m.addtotal != nil {
+		fields = append(fields, deliverynote.FieldTotal)
+	}
 	return fields
 }
 
@@ -5005,6 +5365,8 @@ func (m *DeliveryNoteMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *DeliveryNoteMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case deliverynote.FieldTotal:
+		return m.AddedTotal()
 	}
 	return nil, false
 }
@@ -5014,6 +5376,13 @@ func (m *DeliveryNoteMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *DeliveryNoteMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case deliverynote.FieldTotal:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotal(v)
+		return nil
 	}
 	return fmt.Errorf("unknown DeliveryNote numeric field %s", name)
 }
@@ -5074,6 +5443,9 @@ func (m *DeliveryNoteMutation) ResetField(name string) error {
 	case deliverynote.FieldCustomerTaxID:
 		m.ResetCustomerTaxID()
 		return nil
+	case deliverynote.FieldTotal:
+		m.ResetTotal()
+		return nil
 	case deliverynote.FieldStatus:
 		m.ResetStatus()
 		return nil
@@ -5086,12 +5458,15 @@ func (m *DeliveryNoteMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *DeliveryNoteMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.sales_order != nil {
 		edges = append(edges, deliverynote.EdgeSalesOrder)
 	}
 	if m.items != nil {
 		edges = append(edges, deliverynote.EdgeItems)
+	}
+	if m.receipt_allocations != nil {
+		edges = append(edges, deliverynote.EdgeReceiptAllocations)
 	}
 	return edges
 }
@@ -5110,15 +5485,24 @@ func (m *DeliveryNoteMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case deliverynote.EdgeReceiptAllocations:
+		ids := make([]ent.Value, 0, len(m.receipt_allocations))
+		for id := range m.receipt_allocations {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *DeliveryNoteMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.removeditems != nil {
 		edges = append(edges, deliverynote.EdgeItems)
+	}
+	if m.removedreceipt_allocations != nil {
+		edges = append(edges, deliverynote.EdgeReceiptAllocations)
 	}
 	return edges
 }
@@ -5133,18 +5517,27 @@ func (m *DeliveryNoteMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case deliverynote.EdgeReceiptAllocations:
+		ids := make([]ent.Value, 0, len(m.removedreceipt_allocations))
+		for id := range m.removedreceipt_allocations {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *DeliveryNoteMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedsales_order {
 		edges = append(edges, deliverynote.EdgeSalesOrder)
 	}
 	if m.cleareditems {
 		edges = append(edges, deliverynote.EdgeItems)
+	}
+	if m.clearedreceipt_allocations {
+		edges = append(edges, deliverynote.EdgeReceiptAllocations)
 	}
 	return edges
 }
@@ -5157,6 +5550,8 @@ func (m *DeliveryNoteMutation) EdgeCleared(name string) bool {
 		return m.clearedsales_order
 	case deliverynote.EdgeItems:
 		return m.cleareditems
+	case deliverynote.EdgeReceiptAllocations:
+		return m.clearedreceipt_allocations
 	}
 	return false
 }
@@ -5181,6 +5576,9 @@ func (m *DeliveryNoteMutation) ResetEdge(name string) error {
 		return nil
 	case deliverynote.EdgeItems:
 		m.ResetItems()
+		return nil
+	case deliverynote.EdgeReceiptAllocations:
+		m.ResetReceiptAllocations()
 		return nil
 	}
 	return fmt.Errorf("unknown DeliveryNote edge %s", name)
@@ -12330,6 +12728,2137 @@ func (m *QuoteItemMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown QuoteItem edge %s", name)
 }
 
+// ReceiptMutation represents an operation that mutates the Receipt nodes in the graph.
+type ReceiptMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int
+	create_time        *time.Time
+	update_time        *time.Time
+	number             *string
+	receive_date       *time.Time
+	method             *receipt.Method
+	amount             *int
+	addamount          *int
+	check_number       *string
+	check_due_date     *time.Time
+	cashed_date        *time.Time
+	note               *string
+	status             *receipt.Status
+	cancel_reason      *string
+	clearedFields      map[string]struct{}
+	customer           *int
+	clearedcustomer    bool
+	staff              *int
+	clearedstaff       bool
+	allocations        map[int]struct{}
+	removedallocations map[int]struct{}
+	clearedallocations bool
+	done               bool
+	oldValue           func(context.Context) (*Receipt, error)
+	predicates         []predicate.Receipt
+}
+
+var _ ent.Mutation = (*ReceiptMutation)(nil)
+
+// receiptOption allows management of the mutation configuration using functional options.
+type receiptOption func(*ReceiptMutation)
+
+// newReceiptMutation creates new mutation for the Receipt entity.
+func newReceiptMutation(c config, op Op, opts ...receiptOption) *ReceiptMutation {
+	m := &ReceiptMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeReceipt,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withReceiptID sets the ID field of the mutation.
+func withReceiptID(id int) receiptOption {
+	return func(m *ReceiptMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Receipt
+		)
+		m.oldValue = func(ctx context.Context) (*Receipt, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Receipt.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withReceipt sets the old Receipt of the mutation.
+func withReceipt(node *Receipt) receiptOption {
+	return func(m *ReceiptMutation) {
+		m.oldValue = func(context.Context) (*Receipt, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ReceiptMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ReceiptMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ReceiptMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ReceiptMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Receipt.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *ReceiptMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *ReceiptMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *ReceiptMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *ReceiptMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *ReceiptMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *ReceiptMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetNumber sets the "number" field.
+func (m *ReceiptMutation) SetNumber(s string) {
+	m.number = &s
+}
+
+// Number returns the value of the "number" field in the mutation.
+func (m *ReceiptMutation) Number() (r string, exists bool) {
+	v := m.number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNumber returns the old "number" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldNumber(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNumber: %w", err)
+	}
+	return oldValue.Number, nil
+}
+
+// ResetNumber resets all changes to the "number" field.
+func (m *ReceiptMutation) ResetNumber() {
+	m.number = nil
+}
+
+// SetCustomerID sets the "customer_id" field.
+func (m *ReceiptMutation) SetCustomerID(i int) {
+	m.customer = &i
+}
+
+// CustomerID returns the value of the "customer_id" field in the mutation.
+func (m *ReceiptMutation) CustomerID() (r int, exists bool) {
+	v := m.customer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomerID returns the old "customer_id" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldCustomerID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomerID: %w", err)
+	}
+	return oldValue.CustomerID, nil
+}
+
+// ResetCustomerID resets all changes to the "customer_id" field.
+func (m *ReceiptMutation) ResetCustomerID() {
+	m.customer = nil
+}
+
+// SetStaffID sets the "staff_id" field.
+func (m *ReceiptMutation) SetStaffID(i int) {
+	m.staff = &i
+}
+
+// StaffID returns the value of the "staff_id" field in the mutation.
+func (m *ReceiptMutation) StaffID() (r int, exists bool) {
+	v := m.staff
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStaffID returns the old "staff_id" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldStaffID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStaffID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStaffID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStaffID: %w", err)
+	}
+	return oldValue.StaffID, nil
+}
+
+// ResetStaffID resets all changes to the "staff_id" field.
+func (m *ReceiptMutation) ResetStaffID() {
+	m.staff = nil
+}
+
+// SetReceiveDate sets the "receive_date" field.
+func (m *ReceiptMutation) SetReceiveDate(t time.Time) {
+	m.receive_date = &t
+}
+
+// ReceiveDate returns the value of the "receive_date" field in the mutation.
+func (m *ReceiptMutation) ReceiveDate() (r time.Time, exists bool) {
+	v := m.receive_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReceiveDate returns the old "receive_date" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldReceiveDate(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReceiveDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReceiveDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReceiveDate: %w", err)
+	}
+	return oldValue.ReceiveDate, nil
+}
+
+// ResetReceiveDate resets all changes to the "receive_date" field.
+func (m *ReceiptMutation) ResetReceiveDate() {
+	m.receive_date = nil
+}
+
+// SetMethod sets the "method" field.
+func (m *ReceiptMutation) SetMethod(r receipt.Method) {
+	m.method = &r
+}
+
+// Method returns the value of the "method" field in the mutation.
+func (m *ReceiptMutation) Method() (r receipt.Method, exists bool) {
+	v := m.method
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMethod returns the old "method" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldMethod(ctx context.Context) (v receipt.Method, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMethod is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMethod requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMethod: %w", err)
+	}
+	return oldValue.Method, nil
+}
+
+// ResetMethod resets all changes to the "method" field.
+func (m *ReceiptMutation) ResetMethod() {
+	m.method = nil
+}
+
+// SetAmount sets the "amount" field.
+func (m *ReceiptMutation) SetAmount(i int) {
+	m.amount = &i
+	m.addamount = nil
+}
+
+// Amount returns the value of the "amount" field in the mutation.
+func (m *ReceiptMutation) Amount() (r int, exists bool) {
+	v := m.amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAmount returns the old "amount" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldAmount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAmount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAmount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAmount: %w", err)
+	}
+	return oldValue.Amount, nil
+}
+
+// AddAmount adds i to the "amount" field.
+func (m *ReceiptMutation) AddAmount(i int) {
+	if m.addamount != nil {
+		*m.addamount += i
+	} else {
+		m.addamount = &i
+	}
+}
+
+// AddedAmount returns the value that was added to the "amount" field in this mutation.
+func (m *ReceiptMutation) AddedAmount() (r int, exists bool) {
+	v := m.addamount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAmount resets all changes to the "amount" field.
+func (m *ReceiptMutation) ResetAmount() {
+	m.amount = nil
+	m.addamount = nil
+}
+
+// SetCheckNumber sets the "check_number" field.
+func (m *ReceiptMutation) SetCheckNumber(s string) {
+	m.check_number = &s
+}
+
+// CheckNumber returns the value of the "check_number" field in the mutation.
+func (m *ReceiptMutation) CheckNumber() (r string, exists bool) {
+	v := m.check_number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCheckNumber returns the old "check_number" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldCheckNumber(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCheckNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCheckNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCheckNumber: %w", err)
+	}
+	return oldValue.CheckNumber, nil
+}
+
+// ResetCheckNumber resets all changes to the "check_number" field.
+func (m *ReceiptMutation) ResetCheckNumber() {
+	m.check_number = nil
+}
+
+// SetCheckDueDate sets the "check_due_date" field.
+func (m *ReceiptMutation) SetCheckDueDate(t time.Time) {
+	m.check_due_date = &t
+}
+
+// CheckDueDate returns the value of the "check_due_date" field in the mutation.
+func (m *ReceiptMutation) CheckDueDate() (r time.Time, exists bool) {
+	v := m.check_due_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCheckDueDate returns the old "check_due_date" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldCheckDueDate(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCheckDueDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCheckDueDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCheckDueDate: %w", err)
+	}
+	return oldValue.CheckDueDate, nil
+}
+
+// ClearCheckDueDate clears the value of the "check_due_date" field.
+func (m *ReceiptMutation) ClearCheckDueDate() {
+	m.check_due_date = nil
+	m.clearedFields[receipt.FieldCheckDueDate] = struct{}{}
+}
+
+// CheckDueDateCleared returns if the "check_due_date" field was cleared in this mutation.
+func (m *ReceiptMutation) CheckDueDateCleared() bool {
+	_, ok := m.clearedFields[receipt.FieldCheckDueDate]
+	return ok
+}
+
+// ResetCheckDueDate resets all changes to the "check_due_date" field.
+func (m *ReceiptMutation) ResetCheckDueDate() {
+	m.check_due_date = nil
+	delete(m.clearedFields, receipt.FieldCheckDueDate)
+}
+
+// SetCashedDate sets the "cashed_date" field.
+func (m *ReceiptMutation) SetCashedDate(t time.Time) {
+	m.cashed_date = &t
+}
+
+// CashedDate returns the value of the "cashed_date" field in the mutation.
+func (m *ReceiptMutation) CashedDate() (r time.Time, exists bool) {
+	v := m.cashed_date
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCashedDate returns the old "cashed_date" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldCashedDate(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCashedDate is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCashedDate requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCashedDate: %w", err)
+	}
+	return oldValue.CashedDate, nil
+}
+
+// ClearCashedDate clears the value of the "cashed_date" field.
+func (m *ReceiptMutation) ClearCashedDate() {
+	m.cashed_date = nil
+	m.clearedFields[receipt.FieldCashedDate] = struct{}{}
+}
+
+// CashedDateCleared returns if the "cashed_date" field was cleared in this mutation.
+func (m *ReceiptMutation) CashedDateCleared() bool {
+	_, ok := m.clearedFields[receipt.FieldCashedDate]
+	return ok
+}
+
+// ResetCashedDate resets all changes to the "cashed_date" field.
+func (m *ReceiptMutation) ResetCashedDate() {
+	m.cashed_date = nil
+	delete(m.clearedFields, receipt.FieldCashedDate)
+}
+
+// SetNote sets the "note" field.
+func (m *ReceiptMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *ReceiptMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldNote(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *ReceiptMutation) ResetNote() {
+	m.note = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *ReceiptMutation) SetStatus(r receipt.Status) {
+	m.status = &r
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *ReceiptMutation) Status() (r receipt.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldStatus(ctx context.Context) (v receipt.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *ReceiptMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetCancelReason sets the "cancel_reason" field.
+func (m *ReceiptMutation) SetCancelReason(s string) {
+	m.cancel_reason = &s
+}
+
+// CancelReason returns the value of the "cancel_reason" field in the mutation.
+func (m *ReceiptMutation) CancelReason() (r string, exists bool) {
+	v := m.cancel_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCancelReason returns the old "cancel_reason" field's value of the Receipt entity.
+// If the Receipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptMutation) OldCancelReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCancelReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCancelReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCancelReason: %w", err)
+	}
+	return oldValue.CancelReason, nil
+}
+
+// ResetCancelReason resets all changes to the "cancel_reason" field.
+func (m *ReceiptMutation) ResetCancelReason() {
+	m.cancel_reason = nil
+}
+
+// ClearCustomer clears the "customer" edge to the Customer entity.
+func (m *ReceiptMutation) ClearCustomer() {
+	m.clearedcustomer = true
+	m.clearedFields[receipt.FieldCustomerID] = struct{}{}
+}
+
+// CustomerCleared reports if the "customer" edge to the Customer entity was cleared.
+func (m *ReceiptMutation) CustomerCleared() bool {
+	return m.clearedcustomer
+}
+
+// CustomerIDs returns the "customer" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CustomerID instead. It exists only for internal usage by the builders.
+func (m *ReceiptMutation) CustomerIDs() (ids []int) {
+	if id := m.customer; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCustomer resets all changes to the "customer" edge.
+func (m *ReceiptMutation) ResetCustomer() {
+	m.customer = nil
+	m.clearedcustomer = false
+}
+
+// ClearStaff clears the "staff" edge to the Staff entity.
+func (m *ReceiptMutation) ClearStaff() {
+	m.clearedstaff = true
+	m.clearedFields[receipt.FieldStaffID] = struct{}{}
+}
+
+// StaffCleared reports if the "staff" edge to the Staff entity was cleared.
+func (m *ReceiptMutation) StaffCleared() bool {
+	return m.clearedstaff
+}
+
+// StaffIDs returns the "staff" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// StaffID instead. It exists only for internal usage by the builders.
+func (m *ReceiptMutation) StaffIDs() (ids []int) {
+	if id := m.staff; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetStaff resets all changes to the "staff" edge.
+func (m *ReceiptMutation) ResetStaff() {
+	m.staff = nil
+	m.clearedstaff = false
+}
+
+// AddAllocationIDs adds the "allocations" edge to the ReceiptAllocation entity by ids.
+func (m *ReceiptMutation) AddAllocationIDs(ids ...int) {
+	if m.allocations == nil {
+		m.allocations = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.allocations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAllocations clears the "allocations" edge to the ReceiptAllocation entity.
+func (m *ReceiptMutation) ClearAllocations() {
+	m.clearedallocations = true
+}
+
+// AllocationsCleared reports if the "allocations" edge to the ReceiptAllocation entity was cleared.
+func (m *ReceiptMutation) AllocationsCleared() bool {
+	return m.clearedallocations
+}
+
+// RemoveAllocationIDs removes the "allocations" edge to the ReceiptAllocation entity by IDs.
+func (m *ReceiptMutation) RemoveAllocationIDs(ids ...int) {
+	if m.removedallocations == nil {
+		m.removedallocations = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.allocations, ids[i])
+		m.removedallocations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAllocations returns the removed IDs of the "allocations" edge to the ReceiptAllocation entity.
+func (m *ReceiptMutation) RemovedAllocationsIDs() (ids []int) {
+	for id := range m.removedallocations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AllocationsIDs returns the "allocations" edge IDs in the mutation.
+func (m *ReceiptMutation) AllocationsIDs() (ids []int) {
+	for id := range m.allocations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAllocations resets all changes to the "allocations" edge.
+func (m *ReceiptMutation) ResetAllocations() {
+	m.allocations = nil
+	m.clearedallocations = false
+	m.removedallocations = nil
+}
+
+// Where appends a list predicates to the ReceiptMutation builder.
+func (m *ReceiptMutation) Where(ps ...predicate.Receipt) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ReceiptMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ReceiptMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Receipt, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ReceiptMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ReceiptMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Receipt).
+func (m *ReceiptMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ReceiptMutation) Fields() []string {
+	fields := make([]string, 0, 14)
+	if m.create_time != nil {
+		fields = append(fields, receipt.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, receipt.FieldUpdateTime)
+	}
+	if m.number != nil {
+		fields = append(fields, receipt.FieldNumber)
+	}
+	if m.customer != nil {
+		fields = append(fields, receipt.FieldCustomerID)
+	}
+	if m.staff != nil {
+		fields = append(fields, receipt.FieldStaffID)
+	}
+	if m.receive_date != nil {
+		fields = append(fields, receipt.FieldReceiveDate)
+	}
+	if m.method != nil {
+		fields = append(fields, receipt.FieldMethod)
+	}
+	if m.amount != nil {
+		fields = append(fields, receipt.FieldAmount)
+	}
+	if m.check_number != nil {
+		fields = append(fields, receipt.FieldCheckNumber)
+	}
+	if m.check_due_date != nil {
+		fields = append(fields, receipt.FieldCheckDueDate)
+	}
+	if m.cashed_date != nil {
+		fields = append(fields, receipt.FieldCashedDate)
+	}
+	if m.note != nil {
+		fields = append(fields, receipt.FieldNote)
+	}
+	if m.status != nil {
+		fields = append(fields, receipt.FieldStatus)
+	}
+	if m.cancel_reason != nil {
+		fields = append(fields, receipt.FieldCancelReason)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ReceiptMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case receipt.FieldCreateTime:
+		return m.CreateTime()
+	case receipt.FieldUpdateTime:
+		return m.UpdateTime()
+	case receipt.FieldNumber:
+		return m.Number()
+	case receipt.FieldCustomerID:
+		return m.CustomerID()
+	case receipt.FieldStaffID:
+		return m.StaffID()
+	case receipt.FieldReceiveDate:
+		return m.ReceiveDate()
+	case receipt.FieldMethod:
+		return m.Method()
+	case receipt.FieldAmount:
+		return m.Amount()
+	case receipt.FieldCheckNumber:
+		return m.CheckNumber()
+	case receipt.FieldCheckDueDate:
+		return m.CheckDueDate()
+	case receipt.FieldCashedDate:
+		return m.CashedDate()
+	case receipt.FieldNote:
+		return m.Note()
+	case receipt.FieldStatus:
+		return m.Status()
+	case receipt.FieldCancelReason:
+		return m.CancelReason()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ReceiptMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case receipt.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case receipt.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case receipt.FieldNumber:
+		return m.OldNumber(ctx)
+	case receipt.FieldCustomerID:
+		return m.OldCustomerID(ctx)
+	case receipt.FieldStaffID:
+		return m.OldStaffID(ctx)
+	case receipt.FieldReceiveDate:
+		return m.OldReceiveDate(ctx)
+	case receipt.FieldMethod:
+		return m.OldMethod(ctx)
+	case receipt.FieldAmount:
+		return m.OldAmount(ctx)
+	case receipt.FieldCheckNumber:
+		return m.OldCheckNumber(ctx)
+	case receipt.FieldCheckDueDate:
+		return m.OldCheckDueDate(ctx)
+	case receipt.FieldCashedDate:
+		return m.OldCashedDate(ctx)
+	case receipt.FieldNote:
+		return m.OldNote(ctx)
+	case receipt.FieldStatus:
+		return m.OldStatus(ctx)
+	case receipt.FieldCancelReason:
+		return m.OldCancelReason(ctx)
+	}
+	return nil, fmt.Errorf("unknown Receipt field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReceiptMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case receipt.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case receipt.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case receipt.FieldNumber:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNumber(v)
+		return nil
+	case receipt.FieldCustomerID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomerID(v)
+		return nil
+	case receipt.FieldStaffID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStaffID(v)
+		return nil
+	case receipt.FieldReceiveDate:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReceiveDate(v)
+		return nil
+	case receipt.FieldMethod:
+		v, ok := value.(receipt.Method)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMethod(v)
+		return nil
+	case receipt.FieldAmount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAmount(v)
+		return nil
+	case receipt.FieldCheckNumber:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCheckNumber(v)
+		return nil
+	case receipt.FieldCheckDueDate:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCheckDueDate(v)
+		return nil
+	case receipt.FieldCashedDate:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCashedDate(v)
+		return nil
+	case receipt.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
+	case receipt.FieldStatus:
+		v, ok := value.(receipt.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case receipt.FieldCancelReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCancelReason(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Receipt field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ReceiptMutation) AddedFields() []string {
+	var fields []string
+	if m.addamount != nil {
+		fields = append(fields, receipt.FieldAmount)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ReceiptMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case receipt.FieldAmount:
+		return m.AddedAmount()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReceiptMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case receipt.FieldAmount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAmount(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Receipt numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ReceiptMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(receipt.FieldCheckDueDate) {
+		fields = append(fields, receipt.FieldCheckDueDate)
+	}
+	if m.FieldCleared(receipt.FieldCashedDate) {
+		fields = append(fields, receipt.FieldCashedDate)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ReceiptMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ReceiptMutation) ClearField(name string) error {
+	switch name {
+	case receipt.FieldCheckDueDate:
+		m.ClearCheckDueDate()
+		return nil
+	case receipt.FieldCashedDate:
+		m.ClearCashedDate()
+		return nil
+	}
+	return fmt.Errorf("unknown Receipt nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ReceiptMutation) ResetField(name string) error {
+	switch name {
+	case receipt.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case receipt.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case receipt.FieldNumber:
+		m.ResetNumber()
+		return nil
+	case receipt.FieldCustomerID:
+		m.ResetCustomerID()
+		return nil
+	case receipt.FieldStaffID:
+		m.ResetStaffID()
+		return nil
+	case receipt.FieldReceiveDate:
+		m.ResetReceiveDate()
+		return nil
+	case receipt.FieldMethod:
+		m.ResetMethod()
+		return nil
+	case receipt.FieldAmount:
+		m.ResetAmount()
+		return nil
+	case receipt.FieldCheckNumber:
+		m.ResetCheckNumber()
+		return nil
+	case receipt.FieldCheckDueDate:
+		m.ResetCheckDueDate()
+		return nil
+	case receipt.FieldCashedDate:
+		m.ResetCashedDate()
+		return nil
+	case receipt.FieldNote:
+		m.ResetNote()
+		return nil
+	case receipt.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case receipt.FieldCancelReason:
+		m.ResetCancelReason()
+		return nil
+	}
+	return fmt.Errorf("unknown Receipt field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ReceiptMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.customer != nil {
+		edges = append(edges, receipt.EdgeCustomer)
+	}
+	if m.staff != nil {
+		edges = append(edges, receipt.EdgeStaff)
+	}
+	if m.allocations != nil {
+		edges = append(edges, receipt.EdgeAllocations)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ReceiptMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case receipt.EdgeCustomer:
+		if id := m.customer; id != nil {
+			return []ent.Value{*id}
+		}
+	case receipt.EdgeStaff:
+		if id := m.staff; id != nil {
+			return []ent.Value{*id}
+		}
+	case receipt.EdgeAllocations:
+		ids := make([]ent.Value, 0, len(m.allocations))
+		for id := range m.allocations {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ReceiptMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.removedallocations != nil {
+		edges = append(edges, receipt.EdgeAllocations)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ReceiptMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case receipt.EdgeAllocations:
+		ids := make([]ent.Value, 0, len(m.removedallocations))
+		for id := range m.removedallocations {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ReceiptMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedcustomer {
+		edges = append(edges, receipt.EdgeCustomer)
+	}
+	if m.clearedstaff {
+		edges = append(edges, receipt.EdgeStaff)
+	}
+	if m.clearedallocations {
+		edges = append(edges, receipt.EdgeAllocations)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ReceiptMutation) EdgeCleared(name string) bool {
+	switch name {
+	case receipt.EdgeCustomer:
+		return m.clearedcustomer
+	case receipt.EdgeStaff:
+		return m.clearedstaff
+	case receipt.EdgeAllocations:
+		return m.clearedallocations
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ReceiptMutation) ClearEdge(name string) error {
+	switch name {
+	case receipt.EdgeCustomer:
+		m.ClearCustomer()
+		return nil
+	case receipt.EdgeStaff:
+		m.ClearStaff()
+		return nil
+	}
+	return fmt.Errorf("unknown Receipt unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ReceiptMutation) ResetEdge(name string) error {
+	switch name {
+	case receipt.EdgeCustomer:
+		m.ResetCustomer()
+		return nil
+	case receipt.EdgeStaff:
+		m.ResetStaff()
+		return nil
+	case receipt.EdgeAllocations:
+		m.ResetAllocations()
+		return nil
+	}
+	return fmt.Errorf("unknown Receipt edge %s", name)
+}
+
+// ReceiptAllocationMutation represents an operation that mutates the ReceiptAllocation nodes in the graph.
+type ReceiptAllocationMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *int
+	create_time          *time.Time
+	update_time          *time.Time
+	amount               *int
+	addamount            *int
+	short_amount         *int
+	addshort_amount      *int
+	short_reason         *receiptallocation.ShortReason
+	clearedFields        map[string]struct{}
+	receipt              *int
+	clearedreceipt       bool
+	delivery_note        *int
+	cleareddelivery_note bool
+	done                 bool
+	oldValue             func(context.Context) (*ReceiptAllocation, error)
+	predicates           []predicate.ReceiptAllocation
+}
+
+var _ ent.Mutation = (*ReceiptAllocationMutation)(nil)
+
+// receiptallocationOption allows management of the mutation configuration using functional options.
+type receiptallocationOption func(*ReceiptAllocationMutation)
+
+// newReceiptAllocationMutation creates new mutation for the ReceiptAllocation entity.
+func newReceiptAllocationMutation(c config, op Op, opts ...receiptallocationOption) *ReceiptAllocationMutation {
+	m := &ReceiptAllocationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeReceiptAllocation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withReceiptAllocationID sets the ID field of the mutation.
+func withReceiptAllocationID(id int) receiptallocationOption {
+	return func(m *ReceiptAllocationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ReceiptAllocation
+		)
+		m.oldValue = func(ctx context.Context) (*ReceiptAllocation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ReceiptAllocation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withReceiptAllocation sets the old ReceiptAllocation of the mutation.
+func withReceiptAllocation(node *ReceiptAllocation) receiptallocationOption {
+	return func(m *ReceiptAllocationMutation) {
+		m.oldValue = func(context.Context) (*ReceiptAllocation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ReceiptAllocationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ReceiptAllocationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("gen: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ReceiptAllocationMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ReceiptAllocationMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ReceiptAllocation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreateTime sets the "create_time" field.
+func (m *ReceiptAllocationMutation) SetCreateTime(t time.Time) {
+	m.create_time = &t
+}
+
+// CreateTime returns the value of the "create_time" field in the mutation.
+func (m *ReceiptAllocationMutation) CreateTime() (r time.Time, exists bool) {
+	v := m.create_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreateTime returns the old "create_time" field's value of the ReceiptAllocation entity.
+// If the ReceiptAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptAllocationMutation) OldCreateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreateTime: %w", err)
+	}
+	return oldValue.CreateTime, nil
+}
+
+// ResetCreateTime resets all changes to the "create_time" field.
+func (m *ReceiptAllocationMutation) ResetCreateTime() {
+	m.create_time = nil
+}
+
+// SetUpdateTime sets the "update_time" field.
+func (m *ReceiptAllocationMutation) SetUpdateTime(t time.Time) {
+	m.update_time = &t
+}
+
+// UpdateTime returns the value of the "update_time" field in the mutation.
+func (m *ReceiptAllocationMutation) UpdateTime() (r time.Time, exists bool) {
+	v := m.update_time
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateTime returns the old "update_time" field's value of the ReceiptAllocation entity.
+// If the ReceiptAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptAllocationMutation) OldUpdateTime(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateTime is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateTime requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateTime: %w", err)
+	}
+	return oldValue.UpdateTime, nil
+}
+
+// ResetUpdateTime resets all changes to the "update_time" field.
+func (m *ReceiptAllocationMutation) ResetUpdateTime() {
+	m.update_time = nil
+}
+
+// SetReceiptID sets the "receipt_id" field.
+func (m *ReceiptAllocationMutation) SetReceiptID(i int) {
+	m.receipt = &i
+}
+
+// ReceiptID returns the value of the "receipt_id" field in the mutation.
+func (m *ReceiptAllocationMutation) ReceiptID() (r int, exists bool) {
+	v := m.receipt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReceiptID returns the old "receipt_id" field's value of the ReceiptAllocation entity.
+// If the ReceiptAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptAllocationMutation) OldReceiptID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReceiptID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReceiptID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReceiptID: %w", err)
+	}
+	return oldValue.ReceiptID, nil
+}
+
+// ResetReceiptID resets all changes to the "receipt_id" field.
+func (m *ReceiptAllocationMutation) ResetReceiptID() {
+	m.receipt = nil
+}
+
+// SetDeliveryNoteID sets the "delivery_note_id" field.
+func (m *ReceiptAllocationMutation) SetDeliveryNoteID(i int) {
+	m.delivery_note = &i
+}
+
+// DeliveryNoteID returns the value of the "delivery_note_id" field in the mutation.
+func (m *ReceiptAllocationMutation) DeliveryNoteID() (r int, exists bool) {
+	v := m.delivery_note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeliveryNoteID returns the old "delivery_note_id" field's value of the ReceiptAllocation entity.
+// If the ReceiptAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptAllocationMutation) OldDeliveryNoteID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeliveryNoteID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeliveryNoteID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeliveryNoteID: %w", err)
+	}
+	return oldValue.DeliveryNoteID, nil
+}
+
+// ResetDeliveryNoteID resets all changes to the "delivery_note_id" field.
+func (m *ReceiptAllocationMutation) ResetDeliveryNoteID() {
+	m.delivery_note = nil
+}
+
+// SetAmount sets the "amount" field.
+func (m *ReceiptAllocationMutation) SetAmount(i int) {
+	m.amount = &i
+	m.addamount = nil
+}
+
+// Amount returns the value of the "amount" field in the mutation.
+func (m *ReceiptAllocationMutation) Amount() (r int, exists bool) {
+	v := m.amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAmount returns the old "amount" field's value of the ReceiptAllocation entity.
+// If the ReceiptAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptAllocationMutation) OldAmount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAmount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAmount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAmount: %w", err)
+	}
+	return oldValue.Amount, nil
+}
+
+// AddAmount adds i to the "amount" field.
+func (m *ReceiptAllocationMutation) AddAmount(i int) {
+	if m.addamount != nil {
+		*m.addamount += i
+	} else {
+		m.addamount = &i
+	}
+}
+
+// AddedAmount returns the value that was added to the "amount" field in this mutation.
+func (m *ReceiptAllocationMutation) AddedAmount() (r int, exists bool) {
+	v := m.addamount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAmount resets all changes to the "amount" field.
+func (m *ReceiptAllocationMutation) ResetAmount() {
+	m.amount = nil
+	m.addamount = nil
+}
+
+// SetShortAmount sets the "short_amount" field.
+func (m *ReceiptAllocationMutation) SetShortAmount(i int) {
+	m.short_amount = &i
+	m.addshort_amount = nil
+}
+
+// ShortAmount returns the value of the "short_amount" field in the mutation.
+func (m *ReceiptAllocationMutation) ShortAmount() (r int, exists bool) {
+	v := m.short_amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShortAmount returns the old "short_amount" field's value of the ReceiptAllocation entity.
+// If the ReceiptAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptAllocationMutation) OldShortAmount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShortAmount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShortAmount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShortAmount: %w", err)
+	}
+	return oldValue.ShortAmount, nil
+}
+
+// AddShortAmount adds i to the "short_amount" field.
+func (m *ReceiptAllocationMutation) AddShortAmount(i int) {
+	if m.addshort_amount != nil {
+		*m.addshort_amount += i
+	} else {
+		m.addshort_amount = &i
+	}
+}
+
+// AddedShortAmount returns the value that was added to the "short_amount" field in this mutation.
+func (m *ReceiptAllocationMutation) AddedShortAmount() (r int, exists bool) {
+	v := m.addshort_amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetShortAmount resets all changes to the "short_amount" field.
+func (m *ReceiptAllocationMutation) ResetShortAmount() {
+	m.short_amount = nil
+	m.addshort_amount = nil
+}
+
+// SetShortReason sets the "short_reason" field.
+func (m *ReceiptAllocationMutation) SetShortReason(rr receiptallocation.ShortReason) {
+	m.short_reason = &rr
+}
+
+// ShortReason returns the value of the "short_reason" field in the mutation.
+func (m *ReceiptAllocationMutation) ShortReason() (r receiptallocation.ShortReason, exists bool) {
+	v := m.short_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShortReason returns the old "short_reason" field's value of the ReceiptAllocation entity.
+// If the ReceiptAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReceiptAllocationMutation) OldShortReason(ctx context.Context) (v *receiptallocation.ShortReason, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShortReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShortReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShortReason: %w", err)
+	}
+	return oldValue.ShortReason, nil
+}
+
+// ClearShortReason clears the value of the "short_reason" field.
+func (m *ReceiptAllocationMutation) ClearShortReason() {
+	m.short_reason = nil
+	m.clearedFields[receiptallocation.FieldShortReason] = struct{}{}
+}
+
+// ShortReasonCleared returns if the "short_reason" field was cleared in this mutation.
+func (m *ReceiptAllocationMutation) ShortReasonCleared() bool {
+	_, ok := m.clearedFields[receiptallocation.FieldShortReason]
+	return ok
+}
+
+// ResetShortReason resets all changes to the "short_reason" field.
+func (m *ReceiptAllocationMutation) ResetShortReason() {
+	m.short_reason = nil
+	delete(m.clearedFields, receiptallocation.FieldShortReason)
+}
+
+// ClearReceipt clears the "receipt" edge to the Receipt entity.
+func (m *ReceiptAllocationMutation) ClearReceipt() {
+	m.clearedreceipt = true
+	m.clearedFields[receiptallocation.FieldReceiptID] = struct{}{}
+}
+
+// ReceiptCleared reports if the "receipt" edge to the Receipt entity was cleared.
+func (m *ReceiptAllocationMutation) ReceiptCleared() bool {
+	return m.clearedreceipt
+}
+
+// ReceiptIDs returns the "receipt" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReceiptID instead. It exists only for internal usage by the builders.
+func (m *ReceiptAllocationMutation) ReceiptIDs() (ids []int) {
+	if id := m.receipt; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReceipt resets all changes to the "receipt" edge.
+func (m *ReceiptAllocationMutation) ResetReceipt() {
+	m.receipt = nil
+	m.clearedreceipt = false
+}
+
+// ClearDeliveryNote clears the "delivery_note" edge to the DeliveryNote entity.
+func (m *ReceiptAllocationMutation) ClearDeliveryNote() {
+	m.cleareddelivery_note = true
+	m.clearedFields[receiptallocation.FieldDeliveryNoteID] = struct{}{}
+}
+
+// DeliveryNoteCleared reports if the "delivery_note" edge to the DeliveryNote entity was cleared.
+func (m *ReceiptAllocationMutation) DeliveryNoteCleared() bool {
+	return m.cleareddelivery_note
+}
+
+// DeliveryNoteIDs returns the "delivery_note" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DeliveryNoteID instead. It exists only for internal usage by the builders.
+func (m *ReceiptAllocationMutation) DeliveryNoteIDs() (ids []int) {
+	if id := m.delivery_note; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDeliveryNote resets all changes to the "delivery_note" edge.
+func (m *ReceiptAllocationMutation) ResetDeliveryNote() {
+	m.delivery_note = nil
+	m.cleareddelivery_note = false
+}
+
+// Where appends a list predicates to the ReceiptAllocationMutation builder.
+func (m *ReceiptAllocationMutation) Where(ps ...predicate.ReceiptAllocation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ReceiptAllocationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ReceiptAllocationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ReceiptAllocation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ReceiptAllocationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ReceiptAllocationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ReceiptAllocation).
+func (m *ReceiptAllocationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ReceiptAllocationMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.create_time != nil {
+		fields = append(fields, receiptallocation.FieldCreateTime)
+	}
+	if m.update_time != nil {
+		fields = append(fields, receiptallocation.FieldUpdateTime)
+	}
+	if m.receipt != nil {
+		fields = append(fields, receiptallocation.FieldReceiptID)
+	}
+	if m.delivery_note != nil {
+		fields = append(fields, receiptallocation.FieldDeliveryNoteID)
+	}
+	if m.amount != nil {
+		fields = append(fields, receiptallocation.FieldAmount)
+	}
+	if m.short_amount != nil {
+		fields = append(fields, receiptallocation.FieldShortAmount)
+	}
+	if m.short_reason != nil {
+		fields = append(fields, receiptallocation.FieldShortReason)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ReceiptAllocationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case receiptallocation.FieldCreateTime:
+		return m.CreateTime()
+	case receiptallocation.FieldUpdateTime:
+		return m.UpdateTime()
+	case receiptallocation.FieldReceiptID:
+		return m.ReceiptID()
+	case receiptallocation.FieldDeliveryNoteID:
+		return m.DeliveryNoteID()
+	case receiptallocation.FieldAmount:
+		return m.Amount()
+	case receiptallocation.FieldShortAmount:
+		return m.ShortAmount()
+	case receiptallocation.FieldShortReason:
+		return m.ShortReason()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ReceiptAllocationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case receiptallocation.FieldCreateTime:
+		return m.OldCreateTime(ctx)
+	case receiptallocation.FieldUpdateTime:
+		return m.OldUpdateTime(ctx)
+	case receiptallocation.FieldReceiptID:
+		return m.OldReceiptID(ctx)
+	case receiptallocation.FieldDeliveryNoteID:
+		return m.OldDeliveryNoteID(ctx)
+	case receiptallocation.FieldAmount:
+		return m.OldAmount(ctx)
+	case receiptallocation.FieldShortAmount:
+		return m.OldShortAmount(ctx)
+	case receiptallocation.FieldShortReason:
+		return m.OldShortReason(ctx)
+	}
+	return nil, fmt.Errorf("unknown ReceiptAllocation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReceiptAllocationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case receiptallocation.FieldCreateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreateTime(v)
+		return nil
+	case receiptallocation.FieldUpdateTime:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateTime(v)
+		return nil
+	case receiptallocation.FieldReceiptID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReceiptID(v)
+		return nil
+	case receiptallocation.FieldDeliveryNoteID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeliveryNoteID(v)
+		return nil
+	case receiptallocation.FieldAmount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAmount(v)
+		return nil
+	case receiptallocation.FieldShortAmount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShortAmount(v)
+		return nil
+	case receiptallocation.FieldShortReason:
+		v, ok := value.(receiptallocation.ShortReason)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShortReason(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ReceiptAllocation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ReceiptAllocationMutation) AddedFields() []string {
+	var fields []string
+	if m.addamount != nil {
+		fields = append(fields, receiptallocation.FieldAmount)
+	}
+	if m.addshort_amount != nil {
+		fields = append(fields, receiptallocation.FieldShortAmount)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ReceiptAllocationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case receiptallocation.FieldAmount:
+		return m.AddedAmount()
+	case receiptallocation.FieldShortAmount:
+		return m.AddedShortAmount()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReceiptAllocationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case receiptallocation.FieldAmount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAmount(v)
+		return nil
+	case receiptallocation.FieldShortAmount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddShortAmount(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ReceiptAllocation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ReceiptAllocationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(receiptallocation.FieldShortReason) {
+		fields = append(fields, receiptallocation.FieldShortReason)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ReceiptAllocationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ReceiptAllocationMutation) ClearField(name string) error {
+	switch name {
+	case receiptallocation.FieldShortReason:
+		m.ClearShortReason()
+		return nil
+	}
+	return fmt.Errorf("unknown ReceiptAllocation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ReceiptAllocationMutation) ResetField(name string) error {
+	switch name {
+	case receiptallocation.FieldCreateTime:
+		m.ResetCreateTime()
+		return nil
+	case receiptallocation.FieldUpdateTime:
+		m.ResetUpdateTime()
+		return nil
+	case receiptallocation.FieldReceiptID:
+		m.ResetReceiptID()
+		return nil
+	case receiptallocation.FieldDeliveryNoteID:
+		m.ResetDeliveryNoteID()
+		return nil
+	case receiptallocation.FieldAmount:
+		m.ResetAmount()
+		return nil
+	case receiptallocation.FieldShortAmount:
+		m.ResetShortAmount()
+		return nil
+	case receiptallocation.FieldShortReason:
+		m.ResetShortReason()
+		return nil
+	}
+	return fmt.Errorf("unknown ReceiptAllocation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ReceiptAllocationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.receipt != nil {
+		edges = append(edges, receiptallocation.EdgeReceipt)
+	}
+	if m.delivery_note != nil {
+		edges = append(edges, receiptallocation.EdgeDeliveryNote)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ReceiptAllocationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case receiptallocation.EdgeReceipt:
+		if id := m.receipt; id != nil {
+			return []ent.Value{*id}
+		}
+	case receiptallocation.EdgeDeliveryNote:
+		if id := m.delivery_note; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ReceiptAllocationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ReceiptAllocationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ReceiptAllocationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedreceipt {
+		edges = append(edges, receiptallocation.EdgeReceipt)
+	}
+	if m.cleareddelivery_note {
+		edges = append(edges, receiptallocation.EdgeDeliveryNote)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ReceiptAllocationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case receiptallocation.EdgeReceipt:
+		return m.clearedreceipt
+	case receiptallocation.EdgeDeliveryNote:
+		return m.cleareddelivery_note
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ReceiptAllocationMutation) ClearEdge(name string) error {
+	switch name {
+	case receiptallocation.EdgeReceipt:
+		m.ClearReceipt()
+		return nil
+	case receiptallocation.EdgeDeliveryNote:
+		m.ClearDeliveryNote()
+		return nil
+	}
+	return fmt.Errorf("unknown ReceiptAllocation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ReceiptAllocationMutation) ResetEdge(name string) error {
+	switch name {
+	case receiptallocation.EdgeReceipt:
+		m.ResetReceipt()
+		return nil
+	case receiptallocation.EdgeDeliveryNote:
+		m.ResetDeliveryNote()
+		return nil
+	}
+	return fmt.Errorf("unknown ReceiptAllocation edge %s", name)
+}
+
 // RefreshTokenMutation represents an operation that mutates the RefreshToken nodes in the graph.
 type RefreshTokenMutation struct {
 	config
@@ -16519,6 +19048,9 @@ type StaffMutation struct {
 	production_steps        map[int]struct{}
 	removedproduction_steps map[int]struct{}
 	clearedproduction_steps bool
+	receipts                map[int]struct{}
+	removedreceipts         map[int]struct{}
+	clearedreceipts         bool
 	done                    bool
 	oldValue                func(context.Context) (*Staff, error)
 	predicates              []predicate.Staff
@@ -17090,6 +19622,60 @@ func (m *StaffMutation) ResetProductionSteps() {
 	m.removedproduction_steps = nil
 }
 
+// AddReceiptIDs adds the "receipts" edge to the Receipt entity by ids.
+func (m *StaffMutation) AddReceiptIDs(ids ...int) {
+	if m.receipts == nil {
+		m.receipts = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.receipts[ids[i]] = struct{}{}
+	}
+}
+
+// ClearReceipts clears the "receipts" edge to the Receipt entity.
+func (m *StaffMutation) ClearReceipts() {
+	m.clearedreceipts = true
+}
+
+// ReceiptsCleared reports if the "receipts" edge to the Receipt entity was cleared.
+func (m *StaffMutation) ReceiptsCleared() bool {
+	return m.clearedreceipts
+}
+
+// RemoveReceiptIDs removes the "receipts" edge to the Receipt entity by IDs.
+func (m *StaffMutation) RemoveReceiptIDs(ids ...int) {
+	if m.removedreceipts == nil {
+		m.removedreceipts = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.receipts, ids[i])
+		m.removedreceipts[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedReceipts returns the removed IDs of the "receipts" edge to the Receipt entity.
+func (m *StaffMutation) RemovedReceiptsIDs() (ids []int) {
+	for id := range m.removedreceipts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ReceiptsIDs returns the "receipts" edge IDs in the mutation.
+func (m *StaffMutation) ReceiptsIDs() (ids []int) {
+	for id := range m.receipts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetReceipts resets all changes to the "receipts" edge.
+func (m *StaffMutation) ResetReceipts() {
+	m.receipts = nil
+	m.clearedreceipts = false
+	m.removedreceipts = nil
+}
+
 // Where appends a list predicates to the StaffMutation builder.
 func (m *StaffMutation) Where(ps ...predicate.Staff) {
 	m.predicates = append(m.predicates, ps...)
@@ -17325,7 +19911,7 @@ func (m *StaffMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *StaffMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.refresh_tokens != nil {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
@@ -17337,6 +19923,9 @@ func (m *StaffMutation) AddedEdges() []string {
 	}
 	if m.production_steps != nil {
 		edges = append(edges, staff.EdgeProductionSteps)
+	}
+	if m.receipts != nil {
+		edges = append(edges, staff.EdgeReceipts)
 	}
 	return edges
 }
@@ -17369,13 +19958,19 @@ func (m *StaffMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case staff.EdgeReceipts:
+		ids := make([]ent.Value, 0, len(m.receipts))
+		for id := range m.receipts {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *StaffMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedrefresh_tokens != nil {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
@@ -17387,6 +19982,9 @@ func (m *StaffMutation) RemovedEdges() []string {
 	}
 	if m.removedproduction_steps != nil {
 		edges = append(edges, staff.EdgeProductionSteps)
+	}
+	if m.removedreceipts != nil {
+		edges = append(edges, staff.EdgeReceipts)
 	}
 	return edges
 }
@@ -17419,13 +20017,19 @@ func (m *StaffMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case staff.EdgeReceipts:
+		ids := make([]ent.Value, 0, len(m.removedreceipts))
+		for id := range m.removedreceipts {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *StaffMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedrefresh_tokens {
 		edges = append(edges, staff.EdgeRefreshTokens)
 	}
@@ -17437,6 +20041,9 @@ func (m *StaffMutation) ClearedEdges() []string {
 	}
 	if m.clearedproduction_steps {
 		edges = append(edges, staff.EdgeProductionSteps)
+	}
+	if m.clearedreceipts {
+		edges = append(edges, staff.EdgeReceipts)
 	}
 	return edges
 }
@@ -17453,6 +20060,8 @@ func (m *StaffMutation) EdgeCleared(name string) bool {
 		return m.clearedsales_orders
 	case staff.EdgeProductionSteps:
 		return m.clearedproduction_steps
+	case staff.EdgeReceipts:
+		return m.clearedreceipts
 	}
 	return false
 }
@@ -17480,6 +20089,9 @@ func (m *StaffMutation) ResetEdge(name string) error {
 		return nil
 	case staff.EdgeProductionSteps:
 		m.ResetProductionSteps()
+		return nil
+	case staff.EdgeReceipts:
+		m.ResetReceipts()
 		return nil
 	}
 	return fmt.Errorf("unknown Staff edge %s", name)

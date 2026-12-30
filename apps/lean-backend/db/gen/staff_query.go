@@ -9,6 +9,7 @@ import (
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
+	"lean-backend/db/gen/receipt"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/staff"
@@ -32,6 +33,7 @@ type StaffQuery struct {
 	withQuotes          *QuoteQuery
 	withSalesOrders     *SalesOrderQuery
 	withProductionSteps *ProductionStepQuery
+	withReceipts        *ReceiptQuery
 	modifiers           []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -150,6 +152,28 @@ func (_q *StaffQuery) QueryProductionSteps() *ProductionStepQuery {
 			sqlgraph.From(staff.Table, staff.FieldID, selector),
 			sqlgraph.To(productionstep.Table, productionstep.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, staff.ProductionStepsTable, staff.ProductionStepsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReceipts chains the current query on the "receipts" edge.
+func (_q *StaffQuery) QueryReceipts() *ReceiptQuery {
+	query := (&ReceiptClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(staff.Table, staff.FieldID, selector),
+			sqlgraph.To(receipt.Table, receipt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, staff.ReceiptsTable, staff.ReceiptsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -353,6 +377,7 @@ func (_q *StaffQuery) Clone() *StaffQuery {
 		withQuotes:          _q.withQuotes.Clone(),
 		withSalesOrders:     _q.withSalesOrders.Clone(),
 		withProductionSteps: _q.withProductionSteps.Clone(),
+		withReceipts:        _q.withReceipts.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -400,6 +425,17 @@ func (_q *StaffQuery) WithProductionSteps(opts ...func(*ProductionStepQuery)) *S
 		opt(query)
 	}
 	_q.withProductionSteps = query
+	return _q
+}
+
+// WithReceipts tells the query-builder to eager-load the nodes that are connected to
+// the "receipts" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *StaffQuery) WithReceipts(opts ...func(*ReceiptQuery)) *StaffQuery {
+	query := (&ReceiptClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReceipts = query
 	return _q
 }
 
@@ -481,11 +517,12 @@ func (_q *StaffQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Staff,
 	var (
 		nodes       = []*Staff{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [5]bool{
 			_q.withRefreshTokens != nil,
 			_q.withQuotes != nil,
 			_q.withSalesOrders != nil,
 			_q.withProductionSteps != nil,
+			_q.withReceipts != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -534,6 +571,13 @@ func (_q *StaffQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Staff,
 		if err := _q.loadProductionSteps(ctx, query, nodes,
 			func(n *Staff) { n.Edges.ProductionSteps = []*ProductionStep{} },
 			func(n *Staff, e *ProductionStep) { n.Edges.ProductionSteps = append(n.Edges.ProductionSteps, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReceipts; query != nil {
+		if err := _q.loadReceipts(ctx, query, nodes,
+			func(n *Staff) { n.Edges.Receipts = []*Receipt{} },
+			func(n *Staff, e *Receipt) { n.Edges.Receipts = append(n.Edges.Receipts, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -658,6 +702,36 @@ func (_q *StaffQuery) loadProductionSteps(ctx context.Context, query *Production
 		node, ok := nodeids[*fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "staff_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *StaffQuery) loadReceipts(ctx context.Context, query *ReceiptQuery, nodes []*Staff, init func(*Staff), assign func(*Staff, *Receipt)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Staff)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(receipt.FieldStaffID)
+	}
+	query.Where(predicate.Receipt(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(staff.ReceiptsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.StaffID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "staff_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

@@ -3,6 +3,7 @@
 package customer
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent"
@@ -31,6 +32,10 @@ const (
 	FieldPaymentTerms = "payment_terms"
 	// FieldSettlementDay holds the string denoting the settlement_day field in the database.
 	FieldSettlementDay = "settlement_day"
+	// FieldPaymentFrom holds the string denoting the payment_from field in the database.
+	FieldPaymentFrom = "payment_from"
+	// FieldPaymentDays holds the string denoting the payment_days field in the database.
+	FieldPaymentDays = "payment_days"
 	// FieldNote holds the string denoting the note field in the database.
 	FieldNote = "note"
 	// FieldInvoiceTitle holds the string denoting the invoice_title field in the database.
@@ -47,6 +52,8 @@ const (
 	EdgeQuotes = "quotes"
 	// EdgeSalesOrders holds the string denoting the sales_orders edge name in mutations.
 	EdgeSalesOrders = "sales_orders"
+	// EdgeReceipts holds the string denoting the receipts edge name in mutations.
+	EdgeReceipts = "receipts"
 	// EdgeContacts holds the string denoting the contacts edge name in mutations.
 	EdgeContacts = "contacts"
 	// EdgeBankAccounts holds the string denoting the bank_accounts edge name in mutations.
@@ -67,6 +74,13 @@ const (
 	SalesOrdersInverseTable = "sales_orders"
 	// SalesOrdersColumn is the table column denoting the sales_orders relation/edge.
 	SalesOrdersColumn = "customer_id"
+	// ReceiptsTable is the table that holds the receipts relation/edge.
+	ReceiptsTable = "receipts"
+	// ReceiptsInverseTable is the table name for the Receipt entity.
+	// It exists in this package in order to avoid circular dependency with the "receipt" package.
+	ReceiptsInverseTable = "receipts"
+	// ReceiptsColumn is the table column denoting the receipts relation/edge.
+	ReceiptsColumn = "customer_id"
 	// ContactsTable is the table that holds the contacts relation/edge.
 	ContactsTable = "customer_contacts"
 	// ContactsInverseTable is the table name for the CustomerContact entity.
@@ -94,6 +108,8 @@ var Columns = []string{
 	FieldSource,
 	FieldPaymentTerms,
 	FieldSettlementDay,
+	FieldPaymentFrom,
+	FieldPaymentDays,
 	FieldNote,
 	FieldInvoiceTitle,
 	FieldInvoiceEmail,
@@ -145,6 +161,8 @@ var (
 	PaymentTermsValidator func(string) error
 	// DefaultSettlementDay holds the default value on creation for the "settlement_day" field.
 	DefaultSettlementDay int
+	// DefaultPaymentDays holds the default value on creation for the "payment_days" field.
+	DefaultPaymentDays int
 	// DefaultNote holds the default value on creation for the "note" field.
 	DefaultNote string
 	// NoteValidator is a validator for the "note" field. It is called by the builders before save.
@@ -168,6 +186,32 @@ var (
 	// DefaultActive holds the default value on creation for the "active" field.
 	DefaultActive bool
 )
+
+// PaymentFrom defines the type for the "payment_from" enum field.
+type PaymentFrom string
+
+// PaymentFromSETTLEMENT is the default value of the PaymentFrom enum.
+const DefaultPaymentFrom = PaymentFromSETTLEMENT
+
+// PaymentFrom values.
+const (
+	PaymentFromSETTLEMENT PaymentFrom = "SETTLEMENT"
+	PaymentFromSHIP       PaymentFrom = "SHIP"
+)
+
+func (pf PaymentFrom) String() string {
+	return string(pf)
+}
+
+// PaymentFromValidator is a validator for the "payment_from" field enum values. It is called by the builders before save.
+func PaymentFromValidator(pf PaymentFrom) error {
+	switch pf {
+	case PaymentFromSETTLEMENT, PaymentFromSHIP:
+		return nil
+	default:
+		return fmt.Errorf("customer: invalid enum value for payment_from field: %q", pf)
+	}
+}
 
 // OrderOption defines the ordering options for the Customer queries.
 type OrderOption func(*sql.Selector)
@@ -215,6 +259,16 @@ func ByPaymentTerms(opts ...sql.OrderTermOption) OrderOption {
 // BySettlementDay orders the results by the settlement_day field.
 func BySettlementDay(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSettlementDay, opts...).ToFunc()
+}
+
+// ByPaymentFrom orders the results by the payment_from field.
+func ByPaymentFrom(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPaymentFrom, opts...).ToFunc()
+}
+
+// ByPaymentDays orders the results by the payment_days field.
+func ByPaymentDays(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPaymentDays, opts...).ToFunc()
 }
 
 // ByNote orders the results by the note field.
@@ -275,6 +329,20 @@ func BySalesOrders(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByReceiptsCount orders the results by receipts count.
+func ByReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReceiptsStep(), opts...)
+	}
+}
+
+// ByReceipts orders the results by receipts terms.
+func ByReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByContactsCount orders the results by contacts count.
 func ByContactsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -314,6 +382,13 @@ func newSalesOrdersStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(SalesOrdersInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, SalesOrdersTable, SalesOrdersColumn),
+	)
+}
+func newReceiptsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ReceiptsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ReceiptsTable, ReceiptsColumn),
 	)
 }
 func newContactsStep() *sqlgraph.Step {

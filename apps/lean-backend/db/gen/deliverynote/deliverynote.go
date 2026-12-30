@@ -37,6 +37,8 @@ const (
 	FieldCustomerName = "customer_name"
 	// FieldCustomerTaxID holds the string denoting the customer_tax_id field in the database.
 	FieldCustomerTaxID = "customer_tax_id"
+	// FieldTotal holds the string denoting the total field in the database.
+	FieldTotal = "total"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldCancelReason holds the string denoting the cancel_reason field in the database.
@@ -45,6 +47,8 @@ const (
 	EdgeSalesOrder = "sales_order"
 	// EdgeItems holds the string denoting the items edge name in mutations.
 	EdgeItems = "items"
+	// EdgeReceiptAllocations holds the string denoting the receipt_allocations edge name in mutations.
+	EdgeReceiptAllocations = "receipt_allocations"
 	// Table holds the table name of the deliverynote in the database.
 	Table = "delivery_notes"
 	// SalesOrderTable is the table that holds the sales_order relation/edge.
@@ -61,6 +65,13 @@ const (
 	ItemsInverseTable = "delivery_note_items"
 	// ItemsColumn is the table column denoting the items relation/edge.
 	ItemsColumn = "delivery_note_id"
+	// ReceiptAllocationsTable is the table that holds the receipt_allocations relation/edge.
+	ReceiptAllocationsTable = "receipt_allocations"
+	// ReceiptAllocationsInverseTable is the table name for the ReceiptAllocation entity.
+	// It exists in this package in order to avoid circular dependency with the "receiptallocation" package.
+	ReceiptAllocationsInverseTable = "receipt_allocations"
+	// ReceiptAllocationsColumn is the table column denoting the receipt_allocations relation/edge.
+	ReceiptAllocationsColumn = "delivery_note_id"
 )
 
 // Columns holds all SQL columns for deliverynote fields.
@@ -77,6 +88,7 @@ var Columns = []string{
 	FieldNote,
 	FieldCustomerName,
 	FieldCustomerTaxID,
+	FieldTotal,
 	FieldStatus,
 	FieldCancelReason,
 }
@@ -122,6 +134,10 @@ var (
 	DefaultCustomerTaxID string
 	// CustomerTaxIDValidator is a validator for the "customer_tax_id" field. It is called by the builders before save.
 	CustomerTaxIDValidator func(string) error
+	// DefaultTotal holds the default value on creation for the "total" field.
+	DefaultTotal int
+	// TotalValidator is a validator for the "total" field. It is called by the builders before save.
+	TotalValidator func(int) error
 	// DefaultCancelReason holds the default value on creation for the "cancel_reason" field.
 	DefaultCancelReason string
 	// CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
@@ -217,6 +233,11 @@ func ByCustomerTaxID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCustomerTaxID, opts...).ToFunc()
 }
 
+// ByTotal orders the results by the total field.
+func ByTotal(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTotal, opts...).ToFunc()
+}
+
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
@@ -247,6 +268,20 @@ func ByItems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newItemsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByReceiptAllocationsCount orders the results by receipt_allocations count.
+func ByReceiptAllocationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReceiptAllocationsStep(), opts...)
+	}
+}
+
+// ByReceiptAllocations orders the results by receipt_allocations terms.
+func ByReceiptAllocations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReceiptAllocationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newSalesOrderStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -259,5 +294,12 @@ func newItemsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ItemsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ItemsTable, ItemsColumn),
+	)
+}
+func newReceiptAllocationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ReceiptAllocationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ReceiptAllocationsTable, ReceiptAllocationsColumn),
 	)
 }

@@ -34,6 +34,7 @@ const (
 	SalesOrder      DocType = "SALES_ORDER"
 	SalesOrderDraft DocType = "SALES_ORDER_DRAFT"
 	DeliveryNote    DocType = "DELIVERY_NOTE"
+	Receipt         DocType = "RECEIPT"
 )
 
 type Action string

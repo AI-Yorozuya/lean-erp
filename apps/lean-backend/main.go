@@ -12,6 +12,7 @@ import (
 	"lean-backend/apps/outbox"
 	"lean-backend/apps/production"
 	"lean-backend/apps/quote"
+	"lean-backend/apps/receivable"
 	"lean-backend/apps/salesorder"
 	"lean-backend/apps/staff"
 	"lean-backend/core/app"
@@ -49,6 +50,8 @@ func main() {
 	boss := staff.Require(people, tokens, staff.Boss)
 	sales := staff.Require(people, tokens, staff.Boss, staff.Sales)
 	floor := staff.Require(people, tokens, staff.Boss, staff.Sales, staff.Worker)
+	books := staff.Require(people, tokens, staff.Boss, staff.Accountant)
+	money := staff.Require(people, tokens, staff.Boss, staff.Accountant, staff.Sales)
 	cli.Execute(cli.Project{
 		Name:           "lean-backend",
 		Debug:          env.Debug,
@@ -70,6 +73,7 @@ func main() {
 			salesorder.App(&salesorder.Service{DB: db, Ent: client}, sales),
 			production.App(&production.Service{DB: db, Ent: client}, production.Logins{Boss: boss, Sales: sales, Floor: floor}),
 			delivery.App(&delivery.Service{DB: db, Ent: client}, sales),
+			receivable.App(&receivable.Service{DB: db, Ent: client}, receivable.Logins{Viewers: money, Books: books}),
 			outbox.App(&outbox.Service{Ent: client, RecordOnly: outboxOnly}, boss),
 		},
 	})

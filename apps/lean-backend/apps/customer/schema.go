@@ -26,6 +26,8 @@ type CustomerBody struct {
 	Source        string        `json:"source" maxLength:"50" doc:"從哪裡認識的"`
 	PaymentTerms  string        `json:"payment_terms" maxLength:"100" doc:"開報價單時帶出來"`
 	SettlementDay int           `json:"settlement_day" minimum:"1" maximum:"31" doc:"每個月幾號結帳，31 是月底"`
+	PaymentFrom   string        `json:"payment_from,omitempty" enum:"SETTLEMENT,SHIP" doc:"付款期限從結帳日還是出貨日起算；沒帶是結帳日"`
+	PaymentDays   *int          `json:"payment_days,omitempty" minimum:"0" maximum:"365" doc:"幾天內付款；沒帶是 30"`
 	Note          string        `json:"note" maxLength:"500"`
 	TaxID         string        `json:"tax_id" maxLength:"8" doc:"8 個數字，可以空著"`
 	InvoiceTitle  string        `json:"invoice_title" maxLength:"100" doc:"空著就用客戶名稱"`
@@ -44,7 +46,7 @@ type CustomerOut struct {
 
 func toCustomerOut(e *gen.Customer) CustomerOut {
 	out := CustomerOut{ID: e.ID, Active: e.Active, CustomerBody: CustomerBody{
-		Name: e.Name, Phone: e.Phone, Source: e.Source, PaymentTerms: e.PaymentTerms, SettlementDay: e.SettlementDay, Note: e.Note,
+		Name: e.Name, Phone: e.Phone, Source: e.Source, PaymentTerms: e.PaymentTerms, SettlementDay: e.SettlementDay, PaymentFrom: string(e.PaymentFrom), PaymentDays: &e.PaymentDays, Note: e.Note,
 		TaxID: e.TaxID, InvoiceTitle: e.InvoiceTitle, InvoiceEmail: e.InvoiceEmail, Address: e.Address, ShipAddress: e.ShipAddress,
 		Contacts: make([]Contact, len(e.Edges.Contacts)), BankAccounts: make([]BankAccount, len(e.Edges.BankAccounts)),
 	}}

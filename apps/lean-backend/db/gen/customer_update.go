@@ -11,6 +11,7 @@ import (
 	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/predicate"
 	"lean-backend/db/gen/quote"
+	"lean-backend/db/gen/receipt"
 	"lean-backend/db/gen/salesorder"
 	"time"
 
@@ -129,6 +130,41 @@ func (_u *CustomerUpdate) AddSettlementDay(v int) *CustomerUpdate {
 	return _u
 }
 
+// SetPaymentFrom sets the "payment_from" field.
+func (_u *CustomerUpdate) SetPaymentFrom(v customer.PaymentFrom) *CustomerUpdate {
+	_u.mutation.SetPaymentFrom(v)
+	return _u
+}
+
+// SetNillablePaymentFrom sets the "payment_from" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillablePaymentFrom(v *customer.PaymentFrom) *CustomerUpdate {
+	if v != nil {
+		_u.SetPaymentFrom(*v)
+	}
+	return _u
+}
+
+// SetPaymentDays sets the "payment_days" field.
+func (_u *CustomerUpdate) SetPaymentDays(v int) *CustomerUpdate {
+	_u.mutation.ResetPaymentDays()
+	_u.mutation.SetPaymentDays(v)
+	return _u
+}
+
+// SetNillablePaymentDays sets the "payment_days" field if the given value is not nil.
+func (_u *CustomerUpdate) SetNillablePaymentDays(v *int) *CustomerUpdate {
+	if v != nil {
+		_u.SetPaymentDays(*v)
+	}
+	return _u
+}
+
+// AddPaymentDays adds value to the "payment_days" field.
+func (_u *CustomerUpdate) AddPaymentDays(v int) *CustomerUpdate {
+	_u.mutation.AddPaymentDays(v)
+	return _u
+}
+
 // SetNote sets the "note" field.
 func (_u *CustomerUpdate) SetNote(v string) *CustomerUpdate {
 	_u.mutation.SetNote(v)
@@ -243,6 +279,21 @@ func (_u *CustomerUpdate) AddSalesOrders(v ...*SalesOrder) *CustomerUpdate {
 	return _u.AddSalesOrderIDs(ids...)
 }
 
+// AddReceiptIDs adds the "receipts" edge to the Receipt entity by IDs.
+func (_u *CustomerUpdate) AddReceiptIDs(ids ...int) *CustomerUpdate {
+	_u.mutation.AddReceiptIDs(ids...)
+	return _u
+}
+
+// AddReceipts adds the "receipts" edges to the Receipt entity.
+func (_u *CustomerUpdate) AddReceipts(v ...*Receipt) *CustomerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReceiptIDs(ids...)
+}
+
 // AddContactIDs adds the "contacts" edge to the CustomerContact entity by IDs.
 func (_u *CustomerUpdate) AddContactIDs(ids ...int) *CustomerUpdate {
 	_u.mutation.AddContactIDs(ids...)
@@ -318,6 +369,27 @@ func (_u *CustomerUpdate) RemoveSalesOrders(v ...*SalesOrder) *CustomerUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveSalesOrderIDs(ids...)
+}
+
+// ClearReceipts clears all "receipts" edges to the Receipt entity.
+func (_u *CustomerUpdate) ClearReceipts() *CustomerUpdate {
+	_u.mutation.ClearReceipts()
+	return _u
+}
+
+// RemoveReceiptIDs removes the "receipts" edge to Receipt entities by IDs.
+func (_u *CustomerUpdate) RemoveReceiptIDs(ids ...int) *CustomerUpdate {
+	_u.mutation.RemoveReceiptIDs(ids...)
+	return _u
+}
+
+// RemoveReceipts removes "receipts" edges to Receipt entities.
+func (_u *CustomerUpdate) RemoveReceipts(v ...*Receipt) *CustomerUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReceiptIDs(ids...)
 }
 
 // ClearContacts clears all "contacts" edges to the CustomerContact entity.
@@ -431,6 +503,11 @@ func (_u *CustomerUpdate) check() error {
 			return &ValidationError{Name: "payment_terms", err: fmt.Errorf(`gen: validator failed for field "Customer.payment_terms": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.PaymentFrom(); ok {
+		if err := customer.PaymentFromValidator(v); err != nil {
+			return &ValidationError{Name: "payment_from", err: fmt.Errorf(`gen: validator failed for field "Customer.payment_from": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Note(); ok {
 		if err := customer.NoteValidator(v); err != nil {
 			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "Customer.note": %w`, err)}
@@ -494,6 +571,15 @@ func (_u *CustomerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedSettlementDay(); ok {
 		_spec.AddField(customer.FieldSettlementDay, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.PaymentFrom(); ok {
+		_spec.SetField(customer.FieldPaymentFrom, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.PaymentDays(); ok {
+		_spec.SetField(customer.FieldPaymentDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPaymentDays(); ok {
+		_spec.AddField(customer.FieldPaymentDays, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Note(); ok {
 		_spec.SetField(customer.FieldNote, field.TypeString, value)
@@ -596,6 +682,51 @@ func (_u *CustomerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReceiptsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ReceiptsTable,
+			Columns: []string{customer.ReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReceiptsIDs(); len(nodes) > 0 && !_u.mutation.ReceiptsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ReceiptsTable,
+			Columns: []string{customer.ReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReceiptsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ReceiptsTable,
+			Columns: []string{customer.ReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -810,6 +941,41 @@ func (_u *CustomerUpdateOne) AddSettlementDay(v int) *CustomerUpdateOne {
 	return _u
 }
 
+// SetPaymentFrom sets the "payment_from" field.
+func (_u *CustomerUpdateOne) SetPaymentFrom(v customer.PaymentFrom) *CustomerUpdateOne {
+	_u.mutation.SetPaymentFrom(v)
+	return _u
+}
+
+// SetNillablePaymentFrom sets the "payment_from" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillablePaymentFrom(v *customer.PaymentFrom) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetPaymentFrom(*v)
+	}
+	return _u
+}
+
+// SetPaymentDays sets the "payment_days" field.
+func (_u *CustomerUpdateOne) SetPaymentDays(v int) *CustomerUpdateOne {
+	_u.mutation.ResetPaymentDays()
+	_u.mutation.SetPaymentDays(v)
+	return _u
+}
+
+// SetNillablePaymentDays sets the "payment_days" field if the given value is not nil.
+func (_u *CustomerUpdateOne) SetNillablePaymentDays(v *int) *CustomerUpdateOne {
+	if v != nil {
+		_u.SetPaymentDays(*v)
+	}
+	return _u
+}
+
+// AddPaymentDays adds value to the "payment_days" field.
+func (_u *CustomerUpdateOne) AddPaymentDays(v int) *CustomerUpdateOne {
+	_u.mutation.AddPaymentDays(v)
+	return _u
+}
+
 // SetNote sets the "note" field.
 func (_u *CustomerUpdateOne) SetNote(v string) *CustomerUpdateOne {
 	_u.mutation.SetNote(v)
@@ -924,6 +1090,21 @@ func (_u *CustomerUpdateOne) AddSalesOrders(v ...*SalesOrder) *CustomerUpdateOne
 	return _u.AddSalesOrderIDs(ids...)
 }
 
+// AddReceiptIDs adds the "receipts" edge to the Receipt entity by IDs.
+func (_u *CustomerUpdateOne) AddReceiptIDs(ids ...int) *CustomerUpdateOne {
+	_u.mutation.AddReceiptIDs(ids...)
+	return _u
+}
+
+// AddReceipts adds the "receipts" edges to the Receipt entity.
+func (_u *CustomerUpdateOne) AddReceipts(v ...*Receipt) *CustomerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReceiptIDs(ids...)
+}
+
 // AddContactIDs adds the "contacts" edge to the CustomerContact entity by IDs.
 func (_u *CustomerUpdateOne) AddContactIDs(ids ...int) *CustomerUpdateOne {
 	_u.mutation.AddContactIDs(ids...)
@@ -999,6 +1180,27 @@ func (_u *CustomerUpdateOne) RemoveSalesOrders(v ...*SalesOrder) *CustomerUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveSalesOrderIDs(ids...)
+}
+
+// ClearReceipts clears all "receipts" edges to the Receipt entity.
+func (_u *CustomerUpdateOne) ClearReceipts() *CustomerUpdateOne {
+	_u.mutation.ClearReceipts()
+	return _u
+}
+
+// RemoveReceiptIDs removes the "receipts" edge to Receipt entities by IDs.
+func (_u *CustomerUpdateOne) RemoveReceiptIDs(ids ...int) *CustomerUpdateOne {
+	_u.mutation.RemoveReceiptIDs(ids...)
+	return _u
+}
+
+// RemoveReceipts removes "receipts" edges to Receipt entities.
+func (_u *CustomerUpdateOne) RemoveReceipts(v ...*Receipt) *CustomerUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReceiptIDs(ids...)
 }
 
 // ClearContacts clears all "contacts" edges to the CustomerContact entity.
@@ -1125,6 +1327,11 @@ func (_u *CustomerUpdateOne) check() error {
 			return &ValidationError{Name: "payment_terms", err: fmt.Errorf(`gen: validator failed for field "Customer.payment_terms": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.PaymentFrom(); ok {
+		if err := customer.PaymentFromValidator(v); err != nil {
+			return &ValidationError{Name: "payment_from", err: fmt.Errorf(`gen: validator failed for field "Customer.payment_from": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Note(); ok {
 		if err := customer.NoteValidator(v); err != nil {
 			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "Customer.note": %w`, err)}
@@ -1205,6 +1412,15 @@ func (_u *CustomerUpdateOne) sqlSave(ctx context.Context) (_node *Customer, err 
 	}
 	if value, ok := _u.mutation.AddedSettlementDay(); ok {
 		_spec.AddField(customer.FieldSettlementDay, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.PaymentFrom(); ok {
+		_spec.SetField(customer.FieldPaymentFrom, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.PaymentDays(); ok {
+		_spec.SetField(customer.FieldPaymentDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPaymentDays(); ok {
+		_spec.AddField(customer.FieldPaymentDays, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Note(); ok {
 		_spec.SetField(customer.FieldNote, field.TypeString, value)
@@ -1307,6 +1523,51 @@ func (_u *CustomerUpdateOne) sqlSave(ctx context.Context) (_node *Customer, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReceiptsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ReceiptsTable,
+			Columns: []string{customer.ReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReceiptsIDs(); len(nodes) > 0 && !_u.mutation.ReceiptsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ReceiptsTable,
+			Columns: []string{customer.ReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReceiptsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ReceiptsTable,
+			Columns: []string{customer.ReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

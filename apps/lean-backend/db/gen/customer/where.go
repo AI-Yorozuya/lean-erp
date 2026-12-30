@@ -95,6 +95,11 @@ func SettlementDay(v int) predicate.Customer {
 	return predicate.Customer(sql.FieldEQ(FieldSettlementDay, v))
 }
 
+// PaymentDays applies equality check predicate on the "payment_days" field. It's identical to PaymentDaysEQ.
+func PaymentDays(v int) predicate.Customer {
+	return predicate.Customer(sql.FieldEQ(FieldPaymentDays, v))
+}
+
 // Note applies equality check predicate on the "note" field. It's identical to NoteEQ.
 func Note(v string) predicate.Customer {
 	return predicate.Customer(sql.FieldEQ(FieldNote, v))
@@ -570,6 +575,66 @@ func SettlementDayLTE(v int) predicate.Customer {
 	return predicate.Customer(sql.FieldLTE(FieldSettlementDay, v))
 }
 
+// PaymentFromEQ applies the EQ predicate on the "payment_from" field.
+func PaymentFromEQ(v PaymentFrom) predicate.Customer {
+	return predicate.Customer(sql.FieldEQ(FieldPaymentFrom, v))
+}
+
+// PaymentFromNEQ applies the NEQ predicate on the "payment_from" field.
+func PaymentFromNEQ(v PaymentFrom) predicate.Customer {
+	return predicate.Customer(sql.FieldNEQ(FieldPaymentFrom, v))
+}
+
+// PaymentFromIn applies the In predicate on the "payment_from" field.
+func PaymentFromIn(vs ...PaymentFrom) predicate.Customer {
+	return predicate.Customer(sql.FieldIn(FieldPaymentFrom, vs...))
+}
+
+// PaymentFromNotIn applies the NotIn predicate on the "payment_from" field.
+func PaymentFromNotIn(vs ...PaymentFrom) predicate.Customer {
+	return predicate.Customer(sql.FieldNotIn(FieldPaymentFrom, vs...))
+}
+
+// PaymentDaysEQ applies the EQ predicate on the "payment_days" field.
+func PaymentDaysEQ(v int) predicate.Customer {
+	return predicate.Customer(sql.FieldEQ(FieldPaymentDays, v))
+}
+
+// PaymentDaysNEQ applies the NEQ predicate on the "payment_days" field.
+func PaymentDaysNEQ(v int) predicate.Customer {
+	return predicate.Customer(sql.FieldNEQ(FieldPaymentDays, v))
+}
+
+// PaymentDaysIn applies the In predicate on the "payment_days" field.
+func PaymentDaysIn(vs ...int) predicate.Customer {
+	return predicate.Customer(sql.FieldIn(FieldPaymentDays, vs...))
+}
+
+// PaymentDaysNotIn applies the NotIn predicate on the "payment_days" field.
+func PaymentDaysNotIn(vs ...int) predicate.Customer {
+	return predicate.Customer(sql.FieldNotIn(FieldPaymentDays, vs...))
+}
+
+// PaymentDaysGT applies the GT predicate on the "payment_days" field.
+func PaymentDaysGT(v int) predicate.Customer {
+	return predicate.Customer(sql.FieldGT(FieldPaymentDays, v))
+}
+
+// PaymentDaysGTE applies the GTE predicate on the "payment_days" field.
+func PaymentDaysGTE(v int) predicate.Customer {
+	return predicate.Customer(sql.FieldGTE(FieldPaymentDays, v))
+}
+
+// PaymentDaysLT applies the LT predicate on the "payment_days" field.
+func PaymentDaysLT(v int) predicate.Customer {
+	return predicate.Customer(sql.FieldLT(FieldPaymentDays, v))
+}
+
+// PaymentDaysLTE applies the LTE predicate on the "payment_days" field.
+func PaymentDaysLTE(v int) predicate.Customer {
+	return predicate.Customer(sql.FieldLTE(FieldPaymentDays, v))
+}
+
 // NoteEQ applies the EQ predicate on the "note" field.
 func NoteEQ(v string) predicate.Customer {
 	return predicate.Customer(sql.FieldEQ(FieldNote, v))
@@ -943,6 +1008,29 @@ func HasSalesOrders() predicate.Customer {
 func HasSalesOrdersWith(preds ...predicate.SalesOrder) predicate.Customer {
 	return predicate.Customer(func(s *sql.Selector) {
 		step := newSalesOrdersStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasReceipts applies the HasEdge predicate on the "receipts" edge.
+func HasReceipts() predicate.Customer {
+	return predicate.Customer(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ReceiptsTable, ReceiptsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReceiptsWith applies the HasEdge predicate on the "receipts" edge with a given conditions (other predicates).
+func HasReceiptsWith(preds ...predicate.Receipt) predicate.Customer {
+	return predicate.Customer(func(s *sql.Selector) {
+		step := newReceiptsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

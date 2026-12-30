@@ -47,9 +47,11 @@ type StaffEdges struct {
 	SalesOrders []*SalesOrder `json:"sales_orders,omitempty"`
 	// ProductionSteps holds the value of the production_steps edge.
 	ProductionSteps []*ProductionStep `json:"production_steps,omitempty"`
+	// Receipts holds the value of the receipts edge.
+	Receipts []*Receipt `json:"receipts,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // RefreshTokensOrErr returns the RefreshTokens value or an error if the edge
@@ -86,6 +88,15 @@ func (e StaffEdges) ProductionStepsOrErr() ([]*ProductionStep, error) {
 		return e.ProductionSteps, nil
 	}
 	return nil, &NotLoadedError{edge: "production_steps"}
+}
+
+// ReceiptsOrErr returns the Receipts value or an error if the edge
+// was not loaded in eager-loading.
+func (e StaffEdges) ReceiptsOrErr() ([]*Receipt, error) {
+	if e.loadedTypes[4] {
+		return e.Receipts, nil
+	}
+	return nil, &NotLoadedError{edge: "receipts"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -195,6 +206,11 @@ func (_m *Staff) QuerySalesOrders() *SalesOrderQuery {
 // QueryProductionSteps queries the "production_steps" edge of the Staff entity.
 func (_m *Staff) QueryProductionSteps() *ProductionStepQuery {
 	return NewStaffClient(_m.config).QueryProductionSteps(_m)
+}
+
+// QueryReceipts queries the "receipts" edge of the Staff entity.
+func (_m *Staff) QueryReceipts() *ReceiptQuery {
+	return NewStaffClient(_m.config).QueryReceipts(_m)
 }
 
 // Update returns a builder for updating this Staff.

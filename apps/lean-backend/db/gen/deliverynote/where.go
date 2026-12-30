@@ -110,6 +110,11 @@ func CustomerTaxID(v string) predicate.DeliveryNote {
 	return predicate.DeliveryNote(sql.FieldEQ(FieldCustomerTaxID, v))
 }
 
+// Total applies equality check predicate on the "total" field. It's identical to TotalEQ.
+func Total(v int) predicate.DeliveryNote {
+	return predicate.DeliveryNote(sql.FieldEQ(FieldTotal, v))
+}
+
 // CancelReason applies equality check predicate on the "cancel_reason" field. It's identical to CancelReasonEQ.
 func CancelReason(v string) predicate.DeliveryNote {
 	return predicate.DeliveryNote(sql.FieldEQ(FieldCancelReason, v))
@@ -710,6 +715,46 @@ func CustomerTaxIDContainsFold(v string) predicate.DeliveryNote {
 	return predicate.DeliveryNote(sql.FieldContainsFold(FieldCustomerTaxID, v))
 }
 
+// TotalEQ applies the EQ predicate on the "total" field.
+func TotalEQ(v int) predicate.DeliveryNote {
+	return predicate.DeliveryNote(sql.FieldEQ(FieldTotal, v))
+}
+
+// TotalNEQ applies the NEQ predicate on the "total" field.
+func TotalNEQ(v int) predicate.DeliveryNote {
+	return predicate.DeliveryNote(sql.FieldNEQ(FieldTotal, v))
+}
+
+// TotalIn applies the In predicate on the "total" field.
+func TotalIn(vs ...int) predicate.DeliveryNote {
+	return predicate.DeliveryNote(sql.FieldIn(FieldTotal, vs...))
+}
+
+// TotalNotIn applies the NotIn predicate on the "total" field.
+func TotalNotIn(vs ...int) predicate.DeliveryNote {
+	return predicate.DeliveryNote(sql.FieldNotIn(FieldTotal, vs...))
+}
+
+// TotalGT applies the GT predicate on the "total" field.
+func TotalGT(v int) predicate.DeliveryNote {
+	return predicate.DeliveryNote(sql.FieldGT(FieldTotal, v))
+}
+
+// TotalGTE applies the GTE predicate on the "total" field.
+func TotalGTE(v int) predicate.DeliveryNote {
+	return predicate.DeliveryNote(sql.FieldGTE(FieldTotal, v))
+}
+
+// TotalLT applies the LT predicate on the "total" field.
+func TotalLT(v int) predicate.DeliveryNote {
+	return predicate.DeliveryNote(sql.FieldLT(FieldTotal, v))
+}
+
+// TotalLTE applies the LTE predicate on the "total" field.
+func TotalLTE(v int) predicate.DeliveryNote {
+	return predicate.DeliveryNote(sql.FieldLTE(FieldTotal, v))
+}
+
 // StatusEQ applies the EQ predicate on the "status" field.
 func StatusEQ(v Status) predicate.DeliveryNote {
 	return predicate.DeliveryNote(sql.FieldEQ(FieldStatus, v))
@@ -833,6 +878,29 @@ func HasItems() predicate.DeliveryNote {
 func HasItemsWith(preds ...predicate.DeliveryNoteItem) predicate.DeliveryNote {
 	return predicate.DeliveryNote(func(s *sql.Selector) {
 		step := newItemsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasReceiptAllocations applies the HasEdge predicate on the "receipt_allocations" edge.
+func HasReceiptAllocations() predicate.DeliveryNote {
+	return predicate.DeliveryNote(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ReceiptAllocationsTable, ReceiptAllocationsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReceiptAllocationsWith applies the HasEdge predicate on the "receipt_allocations" edge with a given conditions (other predicates).
+func HasReceiptAllocationsWith(preds ...predicate.ReceiptAllocation) predicate.DeliveryNote {
+	return predicate.DeliveryNote(func(s *sql.Selector) {
+		step := newReceiptAllocationsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

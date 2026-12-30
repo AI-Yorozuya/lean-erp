@@ -15,6 +15,8 @@ import (
 	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
+	"lean-backend/db/gen/receipt"
+	"lean-backend/db/gen/receiptallocation"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
@@ -162,38 +164,42 @@ func init() {
 	customerDescSettlementDay := customerFields[5].Descriptor()
 	// customer.DefaultSettlementDay holds the default value on creation for the settlement_day field.
 	customer.DefaultSettlementDay = customerDescSettlementDay.Default.(int)
+	// customerDescPaymentDays is the schema descriptor for payment_days field.
+	customerDescPaymentDays := customerFields[7].Descriptor()
+	// customer.DefaultPaymentDays holds the default value on creation for the payment_days field.
+	customer.DefaultPaymentDays = customerDescPaymentDays.Default.(int)
 	// customerDescNote is the schema descriptor for note field.
-	customerDescNote := customerFields[6].Descriptor()
+	customerDescNote := customerFields[8].Descriptor()
 	// customer.DefaultNote holds the default value on creation for the note field.
 	customer.DefaultNote = customerDescNote.Default.(string)
 	// customer.NoteValidator is a validator for the "note" field. It is called by the builders before save.
 	customer.NoteValidator = customerDescNote.Validators[0].(func(string) error)
 	// customerDescInvoiceTitle is the schema descriptor for invoice_title field.
-	customerDescInvoiceTitle := customerFields[7].Descriptor()
+	customerDescInvoiceTitle := customerFields[9].Descriptor()
 	// customer.DefaultInvoiceTitle holds the default value on creation for the invoice_title field.
 	customer.DefaultInvoiceTitle = customerDescInvoiceTitle.Default.(string)
 	// customer.InvoiceTitleValidator is a validator for the "invoice_title" field. It is called by the builders before save.
 	customer.InvoiceTitleValidator = customerDescInvoiceTitle.Validators[0].(func(string) error)
 	// customerDescInvoiceEmail is the schema descriptor for invoice_email field.
-	customerDescInvoiceEmail := customerFields[8].Descriptor()
+	customerDescInvoiceEmail := customerFields[10].Descriptor()
 	// customer.DefaultInvoiceEmail holds the default value on creation for the invoice_email field.
 	customer.DefaultInvoiceEmail = customerDescInvoiceEmail.Default.(string)
 	// customer.InvoiceEmailValidator is a validator for the "invoice_email" field. It is called by the builders before save.
 	customer.InvoiceEmailValidator = customerDescInvoiceEmail.Validators[0].(func(string) error)
 	// customerDescAddress is the schema descriptor for address field.
-	customerDescAddress := customerFields[9].Descriptor()
+	customerDescAddress := customerFields[11].Descriptor()
 	// customer.DefaultAddress holds the default value on creation for the address field.
 	customer.DefaultAddress = customerDescAddress.Default.(string)
 	// customer.AddressValidator is a validator for the "address" field. It is called by the builders before save.
 	customer.AddressValidator = customerDescAddress.Validators[0].(func(string) error)
 	// customerDescShipAddress is the schema descriptor for ship_address field.
-	customerDescShipAddress := customerFields[10].Descriptor()
+	customerDescShipAddress := customerFields[12].Descriptor()
 	// customer.DefaultShipAddress holds the default value on creation for the ship_address field.
 	customer.DefaultShipAddress = customerDescShipAddress.Default.(string)
 	// customer.ShipAddressValidator is a validator for the "ship_address" field. It is called by the builders before save.
 	customer.ShipAddressValidator = customerDescShipAddress.Validators[0].(func(string) error)
 	// customerDescActive is the schema descriptor for active field.
-	customerDescActive := customerFields[11].Descriptor()
+	customerDescActive := customerFields[13].Descriptor()
 	// customer.DefaultActive holds the default value on creation for the active field.
 	customer.DefaultActive = customerDescActive.Default.(bool)
 	customerbankaccountMixin := model.CustomerBankAccount{}.Mixin()
@@ -397,8 +403,14 @@ func init() {
 	deliverynote.DefaultCustomerTaxID = deliverynoteDescCustomerTaxID.Default.(string)
 	// deliverynote.CustomerTaxIDValidator is a validator for the "customer_tax_id" field. It is called by the builders before save.
 	deliverynote.CustomerTaxIDValidator = deliverynoteDescCustomerTaxID.Validators[0].(func(string) error)
+	// deliverynoteDescTotal is the schema descriptor for total field.
+	deliverynoteDescTotal := deliverynoteFields[9].Descriptor()
+	// deliverynote.DefaultTotal holds the default value on creation for the total field.
+	deliverynote.DefaultTotal = deliverynoteDescTotal.Default.(int)
+	// deliverynote.TotalValidator is a validator for the "total" field. It is called by the builders before save.
+	deliverynote.TotalValidator = deliverynoteDescTotal.Validators[0].(func(int) error)
 	// deliverynoteDescCancelReason is the schema descriptor for cancel_reason field.
-	deliverynoteDescCancelReason := deliverynoteFields[10].Descriptor()
+	deliverynoteDescCancelReason := deliverynoteFields[11].Descriptor()
 	// deliverynote.DefaultCancelReason holds the default value on creation for the cancel_reason field.
 	deliverynote.DefaultCancelReason = deliverynoteDescCancelReason.Default.(string)
 	// deliverynote.CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
@@ -796,6 +808,86 @@ func init() {
 	quoteitemDescUnitPriceCents := quoteitemFields[12].Descriptor()
 	// quoteitem.UnitPriceCentsValidator is a validator for the "unit_price_cents" field. It is called by the builders before save.
 	quoteitem.UnitPriceCentsValidator = quoteitemDescUnitPriceCents.Validators[0].(func(int) error)
+	receiptMixin := model.Receipt{}.Mixin()
+	receiptMixinFields0 := receiptMixin[0].Fields()
+	_ = receiptMixinFields0
+	receiptFields := model.Receipt{}.Fields()
+	_ = receiptFields
+	// receiptDescCreateTime is the schema descriptor for create_time field.
+	receiptDescCreateTime := receiptMixinFields0[0].Descriptor()
+	// receipt.DefaultCreateTime holds the default value on creation for the create_time field.
+	receipt.DefaultCreateTime = receiptDescCreateTime.Default.(func() time.Time)
+	// receiptDescUpdateTime is the schema descriptor for update_time field.
+	receiptDescUpdateTime := receiptMixinFields0[1].Descriptor()
+	// receipt.DefaultUpdateTime holds the default value on creation for the update_time field.
+	receipt.DefaultUpdateTime = receiptDescUpdateTime.Default.(func() time.Time)
+	// receipt.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	receipt.UpdateDefaultUpdateTime = receiptDescUpdateTime.UpdateDefault.(func() time.Time)
+	// receiptDescNumber is the schema descriptor for number field.
+	receiptDescNumber := receiptFields[0].Descriptor()
+	// receipt.NumberValidator is a validator for the "number" field. It is called by the builders before save.
+	receipt.NumberValidator = func() func(string) error {
+		validators := receiptDescNumber.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(number string) error {
+			for _, fn := range fns {
+				if err := fn(number); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// receiptDescAmount is the schema descriptor for amount field.
+	receiptDescAmount := receiptFields[5].Descriptor()
+	// receipt.AmountValidator is a validator for the "amount" field. It is called by the builders before save.
+	receipt.AmountValidator = receiptDescAmount.Validators[0].(func(int) error)
+	// receiptDescCheckNumber is the schema descriptor for check_number field.
+	receiptDescCheckNumber := receiptFields[6].Descriptor()
+	// receipt.DefaultCheckNumber holds the default value on creation for the check_number field.
+	receipt.DefaultCheckNumber = receiptDescCheckNumber.Default.(string)
+	// receipt.CheckNumberValidator is a validator for the "check_number" field. It is called by the builders before save.
+	receipt.CheckNumberValidator = receiptDescCheckNumber.Validators[0].(func(string) error)
+	// receiptDescNote is the schema descriptor for note field.
+	receiptDescNote := receiptFields[9].Descriptor()
+	// receipt.DefaultNote holds the default value on creation for the note field.
+	receipt.DefaultNote = receiptDescNote.Default.(string)
+	// receipt.NoteValidator is a validator for the "note" field. It is called by the builders before save.
+	receipt.NoteValidator = receiptDescNote.Validators[0].(func(string) error)
+	// receiptDescCancelReason is the schema descriptor for cancel_reason field.
+	receiptDescCancelReason := receiptFields[11].Descriptor()
+	// receipt.DefaultCancelReason holds the default value on creation for the cancel_reason field.
+	receipt.DefaultCancelReason = receiptDescCancelReason.Default.(string)
+	// receipt.CancelReasonValidator is a validator for the "cancel_reason" field. It is called by the builders before save.
+	receipt.CancelReasonValidator = receiptDescCancelReason.Validators[0].(func(string) error)
+	receiptallocationMixin := model.ReceiptAllocation{}.Mixin()
+	receiptallocationMixinFields0 := receiptallocationMixin[0].Fields()
+	_ = receiptallocationMixinFields0
+	receiptallocationFields := model.ReceiptAllocation{}.Fields()
+	_ = receiptallocationFields
+	// receiptallocationDescCreateTime is the schema descriptor for create_time field.
+	receiptallocationDescCreateTime := receiptallocationMixinFields0[0].Descriptor()
+	// receiptallocation.DefaultCreateTime holds the default value on creation for the create_time field.
+	receiptallocation.DefaultCreateTime = receiptallocationDescCreateTime.Default.(func() time.Time)
+	// receiptallocationDescUpdateTime is the schema descriptor for update_time field.
+	receiptallocationDescUpdateTime := receiptallocationMixinFields0[1].Descriptor()
+	// receiptallocation.DefaultUpdateTime holds the default value on creation for the update_time field.
+	receiptallocation.DefaultUpdateTime = receiptallocationDescUpdateTime.Default.(func() time.Time)
+	// receiptallocation.UpdateDefaultUpdateTime holds the default value on update for the update_time field.
+	receiptallocation.UpdateDefaultUpdateTime = receiptallocationDescUpdateTime.UpdateDefault.(func() time.Time)
+	// receiptallocationDescAmount is the schema descriptor for amount field.
+	receiptallocationDescAmount := receiptallocationFields[2].Descriptor()
+	// receiptallocation.AmountValidator is a validator for the "amount" field. It is called by the builders before save.
+	receiptallocation.AmountValidator = receiptallocationDescAmount.Validators[0].(func(int) error)
+	// receiptallocationDescShortAmount is the schema descriptor for short_amount field.
+	receiptallocationDescShortAmount := receiptallocationFields[3].Descriptor()
+	// receiptallocation.DefaultShortAmount holds the default value on creation for the short_amount field.
+	receiptallocation.DefaultShortAmount = receiptallocationDescShortAmount.Default.(int)
+	// receiptallocation.ShortAmountValidator is a validator for the "short_amount" field. It is called by the builders before save.
+	receiptallocation.ShortAmountValidator = receiptallocationDescShortAmount.Validators[0].(func(int) error)
 	refreshtokenMixin := model.RefreshToken{}.Mixin()
 	refreshtokenMixinFields0 := refreshtokenMixin[0].Fields()
 	_ = refreshtokenMixinFields0

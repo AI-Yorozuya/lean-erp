@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
+	"lean-backend/db/gen/receipt"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/staff"
@@ -148,6 +149,21 @@ func (_c *StaffCreate) AddProductionSteps(v ...*ProductionStep) *StaffCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddProductionStepIDs(ids...)
+}
+
+// AddReceiptIDs adds the "receipts" edge to the Receipt entity by IDs.
+func (_c *StaffCreate) AddReceiptIDs(ids ...int) *StaffCreate {
+	_c.mutation.AddReceiptIDs(ids...)
+	return _c
+}
+
+// AddReceipts adds the "receipts" edges to the Receipt entity.
+func (_c *StaffCreate) AddReceipts(v ...*Receipt) *StaffCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReceiptIDs(ids...)
 }
 
 // Mutation returns the StaffMutation object of the builder.
@@ -357,6 +373,22 @@ func (_c *StaffCreate) createSpec() (*Staff, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(productionstep.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReceiptsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   staff.ReceiptsTable,
+			Columns: []string{staff.ReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

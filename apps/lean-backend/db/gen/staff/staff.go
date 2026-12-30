@@ -38,6 +38,8 @@ const (
 	EdgeSalesOrders = "sales_orders"
 	// EdgeProductionSteps holds the string denoting the production_steps edge name in mutations.
 	EdgeProductionSteps = "production_steps"
+	// EdgeReceipts holds the string denoting the receipts edge name in mutations.
+	EdgeReceipts = "receipts"
 	// Table holds the table name of the staff in the database.
 	Table = "staff"
 	// RefreshTokensTable is the table that holds the refresh_tokens relation/edge.
@@ -68,6 +70,13 @@ const (
 	ProductionStepsInverseTable = "production_steps"
 	// ProductionStepsColumn is the table column denoting the production_steps relation/edge.
 	ProductionStepsColumn = "staff_id"
+	// ReceiptsTable is the table that holds the receipts relation/edge.
+	ReceiptsTable = "receipts"
+	// ReceiptsInverseTable is the table name for the Receipt entity.
+	// It exists in this package in order to avoid circular dependency with the "receipt" package.
+	ReceiptsInverseTable = "receipts"
+	// ReceiptsColumn is the table column denoting the receipts relation/edge.
+	ReceiptsColumn = "staff_id"
 )
 
 // Columns holds all SQL columns for staff fields.
@@ -118,10 +127,11 @@ type Role string
 
 // Role values.
 const (
-	RoleADMIN  Role = "ADMIN"
-	RoleBOSS   Role = "BOSS"
-	RoleSALES  Role = "SALES"
-	RoleWORKER Role = "WORKER"
+	RoleADMIN      Role = "ADMIN"
+	RoleBOSS       Role = "BOSS"
+	RoleSALES      Role = "SALES"
+	RoleWORKER     Role = "WORKER"
+	RoleACCOUNTANT Role = "ACCOUNTANT"
 )
 
 func (r Role) String() string {
@@ -131,7 +141,7 @@ func (r Role) String() string {
 // RoleValidator is a validator for the "role" field enum values. It is called by the builders before save.
 func RoleValidator(r Role) error {
 	switch r {
-	case RoleADMIN, RoleBOSS, RoleSALES, RoleWORKER:
+	case RoleADMIN, RoleBOSS, RoleSALES, RoleWORKER, RoleACCOUNTANT:
 		return nil
 	default:
 		return fmt.Errorf("staff: invalid enum value for role field: %q", r)
@@ -236,6 +246,20 @@ func ByProductionSteps(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newProductionStepsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByReceiptsCount orders the results by receipts count.
+func ByReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReceiptsStep(), opts...)
+	}
+}
+
+// ByReceipts orders the results by receipts terms.
+func ByReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRefreshTokensStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -262,5 +286,12 @@ func newProductionStepsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ProductionStepsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ProductionStepsTable, ProductionStepsColumn),
+	)
+}
+func newReceiptsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ReceiptsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ReceiptsTable, ReceiptsColumn),
 	)
 }

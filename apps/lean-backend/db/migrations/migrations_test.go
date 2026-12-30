@@ -111,3 +111,25 @@ INSERT INTO sales_orders (create_time, update_time, draft_number, order_date, cu
 		t.Errorf("未成交的變作廢，有訂單的才是成交，其他是報價中：%s", got)
 	}
 }
+
+func TestDeliveryNoteTotalComesFromLastLog(t *testing.T) {
+	pool := testkit.DB(t, FS).Pool()
+	run := runner(t, pool)
+	up, down := sections(t, "20261229150442_delivery_note_total.sql")
+	run(`INSERT INTO staff (id, create_time, update_time, username, password_hash, display_name, role) VALUES (1, now(), now(), 'a', 'x', '甲', 'BOSS');
+INSERT INTO customers (id, create_time, update_time, name) VALUES (1, now(), now(), '乙');
+INSERT INTO sales_orders (id, create_time, update_time, draft_number, order_date, customer_id, staff_id) VALUES (1, now(), now(), 'T1', now(), 1, 1);
+INSERT INTO delivery_notes (id, create_time, update_time, number, sales_order_id, ship_date, customer_name) VALUES (1, now(), now(), 'D1', 1, now(), '乙'), (2, now(), now(), 'D2', 1, now(), '乙');
+INSERT INTO audit_logs (doc_type, doc_id, action, staff_id, changes, total, create_time) VALUES
+	('DELIVERY_NOTE', 1, 'CREATE', 1, '[]', 1000, '2026-12-29 10:00+08'), ('DELIVERY_NOTE', 1, 'UPDATE', 1, '[]', 800, '2026-12-29 11:00+08'), ('SALES_ORDER', 1, 'CREATE', 1, '[]', 5000, '2026-12-29 12:00+08');
+`)
+	run(up)
+	var got string
+	if err := pool.QueryRowContext(context.Background(), `SELECT string_agg(total::text, ',' ORDER BY id) FROM delivery_notes`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got != "800,0" {
+		t.Errorf("金額要照最後一筆異動紀錄，沒有紀錄的是 0：%s", got)
+	}
+	run(down)
+}

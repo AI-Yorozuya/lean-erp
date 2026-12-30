@@ -31,6 +31,7 @@ func (DeliveryNote) Fields() []ent.Field {
 		field.String("note").Default("").MaxRuneLen(500).Comment("備註"),
 		field.String("customer_name").Immutable().NotEmpty().MaxRuneLen(100).Comment("出貨時的客戶名稱"),
 		field.String("customer_tax_id").Immutable().Default("").MaxRuneLen(8).Comment("出貨時的客戶統編"),
+		field.Int("total").Default(0).NonNegative().Comment("金額，含稅，單位是元"),
 		field.Enum("status").Values("SHIPPED", "CANCELLED").Default("SHIPPED").Comment("狀態"),
 		field.String("cancel_reason").Default("").MaxRuneLen(200).Comment("作廢原因"),
 	}
@@ -40,6 +41,7 @@ func (DeliveryNote) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("sales_order", SalesOrder.Type).Ref("delivery_notes").Field("sales_order_id").Unique().Required().Immutable(),
 		edge.To("items", DeliveryNoteItem.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("receipt_allocations", ReceiptAllocation.Type).Annotations(entsql.OnDelete(entsql.Restrict)),
 	}
 }
 

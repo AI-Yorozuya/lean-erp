@@ -40,6 +40,8 @@ var (
 		{Name: "source", Type: field.TypeString, Size: 50, Default: ""},
 		{Name: "payment_terms", Type: field.TypeString, Size: 100, Default: ""},
 		{Name: "settlement_day", Type: field.TypeInt, Default: 31},
+		{Name: "payment_from", Type: field.TypeEnum, Enums: []string{"SETTLEMENT", "SHIP"}, Default: "SETTLEMENT"},
+		{Name: "payment_days", Type: field.TypeInt, Default: 30},
 		{Name: "note", Type: field.TypeString, Size: 500, Default: ""},
 		{Name: "invoice_title", Type: field.TypeString, Size: 100, Default: ""},
 		{Name: "invoice_email", Type: field.TypeString, Size: 100, Default: ""},
@@ -133,6 +135,7 @@ var (
 		{Name: "note", Type: field.TypeString, Size: 500, Default: ""},
 		{Name: "customer_name", Type: field.TypeString, Size: 100},
 		{Name: "customer_tax_id", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "total", Type: field.TypeInt, Default: 0},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"SHIPPED", "CANCELLED"}, Default: "SHIPPED"},
 		{Name: "cancel_reason", Type: field.TypeString, Size: 200, Default: ""},
 		{Name: "sales_order_id", Type: field.TypeInt},
@@ -145,7 +148,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "delivery_notes_sales_orders_delivery_notes",
-				Columns:    []*schema.Column{DeliveryNotesColumns[13]},
+				Columns:    []*schema.Column{DeliveryNotesColumns[14]},
 				RefColumns: []*schema.Column{SalesOrdersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -154,7 +157,7 @@ var (
 			{
 				Name:    "deliverynote_status_ship_date",
 				Unique:  false,
-				Columns: []*schema.Column{DeliveryNotesColumns[11], DeliveryNotesColumns[4]},
+				Columns: []*schema.Column{DeliveryNotesColumns[12], DeliveryNotesColumns[4]},
 			},
 			{
 				Name:    "deliverynote_ship_date",
@@ -164,7 +167,7 @@ var (
 			{
 				Name:    "deliverynote_sales_order_id",
 				Unique:  false,
-				Columns: []*schema.Column{DeliveryNotesColumns[13]},
+				Columns: []*schema.Column{DeliveryNotesColumns[14]},
 			},
 		},
 	}
@@ -462,6 +465,109 @@ var (
 			},
 		},
 	}
+	// ReceiptsColumns holds the columns for the "receipts" table.
+	ReceiptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "number", Type: field.TypeString, Unique: true, Size: 30},
+		{Name: "receive_date", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "method", Type: field.TypeEnum, Enums: []string{"TRANSFER", "CASH", "CHECK"}},
+		{Name: "amount", Type: field.TypeInt},
+		{Name: "check_number", Type: field.TypeString, Size: 30, Default: ""},
+		{Name: "check_due_date", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "cashed_date", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "note", Type: field.TypeString, Size: 500, Default: ""},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"RECEIVED", "CANCELLED"}, Default: "RECEIVED"},
+		{Name: "cancel_reason", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "customer_id", Type: field.TypeInt},
+		{Name: "staff_id", Type: field.TypeInt},
+	}
+	// ReceiptsTable holds the schema information for the "receipts" table.
+	ReceiptsTable = &schema.Table{
+		Name:       "receipts",
+		Columns:    ReceiptsColumns,
+		PrimaryKey: []*schema.Column{ReceiptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "receipts_customers_receipts",
+				Columns:    []*schema.Column{ReceiptsColumns[13]},
+				RefColumns: []*schema.Column{CustomersColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "receipts_staff_receipts",
+				Columns:    []*schema.Column{ReceiptsColumns[14]},
+				RefColumns: []*schema.Column{StaffColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "receipt_customer_id",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptsColumns[13]},
+			},
+			{
+				Name:    "receipt_staff_id",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptsColumns[14]},
+			},
+			{
+				Name:    "receipt_status_receive_date",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptsColumns[11], ReceiptsColumns[4]},
+			},
+			{
+				Name:    "receipt_receive_date",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptsColumns[4]},
+			},
+		},
+	}
+	// ReceiptAllocationsColumns holds the columns for the "receipt_allocations" table.
+	ReceiptAllocationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "create_time", Type: field.TypeTime},
+		{Name: "update_time", Type: field.TypeTime},
+		{Name: "amount", Type: field.TypeInt},
+		{Name: "short_amount", Type: field.TypeInt, Default: 0},
+		{Name: "short_reason", Type: field.TypeEnum, Nullable: true, Enums: []string{"FEE", "ROUNDING", "BAD_DEBT"}},
+		{Name: "delivery_note_id", Type: field.TypeInt},
+		{Name: "receipt_id", Type: field.TypeInt},
+	}
+	// ReceiptAllocationsTable holds the schema information for the "receipt_allocations" table.
+	ReceiptAllocationsTable = &schema.Table{
+		Name:       "receipt_allocations",
+		Columns:    ReceiptAllocationsColumns,
+		PrimaryKey: []*schema.Column{ReceiptAllocationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "receipt_allocations_delivery_notes_receipt_allocations",
+				Columns:    []*schema.Column{ReceiptAllocationsColumns[6]},
+				RefColumns: []*schema.Column{DeliveryNotesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "receipt_allocations_receipts_allocations",
+				Columns:    []*schema.Column{ReceiptAllocationsColumns[7]},
+				RefColumns: []*schema.Column{ReceiptsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "receiptallocation_receipt_id_delivery_note_id",
+				Unique:  true,
+				Columns: []*schema.Column{ReceiptAllocationsColumns[7], ReceiptAllocationsColumns[6]},
+			},
+			{
+				Name:    "receiptallocation_delivery_note_id",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptAllocationsColumns[6]},
+			},
+		},
+	}
 	// RefreshTokensColumns holds the columns for the "refresh_tokens" table.
 	RefreshTokensColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -645,7 +751,7 @@ var (
 		{Name: "username", Type: field.TypeString, Unique: true, Size: 150},
 		{Name: "password_hash", Type: field.TypeString},
 		{Name: "display_name", Type: field.TypeString, Size: 50},
-		{Name: "role", Type: field.TypeEnum, Enums: []string{"ADMIN", "BOSS", "SALES", "WORKER"}},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"ADMIN", "BOSS", "SALES", "WORKER", "ACCOUNTANT"}},
 		{Name: "active", Type: field.TypeBool, Default: true},
 	}
 	// StaffTable holds the schema information for the "staff" table.
@@ -683,6 +789,8 @@ var (
 		ProductionStepsTable,
 		QuotesTable,
 		QuoteItemsTable,
+		ReceiptsTable,
+		ReceiptAllocationsTable,
 		RefreshTokensTable,
 		SalesOrdersTable,
 		SalesOrderItemsTable,
@@ -698,6 +806,7 @@ func init() {
 	}
 	CustomersTable.Annotation = &entsql.Annotation{}
 	CustomersTable.Annotation.Checks = map[string]string{
+		"customers_payment_days_in_range":   "payment_days BETWEEN 0 AND 365",
 		"customers_settlement_day_in_month": "settlement_day BETWEEN 1 AND 31",
 	}
 	CustomerBankAccountsTable.ForeignKeys[0].RefTable = CustomersTable
@@ -729,6 +838,21 @@ func init() {
 	QuoteItemsTable.Annotation = &entsql.Annotation{}
 	QuoteItemsTable.Annotation.Checks = map[string]string{
 		"quote_items_size_filled": "CASE pricing WHEN 'AREA' THEN width_mm > 0 AND height_mm > 0 WHEN 'LENGTH' THEN length_mm > 0 WHEN 'WEIGHT' THEN weight_grams > 0 ELSE true END",
+	}
+	ReceiptsTable.ForeignKeys[0].RefTable = CustomersTable
+	ReceiptsTable.ForeignKeys[1].RefTable = StaffTable
+	ReceiptsTable.Annotation = &entsql.Annotation{}
+	ReceiptsTable.Annotation.Checks = map[string]string{
+		"receipts_cancel_needs_reason":  "status <> 'CANCELLED' OR cancel_reason <> ''",
+		"receipts_check_has_number":     "(method = 'CHECK') = (check_number <> '' AND check_due_date IS NOT NULL)",
+		"receipts_only_check_is_cashed": "method = 'CHECK' OR cashed_date IS NULL",
+	}
+	ReceiptAllocationsTable.ForeignKeys[0].RefTable = DeliveryNotesTable
+	ReceiptAllocationsTable.ForeignKeys[1].RefTable = ReceiptsTable
+	ReceiptAllocationsTable.Annotation = &entsql.Annotation{}
+	ReceiptAllocationsTable.Annotation.Checks = map[string]string{
+		"receipt_allocations_not_empty":        "amount + short_amount > 0",
+		"receipt_allocations_short_has_reason": "(short_amount = 0) = (short_reason IS NULL)",
 	}
 	RefreshTokensTable.ForeignKeys[0].RefTable = StaffTable
 	SalesOrdersTable.ForeignKeys[0].RefTable = CustomersTable

@@ -33,6 +33,10 @@ type Customer struct {
 	PaymentTerms string `json:"payment_terms,omitempty"`
 	// 結帳日（31 是月底）
 	SettlementDay int `json:"settlement_day,omitempty"`
+	// 付款期限從哪一天起算
+	PaymentFrom customer.PaymentFrom `json:"payment_from,omitempty"`
+	// 幾天內付款
+	PaymentDays int `json:"payment_days,omitempty"`
 	// 備註
 	Note string `json:"note,omitempty"`
 	// 發票抬頭
@@ -57,13 +61,15 @@ type CustomerEdges struct {
 	Quotes []*Quote `json:"quotes,omitempty"`
 	// SalesOrders holds the value of the sales_orders edge.
 	SalesOrders []*SalesOrder `json:"sales_orders,omitempty"`
+	// Receipts holds the value of the receipts edge.
+	Receipts []*Receipt `json:"receipts,omitempty"`
 	// Contacts holds the value of the contacts edge.
 	Contacts []*CustomerContact `json:"contacts,omitempty"`
 	// BankAccounts holds the value of the bank_accounts edge.
 	BankAccounts []*CustomerBankAccount `json:"bank_accounts,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // QuotesOrErr returns the Quotes value or an error if the edge
@@ -84,10 +90,19 @@ func (e CustomerEdges) SalesOrdersOrErr() ([]*SalesOrder, error) {
 	return nil, &NotLoadedError{edge: "sales_orders"}
 }
 
+// ReceiptsOrErr returns the Receipts value or an error if the edge
+// was not loaded in eager-loading.
+func (e CustomerEdges) ReceiptsOrErr() ([]*Receipt, error) {
+	if e.loadedTypes[2] {
+		return e.Receipts, nil
+	}
+	return nil, &NotLoadedError{edge: "receipts"}
+}
+
 // ContactsOrErr returns the Contacts value or an error if the edge
 // was not loaded in eager-loading.
 func (e CustomerEdges) ContactsOrErr() ([]*CustomerContact, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.Contacts, nil
 	}
 	return nil, &NotLoadedError{edge: "contacts"}
@@ -96,7 +111,7 @@ func (e CustomerEdges) ContactsOrErr() ([]*CustomerContact, error) {
 // BankAccountsOrErr returns the BankAccounts value or an error if the edge
 // was not loaded in eager-loading.
 func (e CustomerEdges) BankAccountsOrErr() ([]*CustomerBankAccount, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[4] {
 		return e.BankAccounts, nil
 	}
 	return nil, &NotLoadedError{edge: "bank_accounts"}
@@ -109,9 +124,9 @@ func (*Customer) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case customer.FieldActive:
 			values[i] = new(sql.NullBool)
-		case customer.FieldID, customer.FieldSettlementDay:
+		case customer.FieldID, customer.FieldSettlementDay, customer.FieldPaymentDays:
 			values[i] = new(sql.NullInt64)
-		case customer.FieldName, customer.FieldTaxID, customer.FieldPhone, customer.FieldSource, customer.FieldPaymentTerms, customer.FieldNote, customer.FieldInvoiceTitle, customer.FieldInvoiceEmail, customer.FieldAddress, customer.FieldShipAddress:
+		case customer.FieldName, customer.FieldTaxID, customer.FieldPhone, customer.FieldSource, customer.FieldPaymentTerms, customer.FieldPaymentFrom, customer.FieldNote, customer.FieldInvoiceTitle, customer.FieldInvoiceEmail, customer.FieldAddress, customer.FieldShipAddress:
 			values[i] = new(sql.NullString)
 		case customer.FieldCreateTime, customer.FieldUpdateTime:
 			values[i] = new(sql.NullTime)
@@ -184,6 +199,18 @@ func (_m *Customer) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SettlementDay = int(value.Int64)
 			}
+		case customer.FieldPaymentFrom:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field payment_from", values[i])
+			} else if value.Valid {
+				_m.PaymentFrom = customer.PaymentFrom(value.String)
+			}
+		case customer.FieldPaymentDays:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field payment_days", values[i])
+			} else if value.Valid {
+				_m.PaymentDays = int(value.Int64)
+			}
 		case customer.FieldNote:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field note", values[i])
@@ -243,6 +270,11 @@ func (_m *Customer) QuerySalesOrders() *SalesOrderQuery {
 	return NewCustomerClient(_m.config).QuerySalesOrders(_m)
 }
 
+// QueryReceipts queries the "receipts" edge of the Customer entity.
+func (_m *Customer) QueryReceipts() *ReceiptQuery {
+	return NewCustomerClient(_m.config).QueryReceipts(_m)
+}
+
 // QueryContacts queries the "contacts" edge of the Customer entity.
 func (_m *Customer) QueryContacts() *CustomerContactQuery {
 	return NewCustomerClient(_m.config).QueryContacts(_m)
@@ -299,6 +331,12 @@ func (_m *Customer) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("settlement_day=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SettlementDay))
+	builder.WriteString(", ")
+	builder.WriteString("payment_from=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PaymentFrom))
+	builder.WriteString(", ")
+	builder.WriteString("payment_days=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PaymentDays))
 	builder.WriteString(", ")
 	builder.WriteString("note=")
 	builder.WriteString(_m.Note)

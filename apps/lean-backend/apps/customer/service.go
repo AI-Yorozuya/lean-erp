@@ -17,7 +17,10 @@ import (
 	"lean-backend/db/store"
 )
 
-const endOfMonth = 31
+const (
+	endOfMonth         = 31
+	defaultPaymentDays = 30
+)
 
 type Service struct {
 	DB  *dbx.DB
@@ -66,6 +69,14 @@ func (b CustomerBody) fill(m *gen.CustomerMutation) {
 	m.SetSource(b.Source)
 	m.SetPaymentTerms(b.PaymentTerms)
 	m.SetSettlementDay(b.SettlementDay)
+	m.SetPaymentFrom(entcustomer.PaymentFromSETTLEMENT)
+	if b.PaymentFrom != "" {
+		m.SetPaymentFrom(entcustomer.PaymentFrom(b.PaymentFrom))
+	}
+	m.SetPaymentDays(defaultPaymentDays)
+	if b.PaymentDays != nil {
+		m.SetPaymentDays(*b.PaymentDays)
+	}
 	m.SetNote(b.Note)
 	m.SetTaxID(b.TaxID)
 	m.SetInvoiceTitle(b.InvoiceTitle)

@@ -18,6 +18,8 @@ import (
 	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
+	"lean-backend/db/gen/receipt"
+	"lean-backend/db/gen/receiptallocation"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
@@ -101,6 +103,8 @@ func checkColumn(t, c string) error {
 			productionstep.Table:      productionstep.ValidColumn,
 			quote.Table:               quote.ValidColumn,
 			quoteitem.Table:           quoteitem.ValidColumn,
+			receipt.Table:             receipt.ValidColumn,
+			receiptallocation.Table:   receiptallocation.ValidColumn,
 			refreshtoken.Table:        refreshtoken.ValidColumn,
 			salesorder.Table:          salesorder.ValidColumn,
 			salesorderitem.Table:      salesorderitem.ValidColumn,

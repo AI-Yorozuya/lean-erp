@@ -10,6 +10,7 @@ import (
 	"lean-backend/db/gen/customerbankaccount"
 	"lean-backend/db/gen/customercontact"
 	"lean-backend/db/gen/quote"
+	"lean-backend/db/gen/receipt"
 	"lean-backend/db/gen/salesorder"
 	"time"
 
@@ -128,6 +129,34 @@ func (_c *CustomerCreate) SetNillableSettlementDay(v *int) *CustomerCreate {
 	return _c
 }
 
+// SetPaymentFrom sets the "payment_from" field.
+func (_c *CustomerCreate) SetPaymentFrom(v customer.PaymentFrom) *CustomerCreate {
+	_c.mutation.SetPaymentFrom(v)
+	return _c
+}
+
+// SetNillablePaymentFrom sets the "payment_from" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillablePaymentFrom(v *customer.PaymentFrom) *CustomerCreate {
+	if v != nil {
+		_c.SetPaymentFrom(*v)
+	}
+	return _c
+}
+
+// SetPaymentDays sets the "payment_days" field.
+func (_c *CustomerCreate) SetPaymentDays(v int) *CustomerCreate {
+	_c.mutation.SetPaymentDays(v)
+	return _c
+}
+
+// SetNillablePaymentDays sets the "payment_days" field if the given value is not nil.
+func (_c *CustomerCreate) SetNillablePaymentDays(v *int) *CustomerCreate {
+	if v != nil {
+		_c.SetPaymentDays(*v)
+	}
+	return _c
+}
+
 // SetNote sets the "note" field.
 func (_c *CustomerCreate) SetNote(v string) *CustomerCreate {
 	_c.mutation.SetNote(v)
@@ -242,6 +271,21 @@ func (_c *CustomerCreate) AddSalesOrders(v ...*SalesOrder) *CustomerCreate {
 	return _c.AddSalesOrderIDs(ids...)
 }
 
+// AddReceiptIDs adds the "receipts" edge to the Receipt entity by IDs.
+func (_c *CustomerCreate) AddReceiptIDs(ids ...int) *CustomerCreate {
+	_c.mutation.AddReceiptIDs(ids...)
+	return _c
+}
+
+// AddReceipts adds the "receipts" edges to the Receipt entity.
+func (_c *CustomerCreate) AddReceipts(v ...*Receipt) *CustomerCreate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReceiptIDs(ids...)
+}
+
 // AddContactIDs adds the "contacts" edge to the CustomerContact entity by IDs.
 func (_c *CustomerCreate) AddContactIDs(ids ...int) *CustomerCreate {
 	_c.mutation.AddContactIDs(ids...)
@@ -343,6 +387,14 @@ func (_c *CustomerCreate) defaults() error {
 		v := customer.DefaultSettlementDay
 		_c.mutation.SetSettlementDay(v)
 	}
+	if _, ok := _c.mutation.PaymentFrom(); !ok {
+		v := customer.DefaultPaymentFrom
+		_c.mutation.SetPaymentFrom(v)
+	}
+	if _, ok := _c.mutation.PaymentDays(); !ok {
+		v := customer.DefaultPaymentDays
+		_c.mutation.SetPaymentDays(v)
+	}
 	if _, ok := _c.mutation.Note(); !ok {
 		v := customer.DefaultNote
 		_c.mutation.SetNote(v)
@@ -420,6 +472,17 @@ func (_c *CustomerCreate) check() error {
 	}
 	if _, ok := _c.mutation.SettlementDay(); !ok {
 		return &ValidationError{Name: "settlement_day", err: errors.New(`gen: missing required field "Customer.settlement_day"`)}
+	}
+	if _, ok := _c.mutation.PaymentFrom(); !ok {
+		return &ValidationError{Name: "payment_from", err: errors.New(`gen: missing required field "Customer.payment_from"`)}
+	}
+	if v, ok := _c.mutation.PaymentFrom(); ok {
+		if err := customer.PaymentFromValidator(v); err != nil {
+			return &ValidationError{Name: "payment_from", err: fmt.Errorf(`gen: validator failed for field "Customer.payment_from": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.PaymentDays(); !ok {
+		return &ValidationError{Name: "payment_days", err: errors.New(`gen: missing required field "Customer.payment_days"`)}
 	}
 	if _, ok := _c.mutation.Note(); !ok {
 		return &ValidationError{Name: "note", err: errors.New(`gen: missing required field "Customer.note"`)}
@@ -522,6 +585,14 @@ func (_c *CustomerCreate) createSpec() (*Customer, *sqlgraph.CreateSpec) {
 		_spec.SetField(customer.FieldSettlementDay, field.TypeInt, value)
 		_node.SettlementDay = value
 	}
+	if value, ok := _c.mutation.PaymentFrom(); ok {
+		_spec.SetField(customer.FieldPaymentFrom, field.TypeEnum, value)
+		_node.PaymentFrom = value
+	}
+	if value, ok := _c.mutation.PaymentDays(); ok {
+		_spec.SetField(customer.FieldPaymentDays, field.TypeInt, value)
+		_node.PaymentDays = value
+	}
 	if value, ok := _c.mutation.Note(); ok {
 		_spec.SetField(customer.FieldNote, field.TypeString, value)
 		_node.Note = value
@@ -571,6 +642,22 @@ func (_c *CustomerCreate) createSpec() (*Customer, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(salesorder.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReceiptsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   customer.ReceiptsTable,
+			Columns: []string{customer.ReceiptsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receipt.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

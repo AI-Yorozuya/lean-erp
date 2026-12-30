@@ -36,6 +36,10 @@ type Tx struct {
 	Quote *QuoteClient
 	// QuoteItem is the client for interacting with the QuoteItem builders.
 	QuoteItem *QuoteItemClient
+	// Receipt is the client for interacting with the Receipt builders.
+	Receipt *ReceiptClient
+	// ReceiptAllocation is the client for interacting with the ReceiptAllocation builders.
+	ReceiptAllocation *ReceiptAllocationClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
 	RefreshToken *RefreshTokenClient
 	// SalesOrder is the client for interacting with the SalesOrder builders.
@@ -189,6 +193,8 @@ func (tx *Tx) init() {
 	tx.ProductionStep = NewProductionStepClient(tx.config)
 	tx.Quote = NewQuoteClient(tx.config)
 	tx.QuoteItem = NewQuoteItemClient(tx.config)
+	tx.Receipt = NewReceiptClient(tx.config)
+	tx.ReceiptAllocation = NewReceiptAllocationClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
 	tx.SalesOrder = NewSalesOrderClient(tx.config)
 	tx.SalesOrderItem = NewSalesOrderItemClient(tx.config)

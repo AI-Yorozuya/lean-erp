@@ -51,8 +51,9 @@ func TestSalesManagesCustomers(t *testing.T) {
 	}
 	loginAs(staff.Sales)
 
+	week := 7
 	body := CustomerBody{
-		Name: " 甲公司 ", Phone: "02-1111", Source: "展覽", PaymentTerms: "月結 30 天", SettlementDay: 25, Note: "早上不收貨",
+		Name: " 甲公司 ", Phone: "02-1111", Source: "展覽", PaymentTerms: "月結 30 天", SettlementDay: 25, PaymentFrom: "SHIP", PaymentDays: &week, Note: "早上不收貨",
 		TaxID: "12345678", InvoiceTitle: "甲股份有限公司", InvoiceEmail: "a@example.com", Address: "甲路 1 號", ShipAddress: "乙路 2 號",
 		Contacts:     []Contact{{Name: " 王小姐 ", Title: "採購", Phone: "0900", LineID: "wang", Email: "w@example.com"}, {Name: "許會計"}},
 		BankAccounts: []BankAccount{{Bank: "示範銀行", Branch: "分行", Account: "000-1", Note: "主要"}},

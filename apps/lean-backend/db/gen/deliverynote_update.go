@@ -9,6 +9,7 @@ import (
 	"lean-backend/db/gen/deliverynote"
 	"lean-backend/db/gen/deliverynoteitem"
 	"lean-backend/db/gen/predicate"
+	"lean-backend/db/gen/receiptallocation"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -105,6 +106,27 @@ func (_u *DeliveryNoteUpdate) SetNillableNote(v *string) *DeliveryNoteUpdate {
 	return _u
 }
 
+// SetTotal sets the "total" field.
+func (_u *DeliveryNoteUpdate) SetTotal(v int) *DeliveryNoteUpdate {
+	_u.mutation.ResetTotal()
+	_u.mutation.SetTotal(v)
+	return _u
+}
+
+// SetNillableTotal sets the "total" field if the given value is not nil.
+func (_u *DeliveryNoteUpdate) SetNillableTotal(v *int) *DeliveryNoteUpdate {
+	if v != nil {
+		_u.SetTotal(*v)
+	}
+	return _u
+}
+
+// AddTotal adds value to the "total" field.
+func (_u *DeliveryNoteUpdate) AddTotal(v int) *DeliveryNoteUpdate {
+	_u.mutation.AddTotal(v)
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *DeliveryNoteUpdate) SetStatus(v deliverynote.Status) *DeliveryNoteUpdate {
 	_u.mutation.SetStatus(v)
@@ -148,6 +170,21 @@ func (_u *DeliveryNoteUpdate) AddItems(v ...*DeliveryNoteItem) *DeliveryNoteUpda
 	return _u.AddItemIDs(ids...)
 }
 
+// AddReceiptAllocationIDs adds the "receipt_allocations" edge to the ReceiptAllocation entity by IDs.
+func (_u *DeliveryNoteUpdate) AddReceiptAllocationIDs(ids ...int) *DeliveryNoteUpdate {
+	_u.mutation.AddReceiptAllocationIDs(ids...)
+	return _u
+}
+
+// AddReceiptAllocations adds the "receipt_allocations" edges to the ReceiptAllocation entity.
+func (_u *DeliveryNoteUpdate) AddReceiptAllocations(v ...*ReceiptAllocation) *DeliveryNoteUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReceiptAllocationIDs(ids...)
+}
+
 // Mutation returns the DeliveryNoteMutation object of the builder.
 func (_u *DeliveryNoteUpdate) Mutation() *DeliveryNoteMutation {
 	return _u.mutation
@@ -172,6 +209,27 @@ func (_u *DeliveryNoteUpdate) RemoveItems(v ...*DeliveryNoteItem) *DeliveryNoteU
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveItemIDs(ids...)
+}
+
+// ClearReceiptAllocations clears all "receipt_allocations" edges to the ReceiptAllocation entity.
+func (_u *DeliveryNoteUpdate) ClearReceiptAllocations() *DeliveryNoteUpdate {
+	_u.mutation.ClearReceiptAllocations()
+	return _u
+}
+
+// RemoveReceiptAllocationIDs removes the "receipt_allocations" edge to ReceiptAllocation entities by IDs.
+func (_u *DeliveryNoteUpdate) RemoveReceiptAllocationIDs(ids ...int) *DeliveryNoteUpdate {
+	_u.mutation.RemoveReceiptAllocationIDs(ids...)
+	return _u
+}
+
+// RemoveReceiptAllocations removes "receipt_allocations" edges to ReceiptAllocation entities.
+func (_u *DeliveryNoteUpdate) RemoveReceiptAllocations(v ...*ReceiptAllocation) *DeliveryNoteUpdate {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReceiptAllocationIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -232,6 +290,11 @@ func (_u *DeliveryNoteUpdate) check() error {
 			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "DeliveryNote.note": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Total(); ok {
+		if err := deliverynote.TotalValidator(v); err != nil {
+			return &ValidationError{Name: "total", err: fmt.Errorf(`gen: validator failed for field "DeliveryNote.total": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := deliverynote.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`gen: validator failed for field "DeliveryNote.status": %w`, err)}
@@ -278,6 +341,12 @@ func (_u *DeliveryNoteUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.Note(); ok {
 		_spec.SetField(deliverynote.FieldNote, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Total(); ok {
+		_spec.SetField(deliverynote.FieldTotal, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedTotal(); ok {
+		_spec.AddField(deliverynote.FieldTotal, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(deliverynote.FieldStatus, field.TypeEnum, value)
 	}
@@ -322,6 +391,51 @@ func (_u *DeliveryNoteUpdate) sqlSave(ctx context.Context) (_node int, err error
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReceiptAllocationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   deliverynote.ReceiptAllocationsTable,
+			Columns: []string{deliverynote.ReceiptAllocationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receiptallocation.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReceiptAllocationsIDs(); len(nodes) > 0 && !_u.mutation.ReceiptAllocationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   deliverynote.ReceiptAllocationsTable,
+			Columns: []string{deliverynote.ReceiptAllocationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receiptallocation.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReceiptAllocationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   deliverynote.ReceiptAllocationsTable,
+			Columns: []string{deliverynote.ReceiptAllocationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receiptallocation.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -425,6 +539,27 @@ func (_u *DeliveryNoteUpdateOne) SetNillableNote(v *string) *DeliveryNoteUpdateO
 	return _u
 }
 
+// SetTotal sets the "total" field.
+func (_u *DeliveryNoteUpdateOne) SetTotal(v int) *DeliveryNoteUpdateOne {
+	_u.mutation.ResetTotal()
+	_u.mutation.SetTotal(v)
+	return _u
+}
+
+// SetNillableTotal sets the "total" field if the given value is not nil.
+func (_u *DeliveryNoteUpdateOne) SetNillableTotal(v *int) *DeliveryNoteUpdateOne {
+	if v != nil {
+		_u.SetTotal(*v)
+	}
+	return _u
+}
+
+// AddTotal adds value to the "total" field.
+func (_u *DeliveryNoteUpdateOne) AddTotal(v int) *DeliveryNoteUpdateOne {
+	_u.mutation.AddTotal(v)
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *DeliveryNoteUpdateOne) SetStatus(v deliverynote.Status) *DeliveryNoteUpdateOne {
 	_u.mutation.SetStatus(v)
@@ -468,6 +603,21 @@ func (_u *DeliveryNoteUpdateOne) AddItems(v ...*DeliveryNoteItem) *DeliveryNoteU
 	return _u.AddItemIDs(ids...)
 }
 
+// AddReceiptAllocationIDs adds the "receipt_allocations" edge to the ReceiptAllocation entity by IDs.
+func (_u *DeliveryNoteUpdateOne) AddReceiptAllocationIDs(ids ...int) *DeliveryNoteUpdateOne {
+	_u.mutation.AddReceiptAllocationIDs(ids...)
+	return _u
+}
+
+// AddReceiptAllocations adds the "receipt_allocations" edges to the ReceiptAllocation entity.
+func (_u *DeliveryNoteUpdateOne) AddReceiptAllocations(v ...*ReceiptAllocation) *DeliveryNoteUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReceiptAllocationIDs(ids...)
+}
+
 // Mutation returns the DeliveryNoteMutation object of the builder.
 func (_u *DeliveryNoteUpdateOne) Mutation() *DeliveryNoteMutation {
 	return _u.mutation
@@ -492,6 +642,27 @@ func (_u *DeliveryNoteUpdateOne) RemoveItems(v ...*DeliveryNoteItem) *DeliveryNo
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveItemIDs(ids...)
+}
+
+// ClearReceiptAllocations clears all "receipt_allocations" edges to the ReceiptAllocation entity.
+func (_u *DeliveryNoteUpdateOne) ClearReceiptAllocations() *DeliveryNoteUpdateOne {
+	_u.mutation.ClearReceiptAllocations()
+	return _u
+}
+
+// RemoveReceiptAllocationIDs removes the "receipt_allocations" edge to ReceiptAllocation entities by IDs.
+func (_u *DeliveryNoteUpdateOne) RemoveReceiptAllocationIDs(ids ...int) *DeliveryNoteUpdateOne {
+	_u.mutation.RemoveReceiptAllocationIDs(ids...)
+	return _u
+}
+
+// RemoveReceiptAllocations removes "receipt_allocations" edges to ReceiptAllocation entities.
+func (_u *DeliveryNoteUpdateOne) RemoveReceiptAllocations(v ...*ReceiptAllocation) *DeliveryNoteUpdateOne {
+	ids := make([]int, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReceiptAllocationIDs(ids...)
 }
 
 // Where appends a list predicates to the DeliveryNoteUpdate builder.
@@ -565,6 +736,11 @@ func (_u *DeliveryNoteUpdateOne) check() error {
 			return &ValidationError{Name: "note", err: fmt.Errorf(`gen: validator failed for field "DeliveryNote.note": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Total(); ok {
+		if err := deliverynote.TotalValidator(v); err != nil {
+			return &ValidationError{Name: "total", err: fmt.Errorf(`gen: validator failed for field "DeliveryNote.total": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := deliverynote.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`gen: validator failed for field "DeliveryNote.status": %w`, err)}
@@ -628,6 +804,12 @@ func (_u *DeliveryNoteUpdateOne) sqlSave(ctx context.Context) (_node *DeliveryNo
 	if value, ok := _u.mutation.Note(); ok {
 		_spec.SetField(deliverynote.FieldNote, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Total(); ok {
+		_spec.SetField(deliverynote.FieldTotal, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedTotal(); ok {
+		_spec.AddField(deliverynote.FieldTotal, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(deliverynote.FieldStatus, field.TypeEnum, value)
 	}
@@ -672,6 +854,51 @@ func (_u *DeliveryNoteUpdateOne) sqlSave(ctx context.Context) (_node *DeliveryNo
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(deliverynoteitem.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReceiptAllocationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   deliverynote.ReceiptAllocationsTable,
+			Columns: []string{deliverynote.ReceiptAllocationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receiptallocation.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReceiptAllocationsIDs(); len(nodes) > 0 && !_u.mutation.ReceiptAllocationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   deliverynote.ReceiptAllocationsTable,
+			Columns: []string{deliverynote.ReceiptAllocationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receiptallocation.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReceiptAllocationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   deliverynote.ReceiptAllocationsTable,
+			Columns: []string{deliverynote.ReceiptAllocationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(receiptallocation.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

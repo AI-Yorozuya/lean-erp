@@ -23,6 +23,8 @@ import (
 	"lean-backend/db/gen/productionstep"
 	"lean-backend/db/gen/quote"
 	"lean-backend/db/gen/quoteitem"
+	"lean-backend/db/gen/receipt"
+	"lean-backend/db/gen/receiptallocation"
 	"lean-backend/db/gen/refreshtoken"
 	"lean-backend/db/gen/salesorder"
 	"lean-backend/db/gen/salesorderitem"
@@ -64,6 +66,10 @@ type Client struct {
 	Quote *QuoteClient
 	// QuoteItem is the client for interacting with the QuoteItem builders.
 	QuoteItem *QuoteItemClient
+	// Receipt is the client for interacting with the Receipt builders.
+	Receipt *ReceiptClient
+	// ReceiptAllocation is the client for interacting with the ReceiptAllocation builders.
+	ReceiptAllocation *ReceiptAllocationClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
 	RefreshToken *RefreshTokenClient
 	// SalesOrder is the client for interacting with the SalesOrder builders.
@@ -97,6 +103,8 @@ func (c *Client) init() {
 	c.ProductionStep = NewProductionStepClient(c.config)
 	c.Quote = NewQuoteClient(c.config)
 	c.QuoteItem = NewQuoteItemClient(c.config)
+	c.Receipt = NewReceiptClient(c.config)
+	c.ReceiptAllocation = NewReceiptAllocationClient(c.config)
 	c.RefreshToken = NewRefreshTokenClient(c.config)
 	c.SalesOrder = NewSalesOrderClient(c.config)
 	c.SalesOrderItem = NewSalesOrderItemClient(c.config)
@@ -206,6 +214,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ProductionStep:      NewProductionStepClient(cfg),
 		Quote:               NewQuoteClient(cfg),
 		QuoteItem:           NewQuoteItemClient(cfg),
+		Receipt:             NewReceiptClient(cfg),
+		ReceiptAllocation:   NewReceiptAllocationClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
 		SalesOrder:          NewSalesOrderClient(cfg),
 		SalesOrderItem:      NewSalesOrderItemClient(cfg),
@@ -242,6 +252,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ProductionStep:      NewProductionStepClient(cfg),
 		Quote:               NewQuoteClient(cfg),
 		QuoteItem:           NewQuoteItemClient(cfg),
+		Receipt:             NewReceiptClient(cfg),
+		ReceiptAllocation:   NewReceiptAllocationClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
 		SalesOrder:          NewSalesOrderClient(cfg),
 		SalesOrderItem:      NewSalesOrderItemClient(cfg),
@@ -278,8 +290,8 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact,
 		c.DeliveryNote, c.DeliveryNoteItem, c.Item, c.NumberSequence, c.OutboxMessage,
-		c.ProductionStep, c.Quote, c.QuoteItem, c.RefreshToken, c.SalesOrder,
-		c.SalesOrderItem, c.Staff, c.WorkStation,
+		c.ProductionStep, c.Quote, c.QuoteItem, c.Receipt, c.ReceiptAllocation,
+		c.RefreshToken, c.SalesOrder, c.SalesOrderItem, c.Staff, c.WorkStation,
 	} {
 		n.Use(hooks...)
 	}
@@ -291,8 +303,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.CompanyProfile, c.Customer, c.CustomerBankAccount, c.CustomerContact,
 		c.DeliveryNote, c.DeliveryNoteItem, c.Item, c.NumberSequence, c.OutboxMessage,
-		c.ProductionStep, c.Quote, c.QuoteItem, c.RefreshToken, c.SalesOrder,
-		c.SalesOrderItem, c.Staff, c.WorkStation,
+		c.ProductionStep, c.Quote, c.QuoteItem, c.Receipt, c.ReceiptAllocation,
+		c.RefreshToken, c.SalesOrder, c.SalesOrderItem, c.Staff, c.WorkStation,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -325,6 +337,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Quote.mutate(ctx, m)
 	case *QuoteItemMutation:
 		return c.QuoteItem.mutate(ctx, m)
+	case *ReceiptMutation:
+		return c.Receipt.mutate(ctx, m)
+	case *ReceiptAllocationMutation:
+		return c.ReceiptAllocation.mutate(ctx, m)
 	case *RefreshTokenMutation:
 		return c.RefreshToken.mutate(ctx, m)
 	case *SalesOrderMutation:
@@ -623,6 +639,22 @@ func (c *CustomerClient) QuerySalesOrders(_m *Customer) *SalesOrderQuery {
 			sqlgraph.From(customer.Table, customer.FieldID, id),
 			sqlgraph.To(salesorder.Table, salesorder.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, customer.SalesOrdersTable, customer.SalesOrdersColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReceipts queries the receipts edge of a Customer.
+func (c *CustomerClient) QueryReceipts(_m *Customer) *ReceiptQuery {
+	query := (&ReceiptClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(customer.Table, customer.FieldID, id),
+			sqlgraph.To(receipt.Table, receipt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, customer.ReceiptsTable, customer.ReceiptsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -1121,6 +1153,22 @@ func (c *DeliveryNoteClient) QueryItems(_m *DeliveryNote) *DeliveryNoteItemQuery
 			sqlgraph.From(deliverynote.Table, deliverynote.FieldID, id),
 			sqlgraph.To(deliverynoteitem.Table, deliverynoteitem.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, deliverynote.ItemsTable, deliverynote.ItemsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReceiptAllocations queries the receipt_allocations edge of a DeliveryNote.
+func (c *DeliveryNoteClient) QueryReceiptAllocations(_m *DeliveryNote) *ReceiptAllocationQuery {
+	query := (&ReceiptAllocationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(deliverynote.Table, deliverynote.FieldID, id),
+			sqlgraph.To(receiptallocation.Table, receiptallocation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, deliverynote.ReceiptAllocationsTable, deliverynote.ReceiptAllocationsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2309,6 +2357,352 @@ func (c *QuoteItemClient) mutate(ctx context.Context, m *QuoteItemMutation) (Val
 	}
 }
 
+// ReceiptClient is a client for the Receipt schema.
+type ReceiptClient struct {
+	config
+}
+
+// NewReceiptClient returns a client for the Receipt from the given config.
+func NewReceiptClient(c config) *ReceiptClient {
+	return &ReceiptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `receipt.Hooks(f(g(h())))`.
+func (c *ReceiptClient) Use(hooks ...Hook) {
+	c.hooks.Receipt = append(c.hooks.Receipt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `receipt.Intercept(f(g(h())))`.
+func (c *ReceiptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Receipt = append(c.inters.Receipt, interceptors...)
+}
+
+// Create returns a builder for creating a Receipt entity.
+func (c *ReceiptClient) Create() *ReceiptCreate {
+	mutation := newReceiptMutation(c.config, OpCreate)
+	return &ReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Receipt entities.
+func (c *ReceiptClient) CreateBulk(builders ...*ReceiptCreate) *ReceiptCreateBulk {
+	return &ReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ReceiptClient) MapCreateBulk(slice any, setFunc func(*ReceiptCreate, int)) *ReceiptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ReceiptCreateBulk{err: fmt.Errorf("calling to ReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ReceiptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Receipt.
+func (c *ReceiptClient) Update() *ReceiptUpdate {
+	mutation := newReceiptMutation(c.config, OpUpdate)
+	return &ReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ReceiptClient) UpdateOne(_m *Receipt) *ReceiptUpdateOne {
+	mutation := newReceiptMutation(c.config, OpUpdateOne, withReceipt(_m))
+	return &ReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ReceiptClient) UpdateOneID(id int) *ReceiptUpdateOne {
+	mutation := newReceiptMutation(c.config, OpUpdateOne, withReceiptID(id))
+	return &ReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Receipt.
+func (c *ReceiptClient) Delete() *ReceiptDelete {
+	mutation := newReceiptMutation(c.config, OpDelete)
+	return &ReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ReceiptClient) DeleteOne(_m *Receipt) *ReceiptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ReceiptClient) DeleteOneID(id int) *ReceiptDeleteOne {
+	builder := c.Delete().Where(receipt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ReceiptDeleteOne{builder}
+}
+
+// Query returns a query builder for Receipt.
+func (c *ReceiptClient) Query() *ReceiptQuery {
+	return &ReceiptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeReceipt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Receipt entity by its id.
+func (c *ReceiptClient) Get(ctx context.Context, id int) (*Receipt, error) {
+	return c.Query().Where(receipt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ReceiptClient) GetX(ctx context.Context, id int) *Receipt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCustomer queries the customer edge of a Receipt.
+func (c *ReceiptClient) QueryCustomer(_m *Receipt) *CustomerQuery {
+	query := (&CustomerClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(receipt.Table, receipt.FieldID, id),
+			sqlgraph.To(customer.Table, customer.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, receipt.CustomerTable, receipt.CustomerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryStaff queries the staff edge of a Receipt.
+func (c *ReceiptClient) QueryStaff(_m *Receipt) *StaffQuery {
+	query := (&StaffClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(receipt.Table, receipt.FieldID, id),
+			sqlgraph.To(staff.Table, staff.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, receipt.StaffTable, receipt.StaffColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAllocations queries the allocations edge of a Receipt.
+func (c *ReceiptClient) QueryAllocations(_m *Receipt) *ReceiptAllocationQuery {
+	query := (&ReceiptAllocationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(receipt.Table, receipt.FieldID, id),
+			sqlgraph.To(receiptallocation.Table, receiptallocation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, receipt.AllocationsTable, receipt.AllocationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ReceiptClient) Hooks() []Hook {
+	return c.hooks.Receipt
+}
+
+// Interceptors returns the client interceptors.
+func (c *ReceiptClient) Interceptors() []Interceptor {
+	return c.inters.Receipt
+}
+
+func (c *ReceiptClient) mutate(ctx context.Context, m *ReceiptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown Receipt mutation op: %q", m.Op())
+	}
+}
+
+// ReceiptAllocationClient is a client for the ReceiptAllocation schema.
+type ReceiptAllocationClient struct {
+	config
+}
+
+// NewReceiptAllocationClient returns a client for the ReceiptAllocation from the given config.
+func NewReceiptAllocationClient(c config) *ReceiptAllocationClient {
+	return &ReceiptAllocationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `receiptallocation.Hooks(f(g(h())))`.
+func (c *ReceiptAllocationClient) Use(hooks ...Hook) {
+	c.hooks.ReceiptAllocation = append(c.hooks.ReceiptAllocation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `receiptallocation.Intercept(f(g(h())))`.
+func (c *ReceiptAllocationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ReceiptAllocation = append(c.inters.ReceiptAllocation, interceptors...)
+}
+
+// Create returns a builder for creating a ReceiptAllocation entity.
+func (c *ReceiptAllocationClient) Create() *ReceiptAllocationCreate {
+	mutation := newReceiptAllocationMutation(c.config, OpCreate)
+	return &ReceiptAllocationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ReceiptAllocation entities.
+func (c *ReceiptAllocationClient) CreateBulk(builders ...*ReceiptAllocationCreate) *ReceiptAllocationCreateBulk {
+	return &ReceiptAllocationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ReceiptAllocationClient) MapCreateBulk(slice any, setFunc func(*ReceiptAllocationCreate, int)) *ReceiptAllocationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ReceiptAllocationCreateBulk{err: fmt.Errorf("calling to ReceiptAllocationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ReceiptAllocationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ReceiptAllocationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ReceiptAllocation.
+func (c *ReceiptAllocationClient) Update() *ReceiptAllocationUpdate {
+	mutation := newReceiptAllocationMutation(c.config, OpUpdate)
+	return &ReceiptAllocationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ReceiptAllocationClient) UpdateOne(_m *ReceiptAllocation) *ReceiptAllocationUpdateOne {
+	mutation := newReceiptAllocationMutation(c.config, OpUpdateOne, withReceiptAllocation(_m))
+	return &ReceiptAllocationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ReceiptAllocationClient) UpdateOneID(id int) *ReceiptAllocationUpdateOne {
+	mutation := newReceiptAllocationMutation(c.config, OpUpdateOne, withReceiptAllocationID(id))
+	return &ReceiptAllocationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ReceiptAllocation.
+func (c *ReceiptAllocationClient) Delete() *ReceiptAllocationDelete {
+	mutation := newReceiptAllocationMutation(c.config, OpDelete)
+	return &ReceiptAllocationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ReceiptAllocationClient) DeleteOne(_m *ReceiptAllocation) *ReceiptAllocationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ReceiptAllocationClient) DeleteOneID(id int) *ReceiptAllocationDeleteOne {
+	builder := c.Delete().Where(receiptallocation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ReceiptAllocationDeleteOne{builder}
+}
+
+// Query returns a query builder for ReceiptAllocation.
+func (c *ReceiptAllocationClient) Query() *ReceiptAllocationQuery {
+	return &ReceiptAllocationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeReceiptAllocation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ReceiptAllocation entity by its id.
+func (c *ReceiptAllocationClient) Get(ctx context.Context, id int) (*ReceiptAllocation, error) {
+	return c.Query().Where(receiptallocation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ReceiptAllocationClient) GetX(ctx context.Context, id int) *ReceiptAllocation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryReceipt queries the receipt edge of a ReceiptAllocation.
+func (c *ReceiptAllocationClient) QueryReceipt(_m *ReceiptAllocation) *ReceiptQuery {
+	query := (&ReceiptClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(receiptallocation.Table, receiptallocation.FieldID, id),
+			sqlgraph.To(receipt.Table, receipt.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, receiptallocation.ReceiptTable, receiptallocation.ReceiptColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDeliveryNote queries the delivery_note edge of a ReceiptAllocation.
+func (c *ReceiptAllocationClient) QueryDeliveryNote(_m *ReceiptAllocation) *DeliveryNoteQuery {
+	query := (&DeliveryNoteClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(receiptallocation.Table, receiptallocation.FieldID, id),
+			sqlgraph.To(deliverynote.Table, deliverynote.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, receiptallocation.DeliveryNoteTable, receiptallocation.DeliveryNoteColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ReceiptAllocationClient) Hooks() []Hook {
+	return c.hooks.ReceiptAllocation
+}
+
+// Interceptors returns the client interceptors.
+func (c *ReceiptAllocationClient) Interceptors() []Interceptor {
+	return c.inters.ReceiptAllocation
+}
+
+func (c *ReceiptAllocationClient) mutate(ctx context.Context, m *ReceiptAllocationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ReceiptAllocationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ReceiptAllocationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ReceiptAllocationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ReceiptAllocationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("gen: unknown ReceiptAllocation mutation op: %q", m.Op())
+	}
+}
+
 // RefreshTokenClient is a client for the RefreshToken schema.
 type RefreshTokenClient struct {
 	config
@@ -3040,6 +3434,22 @@ func (c *StaffClient) QueryProductionSteps(_m *Staff) *ProductionStepQuery {
 	return query
 }
 
+// QueryReceipts queries the receipts edge of a Staff.
+func (c *StaffClient) QueryReceipts(_m *Staff) *ReceiptQuery {
+	query := (&ReceiptClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(staff.Table, staff.FieldID, id),
+			sqlgraph.To(receipt.Table, receipt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, staff.ReceiptsTable, staff.ReceiptsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *StaffClient) Hooks() []Hook {
 	hooks := c.hooks.Staff
@@ -3221,13 +3631,13 @@ type (
 	hooks struct {
 		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, DeliveryNote,
 		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, ProductionStep, Quote,
-		QuoteItem, RefreshToken, SalesOrder, SalesOrderItem, Staff,
-		WorkStation []ent.Hook
+		QuoteItem, Receipt, ReceiptAllocation, RefreshToken, SalesOrder,
+		SalesOrderItem, Staff, WorkStation []ent.Hook
 	}
 	inters struct {
 		CompanyProfile, Customer, CustomerBankAccount, CustomerContact, DeliveryNote,
 		DeliveryNoteItem, Item, NumberSequence, OutboxMessage, ProductionStep, Quote,
-		QuoteItem, RefreshToken, SalesOrder, SalesOrderItem, Staff,
-		WorkStation []ent.Interceptor
+		QuoteItem, Receipt, ReceiptAllocation, RefreshToken, SalesOrder,
+		SalesOrderItem, Staff, WorkStation []ent.Interceptor
 	}
 )

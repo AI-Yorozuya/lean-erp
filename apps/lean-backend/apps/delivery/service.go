@@ -155,6 +155,9 @@ func (s *Service) add(ctx context.Context, p CreateParams, fill func(ctx context
 		if out, err = load(ctx, client, created.ID); err != nil {
 			return err
 		}
+		if err := client.DeliveryNote.UpdateOneID(created.ID).SetTotal(out.Total).Exec(ctx); err != nil {
+			return err
+		}
 		return document.Record(ctx, tx, document.RecordParams{
 			DocType: document.DeliveryNote, DocID: created.ID, Action: document.Created, StaffID: p.ByID,
 			After: auditFields(*out), AfterItems: document.LineItems(linesOf(*out)), Total: &out.Total, Snapshot: out,
@@ -289,10 +292,20 @@ func (s *Service) change(ctx context.Context, p changeParams, apply func(tx *sql
 		if err != nil {
 			return err
 		}
+		paid, err := hasReceipt(ctx, tx, p.ID)
+		if err != nil {
+			return err
+		}
+		if paid {
+			return errs.Conflict("這張銷貨單已經收款了，先作廢收款才能改", "NOTE_HAS_RECEIPT")
+		}
 		if err := apply(tx, locked); err != nil {
 			return err
 		}
 		if after, err = load(ctx, client, p.ID); err != nil {
+			return err
+		}
+		if err := client.DeliveryNote.UpdateOneID(p.ID).SetTotal(after.Total).Exec(ctx); err != nil {
 			return err
 		}
 		return document.Record(ctx, tx, document.RecordParams{

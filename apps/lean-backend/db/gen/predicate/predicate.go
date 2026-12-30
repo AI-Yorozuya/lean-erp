@@ -42,6 +42,12 @@ type Quote func(*sql.Selector)
 // QuoteItem is the predicate function for quoteitem builders.
 type QuoteItem func(*sql.Selector)
 
+// Receipt is the predicate function for receipt builders.
+type Receipt func(*sql.Selector)
+
+// ReceiptAllocation is the predicate function for receiptallocation builders.
+type ReceiptAllocation func(*sql.Selector)
+
 // RefreshToken is the predicate function for refreshtoken builders.
 type RefreshToken func(*sql.Selector)
 
