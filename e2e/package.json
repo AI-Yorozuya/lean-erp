@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test",
-    "down": "docker compose -f ../infra/docker-compose.e2e.yml down"
+    "down": "docker compose -f ../infra/docker/docker-compose.e2e.yml down"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1"

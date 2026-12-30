@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 'use strict';
-// 知識架構：正本是 intents/ 的五個 md 檔，這支只讀它們。
-//   node .agents/arch/arch.cjs [資料夾]            查寫法，畫成 <資料夾>/知識架構.html（預設 intents/）。不改五個檔
+// 知識架構：正本是 intent/ 的五個 md 檔，這支只讀它們。
+//   node .agents/arch/arch.cjs [資料夾]            查寫法，畫成 <資料夾>/知識架構.html（預設 intent/）。不改五個檔
 //   node .agents/arch/arch.cjs [資料夾] --check    只查寫法
 //   node .agents/arch/arch.cjs [資料夾] --diff     印這五個檔跟最新一版（git tag vN）比，多了、改了、少了哪幾條
-//   node .agents/arch/arch.cjs [資料夾] --scan     照 apps/ 的程式重寫 frontend.md、backend.md
+//   node .agents/arch/arch.cjs [資料夾] --scan     照 app/ 的程式重寫 frontend.md、backend.md
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { FILES, load, parseFile } = require('./parse.cjs');
 
 const args = process.argv.slice(2), flags = new Set(args.filter(a => a.startsWith('--')));
 const unknown = [...flags].filter(f => !['--check', '--diff', '--scan'].includes(f));
 if (unknown.length) { console.error(`不認得 ${unknown.join('、')}。能加的只有 --check、--diff、--scan。`); process.exit(1); }
-const dir = path.resolve(args.find(a => !a.startsWith('--')) || path.join(__dirname, '..', '..', 'intents'));
+const dir = path.resolve(args.find(a => !a.startsWith('--')) || path.join(__dirname, '..', '..', 'intent'));
 const relDir = path.relative(process.cwd(), dir) || '.', shown = relDir.startsWith('..') ? dir : relDir;
 
 // 一個檔攤平成「組／名字 → 說明」，兩版一比就知道多了、改了、少了哪幾條
@@ -44,7 +44,7 @@ function versionDiff(docs) {
 
 if (flags.has('--scan')) {
   const root = path.dirname(dir);
-  if (!fs.existsSync(path.join(root, 'apps'))) { console.error(`${path.join(shown, '..')} 底下沒有 apps/：--scan 要在有程式的專案裡跑。`); process.exit(1); }
+  if (!fs.existsSync(path.join(root, 'app'))) { console.error(`${path.join(shown, '..')} 底下沒有 app/：--scan 要在有程式的專案裡跑。`); process.exit(1); }
   const r = require('./scan.cjs').scan(root);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'frontend.md'), r.frontend);

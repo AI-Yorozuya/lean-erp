@@ -1,42 +1,42 @@
-# lean-erp：AI 不准自己跑的指令。見 AGENTS.md「維運：只用 ./ops」。
-# Codex 跑指令時可以拿到終端機，./ops 的「打專案名確認」擋不住它，所以在這裡直接禁止。
+# lean-erp：AI 不准自己跑的指令。見 AGENTS.md「維運：只用 infra/ops」。
+# Codex 跑指令時可以拿到終端機，infra/ops 的「打專案名確認」擋不住它，所以在這裡直接禁止。
 # 只在「信任的專案」生效；這擋的是誤操作，不是隔離。
 
 prefix_rule(
-    pattern = [["./ops", "ops"], ["apply", "restore"]],
+    pattern = [["infra/ops", "./infra/ops"], ["createadmin", "restore"]],
     decision = "forbidden",
     justification = "這是人的操作：請使用者在自己的終端機跑。",
-    match = ["./ops apply", "./ops restore 20261002T030000Z", "ops apply"],
-    not_match = ["./ops deploy", "./ops status", "./ops backup"],
+    match = ["infra/ops createadmin", "infra/ops restore 20261002T030000Z", "./infra/ops restore"],
+    not_match = ["infra/ops deploy", "infra/ops status", "infra/ops backup"],
 )
 
 prefix_rule(
-    pattern = ["bash", ["./ops", "ops"], ["apply", "restore"]],
+    pattern = ["bash", ["infra/ops", "./infra/ops"], ["createadmin", "restore"]],
     decision = "forbidden",
     justification = "這是人的操作：請使用者在自己的終端機跑。",
-    match = ["bash ./ops apply"],
+    match = ["bash infra/ops restore"],
 )
 
 prefix_rule(
-    pattern = [["./ops", "ops"], ["deploy", "launch"], "--force"],
+    pattern = [["infra/ops", "./infra/ops"], ["deploy", "launch"], "--force"],
     decision = "forbidden",
     justification = "跳過上線關卡是人的決定：請使用者在自己的終端機跑。",
-    match = ["./ops deploy --force 原因", "./ops launch --force 原因"],
-    not_match = ["./ops deploy", "./ops deploy --name 報價單加備註"],
+    match = ["infra/ops deploy --force 原因", "infra/ops launch --force 原因"],
+    not_match = ["infra/ops deploy", "infra/ops deploy --name 報價單加備註"],
 )
 
 prefix_rule(
     pattern = ["terraform", ["apply", "destroy"]],
     decision = "forbidden",
-    justification = "改雲端只能由人跑 ./ops apply。",
+    justification = "改雲端只能由人自己跑（見 infra/DEPLOY.md）。",
     match = ["terraform apply", "terraform destroy -auto-approve"],
     not_match = ["terraform plan", "terraform output -raw public_ip"],
 )
 
 prefix_rule(
-    pattern = ["terraform", "-chdir=infra/terraform", ["apply", "destroy"]],
+    pattern = ["terraform", ["-chdir=infra/terraform/aws", "-chdir=infra/terraform/oracle"], ["apply", "destroy"]],
     decision = "forbidden",
-    justification = "改雲端只能由人跑 ./ops apply。",
+    justification = "改雲端只能由人自己跑（見 infra/DEPLOY.md）。",
 )
 
 prefix_rule(

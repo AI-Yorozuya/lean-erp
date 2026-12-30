@@ -1,5 +1,5 @@
 'use strict';
-// 讀 intents/ 的五個 md 檔，查寫法。寫法只有三種行：「# 標題」「## 名字」（rule.md、intent.md 多一層「### 名字」）「- 名字：說明」。
+// 讀 intent/ 的五個 md 檔，查寫法。寫法只有三種行：「# 標題」「## 名字」（rule.md、intent.md 多一層「### 名字」）「- 名字：說明」。
 // 查到不對的，每一條講哪個檔第幾行、怎麼改。
 const fs = require('fs'), path = require('path');
 
@@ -11,7 +11,7 @@ const EXAMPLE = {
   'intent.md': '- 誰來使用：店員',
   'feature.md': '- 登記出貨：讓店員登記出貨',
   'rule.md': '- 已收款的訂單才能出貨',
-  'frontend.md': '- 訂單列表：apps/lean-admin/src/views/OrderListView.vue',
+  'frontend.md': '- 訂單列表：app/lean-admin/src/views/OrderListView.vue',
   'backend.md': '- 訂單：Order',
 };
 

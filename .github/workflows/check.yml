@@ -15,12 +15,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: lint/package-lock.json
       - uses: actions/setup-go@v6
         with:
-          go-version-file: apps/lean-backend/go.mod
-          cache-dependency-path: apps/lean-backend/go.sum
+          go-version-file: app/lean-backend/go.mod
+          cache-dependency-path: app/lean-backend/go.sum
       - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
       - run: npm ci
+        working-directory: lint
       - run: sh lint/run.sh
       - run: node .agents/arch/test.cjs
 
@@ -36,13 +38,13 @@ jobs:
         options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 20
     defaults:
       run:
-        working-directory: apps/lean-backend
+        working-directory: app/lean-backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v6
         with:
-          go-version-file: apps/lean-backend/go.mod
-          cache-dependency-path: apps/lean-backend/go.sum
+          go-version-file: app/lean-backend/go.mod
+          cache-dependency-path: app/lean-backend/go.sum
       - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 && go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
       - run: go build ./... && go vet ./...
       - run: go test -race -coverprofile=out/cover.out ./...
@@ -56,7 +58,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci && npm run build
-        working-directory: apps/lean-admin
+        working-directory: app/lean-admin
 
   e2e:
     runs-on: ubuntu-latest

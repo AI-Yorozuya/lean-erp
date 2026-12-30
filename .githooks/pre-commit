@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 # commit 前跑三樣，都只在改到那一塊時才跑：
 #   改到讀五個檔的程式（.agents/arch/）：跑它的測試，沒過不 commit。
-#   改到 apps/：照程式重寫 intents/frontend.md、intents/backend.md，一起放進這次 commit。
+#   改到 app/：照程式重寫 intent/frontend.md、intent/backend.md，一起放進這次 commit。
 #   改到前端、後端、e2e 的程式：跑 lint（只查改到的檔），沒過不 commit。
-# 啟用一次就好：git config core.hooksPath .githooks（START.md 有寫）
+# 啟用一次就好：git config core.hooksPath .githooks（README.md 有寫）
 ROOT="$(git rev-parse --show-toplevel)"
 ARCH="$ROOT/.agents/arch/arch.cjs"
 STAGED="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMRD)"
-if printf '%s\n' "$STAGED" | grep -qE '^(\.agents/arch/|apps/)'; then
+if printf '%s\n' "$STAGED" | grep -qE '^(\.agents/arch/|app/)'; then
   command -v node >/dev/null 2>&1 || { echo "✗ 沒有 node：先裝 node（https://nodejs.org 下載 LTS），再 commit。" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED" | grep -qE '^\.agents/arch/'; then
   node "$ROOT/.agents/arch/test.cjs" >&2 || { echo "✗ .agents/arch 的測試沒過：node .agents/arch/test.cjs 看哪一項，改到過再 commit。" >&2; exit 1; }
 fi
-if printf '%s\n' "$STAGED" | grep -qE '^apps/'; then
+if printf '%s\n' "$STAGED" | grep -qE '^app/'; then
   node "$ARCH" --scan >&2 || { echo "✗ 照程式重寫 frontend.md、backend.md 沒成功：node .agents/arch/arch.cjs --scan 看錯在哪，改到過再 commit。" >&2; exit 1; }
-  git add "$ROOT/intents/frontend.md" "$ROOT/intents/backend.md"
+  git add "$ROOT/intent/frontend.md" "$ROOT/intent/backend.md"
 fi
-# 程式的 lint（lint/run.sh）：這次改到前端、後端、e2e 的程式才跑，只查改到的檔；沒過不 commit。只改 intents/ 的 commit 不受影響
-LINTED="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR | grep -E '^(apps/|e2e/|lint/|eslint\.config\.js$)' | grep -E '\.(js|vue|css|go)$|\.golangci\.yml$')"
+# 程式的 lint（lint/run.sh）：這次改到前端、後端、e2e 的程式才跑，只查改到的檔；沒過不 commit。只改 intent/ 的 commit 不受影響
+LINTED="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR | grep -E '^(app/|e2e/|lint/)' | grep -E '\.(js|vue|css|go)$|\.golangci\.yml$')"
 if [ -n "$LINTED" ]; then
   sh "$ROOT/lint/run.sh" $LINTED || { echo "✗ lint 沒過，這次不 commit。不准用 --no-verify 跳過。" >&2; exit 1; }
 fi

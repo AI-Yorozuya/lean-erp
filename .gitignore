@@ -18,8 +18,10 @@ dist/
 .terraform.lock.hcl
 *.tfvars
 !*.tfvars.example
+# 主機、網路的 OCID，每個人不一樣
+/infra/terraform/oracle/imports.tf
 
-# ./ops 的本機狀態：SSH 私鑰、連線目標快取
+# infra/ops 的本機狀態：主機位址、主機指紋、關卡的紀錄
 infra/.ops/
 
 # 五個 md 檔畫出來的網頁：隨時 /to-arch 重畫，不進版控

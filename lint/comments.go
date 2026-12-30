@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const root = "apps/lean-backend/"
+const root = "app/lean-backend/"
 
 type rules struct {
 	Patterns []string `json:"patterns"`

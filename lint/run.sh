@@ -5,18 +5,18 @@ ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT" || exit 1
 FILES="$*"
 pick() { if [ -z "$FILES" ]; then echo ALL; else printf '%s\n' $FILES | grep -E "$1"; fi; }
-FE="$(pick '^(apps/lean-admin/|e2e/|lint/|eslint\.config\.js$).*\.(js|vue)$|^eslint\.config\.js$')"
-CSS="$(pick '^apps/lean-admin/src/.*\.(css|vue)$')"
-GO="$(pick '^apps/lean-backend/.*\.go$|^apps/lean-backend/\.golangci\.yml$|^lint/comments\.go$')"
+FE="$(pick '^(app/lean-admin/|e2e/|lint/).*\.(js|vue)$')"
+CSS="$(pick '^app/lean-admin/src/.*\.(css|vue)$')"
+GO="$(pick '^app/lean-backend/.*\.go$|^app/lean-backend/\.golangci\.yml$|^lint/comments\.go$')"
 rc=0
 
 if [ -n "$FE" ] || [ -n "$CSS" ]; then
   command -v node >/dev/null 2>&1 || { echo "✗ 沒有 node：前端的 lint 跑不了。先裝 node（https://nodejs.org 下載 LTS），再 commit。" >&2; exit 1; }
-  [ -x node_modules/.bin/eslint ] || { echo "✗ 還沒裝 lint 的套件：在專案最上層跑 npm install，再 commit。" >&2; exit 1; }
+  [ -x lint/node_modules/.bin/eslint ] || { echo "✗ 還沒裝 lint 的套件：跑 cd lint && npm install，再 commit。" >&2; exit 1; }
 fi
 if [ -n "$FE" ]; then
-  if [ "$FE" = ALL ]; then node_modules/.bin/eslint apps/lean-admin e2e eslint.config.js lint || rc=1
-  else node_modules/.bin/eslint $FE || rc=1; fi
+  if [ "$FE" = ALL ]; then lint/node_modules/.bin/eslint -c lint/eslint.config.js app/lean-admin e2e lint || rc=1
+  else lint/node_modules/.bin/eslint -c lint/eslint.config.js $FE || rc=1; fi
 fi
 if [ -n "$CSS" ]; then
   if [ "$CSS" = ALL ]; then node lint/css-comments.js || rc=1
@@ -25,7 +25,7 @@ fi
 if [ -n "$GO" ]; then
   command -v go >/dev/null 2>&1 || { echo "✗ 沒有 go：後端的 lint 跑不了。先裝 go（brew install go，或 https://go.dev/dl/），再 commit。" >&2; exit 1; }
   command -v golangci-lint >/dev/null 2>&1 || { echo "✗ 沒有 golangci-lint：後端的 lint 跑不了。先裝起來（brew install golangci-lint，或 https://golangci-lint.run/docs/welcome/install/ 照著裝，要 2.x），再 commit。" >&2; exit 1; }
-  (cd apps/lean-backend && golangci-lint run ./...) || rc=1
+  (cd app/lean-backend && golangci-lint run ./...) || rc=1
   if [ "$GO" = ALL ]; then go run lint/comments.go || rc=1
   else go run lint/comments.go -- $GO || rc=1; fi
 fi

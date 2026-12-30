@@ -2,14 +2,14 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "intents-overview",
+      "name": "intent-overview",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
         "-m",
         "http.server",
         "8901",
         "--directory",
-        "intents"
+        "intent"
       ],
       "port": 8901
     },

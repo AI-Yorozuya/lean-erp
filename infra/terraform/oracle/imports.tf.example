@@ -1,0 +1,23 @@
+# 複製成 imports.tf，填 Console 開好的資源的 OCID（Console 裡各資源的頁面上有）。
+# state 已經有它們時這些區塊什麼都不做；state（只在你的電腦上）弄丟了，下一次 apply 會照這裡重新收進來，不會重建。
+# 路由表、security list 是 VCN 預設的那一份，terraform 自己接手，不用列。
+
+import {
+  to = oci_core_vcn.main
+  id = "ocid1.vcn.oc1..."
+}
+
+import {
+  to = oci_core_internet_gateway.main
+  id = "ocid1.internetgateway.oc1..."
+}
+
+import {
+  to = oci_core_subnet.main
+  id = "ocid1.subnet.oc1..."
+}
+
+import {
+  to = oci_core_instance.app
+  id = "ocid1.instance.oc1..."
+}

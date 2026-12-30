@@ -1,0 +1,107 @@
+# 後端
+
+<!-- 程式照 app/ 寫的，不手改。重寫：node .agents/arch/arch.cjs --scan -->
+
+## 資料
+
+- 公司資料：CompanyProfile｜公司名稱、統編、電話、地址、固定說明、每才尺寸（平方公厘）、公司章、公司章的圖檔格式｜app/lean-backend/db/model/companyprofile.go
+- 客戶：Customer｜名稱、統編、電話、來源、付款條件、結帳日（31 是月底）、付款期限從哪一天起算、幾天內付款、備註、發票抬頭、收發票的 email、公司地址、送貨地址、使用中｜app/lean-backend/db/model/customer.go
+- 客戶銀行帳號：CustomerBankAccount｜客戶、第幾個、銀行、分行、帳號、備註｜app/lean-backend/db/model/customerbankaccount.go
+- 客戶聯絡人：CustomerContact｜客戶、第幾個、姓名、職稱、電話、LINE、email｜app/lean-backend/db/model/customercontact.go
+- 銷貨單：DeliveryNote｜單號、訂單、出貨日、送貨地址、聯絡人、電話、備註、出貨時的客戶名稱、出貨時的客戶統編、金額，含稅，單位是元、狀態、作廢原因｜app/lean-backend/db/model/deliverynote.go
+- 銷貨單品項：DeliveryNoteItem｜銷貨單、訂單的哪一項、這次出的數量（百分之一）｜app/lean-backend/db/model/deliverynoteitem.go
+- 品項：Item｜料號、品名、規格、分類、計價方式、最低才數（百分之一；0 是沒有最低）、單位、單價（分，未稅；0 是沒填）、使用中｜app/lean-backend/db/model/item.go
+- 發號：NumberSequence｜哪種單、期間、發到第幾號｜app/lean-backend/db/model/numbersequence.go
+- 寄件匣：OutboxMessage｜外部系統、送給誰、標題、內容、真的送出去了、沒送成的原因｜app/lean-backend/db/model/outboxmessage.go
+- 訂單要走的站：ProductionStep｜訂單、站別、完成的人、完成的時間｜app/lean-backend/db/model/productionstep.go
+- 報價單：Quote｜單號、客戶、業務、報價日、有效期、交期、付款條件、備註、單價含稅、每才尺寸（平方公厘）、狀態、作廢原因、第一次列印的時間、成交時的公司資料、成交時的客戶名稱、成交時的客戶統編、成交時的客戶聯絡人、成交時的客戶電話｜app/lean-backend/db/model/quote.go
+- 報價單品項：QuoteItem｜報價單、第幾項、品名、規格、計價方式、寬（公厘）、高（公厘）、長（公厘）、單件重量（公克）、最低才數（百分之一；0 是沒有最低）、單位、數量（百分之一）、單價（分）、對到的品項｜app/lean-backend/db/model/quoteitem.go
+- 收款：Receipt｜單號、客戶、登記的人、收款日、收款方式、收到的金額，單位是元、票號、支票到期日、支票兌現日、備註、狀態、作廢原因｜app/lean-backend/db/model/receipt.go
+- 沖帳明細：ReceiptAllocation｜收款、銷貨單、沖帳金額，單位是元、少付結清的金額，單位是元、少付的原因｜app/lean-backend/db/model/receiptallocation.go
+- 登入中的裝置：RefreshToken｜員工、token 的雜湊、同一次登入的編號、登入時間、過期時間、用過的時間｜app/lean-backend/db/model/refreshtoken.go
+- 訂單：SalesOrder｜草稿的暫時號、正式單號（草稿是空的）、來自哪張報價單、客戶、業務、客戶採購單號、訂單日、送貨地址、付款條件、單價含稅、每才尺寸（平方公厘）、狀態、開始生產了、取消原因｜app/lean-backend/db/model/salesorder.go
+- 訂單品項：SalesOrderItem｜訂單、第幾項、品名、規格、計價方式、寬（公厘）、高（公厘）、長（公厘）、單件重量（公克）、最低才數（百分之一；0 是沒有最低）、單位、數量（百分之一）、已出的數量（百分之一）、單價（分）、交期、對到的品項｜app/lean-backend/db/model/salesorderitem.go
+- 員工：Staff｜帳號、密碼的雜湊、姓名、角色、在職｜app/lean-backend/db/model/staff.go
+- 站別：WorkStation｜名稱、第幾個、使用中｜app/lean-backend/db/model/workstation.go
+
+## API
+
+- GET /api/v1/company-profile：設定公司資料｜get｜app/lean-backend/apps/company/api.go
+- PUT /api/v1/company-profile：設定公司資料｜save｜app/lean-backend/apps/company/api.go
+- GET /api/v1/customers：管理客戶｜list｜app/lean-backend/apps/customer/api.go
+- GET /api/v1/customers/{id}：管理客戶｜get｜app/lean-backend/apps/customer/api.go
+- POST /api/v1/customers：管理客戶｜create｜app/lean-backend/apps/customer/api.go
+- PUT /api/v1/customers/{id}：管理客戶｜update｜app/lean-backend/apps/customer/api.go
+- POST /api/v1/customers/{id}/deactivate：管理客戶｜deactivate｜app/lean-backend/apps/customer/api.go
+- POST /api/v1/customers/{id}/activate：管理客戶｜activate｜app/lean-backend/apps/customer/api.go
+- GET /api/v1/delivery-notes：建立銷貨單｜list｜app/lean-backend/apps/delivery/api.go
+- POST /api/v1/delivery-notes：建立銷貨單｜create｜app/lean-backend/apps/delivery/api.go
+- POST /api/v1/delivery-notes/ship-all：建立銷貨單｜shipAll｜app/lean-backend/apps/delivery/api.go
+- GET /api/v1/delivery-notes/blank：建立銷貨單｜blank｜app/lean-backend/apps/delivery/api.go
+- GET /api/v1/delivery-notes/{id}：建立銷貨單｜get｜app/lean-backend/apps/delivery/api.go
+- PUT /api/v1/delivery-notes/{id}：建立銷貨單｜update｜app/lean-backend/apps/delivery/api.go
+- GET /api/v1/delivery-notes/{id}/paper：列印銷貨單｜paper｜app/lean-backend/apps/delivery/api.go
+- GET /api/v1/delivery-notes/{id}/history：建立銷貨單｜history｜app/lean-backend/apps/delivery/api.go
+- GET /api/v1/delivery-notes/{id}/compare：建立銷貨單｜compare｜app/lean-backend/apps/delivery/api.go
+- POST /api/v1/delivery-notes/{id}/cancel：建立銷貨單｜cancel｜app/lean-backend/apps/delivery/api.go
+- GET /api/v1/items：管理品項｜list｜app/lean-backend/apps/item/api.go
+- GET /api/v1/items/categories：管理品項｜categories｜app/lean-backend/apps/item/api.go
+- POST /api/v1/items：管理品項｜create｜app/lean-backend/apps/item/api.go
+- PUT /api/v1/items/{id}：管理品項｜update｜app/lean-backend/apps/item/api.go
+- POST /api/v1/items/{id}/deactivate：管理品項｜deactivate｜app/lean-backend/apps/item/api.go
+- POST /api/v1/items/{id}/activate：管理品項｜activate｜app/lean-backend/apps/item/api.go
+- GET /api/v1/outbox：｜list｜app/lean-backend/apps/outbox/api.go
+- GET /api/v1/work-stations：設定站別｜stations｜app/lean-backend/apps/production/api.go
+- GET /api/v1/production-orders：查看生產進度｜list｜app/lean-backend/apps/production/api.go
+- GET /api/v1/production-orders/{id}：查看生產進度｜get｜app/lean-backend/apps/production/api.go
+- POST /api/v1/production-orders/{id}/stations/{station_id}/finish：報工｜finishStation｜app/lean-backend/apps/production/api.go
+- POST /api/v1/production-orders/{id}/stations/{station_id}/undo：報工｜undoStation｜app/lean-backend/apps/production/api.go
+- GET /api/v1/work-stations/last：開始生產｜lastStations｜app/lean-backend/apps/production/api.go
+- POST /api/v1/production-orders/{id}/start：開始生產｜start｜app/lean-backend/apps/production/api.go
+- POST /api/v1/work-stations：設定站別｜createStation｜app/lean-backend/apps/production/api.go
+- PUT /api/v1/work-stations/order：設定站別｜sortStations｜app/lean-backend/apps/production/api.go
+- PUT /api/v1/work-stations/{id}：設定站別｜renameStation｜app/lean-backend/apps/production/api.go
+- POST /api/v1/work-stations/{id}/deactivate：設定站別｜deactivateStation｜app/lean-backend/apps/production/api.go
+- POST /api/v1/work-stations/{id}/activate：設定站別｜activateStation｜app/lean-backend/apps/production/api.go
+- GET /api/v1/quotes：建立報價單｜list｜app/lean-backend/apps/quote/api.go
+- POST /api/v1/quotes：建立報價單｜create｜app/lean-backend/apps/quote/api.go
+- GET /api/v1/quotes/last-prices：建立報價單｜lastPrices｜app/lean-backend/apps/quote/api.go
+- GET /api/v1/quotes/settings：建立報價單｜settings｜app/lean-backend/apps/quote/api.go
+- GET /api/v1/quotes/{id}：建立報價單｜get｜app/lean-backend/apps/quote/api.go
+- PUT /api/v1/quotes/{id}：建立報價單｜update｜app/lean-backend/apps/quote/api.go
+- DELETE /api/v1/quotes/{id}：作廢報價單｜delete｜app/lean-backend/apps/quote/api.go
+- GET /api/v1/quotes/{id}/history：建立報價單｜history｜app/lean-backend/apps/quote/api.go
+- GET /api/v1/quotes/{id}/compare：建立報價單｜compare｜app/lean-backend/apps/quote/api.go
+- POST /api/v1/quotes/{id}/cancel：作廢報價單｜cancel｜app/lean-backend/apps/quote/api.go
+- POST /api/v1/quotes/{id}/print：列印報價單｜print｜app/lean-backend/apps/quote/api.go
+- GET /api/v1/receivables：查看應收帳款｜customers｜app/lean-backend/apps/receivable/api.go
+- GET /api/v1/receivables/{customer_id}：查看應收帳款｜customer｜app/lean-backend/apps/receivable/api.go
+- GET /api/v1/receivables/{customer_id}/statement：列印對帳單｜statement｜app/lean-backend/apps/receivable/api.go
+- GET /api/v1/receipts：登記收款｜list｜app/lean-backend/apps/receivable/api.go
+- GET /api/v1/receipts/{id}：登記收款｜get｜app/lean-backend/apps/receivable/api.go
+- POST /api/v1/receipts：登記收款｜create｜app/lean-backend/apps/receivable/api.go
+- POST /api/v1/receipts/{id}/cash：登記收款｜cash｜app/lean-backend/apps/receivable/api.go
+- POST /api/v1/receipts/{id}/cancel：登記收款｜cancel｜app/lean-backend/apps/receivable/api.go
+- GET /api/v1/sales-orders：建立訂單｜list｜app/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders：建立訂單｜create｜app/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders/from-quote：建立訂單｜convert｜app/lean-backend/apps/salesorder/api.go
+- GET /api/v1/sales-orders/{id}：建立訂單｜get｜app/lean-backend/apps/salesorder/api.go
+- PUT /api/v1/sales-orders/{id}：建立訂單｜update｜app/lean-backend/apps/salesorder/api.go
+- DELETE /api/v1/sales-orders/{id}：建立訂單｜delete｜app/lean-backend/apps/salesorder/api.go
+- GET /api/v1/sales-orders/{id}/history：建立訂單｜history｜app/lean-backend/apps/salesorder/api.go
+- GET /api/v1/sales-orders/{id}/compare：建立訂單｜compare｜app/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders/{id}/confirm：建立訂單｜confirm｜app/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders/{id}/adjust：建立訂單｜adjust｜app/lean-backend/apps/salesorder/api.go
+- POST /api/v1/sales-orders/{id}/cancel：建立訂單｜cancel｜app/lean-backend/apps/salesorder/api.go
+- POST /api/v1/staff/auth/login：｜login｜app/lean-backend/apps/staff/api.go
+- POST /api/v1/staff/auth/refresh：｜refresh｜app/lean-backend/apps/staff/api.go
+- POST /api/v1/staff/auth/logout：｜logout｜app/lean-backend/apps/staff/api.go
+- GET /api/v1/staff/auth/me：｜me｜app/lean-backend/apps/staff/api.go
+- GET /api/v1/staff：查詢員工｜list｜app/lean-backend/apps/staff/api.go
+- POST /api/v1/staff：新增員工｜create｜app/lean-backend/apps/staff/api.go
+- GET /api/v1/staff/{id}：查看員工｜get｜app/lean-backend/apps/staff/api.go
+- PUT /api/v1/staff/{id}：修改員工｜update｜app/lean-backend/apps/staff/api.go
+- POST /api/v1/staff/{id}/deactivate：員工離職｜deactivate｜app/lean-backend/apps/staff/api.go
+- POST /api/v1/staff/{id}/activate：員工復職｜activate｜app/lean-backend/apps/staff/api.go
+- GET /api/v1/health/live：｜live｜app/lean-backend/core/web/web.go
+- GET /api/v1/health/ready：｜handle｜app/lean-backend/core/web/web.go

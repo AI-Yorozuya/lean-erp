@@ -1,0 +1,350 @@
+#!/usr/bin/env bash
+# lean-erp 維運唯一入口。人和 AI 都只用這支，不要臨場拼 ssh + docker。
+# 只靠 SSH，哪一家雲的主機都一樣；主機怎麼開見 infra/DEPLOY.md。在 repo 最上層跑：
+#
+#   infra/ops launch           第一次上線（可重跑，從斷點接）             AI
+#   infra/ops domain 網域      綁網域、開 HTTPS                           AI
+#   infra/ops release [--name 版本名]   定版本：測試全過就打版本號 vN     AI
+#   infra/ops deploy           上線：測試全過才部署（第一次上線順手定成 v1）  AI
+#   infra/ops deploy --force 原因     跳過上線關卡（原因寫進版本）          人
+#   infra/ops set 名稱 值      改一項不是機密的設定，再 deploy 才生效     AI
+#   infra/ops createadmin      建一個管理員帳號（會問帳號和密碼）         人
+#   infra/ops status           看正式環境狀態                             AI
+#   infra/ops backup           立刻備份                                   AI
+#   infra/ops restore [時間點] 不帶參數＝列出備份；帶時間點＝覆蓋正式 DB   人
+#
+# 連哪台主機：infra/.ops/host（例如 ubuntu@203.0.113.7），用哪把 SSH 私鑰：infra/.ops/ssh_key（一行路徑）。
+# 兩個都由 terraform apply 寫好，不進版控。
+# exit code 10 ＝ 停下來等人。
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OPS_DIR="$ROOT/infra/.ops"
+SERVER_SH="$ROOT/infra/scripts/server.sh"
+CMDLINE="$*"
+
+say() { printf '==> %s\n' "$*"; }
+warn() { printf '⚠ %s\n' "$*"; }
+die() { printf '✗ %s\n' "$*" >&2; exit 1; }
+pause_for_human() { printf '\n⏸  %s\n' "$*"; exit 10; }
+project_name() { echo lean-erp; }
+need_tools() {
+  local t missing=""
+  for t in "$@"; do command -v "$t" >/dev/null 2>&1 || missing="$missing $t"; done
+  [ -z "$missing" ] || die "還沒裝：$missing（安裝方式見 infra/DEPLOY.md 的「第一次準備」）"
+}
+
+# ── 人的關卡 ─────────────────────────────────────────────────────────
+# 從 /dev/tty 讀確認。AI 工具的 shell 沒有終端機，打不開 /dev/tty → 停下請人自己跑。
+# 擋的是 AI 誤操作，不是惡意程式。
+have_tty() { { exec 3</dev/tty; } 2>/dev/null; }
+confirm_by_human() { # confirm_by_human 說明
+  have_tty || pause_for_human "這一步要人親手確認。請在你自己的終端機跑：infra/ops $CMDLINE"
+  local ans name
+  name="$(project_name)"
+  printf '\n%s\n輸入專案名「%s」確認，其他任何輸入都會取消：' "$1" "$name" > /dev/tty
+  read -r ans <&3 || true
+  exec 3<&-
+  [ "$ans" = "$name" ] || die "已取消"
+}
+
+# ── 連線 ────────────────────────────────────────────────────────────
+HOST=""
+IP=""
+SSH_OPTS=()
+target() {
+  [ -f "$OPS_DIR/host" ] || pause_for_human "還不知道要連哪台主機：照 infra/DEPLOY.md 開主機，terraform apply 會寫好 infra/.ops/host。"
+  HOST="$(tr -d '[:space:]' < "$OPS_DIR/host")"
+  IP="${HOST#*@}"
+  # 主機第一次連就記下它的指紋（accept-new），之後指紋變了 ssh 會拒絕。
+  SSH_OPTS=(-o ConnectTimeout=10 -o LogLevel=ERROR -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=\"$OPS_DIR/known_hosts\"")
+  if [ -f "$OPS_DIR/ssh_key" ]; then SSH_OPTS+=(-o IdentitiesOnly=yes -i "$(tr -d '\n' < "$OPS_DIR/ssh_key")"); fi
+}
+ssh_run() { ssh -o BatchMode=yes "${SSH_OPTS[@]}" "$HOST" "$@"; }
+need_ssh() {
+  ssh_run true 2>/dev/null && return 0
+  local ip
+  ip="$(curl -fsS --max-time 10 https://checkip.amazonaws.com 2>/dev/null | tr -d '[:space:]' || true)"
+  die "連不上 $HOST：可能停機了、剛開好還在開機（等一兩分鐘再試），或你的對外 IP 變了（現在是 ${ip:-查不到}）。IP 變了就請人改 terraform.tfvars 的 ssh_cidr，在終端機跑 terraform apply"
+}
+
+# 把 server.sh 送上去跑（伺服器上跑的永遠是本機這一版）。
+remote() {
+  local args
+  args="$(printf ' %q' "$@")"
+  ssh_run "f=\$(mktemp) && cat > \$f && bash \$f$args < /dev/null; rc=\$?; rm -f \$f; exit \$rc" < "$SERVER_SH"
+}
+
+setup_host() {
+  if ssh_run test -f /var/lib/lean-host-setup.done; then say "主機已經準備好"; return 0; fi
+  say "準備主機：swap、掛資料碟、開防火牆、裝 docker（約 3 到 5 分鐘）"
+  ssh_run 'sudo bash -s' < "$ROOT/infra/host-setup.sh" >/dev/null 2>&1 \
+    || die "主機沒準備好：ssh 進去看 /var/log/lean-host-setup.log 停在哪一步，修好再跑一次 infra/ops launch"
+}
+
+# 只送 commit 過、關卡檢查過的那一版。先放在 /data/app.new，server.sh deploy 才換上去。
+upload() {
+  local rev
+  rev="$(git -C "$ROOT" rev-parse HEAD)"
+  say "送上 $(git -C "$ROOT" log -1 --format='%h %s' "$rev")"
+  git -C "$ROOT" archive --format=tar "$rev" | ssh_run 'set -e; rm -rf /data/app.new; mkdir /data/app.new; tar -x -C /data/app.new'
+  git -C "$ROOT" log -1 --format='%h %s' "$rev" | ssh_run 'cat > /data/app.new/REVISION'
+}
+
+# 修錯時不准拆的保護都還在嗎（見 AGENTS.md）。被拿掉就停。
+check_guards() { "$ROOT/infra/scripts/check-guards.sh" || exit 1; }
+
+# ── git ─────────────────────────────────────────────────────────────
+# 伺服器從 GitHub 拉 code，所以本機的 commit 要先 push 上去。
+need_pushed() {
+  need_tools git
+  git -C "$ROOT" remote get-url origin >/dev/null 2>&1 || die "這個 repo 還沒接到 GitHub（沒有 origin）。先在 GitHub 建好你的 repo 並 push。"
+  git -C "$ROOT" fetch -q origin || die "連不到 GitHub（git fetch 失敗）"
+  git -C "$ROOT" rev-parse '@{u}' >/dev/null 2>&1 || die "這個 branch 還沒推上 GitHub：git push -u origin HEAD"
+  local ahead
+  ahead="$(git -C "$ROOT" rev-list --count '@{u}..HEAD')"
+  [ "$ahead" = "0" ] || die "有 $ahead 個 commit 還沒 push。伺服器只拿得到 GitHub 上的版本：先 git push 再部署。"
+  [ -z "$(git -C "$ROOT" status --porcelain)" ] || warn "有還沒 commit 的改動，這次不會被部署。"
+  local cur def
+  cur="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
+  def="$(git -C "$ROOT" rev-parse --abbrev-ref origin/HEAD 2>/dev/null | sed 's#^origin/##')"
+  [ -z "$def" ] || [ "$cur" = "$def" ] || warn "伺服器部署的是 $def，你現在在 $cur。"
+}
+# ── 上線關卡：一次上線就是一個版本（見 AGENTS.md「紅線」）──────────────
+# 定版本（release）：過了關卡就打 tag vN，不用機器。關卡只有一樣：測試全過（後端測試全過，E2E 全部在瀏覽器跑一次全過）。
+# tag 第一行是版本名，後面是 intent/ 五個檔跟上一版比多了、改了、少了哪幾條（.agents/arch/arch.cjs --diff）。
+# 上線（deploy）再過一次關卡當保險，部署這一版，成功把 online 標到它。還沒定過任何版本的第一次上線，過了關卡順手定成 v1。
+# 跳過關卡：infra/ops deploy --force "原因"，只有人能跑，原因寫進 tag。
+ARCH="$ROOT/.agents/arch/arch.cjs"
+INTENT_DIR="$ROOT/intent"
+REL_NAME=""
+REL_FORCE=""
+parse_release_args() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --name) REL_NAME="${2:-}"; [ -n "$REL_NAME" ] || die "--name 要寫版本名：infra/ops deploy --name \"報價單加備註\""; shift 2 ;;
+      --force) REL_FORCE="${2:-}"; [ -n "$REL_FORCE" ] || die "--force 要寫原因：infra/ops deploy --force \"原因\""; shift 2 ;;
+      *) die "不認得的參數：$1" ;;
+    esac
+  done
+}
+has_intent() { [ -f "$INTENT_DIR/intent.md" ] && [ -f "$ARCH" ] && command -v node >/dev/null 2>&1; }
+release_gate() {
+  # 伺服器部署的是 GitHub 上預設 branch 的最新版：關卡要檢查的就是那一版
+  local cur def behind
+  cur="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
+  def="$(git -C "$ROOT" rev-parse --abbrev-ref origin/HEAD 2>/dev/null | sed s#^origin/##)"
+  [ -z "$def" ] || [ "$cur" = "$def" ] || die "伺服器部署的是 $def，你現在在 $cur：切到 $def 再上線"
+  behind="$(git -C "$ROOT" rev-list --count HEAD..@{u})"
+  [ "$behind" = "0" ] || die "GitHub 上有 $behind 個你這裡沒有的 commit：先 git pull，關卡才檢查得到要上線的那一版"
+  if [ -n "$REL_FORCE" ]; then
+    confirm_by_human "要跳過上線關卡嗎？沒驗收的改動會直接上正式環境。原因：$REL_FORCE"
+    warn "跳過上線關卡：$REL_FORCE"
+    return
+  fi
+  version_gate
+}
+version_gate() {
+  # 關卡跑的是這裡的檔：有沒 commit 的改動，跑過的就不是要定的那一版
+  [ -z "$(git -C "$ROOT" status --porcelain -- app intent)" ] || die "app/ 或 intent/ 有還沒 commit 的改動：關卡跑的是你這裡的檔，上線的是 GitHub 上的版本。先 commit、push，再跑一次"
+  say "上線關卡：後端測試（約 1 分鐘；第一次要下載 Go 的 image，多幾分鐘）"
+  need_tools docker
+  docker info >/dev/null 2>&1 || die "docker 沒開：打開 Docker Desktop 再跑一次"
+  local log
+  log="$(mktemp)"
+  # 跑在 E2E 專用的那一套（infra/docker/docker-compose.e2e.yml，專案名跟 e2e/stack.js 同一個環境變數）：不碰學員本機開發那一套，它沒起也不用替它起
+  local proj="${LEAN_E2E_PROJECT:-lean-erp-e2e}"
+  if ! docker compose -p "$proj" -f "$ROOT/infra/docker/docker-compose.e2e.yml" run --build --rm -T backend-test >"$log" 2>&1; then
+    tail -40 "$log"; rm -f "$log"
+    die "後端測試沒全過（上面是最後幾行）。修好、commit，再跑一次"
+  fi
+  rm -f "$log"
+  e2e_gate "$proj"
+}
+# E2E：在 E2E 專用的那一套（infra/docker/docker-compose.e2e.yml，自己一個資料庫，跟本機開發那一套分開）把 e2e/ 每一支在瀏覽器跑一次，一支不過就不定版。
+#   那一套由 e2e/global-setup.js 起（沒起就起、起著就用），每一支開始前只重設它自己的資料庫：學員本機開發那一套的資料不動。
+#   不過的是改 A 壞 B：改程式，不准改 E2E（要改 E2E 是需求變了，先講會改哪幾支、改完人再看一次）。
+#   跑完那一套留著，下次比較快；要關：cd e2e && npm run down。
+E2E_DIR="$ROOT/e2e"
+e2e_gate() { # e2e_gate <E2E 那一套的 compose 專案名>
+  local proj="$1" files log
+  files="$(find "$E2E_DIR" -maxdepth 1 -name 'e2e_*.spec.js' 2>/dev/null | head -1)"
+  if [ -z "$files" ]; then
+    say "上線關卡：E2E（沒有 e2e/e2e_*.spec.js，略過）"
+    return
+  fi
+  say "上線關卡：E2E（在 E2E 專用的那一套、瀏覽器把每一支跑一次，約 2 到 5 分鐘；第一次要起那一套，多 1 到 3 分鐘）"
+  need_tools node npx
+  [ -d "$E2E_DIR/node_modules/@playwright/test" ] || (cd "$E2E_DIR" && npm install --no-audit --no-fund >/dev/null 2>&1) \
+    || die "裝不起 E2E 的套件：cd e2e && npm install 看錯在哪"
+  (cd "$E2E_DIR" && npx playwright install chromium >/dev/null 2>&1) || die "裝不起 E2E 用的瀏覽器：cd e2e && npx playwright install chromium 看錯在哪"
+  log="$(mktemp)"
+  if ! (cd "$E2E_DIR" && LEAN_E2E_PROJECT="$proj" npx playwright test) >"$log" 2>&1; then
+    tail -60 "$log"; rm -f "$log"
+    die "E2E 沒全過（上面是最後幾行）。人看過的 E2E 是驗收的標準：改程式讓它過，不准改 E2E；改好、commit，再跑一次"
+  fi
+  tail -3 "$log"; rm -f "$log"
+}
+# 版本號只認 v 加整數（v1、v2…；跟 .agents/arch/arch.cjs 一樣）：v1.1、v2.0-rc 這種不算，算了會讓 $(( )) 出錯、ops 中途停掉
+# 還沒有任何版本號時 grep 找不到會回 1，在 set -o pipefail 底下整條算失敗、release_tag 第一次定版本會無聲停掉：找不到當成空的
+versions() { git -C "$ROOT" tag -l 'v*' | { grep -E '^v[0-9]+$' || true; } | sed 's/^v//' | sort -n; }
+latest_version() { versions | tail -1; }
+head_version() { # 印出 HEAD 是哪一版（vN）；不是任何一版就不印
+  local last
+  last="$(latest_version)"
+  [ -n "$last" ] || return 0
+  git -C "$ROOT" merge-base --is-ancestor "v$last" HEAD 2>/dev/null || return 0
+  git -C "$ROOT" diff --quiet "v$last" HEAD -- . && echo "v$last"
+  return 0
+}
+release_tag() {
+  # 這個 commit 已經是某一版就不再打（重跑 launch、同一版再部署一次）
+  git -C "$ROOT" fetch -q origin --tags 2>/dev/null || true
+  local cur
+  cur="$(head_version)"
+  if [ -n "$cur" ]; then say "這一版已經是 $cur，不另打版本號"; return 0; fi
+  local last n name msg
+  last="$(latest_version)"
+  if [ -n "$last" ] && ! git -C "$ROOT" merge-base --is-ancestor "v$last" HEAD 2>/dev/null; then
+    die "這裡的程式不在最新的版本 v$last 之後（比它舊，或岔開了）：切到包含 v$last 的那一版、改好再定版本"
+  fi
+  n=$(( ${last:-0} + 1 ))
+  name="${REL_NAME:-v$n}"
+  local diff=""
+  # 五個檔跟上一版比（打版本號之前算：打完上一版就變成這一版）：多了、改了、少了哪幾條
+  if [ -n "$last" ] && has_intent; then diff="$(node "$ARCH" "$INTENT_DIR" --diff 2>/dev/null || true)"; fi
+  msg="$name"
+  [ -z "$diff" ] || msg="$(printf '%s\n\n%s' "$msg" "$diff")"
+  [ -z "$REL_FORCE" ] || msg="$(printf '%s\n%s' "$msg" "跳過關卡：$REL_FORCE")"
+  git -C "$ROOT" tag -a "v$n" -m "$msg" HEAD
+  # 這一版的 commit 還不在 GitHub 上（branch 沒 push，或還沒合回 main）：版本號先留在本機，推 tag 會連 commit 一起公開出去
+  if [ -n "$(git -C "$ROOT" branch -r --contains HEAD 2>/dev/null)" ]; then
+    git -C "$ROOT" push -q origin "v$n" || warn "版本號 v$n 推不上 GitHub：之後跑 git push origin v$n"
+  else
+    warn "這一版的 commit 還沒推上 GitHub，版本號 v$n 先留在本機。合回 main、git push 之後，再跑 git push origin v$n"
+  fi
+  say "這一版是 v$n（$name）"
+  [ -z "$diff" ] || printf '%s\n' "$diff"
+}
+mark_online() {
+  # 上線成功：online 這個 tag 標到這一版
+  local v
+  v="$(head_version)"
+  git -C "$ROOT" tag -f online "${v:-HEAD}^{commit}" >/dev/null
+  git -C "$ROOT" push -q -f origin online 2>/dev/null || warn "online 標記推不上 GitHub：之後跑 git push -f origin online"
+  say "線上現在是 ${v:-（沒有版本號的 commit）}"
+}
+cmd_release() {
+  parse_release_args "$@"
+  [ -z "$REL_FORCE" ] || die "定版本不能跳過關卡；要跳過關卡上線是 infra/ops deploy --force"
+  version_gate; release_tag
+  say "定版本完成。要上線再 infra/ops deploy；沒有伺服器也可以一直定版本"
+}
+
+# ── 指令 ────────────────────────────────────────────────────────────
+
+cmd_launch() {
+  parse_release_args "$@"
+  check_guards
+  need_tools git ssh curl
+  need_pushed
+  target
+  release_gate
+  need_ssh
+  setup_host
+  upload
+  # terraform 有開備份 bucket 的雲會寫 infra/.ops/backup（一行：bucket region）；沒有就只備份在主機的資料碟上。
+  local bucket="" region=""
+  if [ -f "$OPS_DIR/backup" ]; then read -r bucket region < "$OPS_DIR/backup" || true; fi
+  remote env-init "$bucket" "$region"
+  need_version
+  remote deploy
+  mark_online
+  remote install-timer
+
+  echo
+  say "上線了：http://$IP"
+  say "下一步：綁網域 → infra/ops domain 你的網域（例如 infra/ops domain erp.example.com）；建管理員 → 在你自己的終端機跑 infra/ops createadmin"
+}
+
+resolve_a() { # 用 Cloudflare 的 DNS-over-HTTPS 查 A 紀錄（不依賴 dig）
+  curl -fsS --max-time 5 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$1&type=A" 2>/dev/null \
+    | grep -oE '"data":"[0-9.]+"' | cut -d'"' -f4 | tr '\n' ' ' | sed 's/ $//'
+}
+
+cmd_domain() {
+  local d="${1:-}"
+  [ -n "$d" ] || die "用法：infra/ops domain 你的網域（例如 infra/ops domain shop.example.com）"
+  target
+  need_ssh
+  local ans i warned=""
+  ans="$(resolve_a "$d")"
+  if [ "$ans" != "$IP" ]; then
+    echo
+    echo "到 Cloudflare → 你的網域 → DNS → Records → Add record："
+    echo "  Type: A    Name: $d    IPv4 address: $IP"
+    echo "  Proxy status: 點成灰色雲「DNS only」← 一定要，橘雲會擋掉 HTTPS 憑證"
+    echo
+    say "加好之後這裡會自動偵測（最多等 10 分鐘）"
+    for i in $(seq 1 40); do
+      ans="$(resolve_a "$d")"
+      [ "$ans" = "$IP" ] && break
+      if [ -n "$ans" ] && [ -z "$warned" ]; then
+        warned=1
+        warn "$d 目前指到 $ans，不是 $IP。若是 Cloudflare 的 IP，代表還是橘雲，請點成灰雲（DNS only）。"
+      fi
+      sleep 15
+    done
+    [ "$ans" = "$IP" ] || pause_for_human "$d 還沒指到 $IP。在 Cloudflare 加好（灰雲）之後再跑一次 infra/ops domain $d"
+  fi
+  say "$d 已指到 $IP"
+  remote domain-apply "$d"
+  echo
+  say "上線了：https://$d"
+}
+
+# 上線的一定是有版本號的那一版。還沒定過任何版本（第一次上線），或跳過關卡（--force）：過了前面的關卡，在部署之前順手打版本號。版本號在部署之前打好，部署了卻沒打的情況不會有
+need_version() {
+  if [ -n "$(head_version)" ]; then return 0; fi
+  if [ -n "$REL_FORCE" ] || [ -z "$(latest_version)" ]; then release_tag; return 0; fi
+  die "這一版還沒定版本：先 infra/ops release（打版本號），再 infra/ops deploy"
+}
+cmd_deploy() { parse_release_args "$@"; check_guards; need_pushed; release_gate; need_version; target; need_ssh; upload; remote deploy; mark_online; }
+cmd_set() {
+  [ $# = 2 ] || die "用法：infra/ops set 名稱 值（例如 infra/ops set OUTBOX_ONLY 1）"
+  target; need_ssh; remote set-env "$1" "$2"
+}
+cmd_createadmin() {
+  have_tty || pause_for_human "帳號和密碼要人自己輸入。請在你自己的終端機跑：infra/ops createadmin"
+  exec 3<&-
+  target
+  need_ssh
+  ssh -t "${SSH_OPTS[@]}" "$HOST" 'LEAN_ENV_FILE=/data/secrets/.env.prod docker compose -f /data/app/infra/docker/docker-compose.prod.yml --env-file /data/secrets/.env.prod exec backend lean-backend createadmin'
+}
+cmd_status() { target; need_ssh; remote status; }
+cmd_backup() { target; need_ssh; remote backup; }
+cmd_restore() {
+  target
+  need_ssh
+  if [ -z "${1:-}" ]; then remote restore; return; fi
+  confirm_by_human "確認要用 $1 的備份「覆蓋」正式資料庫嗎？之後的資料會不見（還原前會先自動備份現況）。"
+  remote restore "$1"
+}
+
+usage() { sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+
+cmd="${1:-help}"
+shift || true
+case "$cmd" in
+  launch)  cmd_launch "$@" ;;
+  domain)  cmd_domain "$@" ;;
+  release) cmd_release "$@" ;;
+  deploy)  cmd_deploy "$@" ;;
+  set)     cmd_set "$@" ;;
+  createadmin) cmd_createadmin ;;
+  status)  cmd_status ;;
+  backup)  cmd_backup ;;
+  restore) cmd_restore "$@" ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 1 ;;
+esac

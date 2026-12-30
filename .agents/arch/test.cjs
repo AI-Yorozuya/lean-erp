@@ -3,6 +3,8 @@
 // arch.cjs 的測試：node .agents/arch/test.cjs
 // 一、電商範例（範例/電商）寫法對、畫得出網頁。二、故意寫錯的每一種，要講得出哪一行、怎麼改。三、掃一個小的假專案，寫得出 frontend.md、backend.md。
 const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+// git 的 hook 會帶著 GIT_DIR 這些變數：不拿掉，下面在暫存資料夾跑的 git 會動到真正的 repo
+for (const k of Object.keys(process.env)) if (k.startsWith('GIT_')) delete process.env[k];
 const ARCH = path.join(__dirname, 'arch.cjs'), SHOP = path.join(__dirname, '範例', '電商');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arch-test-'));
 let failed = 0, ran = 0;
@@ -75,23 +77,23 @@ for (const [name, breakIt, expect] of BAD) {
 // 三、掃一個小的假專案
 {
   const root = fs.mkdtempSync(path.join(tmp, 'proj-')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), t); };
-  put('apps/shop-admin/vite.config.js', "export default { base: '/admin/' }\n");
-  put('apps/shop-admin/src/router/index.js', "const routes = [\n  { path: '/orders', name: 'orders', component: () => import('@/views/OrderListView.vue'), meta: { roles: ['CLERK'] } },\n  { path: '/login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },\n]\n");
-  put('apps/shop-admin/src/views/OrderListView.vue', '<script setup>\n// 畫面：訂單列表、訂單收款對話框\n</script>\n');
-  put('apps/shop-admin/src/views/LoginView.vue', '<template><div /></template>\n');
-  put('apps/shop-backend/go.mod', 'module shop-backend\n');
-  put('apps/shop-backend/core/web/web.go', 'package web\n\n// Prefix 是所有 API 的路徑開頭。\nconst Prefix = "/api/v1"\n\nfunc New() {\n\thuma.Get(api, "/health/live", live, Public)\n\thuma.Get(api, "/health/ready", readiness(o.Ping).handle, Public)\n}\n');
-  put('apps/shop-backend/db/model/order.go', 'package model\n\n// 資料：訂單\ntype Order struct {\n\tent.Schema\n}\n\nfunc (Order) Mixin() []ent.Mixin {\n\treturn []ent.Mixin{mixin.Time{}}\n}\n\nfunc (Order) Fields() []ent.Field {\n\treturn []ent.Field{\n\t\tfield.Enum("status").Values("NEW", "PAID").Comment("狀態"),\n\t\tfield.Int("amount").\n\t\t\tDefault(0).\n\t\t\tComment("金額"),\n\t\tfield.String("note").Default(""),\n\t}\n}\n');
-  put('apps/shop-backend/db/model/item.go', 'package model\n\ntype Item struct {\n\tent.Schema\n}\n');
-  put('apps/shop-backend/db/gen/order.go', 'package gen\n\n// 資料：不該出現\ntype Ghost struct {\n\tent.Schema\n}\n');
-  put('apps/shop-backend/apps/staff/schema.go', 'package staff\n\nconst (\n\tClerk = entstaff.RoleCLERK\n)\n\nfunc roleLabel(role Role) string {\n\tswitch role {\n\tcase Clerk:\n\t\treturn "店員"\n\t}\n\treturn ""\n}\n');
-  put('apps/shop-backend/apps/order/api.go', 'package order\n\nfunc (h *handlers) routes(api huma.API) {\n\t// 公開：客人付款完會打過來。\n\thuma.Post(api, "/orders/paid", h.paid, web.Public)\n\n\tclerk := web.Group(api, "/orders", h.clerk)\n\thuma.Post(clerk, "", h.create)\n\thuma.Post(clerk, "/{id}/pay", h.markPaid)\n}\n\nfunc (h *handlers) paid() {}\n\n// 功能：建立訂單\nfunc (h *handlers) create(ctx context.Context) {}\n\n// 功能：登記收款、開收據\nfunc (h *handlers) markPaid(ctx context.Context) {}\n');
-  const dir = path.join(root, 'intents'), r = run(dir, '--scan');
+  put('app/shop-admin/vite.config.js', "export default { base: '/admin/' }\n");
+  put('app/shop-admin/src/router/index.js', "const routes = [\n  { path: '/orders', name: 'orders', component: () => import('@/views/OrderListView.vue'), meta: { roles: ['CLERK'] } },\n  { path: '/login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },\n]\n");
+  put('app/shop-admin/src/views/OrderListView.vue', '<script setup>\n// 畫面：訂單列表、訂單收款對話框\n</script>\n');
+  put('app/shop-admin/src/views/LoginView.vue', '<template><div /></template>\n');
+  put('app/shop-backend/go.mod', 'module shop-backend\n');
+  put('app/shop-backend/core/web/web.go', 'package web\n\n// Prefix 是所有 API 的路徑開頭。\nconst Prefix = "/api/v1"\n\nfunc New() {\n\thuma.Get(api, "/health/live", live, Public)\n\thuma.Get(api, "/health/ready", readiness(o.Ping).handle, Public)\n}\n');
+  put('app/shop-backend/db/model/order.go', 'package model\n\n// 資料：訂單\ntype Order struct {\n\tent.Schema\n}\n\nfunc (Order) Mixin() []ent.Mixin {\n\treturn []ent.Mixin{mixin.Time{}}\n}\n\nfunc (Order) Fields() []ent.Field {\n\treturn []ent.Field{\n\t\tfield.Enum("status").Values("NEW", "PAID").Comment("狀態"),\n\t\tfield.Int("amount").\n\t\t\tDefault(0).\n\t\t\tComment("金額"),\n\t\tfield.String("note").Default(""),\n\t}\n}\n');
+  put('app/shop-backend/db/model/item.go', 'package model\n\ntype Item struct {\n\tent.Schema\n}\n');
+  put('app/shop-backend/db/gen/order.go', 'package gen\n\n// 資料：不該出現\ntype Ghost struct {\n\tent.Schema\n}\n');
+  put('app/shop-backend/apps/staff/schema.go', 'package staff\n\nconst (\n\tClerk = entstaff.RoleCLERK\n)\n\nfunc roleLabel(role Role) string {\n\tswitch role {\n\tcase Clerk:\n\t\treturn "店員"\n\t}\n\treturn ""\n}\n');
+  put('app/shop-backend/apps/order/api.go', 'package order\n\nfunc (h *handlers) routes(api huma.API) {\n\t// 公開：客人付款完會打過來。\n\thuma.Post(api, "/orders/paid", h.paid, web.Public)\n\n\tclerk := web.Group(api, "/orders", h.clerk)\n\thuma.Post(clerk, "", h.create)\n\thuma.Post(clerk, "/{id}/pay", h.markPaid)\n}\n\nfunc (h *handlers) paid() {}\n\n// 功能：建立訂單\nfunc (h *handlers) create(ctx context.Context) {}\n\n// 功能：登記收款、開收據\nfunc (h *handlers) markPaid(ctx context.Context) {}\n');
+  const dir = path.join(root, 'intent'), r = run(dir, '--scan');
   const fe = r.code === 0 ? fs.readFileSync(path.join(dir, 'frontend.md'), 'utf8') : '', be = r.code === 0 ? fs.readFileSync(path.join(dir, 'backend.md'), 'utf8') : '';
   ok('--scan 寫得出兩個檔', r.code === 0 && fe && be, r.out);
-  for (const s of ['- 訂單列表：apps/shop-admin/src/views/OrderListView.vue', '- 訂單收款對話框：apps/shop-admin/src/views/OrderListView.vue', '- /admin/orders：訂單列表、訂單收款對話框｜店員', '- /admin/login：LoginView｜不用登入'])
+  for (const s of ['- 訂單列表：app/shop-admin/src/views/OrderListView.vue', '- 訂單收款對話框：app/shop-admin/src/views/OrderListView.vue', '- /admin/orders：訂單列表、訂單收款對話框｜店員', '- /admin/login：LoginView｜不用登入'])
     ok(`frontend.md 有「${s}」`, fe.includes(s), fe);
-  for (const s of ['- 訂單：Order｜狀態、金額、note｜apps/shop-backend/db/model/order.go', '- POST /api/v1/orders：建立訂單｜create｜apps/shop-backend/apps/order/api.go', '- POST /api/v1/orders/{id}/pay：登記收款、開收據｜markPaid｜', '- POST /api/v1/orders/paid：｜paid｜', '- GET /api/v1/health/live：｜live｜', '- GET /api/v1/health/ready：｜handle｜'])
+  for (const s of ['- 訂單：Order｜狀態、金額、note｜app/shop-backend/db/model/order.go', '- POST /api/v1/orders：建立訂單｜create｜app/shop-backend/apps/order/api.go', '- POST /api/v1/orders/{id}/pay：登記收款、開收據｜markPaid｜', '- POST /api/v1/orders/paid：｜paid｜', '- GET /api/v1/health/live：｜live｜', '- GET /api/v1/health/ready：｜handle｜'])
     ok(`backend.md 有「${s}」`, be.includes(s), be);
   ok('ent 產生的程式不列', !be.includes('Ghost') && !be.includes('不該出現'), be);
   ok('沒寫名字的資料表會講怎麼補', /item\.go 的 Item 沒有名字.*「\/\/ 資料：它的名字」/.test(r.out), r.out);

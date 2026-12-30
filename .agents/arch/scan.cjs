@@ -1,5 +1,5 @@
 'use strict';
-// 掃 apps/，寫出 frontend.md（畫面、路由）和 backend.md（資料、API）。認的是 lean-erp 這一套：Vue router、ent 的 model（db/model）、huma 的路由表（api.go 裡一行一支 huma.Get(…)）。
+// 掃 app/，寫出 frontend.md（畫面、路由）和 backend.md（資料、API）。認的是 lean-erp 這一套：Vue router、ent 的 model（db/model）、huma 的路由表（api.go 裡一行一支 huma.Get(…)）。
 // 名字從程式裡的一行標記來：畫面檔開頭「// 畫面：員工列表、員工編輯對話框」、model 上面「// 資料：員工」、handler 上面「// 功能：查詢員工」；欄位的名字是 .Comment("…")。
 // 沒寫標記的照樣列，名字先用程式裡的名字。
 const fs = require('fs'), path = require('path');
@@ -16,11 +16,11 @@ const walk = (dir, keep, out = []) => {
 };
 const read = f => fs.readFileSync(f, 'utf8');
 const names = s => s.split(/[、,，]/).map(x => x.trim()).filter(Boolean);
-const NOTE = '<!-- 程式照 apps/ 寫的，不手改。重寫：node .agents/arch/arch.cjs --scan -->';
+const NOTE = '<!-- 程式照 app/ 寫的，不手改。重寫：node .agents/arch/arch.cjs --scan -->';
 
 function scan(root) {
   const rel = f => path.relative(root, f).split(path.sep).join('/');
-  const apps = path.join(root, 'apps'), notes = [];
+  const apps = path.join(root, 'app'), notes = [];
   const appDirs = fs.existsSync(apps) ? fs.readdirSync(apps, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => path.join(apps, e.name)) : [];
   const backs = appDirs.filter(d => fs.existsSync(path.join(d, 'go.mod')));
   const fronts = appDirs.filter(d => fs.existsSync(path.join(d, 'src', 'router')));

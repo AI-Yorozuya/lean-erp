@@ -1,0 +1,18 @@
+# 複製成 terraform.tfvars 再填（terraform.tfvars 不進版控）。這裡沒有秘密。
+
+# 資源在哪個 compartment。只有一個人用的帳號就是 tenancy 的 OCID（Console 右上角頭像 → Tenancy）。
+compartment_ocid = "ocid1.tenancy.oc1..aaaa"
+
+region = "ap-tokyo-1"
+
+# ~/.oci/config 裡的哪一個 profile（哪一個 Oracle 帳號）。
+oci_profile = "DEFAULT"
+
+# 主機、網路、資料碟的名字。
+name = "lean-erp"
+
+# 開主機時放的那把公鑰，它的私鑰在哪。
+ssh_private_key_path = "~/.ssh/id_ed25519"
+
+# SSH 只開給這個來源：你現在的對外 IP（查法：curl ifconfig.me）。換了網路要改，再跑一次 terraform apply。
+ssh_cidr = "203.0.113.7/32"

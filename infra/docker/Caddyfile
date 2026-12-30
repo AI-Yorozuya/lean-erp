@@ -1,0 +1,60 @@
+# Caddy：服務後台的 static build ＋ 反代 /api → backend:8000。
+#
+# 網址怎麼分（同一個網域，登入的 cookie 同一份；本機開發的 vite 也照這樣分，見 app/lean-admin/vite.config.js）：
+#   /api/*     後端
+#   其餘       後台（app/lean-admin，檔案在 /srv/admin）
+#
+# 憑證怎麼來：填了真網域，Caddy 會自己去 Let's Encrypt 申請、到期前自己續期。
+# 不用 certbot、不用 cron、不用續期後 reload —— 這是它跟 nginx 差最多的地方。
+#
+# SITE_ADDRESS（在 infra/.env.prod 設）：
+#   - 本機試跑：不設就好，預設 :80，純 HTTP，方便 smoke test。
+#   - 正式：erp.你的網域.com  → 自動 HTTPS，80 自動轉 443。
+#
+# ⚠ Cloudflare 的網域請設成 DNS-only（灰雲）。
+#   開了代理（橘雲）會擋掉 Caddy 的憑證挑戰，那時才需要 API token 走 DNS-01
+#   （還要自己 build 含 Cloudflare 模組的 image）。內部後台不需要 CDN，灰雲就好。
+
+{$SITE_ADDRESS} {
+	# /api 反代到後端（compose 內網用 service 名連得到）。
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	# 後台 build 出來的 JS、CSS、字型：檔名帶內容的雜湊，內容變了檔名就變，所以可以一直快取。
+	# 找不到就是 404，不回 index.html：上線後還開著的舊分頁要靠這個 404 知道該重新載入。
+	handle /assets/* {
+		root * /srv/admin
+		@built file
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# 後台；SPA：找不到實體檔就回後台的 index.html，交給後台的 router。
+	handle {
+		root * /srv/admin
+		try_files {path} /index.html
+		header Cache-Control no-cache
+		file_server
+	}
+
+	# 安全標頭（OWASP A05）：
+	# - nosniff：瀏覽器不准猜檔案類型（上傳的檔被當成網頁執行）
+	# - X-Frame-Options DENY：不准別的網站用 iframe 把後台包起來騙人點（clickjacking）
+	# - Referrer-Policy：連到外站時不把後台的網址（可能帶單號）送過去
+	# - Permissions-Policy：後台用不到相機、麥克風、定位，直接關掉
+	# - HSTS：綁了網域、走過一次 HTTPS 之後，瀏覽器一年內只用 HTTPS 連（純 HTTP 試跑時瀏覽器會忽略它）
+	# - -Server：不告訴別人跑的是什麼伺服器
+	# 沒加 Content-Security-Policy：要先盤點前端用到的每個外部來源，寫錯整個後台會白畫面；要加時另外測。
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	encode gzip
+	log
+}
