@@ -17,13 +17,19 @@ const routes = [
   { path: '/deliveries', name: 'deliveries', component: () => import('@/views/DeliveryListView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/deliveries/new', name: 'delivery-new', component: () => import('@/views/DeliveryEditView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
   { path: '/deliveries/:id(\\d+)', name: 'delivery', component: () => import('@/views/DeliveryEditView.vue'), meta: { roles: ['BOSS', 'SALES'] } },
-  { path: '/production', name: 'production-list', component: () => import('@/views/ProductionListView.vue') },
-  { path: '/production/:id(\\d+)', name: 'production', component: () => import('@/views/ProductionDetailView.vue') },
+  { path: '/production', name: 'production-list', component: () => import('@/views/ProductionListView.vue'), meta: { roles: ['BOSS', 'SALES', 'WORKER'] } },
+  { path: '/production/:id(\\d+)', name: 'production', component: () => import('@/views/ProductionDetailView.vue'), meta: { roles: ['BOSS', 'SALES', 'WORKER'] } },
+  { path: '/receivables', name: 'receivables', component: () => import('@/views/ReceivableListView.vue'), meta: { roles: ['BOSS', 'ACCOUNTANT', 'SALES'] } },
+  { path: '/receivables/:customerId(\\d+)', name: 'receivable', component: () => import('@/views/ReceivableDetailView.vue'), meta: { roles: ['BOSS', 'ACCOUNTANT', 'SALES'] } },
+  { path: '/receipts', name: 'receipts', component: () => import('@/views/ReceiptListView.vue'), meta: { roles: ['BOSS', 'ACCOUNTANT', 'SALES'] } },
+  { path: '/receipts/new', name: 'receipt-new', component: () => import('@/views/ReceiptNewView.vue'), meta: { roles: ['BOSS', 'ACCOUNTANT'] } },
   { path: '/work-stations', name: 'work-stations', component: () => import('@/views/WorkStationListView.vue'), meta: { roles: ['BOSS'] } },
   { path: '/employees', name: 'employees', component: () => import('@/views/EmployeeListView.vue'), meta: { roles: ['BOSS'] } },
   { path: '/company', name: 'company', component: () => import('@/views/CompanyProfileView.vue'), meta: { roles: ['BOSS'] } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
+
+const HOME = { WORKER: 'production-list', ACCOUNTANT: 'receivables' }
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -35,7 +41,7 @@ router.beforeEach(async (to) => {
   const session = useSession()
   if (!(await session.ensure())) return { name: 'login', query: { next: to.fullPath } }
   const role = session.user.value?.role
-  if (to.meta.roles && role !== 'ADMIN' && !to.meta.roles.includes(role)) return { name: role === 'WORKER' ? 'production-list' : 'home' }
+  if (to.meta.roles && role !== 'ADMIN' && !to.meta.roles.includes(role)) return { name: HOME[role] ?? 'home' }
   return true
 })
 

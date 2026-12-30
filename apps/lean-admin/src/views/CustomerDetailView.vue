@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { BaseBackHeader, BasePageLoading, BaseTitleCard, BaseFormGrid, BaseFormItem, BaseIconButton, BaseInput, BaseSelect, BaseTable, BaseTabs, BaseTextarea } from '@/components/base'
 import RelatedDocs from '@/components/RelatedDocs.vue'
 import { useDirty } from '@/composables/useDirty'
-import { SETTLEMENT, blankAccount, blankContact, blankCustomer, customerErrors, customerPayload } from '@/lib/customer'
+import { PAYMENT_FROM, SETTLEMENT, blankAccount, blankContact, blankCustomer, customerErrors, customerPayload } from '@/lib/customer'
 import { errorText } from '@/lib/errors'
 import { showFirstError } from '@/lib/scroll'
 import { pageReady } from '@/lib/pageReady'
@@ -144,7 +144,9 @@ await pageReady(loaded)
             <BaseFormItem label="送貨地址"><BaseInput v-model="form.ship_address" placeholder="空著就用公司地址" autocomplete="off" maxlength="200" /></BaseFormItem>
             <BaseFormItem label="付款條件"><BaseInput v-model="form.payment_terms" placeholder="例：月結 30 天" autocomplete="off" maxlength="100" /></BaseFormItem>
             <BaseFormItem label="結帳日"><BaseSelect v-model="form.settlement_day" :options="SETTLEMENT" /></BaseFormItem>
-            <BaseFormItem label="備註" :span="2"><BaseTextarea v-model="form.note" :rows="1" class="h-control py-1.5" placeholder="例：早上不收貨" maxlength="500" /></BaseFormItem>
+            <BaseFormItem label="付款期限"><BaseSelect v-model="form.payment_from" :options="PAYMENT_FROM" /></BaseFormItem>
+            <BaseFormItem label="付款天數" :error="errors.payment_days"><BaseInput v-model="form.payment_days" inputmode="numeric" autocomplete="off" maxlength="3" :error="!!errors.payment_days" /></BaseFormItem>
+            <BaseFormItem label="備註" :span="3"><BaseTextarea v-model="form.note" :rows="1" class="h-control py-1.5" placeholder="例：早上不收貨" maxlength="500" /></BaseFormItem>
           </BaseFormGrid>
         </BaseTitleCard>
 

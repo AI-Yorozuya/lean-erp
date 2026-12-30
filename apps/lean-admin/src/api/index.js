@@ -175,6 +175,31 @@ export function listSalesOrderHistory(id) {
   return http.get(`/sales-orders/${id}/history`).then((res) => res.data)
 }
 
+export function listReceivables(params) {
+  return http.get('/receivables', { params }).then((res) => res.data)
+}
+export function getReceivable(customerId) {
+  return http.get(`/receivables/${customerId}`).then((res) => res.data)
+}
+export function getStatement(customerId, month) {
+  return http.get(`/receivables/${customerId}/statement`, { params: { month } }).then((res) => res.data)
+}
+export function listReceipts(params) {
+  return http.get('/receipts', { params }).then((res) => res.data)
+}
+export function getReceipt(id) {
+  return http.get(`/receipts/${id}`).then((res) => res.data)
+}
+export function createReceipt(payload) {
+  return http.post('/receipts', payload).then((res) => res.data)
+}
+export function cashReceipt(id, cashed_date) {
+  return http.post(`/receipts/${id}/cash`, { cashed_date }).then((res) => res.data)
+}
+export function cancelReceipt(id, reason) {
+  return http.post(`/receipts/${id}/cancel`, { reason }).then((res) => res.data)
+}
+
 export function listDeliveryNotes(params) {
   return http.get('/delivery-notes', { params }).then((res) => res.data)
 }

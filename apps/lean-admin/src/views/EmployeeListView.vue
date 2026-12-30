@@ -18,6 +18,7 @@ const ROLES = [
   { value: 'BOSS', label: '老闆' },
   { value: 'SALES', label: '業務' },
   { value: 'WORKER', label: '師傅' },
+  { value: 'ACCOUNTANT', label: '會計' },
 ]
 const STATUS = [
   { value: 'active', label: '在職' },
