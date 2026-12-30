@@ -52,7 +52,13 @@ A1（ARM）2 OCPU、12GB 和合計 200GB 的硬碟在免費額度內；隨用隨
 1. 設好 `~/.oci/config`（Console → 頭像 → My profile → API keys → Add API key）。有好幾個 Oracle 帳號就分成幾個 profile。
 2. 開主機：Ubuntu 24.04、`VM.Standard.A1.Flex` 2 OCPU、12GB、開機碟 50GB，網段 10.0.0.0/16、公開子網路 10.0.0.0/24，要有公開 IP，放你的 SSH 公鑰。常常顯示 Out of capacity：一直重試，搶到為止。
 3. 在 `infra/terraform/oracle/` 把 `terraform.tfvars.example` 複製成 `terraform.tfvars`、`imports.tf.example` 複製成 `imports.tf`，照裡面的說明填。`oci_profile` 決定動到哪一個帳號，看清楚。
-4. 收進 terraform、開資料碟和固定 IP：
+4. 刪掉主機的臨時 IP（`<IP>` 換成主機現在的公開 IP，`<profile>` 換成 `oci_profile` 填的那個）。Oracle 不讓一台主機同時接臨時和固定 IP，不刪的話下一步會失敗；刪掉到下一步做完之間，主機連不上：
+
+   ```bash
+   oci --profile <profile> network public-ip delete --public-ip-id "$(oci --profile <profile> network public-ip get --public-ip-address <IP> --query data.id --raw-output)"
+   ```
+
+5. 收進 terraform、開資料碟和固定 IP：
 
    ```bash
    terraform -chdir=infra/terraform/oracle init
