@@ -42,7 +42,7 @@
 - 往外送的（LINE、寄信）一律走寄件匣：呼叫後端的 `apps/outbox` 的 `Service.Send(ctx, outbox.SendParams{…})`，真的送出去的那一段寫在 `Deliver`。本機和測試環境（`OUTBOX_ONLY=1`）只記進寄件匣、不真的送，E2E 看寄件匣；正式環境才真的送，真的送到那一段上線後自己試一次。
 - 新功能：照 `app/lean-backend/AGENTS.md`「新增一個 app」（app 是後端的程式資料夾，跟 `feature.md` 的模組無關）。handler 上面寫一行 `// 功能：名字`（`feature.md` 上的名字）；`db/model` 的 struct 上面寫一行 `// 資料：名字`，欄位的中文名寫在 `.Comment("…")`。
 - 前端新頁：在 `app/lean-admin` 的 `src/views/` 加 `.vue` → `src/router/index.js` 加一筆 → 需要的話再上側欄（`AppShell.vue`）。畫面檔的 `<script setup>` 底下第一行寫 `// 畫面：名字`（一個檔有幾個畫面用「、」隔開）。設計 token 在 `src/assets/theme.css`。
-- lint：`sh lint/run.sh`（第一次先 `cd lint && npm install`）。改到程式的 commit，pre-commit 只查改到的檔；推上 GitHub 後 `.github/workflows/check.yml` 再跑一次全部，連同後端測試、後端的 `check` 和 E2E。
+- lint：`sh lint/run.sh`（第一次先 `cd lint && npm install`）。改到程式的 commit，pre-commit 只查改到的檔；全部的測試（後端測試和 E2E）在定版本、上線時由 `infra/ops` 的上線關卡跑。
 - Commit：`type(scope): subject`，scope 用 `backend` / `admin` / `intent` / `infra`。commit 前 `.githooks/pre-commit` 跑 lint（只查改到的檔）；`git config core.hooksPath` 不是 `.githooks` 就先設（`git config core.hooksPath .githooks`），不准用 `--no-verify` 繞過。改到 `app/` 的 commit，pre-commit 會照程式重寫 `intent/frontend.md`、`intent/backend.md` 一起 commit。
 - E2E 放在專案最上層的 `e2e/`，檔名 `e2e_<名字>.spec.js`。定版本、上線時每一支都會再跑一次。
 - 程式裡的註解只准三種：`畫面：`、`資料：`、`功能：` 開頭的名字，「外部限制：」開頭並附連結，公開端點旁的「公開：」。lint 會擋其他的；後端的框架 `core/` 和產生的程式不查。
