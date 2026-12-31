@@ -36,6 +36,7 @@ test('流程｜應收帳款、收款', async ({ page, browser }) => {
   })
 
   await test.step('業務從側欄按「應收帳款」 → 假想設備行 2 張、未收 $12,600；業務沒有「收款」按鈕', async () => {
+    await page.getByRole('button', { name: '帳款管理', exact: true }).click()
     await page.getByRole('link', { name: '應收帳款' }).click()
     await expect(page.getByRole('heading', { name: '應收帳款' })).toBeVisible()
     const mine = row(main, '假想設備行')
@@ -139,6 +140,7 @@ test('流程｜應收帳款、收款', async ({ page, browser }) => {
   })
 
   await test.step('業務回去想作廢第一張銷貨單 → 說已經收款了，先作廢收款才能改', async () => {
+    await page.getByRole('button', { name: '銷售', exact: true }).click()
     await page.getByRole('link', { name: '銷貨單' }).click()
     await expect(page.getByRole('heading', { name: '銷貨單列表' })).toBeVisible()
     await row(main, numbers[0]).click()

@@ -35,6 +35,7 @@ test('流程｜生產', async ({ page, browser }) => {
 
   await test.step('老闆登入，到「站別」新增「攻牙」，往前移一格，再停用「烤漆」 → 攻牙在包裝前面，烤漆是停用', async () => {
     await login(page, 'boss')
+    await page.getByRole('button', { name: '生產', exact: true }).click()
     await page.getByRole('link', { name: '站別' }).click()
     await page.getByRole('button', { name: '新增站別' }).click()
     const dlg = page.getByRole('dialog', { name: '新增站別' })
@@ -128,10 +129,12 @@ test('流程｜生產', async ({ page, browser }) => {
   })
 
   await test.step('回到「生產進度」 → 這張是可出貨，雷射那格是完成；訂單列表也看得到可出貨', async () => {
+    await page.getByRole('button', { name: '生產', exact: true }).click()
     await page.getByRole('link', { name: '生產進度' }).click()
     await expect(page.getByRole('heading', { name: '生產進度' })).toBeVisible()
     await expect(row(orderNumber)).toContainText('可出貨')
     await expect(row(orderNumber).getByRole('button', { name: '雷射 完成' })).toBeVisible()
+    await page.getByRole('button', { name: '銷售', exact: true }).click()
     await page.getByRole('link', { name: '訂單', exact: true }).click()
     await expect(page.getByRole('heading', { name: '訂單列表' })).toBeVisible()
     await expect(row(orderNumber)).toContainText('可出貨')
@@ -144,6 +147,7 @@ test('流程｜生產', async ({ page, browser }) => {
     await expect(station('折彎')).not.toBeChecked()
     await confirmOrder()
     await expect(station('雷射')).toBeChecked()
+    await page.getByRole('button', { name: '生產', exact: true }).click()
     await page.getByRole('link', { name: '生產進度' }).click()
     await expect(row(orderNumber)).toContainText('未開始')
     await expect(row(orderNumber).getByRole('button', { name: `${orderNumber} 雷射 未開始` })).toBeDisabled()
@@ -160,6 +164,7 @@ test('流程｜生產', async ({ page, browser }) => {
   await test.step('到「生產進度」 → 上面寫雷射還有 1 張；按這張的雷射格子再按「完成」 → 這張的雷射做完，雷射剩 0 張；再按一次可以退回', async () => {
     const laser = page.getByRole('list', { name: '每一站還沒做完的訂單' }).getByRole('button', { name: '雷射' })
     const cell = row(orderNumber).getByRole('button', { name: `${orderNumber} 雷射` })
+    await page.getByRole('button', { name: '生產', exact: true }).click()
     await page.getByRole('link', { name: '生產進度' }).click()
     await expect(page.getByRole('heading', { name: '生產進度' })).toBeVisible()
     const today = page.getByRole('region', { name: '今日進度' })

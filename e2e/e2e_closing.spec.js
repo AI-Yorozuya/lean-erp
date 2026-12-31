@@ -98,6 +98,7 @@ test('流程｜對帳單整批列印、關帳', async ({ page, browser }) => {
   await test.step('老闆登入，到「關帳」按上個月的「重開」，沒填原因 → 說要填；填「補一張單」 → 回到未關帳，關帳紀錄有重開和原因', async () => {
     const boss = await (await browser.newContext()).newPage()
     await login(boss, 'boss')
+    await boss.getByRole('button', { name: '帳款管理', exact: true }).click()
     await boss.getByRole('link', { name: '關帳', exact: true }).click()
     await expect(boss.getByRole('heading', { name: '關帳', exact: true })).toBeVisible()
     await boss.getByRole('button', { name: `${lastMonth} 重開` }).click()

@@ -50,24 +50,22 @@ const stopGuards = [
 const isItemActive = (to) => route.path === to || route.path.startsWith(to + '/')
 const isGroupActive = (item) => item.children.some((c) => isItemActive(c.to))
 
-const openGroups = ref(new Set(nav.filter((i) => i.children).map((i) => i.label)))
-const isGroupOpen = (item) => openGroups.value.has(item.label)
+const openGroup = ref(null)
+const isGroupOpen = (item) => (openGroup.value ?? visibleNav.value.find((i) => i.children)?.label) === item.label
 function toggleGroup(item) {
   if (!expanded.value) {
     setExpanded(true)
-    openGroups.value.add(item.label)
+    openGroup.value = item.label
     return
   }
-  if (openGroups.value.has(item.label)) openGroups.value.delete(item.label)
-  else openGroups.value.add(item.label)
+  openGroup.value = isGroupOpen(item) ? '' : item.label
 }
 
 watch(
   () => route.path,
   () => {
-    for (const item of nav) {
-      if (item.children && isGroupActive(item)) openGroups.value.add(item.label)
-    }
+    const active = nav.find((i) => i.children && isGroupActive(i))
+    if (active) openGroup.value = active.label
   },
   { immediate: true },
 )
